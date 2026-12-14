@@ -1,0 +1,186 @@
+<?php
+/**
+ * Minimaler Client für Microsoft Graph (Client-Credentials-Flow, nur lesend).
+ *
+ * Benötigte Anwendungsberechtigungen (mit Administratorzustimmung):
+ * User.Read.All, bei Einschränkung auf eine Gruppe zusätzlich GroupMember.Read.All.
+ *
+ * @package HbaesAzureSync
+ */
+
+namespace Hbaes\AzureSync;
+
+// Direkten Aufruf der Datei verhindern.
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Ruft Benutzer aus Entra ID ab. Alle HTTP-Aufrufe laufen über wp_remote_*() (in Tests per pre_http_request gemockt).
+ */
+final class GraphClient {
+
+	private const GRAPH  = 'https://graph.microsoft.com/v1.0';
+	private const FELDER = 'id,displayName,givenName,surname,mail,userPrincipalName,accountEnabled';
+
+	/** Schutz gegen Endlosschleifen beim Paging (999 Benutzer je Seite). */
+	private const MAX_SEITEN = 200;
+
+	/**
+	 * Konstruktor.
+	 *
+	 * @param Einstellungen $einstellungen Einstellungen.
+	 */
+	public function __construct( private readonly Einstellungen $einstellungen ) {
+	}
+
+	/**
+	 * Alle Benutzer des Mandanten bzw. (transitiv) der eingestellten Gruppe, normalisiert.
+	 *
+	 * @return array<int, array{objekt_id: string, anzeigename: string, vorname: string, nachname: string, email: string, upn: string, aktiv: bool}>
+	 * @throws GraphFehler Bei Anmelde-, Verbindungs- oder API-Fehlern.
+	 */
+	public function benutzer_abrufen(): array {
+		$gruppe = (string) $this->einstellungen->wert( 'gruppe_id' );
+		$url    = '' !== $gruppe
+			? self::GRAPH . '/groups/' . rawurlencode( $gruppe ) . '/transitiveMembers/microsoft.graph.user'
+			: self::GRAPH . '/users';
+		$url   .= '?$select=' . self::FELDER . '&$top=999';
+
+		$benutzer = array();
+		$seiten   = 0;
+		while ( is_string( $url ) && '' !== $url && $seiten++ < self::MAX_SEITEN ) {
+			$antwort = $this->anfrage( $url );
+			foreach ( (array) ( $antwort['value'] ?? array() ) as $eintrag ) {
+				if ( is_array( $eintrag ) ) {
+					$benutzer[] = self::normalisieren( $eintrag );
+				}
+			}
+			$url = $antwort['@odata.nextLink'] ?? null;
+		}
+		return $benutzer;
+	}
+
+	/**
+	 * Ein einzelner Benutzer, null wenn er in Entra ID nicht (mehr) existiert.
+	 *
+	 * @param string $objekt_id Objekt-ID in Entra ID.
+	 * @return array<string, mixed>|null
+	 * @throws GraphFehler Bei anderen Fehlern als 404.
+	 */
+	public function benutzer_holen( string $objekt_id ): ?array {
+		try {
+			return self::normalisieren( $this->anfrage( self::GRAPH . '/users/' . rawurlencode( $objekt_id ) . '?$select=' . self::FELDER ) );
+		} catch ( GraphFehler $fehler ) {
+			if ( 404 === $fehler->getCode() ) {
+				return null;
+			}
+			throw $fehler;
+		}
+	}
+
+	/**
+	 * Transient-Schlüssel des Tokens (je Mandant und App).
+	 *
+	 * @return string
+	 */
+	public function token_schluessel(): string {
+		return 'hbaes_azuresync_token_' . md5( $this->einstellungen->wert( 'mandant_id' ) . '|' . $this->einstellungen->wert( 'client_id' ) );
+	}
+
+	/**
+	 * Bringt einen Graph-Eintrag in das interne Format.
+	 *
+	 * @param array<string, mixed> $eintrag Rohdaten aus Graph.
+	 * @return array{objekt_id: string, anzeigename: string, vorname: string, nachname: string, email: string, upn: string, aktiv: bool}
+	 */
+	public static function normalisieren( array $eintrag ): array {
+		$upn = strtolower( (string) ( $eintrag['userPrincipalName'] ?? '' ) );
+		return array(
+			'objekt_id'   => (string) ( $eintrag['id'] ?? '' ),
+			'anzeigename' => (string) ( $eintrag['displayName'] ?? '' ),
+			'vorname'     => (string) ( $eintrag['givenName'] ?? '' ),
+			'nachname'    => (string) ( $eintrag['surname'] ?? '' ),
+			'email'       => strtolower( (string) ( $eintrag['mail'] ?? $upn ) ),
+			'upn'         => $upn,
+			'aktiv'       => (bool) ( $eintrag['accountEnabled'] ?? true ),
+		);
+	}
+
+	/**
+	 * GET-Anfrage an Graph.
+	 *
+	 * @param string $url Vollständige URL.
+	 * @return array<string, mixed>
+	 * @throws GraphFehler Bei Fehlern.
+	 */
+	private function anfrage( string $url ): array {
+		$antwort = wp_remote_get(
+			$url,
+			array(
+				'timeout' => 20,
+				'headers' => array(
+					'Authorization'    => 'Bearer ' . $this->token(),
+					'ConsistencyLevel' => 'eventual',
+				),
+			)
+		);
+		if ( is_wp_error( $antwort ) ) {
+			throw new GraphFehler( esc_html( $antwort->get_error_message() ), 0 );
+		}
+		$code  = (int) wp_remote_retrieve_response_code( $antwort );
+		$daten = json_decode( (string) wp_remote_retrieve_body( $antwort ), true );
+		if ( $code < 200 || $code >= 300 ) {
+			// Abgelaufenes oder widerrufenes Token beim nächsten Versuch neu holen.
+			if ( 401 === $code ) {
+				delete_transient( $this->token_schluessel() );
+			}
+			$meldung = is_array( $daten ) ? (string) ( $daten['error']['message'] ?? '' ) : '';
+			throw new GraphFehler( esc_html( sprintf( 'Graph-Fehler %d: %s', $code, '' !== $meldung ? $meldung : 'unbekannt' ) ), $code );
+		}
+		return is_array( $daten ) ? $daten : array();
+	}
+
+	/**
+	 * Zugriffstoken (gecacht als Transient bis kurz vor Ablauf).
+	 *
+	 * @return string
+	 * @throws GraphFehler Bei unvollständigen Zugangsdaten oder Anmeldefehlern.
+	 */
+	private function token(): string {
+		$schluessel = $this->token_schluessel();
+		$token      = get_transient( $schluessel );
+		if ( is_string( $token ) && '' !== $token ) {
+			return $token;
+		}
+		if ( ! $this->einstellungen->vollstaendig() ) {
+			throw new GraphFehler( 'Zugangsdaten unvollständig (Mandant, Client-ID, Client-Secret).', 0 );
+		}
+
+		$antwort = wp_remote_post(
+			'https://login.microsoftonline.com/' . rawurlencode( (string) $this->einstellungen->wert( 'mandant_id' ) ) . '/oauth2/v2.0/token',
+			array(
+				'timeout' => 20,
+				'body'    => array(
+					'client_id'     => (string) $this->einstellungen->wert( 'client_id' ),
+					'client_secret' => $this->einstellungen->client_secret(),
+					'scope'         => 'https://graph.microsoft.com/.default',
+					'grant_type'    => 'client_credentials',
+				),
+			)
+		);
+		if ( is_wp_error( $antwort ) ) {
+			throw new GraphFehler( esc_html( $antwort->get_error_message() ), 0 );
+		}
+		$code  = (int) wp_remote_retrieve_response_code( $antwort );
+		$daten = json_decode( (string) wp_remote_retrieve_body( $antwort ), true );
+		if ( 200 !== $code || ! is_array( $daten ) || empty( $daten['access_token'] ) ) {
+			$meldung = is_array( $daten ) ? (string) ( $daten['error_description'] ?? $daten['error'] ?? '' ) : '';
+			throw new GraphFehler( esc_html( sprintf( 'Anmeldung an Entra ID fehlgeschlagen (%d): %s', $code, '' !== $meldung ? $meldung : 'unbekannt' ) ), $code );
+		}
+
+		$token = (string) $daten['access_token'];
+		set_transient( $schluessel, $token, max( 60, (int) ( $daten['expires_in'] ?? 3600 ) - 120 ) );
+		return $token;
+	}
+}

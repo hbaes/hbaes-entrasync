@@ -1,0 +1,141 @@
+<?php
+/**
+ * Protokolltabelle der Synchronisierungsläufe.
+ *
+ * @package HbaesAzureSync
+ */
+
+namespace Hbaes\AzureSync;
+
+// Direkten Aufruf der Datei verhindern.
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Schema (dbDelta) und Zugriff auf {prefix}hbaes_azuresync_protokoll.
+ */
+final class Protokoll {
+
+	/** Bei jeder Schemaänderung erhöhen. */
+	public const SCHEMA_VERSION = 1;
+
+	public const OPTION_SCHEMA = 'hbaes_azuresync_schema_version';
+
+	/** Einträge älter als diese Anzahl Tage löscht aufraeumen(). */
+	public const AUFBEWAHRUNG_TAGE = 90;
+
+	/**
+	 * Tabellenname mit Präfix.
+	 *
+	 * @return string
+	 */
+	public function tabelle(): string {
+		global $wpdb;
+		return $wpdb->prefix . 'hbaes_azuresync_protokoll';
+	}
+
+	/**
+	 * Legt die Tabelle an bzw. passt sie an, wenn sich SCHEMA_VERSION geändert hat.
+	 *
+	 * @return void
+	 */
+	public function schema_aktualisieren(): void {
+		if ( (int) get_option( self::OPTION_SCHEMA ) !== self::SCHEMA_VERSION ) {
+			$this->tabelle_anlegen();
+		}
+	}
+
+	/**
+	 * Legt die Tabelle per dbDelta() an (INT, kein UNSIGNED; Zeitpunkt in UTC).
+	 *
+	 * @return void
+	 */
+	public function tabelle_anlegen(): void {
+		global $wpdb;
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+
+		$sql = "CREATE TABLE {$this->tabelle()} (
+			id INT NOT NULL AUTO_INCREMENT,
+			zeitpunkt DATETIME NOT NULL,
+			ausloeser VARCHAR(20) NOT NULL DEFAULT '',
+			status VARCHAR(20) NOT NULL DEFAULT '',
+			angelegt INT NOT NULL DEFAULT 0,
+			aktualisiert INT NOT NULL DEFAULT 0,
+			deaktiviert INT NOT NULL DEFAULT 0,
+			reaktiviert INT NOT NULL DEFAULT 0,
+			probelauf TINYINT NOT NULL DEFAULT 0,
+			meldung TEXT NULL,
+			PRIMARY KEY  (id),
+			KEY zeitpunkt (zeitpunkt)
+		) {$wpdb->get_charset_collate()};";
+
+		dbDelta( $sql );
+		update_option( self::OPTION_SCHEMA, self::SCHEMA_VERSION, false );
+	}
+
+	/**
+	 * Schreibt einen Eintrag.
+	 *
+	 * @param string               $ausloeser Auslöser.
+	 * @param array<string, mixed> $ergebnis  Ergebnis aus Synchronisierung::ausfuehren().
+	 * @return int ID des Eintrags (0 bei Fehler).
+	 */
+	public function schreiben( string $ausloeser, array $ergebnis ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		$ok = $wpdb->insert(
+			$this->tabelle(),
+			array(
+				'zeitpunkt'    => current_time( 'mysql', true ),
+				'ausloeser'    => substr( $ausloeser, 0, 20 ),
+				'status'       => substr( (string) ( $ergebnis['status'] ?? '' ), 0, 20 ),
+				'angelegt'     => (int) ( $ergebnis['angelegt'] ?? 0 ),
+				'aktualisiert' => (int) ( $ergebnis['aktualisiert'] ?? 0 ),
+				'deaktiviert'  => (int) ( $ergebnis['deaktiviert'] ?? 0 ),
+				'reaktiviert'  => (int) ( $ergebnis['reaktiviert'] ?? 0 ),
+				'probelauf'    => empty( $ergebnis['probelauf'] ) ? 0 : 1,
+				'meldung'      => mb_substr( implode( "\n", (array) ( $ergebnis['fehler'] ?? array() ) ), 0, 10000 ),
+			),
+			array( '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%s' )
+		);
+		return $ok ? (int) $wpdb->insert_id : 0;
+	}
+
+	/**
+	 * Die letzten Einträge, neueste zuerst.
+	 *
+	 * @param int $anzahl Anzahl.
+	 * @return array<int, object>
+	 */
+	public function letzte( int $anzahl = 20 ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		return (array) $wpdb->get_results(
+			$wpdb->prepare( 'SELECT * FROM %i ORDER BY id DESC LIMIT %d', $this->tabelle(), max( 1, $anzahl ) )
+		);
+	}
+
+	/**
+	 * Löscht Einträge älter als AUFBEWAHRUNG_TAGE.
+	 *
+	 * @return void
+	 */
+	public function aufraeumen(): void {
+		global $wpdb;
+		$grenze = gmdate( 'Y-m-d H:i:s', time() - self::AUFBEWAHRUNG_TAGE * DAY_IN_SECONDS );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE zeitpunkt < %s', $this->tabelle(), $grenze ) );
+	}
+
+	/**
+	 * Entfernt die Tabelle (Deinstallation).
+	 *
+	 * @return void
+	 */
+	public function tabelle_loeschen(): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $this->tabelle() ) );
+	}
+}

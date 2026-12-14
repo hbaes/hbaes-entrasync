@@ -1,0 +1,140 @@
+<?php
+/**
+ * Einstiegspunkt: baut die Dienste und registriert alle Hooks.
+ *
+ * @package HbaesAzureSync
+ */
+
+namespace Hbaes\AzureSync;
+
+// Direkten Aufruf der Datei verhindern.
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Singleton mit den gemeinsam genutzten Diensten.
+ */
+final class Plugin {
+
+	/** Name des WP-Cron-Hooks für den zeitgesteuerten Abgleich. */
+	public const CRON_HOOK = 'hbaes_azuresync_cron';
+
+	/**
+	 * Einzige Instanz.
+	 *
+	 * @var Plugin|null
+	 */
+	private static ?Plugin $instanz = null;
+
+	public readonly Einstellungen $einstellungen;
+	public readonly Protokoll $protokoll;
+	public readonly GraphClient $graph;
+	public readonly Synchronisierung $synchronisierung;
+
+	/**
+	 * Erzeugt die Dienste (keine Hooks, keine Datenbankzugriffe).
+	 */
+	private function __construct() {
+		$this->einstellungen    = new Einstellungen();
+		$this->protokoll        = new Protokoll();
+		$this->graph            = new GraphClient( $this->einstellungen );
+		$this->synchronisierung = new Synchronisierung( $this->einstellungen, $this->graph, $this->protokoll );
+	}
+
+	/**
+	 * Liefert die einzige Instanz.
+	 *
+	 * @return self
+	 */
+	public static function instanz(): self {
+		return self::$instanz ??= new self();
+	}
+
+	/**
+	 * Registriert alle Hooks.
+	 *
+	 * @return void
+	 */
+	public function starten(): void {
+		// Der Aktivierungs-Hook läuft bei Updates nicht, deshalb das Schema hier nachziehen.
+		add_action( 'plugins_loaded', array( $this->protokoll, 'schema_aktualisieren' ) );
+
+		add_action(
+			self::CRON_HOOK,
+			function (): void {
+				$this->synchronisierung->ausfuehren( 'cron' );
+				$this->protokoll->aufraeumen();
+			}
+		);
+
+		// Intervall geändert → Cron neu planen.
+		add_action( 'add_option_' . Einstellungen::OPTION, array( $this, 'cron_planen' ), 10, 0 );
+		add_action( 'update_option_' . Einstellungen::OPTION, array( $this, 'cron_planen' ), 10, 0 );
+
+		( new Ereignisse( $this->einstellungen, $this->synchronisierung ) )->registrieren();
+
+		if ( is_admin() ) {
+			( new Admin\Einstellungsseite( $this->einstellungen, $this->synchronisierung, $this->protokoll ) )->registrieren();
+		}
+
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			\WP_CLI::add_command( 'azuresync', new Cli( $this->einstellungen, $this->synchronisierung, $this->protokoll ) );
+		}
+	}
+
+	/**
+	 * Aktivierung: Tabelle anlegen, Option ohne Autoload anlegen, Cron planen.
+	 *
+	 * @return void
+	 */
+	public function aktivieren(): void {
+		$this->protokoll->tabelle_anlegen();
+		add_option( Einstellungen::OPTION, array(), '', false );
+		$this->cron_planen();
+	}
+
+	/**
+	 * Deaktivierung: Cron entfernen (Daten bleiben erhalten).
+	 *
+	 * @return void
+	 */
+	public function deaktivieren(): void {
+		wp_clear_scheduled_hook( self::CRON_HOOK );
+	}
+
+	/**
+	 * Plant den Cron-Hook passend zum eingestellten Intervall ('aus' = kein Cron).
+	 *
+	 * @return void
+	 */
+	public function cron_planen(): void {
+		$intervall = (string) $this->einstellungen->wert( 'intervall' );
+		$geplant   = wp_get_scheduled_event( self::CRON_HOOK );
+		if ( $geplant && $geplant->schedule === $intervall ) {
+			return;
+		}
+		wp_clear_scheduled_hook( self::CRON_HOOK );
+		if ( 'aus' !== $intervall ) {
+			wp_schedule_event( time() + 5 * MINUTE_IN_SECONDS, $intervall, self::CRON_HOOK );
+		}
+	}
+
+	/**
+	 * Deinstallation: Cron, Tabelle, Optionen, Token und Benutzer-Metadaten entfernen.
+	 * Die angelegten WordPress-Benutzer bleiben bestehen.
+	 *
+	 * @return void
+	 */
+	public function deinstallieren(): void {
+		wp_clear_scheduled_hook( self::CRON_HOOK );
+		delete_transient( $this->graph->token_schluessel() );
+		$this->protokoll->tabelle_loeschen();
+		delete_option( Einstellungen::OPTION );
+		delete_option( Protokoll::OPTION_SCHEMA );
+		delete_option( Synchronisierung::SPERRE );
+		foreach ( array( Synchronisierung::META_OBJEKT_ID, Synchronisierung::META_DEAKTIVIERT, Synchronisierung::META_ROLLEN ) as $schluessel ) {
+			delete_metadata( 'user', 0, $schluessel, '', true );
+		}
+	}
+}

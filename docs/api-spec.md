@@ -1,0 +1,227 @@
+# Schnittstellen (API-Spezifikation)
+
+Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
+Stand: Version 0.1.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+
+## Inhalt
+
+1. [Überblick](#überblick)
+2. [Seite im Backend](#seite-im-backend)
+3. [Aktionen über admin-post.php](#aktionen-über-admin-postphp)
+4. [WP-CLI](#wp-cli)
+5. [WordPress-Hooks](#wordpress-hooks)
+6. [Optionen](#optionen)
+7. [Konstanten](#konstanten)
+8. [Ergebnis eines Abgleichs](#ergebnis-eines-abgleichs)
+9. [PHP-Dienste](#php-dienste)
+10. [Microsoft Graph](#microsoft-graph)
+11. [Fehlermeldungen](#fehlermeldungen)
+
+## Überblick
+
+Das Plugin hat **keine REST-API, keine AJAX-Endpunkte, keine Shortcodes und keine Blöcke**.
+
+| Art | Einstieg | Antwort |
+|---|---|---|
+| Seite | `wp-admin/options-general.php?page=hbaes-azuresync` (GET) | HTML |
+| Einstellungen speichern | `wp-admin/options.php` (POST, Settings API, Gruppe `hbaes_azuresync`) | Redirect zurück |
+| Abgleich starten | `wp-admin/admin-post.php` (POST, `action=hbaes_azuresync_ausfuehren`) | Redirect (302) zurück auf die Seite |
+| Kommandozeile | `studio wp azuresync …` | Text/Tabelle |
+| Zeitgesteuert | WP-Cron-Hook `hbaes_azuresync_cron` | – |
+| Erweiterung | Action `hbaes_azuresync_abgeschlossen`, Filter `hbaes_azuresync_verknuepfte_benutzer` | – |
+
+Alle Backend-Zugriffe erfordern die Capability `manage_options`.
+
+## Seite im Backend
+
+**Einstellungen → Azure-Sync** (`options-general.php?page=hbaes-azuresync`). Die Seite enthält:
+
+- das Formular für alle Einstellungen (siehe [Optionen](#optionen)),
+- die Buttons „Jetzt synchronisieren“ und „Probelauf“. Beide sind deaktiviert, solange die Zugangsdaten unvollständig sind,
+- einen Hinweis mit dem Ergebnis des letzten Button-Laufs (einmalig, aus dem Transient `hbaes_azuresync_ergebnis_<user_id>`),
+- eine Tabelle mit den letzten 20 Protokolleinträgen.
+
+Das Secret-Feld wird nie vorbelegt. Kommt das Secret aus der Konstante, wird statt des Felds ein Hinweis angezeigt.
+
+## Aktionen über admin-post.php
+
+### `hbaes_azuresync_ausfuehren`
+
+| Parameter | Pflicht | Bedeutung |
+|---|---|---|
+| `action` | ja | `hbaes_azuresync_ausfuehren` |
+| `_wpnonce` | ja | Nonce zur Aktion `hbaes_azuresync_ausfuehren` |
+| `probelauf` | nein | `1` = Probelauf |
+
+Ablauf: Rechteprüfung (`manage_options`, sonst 403), `check_admin_referer()`, dann
+`Synchronisierung::ausfuehren( 'admin', $probelauf )`. Das Ergebnis wird 60 s im Transient gehalten, danach folgt der
+Redirect auf die Einstellungsseite.
+
+## WP-CLI
+
+Befehl `azuresync`, registriert nur bei `WP_CLI`. In Studio immer mit `studio wp` aufrufen.
+
+### `studio wp azuresync ausfuehren [--probelauf]`
+
+Alias: `run`. Führt den vollständigen Abgleich mit dem Auslöser `cli` aus. Ausgabe: je Zähler eine Zeile, Fehler als
+`Warning:`. Der Exit-Code ist 1 bei Status `fehler` oder `uebersprungen`, sonst 0 (auch bei `teilweise`).
+
+```
+angelegt:     2
+aktualisiert: 0
+deaktiviert:  0
+reaktiviert:  0
+unveraendert: 14
+Success: Synchronisierung: erfolg
+```
+
+### `studio wp azuresync status`
+
+Zeigt, ob die Zugangsdaten vollständig sind, die Herkunft des Secrets (`wp-config.php` oder Option), Gruppe,
+Standardrolle, Intervall, den nächsten Cron-Lauf (Ortszeit) und den letzten Protokolleintrag (UTC).
+
+### `studio wp azuresync protokoll [--anzahl=<n>] [--format=<format>]`
+
+Gibt die letzten Protokolleinträge aus (Standard: 20, `table`). Formate: `table`, `csv`, `json`. Spalten: `id`,
+`zeitpunkt`, `ausloeser`, `status`, `angelegt`, `aktualisiert`, `deaktiviert`, `reaktiviert`, `probelauf`, `meldung`.
+
+## WordPress-Hooks
+
+### Vom Plugin ausgelöst
+
+| Hook | Art | Parameter | Wann |
+|---|---|---|---|
+| `hbaes_azuresync_abgeschlossen` | Action | `array $ergebnis`, `string $ausloeser` | Nach jedem vollständigen Abgleich (auch bei `fehler`, nicht bei `uebersprungen`) |
+| `hbaes_azuresync_verknuepfte_benutzer` | Filter | `array<int,string> $zuordnung` (Benutzer-ID → Objekt-ID) | Vor „fehlende deaktivieren“. Nur die zurückgegebenen Benutzer werden geprüft |
+| `hbaes_azuresync_cron` | Cron-Action | – | Je nach Intervall. Führt den Abgleich mit Auslöser `cron` aus und räumt das Protokoll auf |
+
+### Vom Plugin genutzt
+
+| Hook | Priorität | Zweck |
+|---|---|---|
+| `plugins_loaded` | 10 | Schema-Version prüfen |
+| `authenticate` | 100 | Deaktivierte Benutzer abweisen (`WP_Error` mit Code `hbaes_azuresync_deaktiviert`) |
+| `wp_login` | 10 | Einzelabgleich, wenn `bei_login_aktualisieren` aktiv ist und die Zugangsdaten vollständig sind |
+| `add_option_hbaes_azuresync_einstellungen`, `update_option_hbaes_azuresync_einstellungen` | 10 | Cron neu planen |
+| `admin_menu`, `admin_init`, `admin_post_hbaes_azuresync_ausfuehren` | 10 | Seite, Settings API, Button-Aktion |
+| `send_email_change_email` | – | Während eines Profilabgleichs vorübergehend `false` |
+
+## Optionen
+
+Option `hbaes_azuresync_einstellungen` (Array, Autoload aus), bereinigt durch `Einstellungen::bereinigen()`:
+
+| Schlüssel | Typ | Standard | Gültige Werte / Bereinigung |
+|---|---|---|---|
+| `mandant_id` | string | `''` | Mandanten-GUID oder Domäne (`contoso.onmicrosoft.com`). Erlaubt sind nur `A–Z a–z 0–9 . -` |
+| `client_id` | string | `''` | GUID der App-Registrierung, sonst `''` |
+| `client_secret` | string | `''` | Ein leeres Feld behält den gespeicherten Wert. Die Konstante hat Vorrang |
+| `gruppe_id` | string | `''` | GUID einer Gruppe oder `''` (= alle Benutzer) |
+| `standardrolle` | string | `subscriber` | Vorhandene Rolle außer `administrator`, sonst `subscriber` |
+| `intervall` | string | `aus` | `aus`, `hourly`, `twicedaily`, `daily` |
+| `fehlende_deaktivieren` | bool | `false` | Checkbox |
+| `bei_login_aktualisieren` | bool | `true` | Checkbox |
+
+Die Zugangsdaten gelten als vollständig (`Einstellungen::vollstaendig()`), wenn `mandant_id`, `client_id` und das Secret
+nicht leer sind.
+
+Weitere Optionen und Transients: siehe [architecture.md](architecture.md#optionen-und-transients).
+
+## Konstanten
+
+| Konstante | Ort | Bedeutung |
+|---|---|---|
+| `HBAES_AZURESYNC_CLIENT_SECRET` | `wp-config.php` | Client-Secret. Hat Vorrang vor der Option (empfohlen) |
+| `HBAES_AZURESYNC_VERSION` | Plugin | Plugin-Version |
+| `HBAES_AZURESYNC_FILE`, `HBAES_AZURESYNC_DIR` | Plugin | Pfad der Hauptdatei bzw. des Plugin-Ordners |
+
+## Ergebnis eines Abgleichs
+
+Rückgabe von `Synchronisierung::ausfuehren()`. Dasselbe Array bekommt auch `hbaes_azuresync_abgeschlossen`:
+
+```php
+array(
+	'status'       => 'erfolg',  // erfolg | teilweise | fehler | uebersprungen
+	'angelegt'     => 0,
+	'aktualisiert' => 0,
+	'deaktiviert'  => 0,
+	'reaktiviert'  => 0,
+	'unveraendert' => 0,
+	'fehler'       => array(),   // string[]: "upn: Meldung" bzw. allgemeine Meldungen
+	'probelauf'    => false,
+)
+```
+
+| Status | Bedeutung |
+|---|---|
+| `erfolg` | Ohne Fehler durchgelaufen |
+| `teilweise` | Durchgelaufen, aber einzelne Benutzer mit Fehler oder leere Graph-Antwort |
+| `fehler` | `GraphFehler` (Anmeldung, Verbindung, API). Es wurde nichts geändert |
+| `uebersprungen` | Ein anderer Lauf hält die Sperre |
+
+## PHP-Dienste
+
+Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
+
+| Aufruf | Rückgabe | Beschreibung |
+|---|---|---|
+| `->synchronisierung->ausfuehren( string $ausloeser, bool $probelauf = false )` | `array` | Vollständiger Abgleich, siehe [Ergebnis](#ergebnis-eines-abgleichs) |
+| `->synchronisierung->benutzer_aktualisieren( WP_User $benutzer, string $ausloeser = 'login' )` | `string` | Einzelabgleich. Liefert `aktualisiert`, `deaktiviert`, `reaktiviert`, `unveraendert` oder `''` (nicht verknüpft bzw. Graph-Fehler) |
+| `Synchronisierung::ist_deaktiviert( int $benutzer_id )` | `bool` | Ob der Benutzer durch das Plugin deaktiviert ist |
+| `->graph->benutzer_abrufen()` | `array[]` | Alle Benutzer bzw. Gruppenmitglieder, normalisiert. Wirft `GraphFehler` |
+| `->graph->benutzer_holen( string $objekt_id )` | `?array` | Ein Benutzer, `null` bei 404. Wirft `GraphFehler` |
+| `GraphClient::normalisieren( array $eintrag )` | `array` | Graph-Rohdaten ins interne Format |
+| `->einstellungen->alle()` / `->wert( $schluessel )` | `array` / `mixed` | Einstellungen mit Standardwerten |
+| `->einstellungen->client_secret()` / `->vollstaendig()` | `string` / `bool` | Secret (Konstante vor Option) bzw. Vollständigkeit |
+| `->protokoll->letzte( int $anzahl = 20 )` | `object[]` | Protokolleinträge, neueste zuerst |
+| `->protokoll->schreiben( string $ausloeser, array $ergebnis )` | `int` | Eintrag schreiben, gibt die ID zurück (0 bei Fehler) |
+
+Internes Benutzerformat (`normalisieren()`):
+
+| Schlüssel | Quelle in Graph |
+|---|---|
+| `objekt_id` | `id` |
+| `anzeigename` | `displayName` |
+| `vorname` | `givenName` |
+| `nachname` | `surname` |
+| `email` | `mail`, sonst `userPrincipalName` (klein geschrieben) |
+| `upn` | `userPrincipalName` (klein geschrieben) |
+| `aktiv` | `accountEnabled` (Standard `true`) |
+
+## Microsoft Graph
+
+**Anmeldung** (Client-Credentials-Flow):
+
+```
+POST https://login.microsoftonline.com/{mandant_id}/oauth2/v2.0/token
+client_id, client_secret, scope=https://graph.microsoft.com/.default, grant_type=client_credentials
+```
+
+**Abfragen** (Graph v1.0, Header `Authorization: Bearer …` und `ConsistencyLevel: eventual`, Timeout 20 s):
+
+| Zweck | Anfrage |
+|---|---|
+| Alle Benutzer | `GET /v1.0/users?$select=id,displayName,givenName,surname,mail,userPrincipalName,accountEnabled&$top=999` |
+| Mitglieder einer Gruppe (transitiv) | `GET /v1.0/groups/{gruppe_id}/transitiveMembers/microsoft.graph.user?$select=…&$top=999` |
+| Ein Benutzer | `GET /v1.0/users/{objekt_id}?$select=…` |
+
+Weitere Seiten werden über `@odata.nextLink` geholt.
+
+**Benötigte Anwendungsberechtigungen** (App-Registrierung, mit Administratorzustimmung):
+
+| Berechtigung | Wann |
+|---|---|
+| `User.Read.All` | immer |
+| `GroupMember.Read.All` | wenn `gruppe_id` gesetzt ist |
+
+## Fehlermeldungen
+
+| Meldung | Ursache |
+|---|---|
+| `Zugangsdaten unvollständig (Mandant, Client-ID, Client-Secret).` | Einstellungen unvollständig |
+| `Anmeldung an Entra ID fehlgeschlagen (<code>): <error_description>` | Falsche Mandanten-ID, Client-ID oder falsches Secret, abgelaufenes Secret |
+| `Graph-Fehler <code>: <message>` | z. B. 403 bei fehlender Berechtigung, 404 bei falscher Gruppen-ID |
+| `Es läuft bereits eine Synchronisierung.` | Sperre gesetzt (Status `uebersprungen`) |
+| `Graph lieferte keine Benutzer – Deaktivierung fehlender Benutzer übersprungen.` | Leere Antwort bei aktivem `fehlende_deaktivieren` |
+| `<upn>: keine gültige E-Mail-Adresse` | Neuer Benutzer ohne verwertbare `mail` bzw. UPN |
+| `<upn>: E-Mail-Adresse gehört bereits einem anderen Benutzer` | E-Mail-Änderung kollidiert mit einem anderen WP-Konto |
+| `Dieses Konto ist in Microsoft Entra ID deaktiviert.` | Anmeldeversuch eines deaktivierten Benutzers (`WP_Error` `hbaes_azuresync_deaktiviert`) |

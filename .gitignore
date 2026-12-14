@@ -1,0 +1,6 @@
+# Composer (nur für phpcs)
+/vendor/
+# Lokale phpcs-Abweichungen
+/phpcs.xml
+# Lokale Claude-Code-Einstellungen
+.claude/

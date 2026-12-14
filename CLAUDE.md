@@ -1,0 +1,63 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Kontext
+
+Eigenes WordPress-Plugin „Azure-Sync“: gleicht WordPress-Benutzer mit Microsoft Entra ID (Azure AD) über Microsoft Graph
+ab. Nur lesend gegenüber Entra ID. Allgemeine Studio-/WP-CLI- und Datenbankregeln stehen in der Root-`CLAUDE.md` →
+`AGENTS.md` → `STUDIO.md` sowie `.claude/rules/`. Eigenes Git-Repository (Branch `main`); das Site-Repo ignoriert den Ordner.
+
+## Befehle
+
+`studio` gibt es nur in **PowerShell**, nicht in Git Bash. `php` und `composer` sind nicht im PATH. Die Zeile
+„Parameterformat falsch - 65001.“ in der `studio`-Ausgabe ist harmlos.
+
+```powershell
+.\tests\alle-tests.ps1                              # alle tests/test_*.php, Exit-Code 1 bei Fehlern
+.\tests\alle-tests.ps1 -Muster 'test_sync*'         # einzelne Tests
+studio wp eval-file wp-content\plugins\hbaes-azuresync\tests\test_synchronisierung.php   # aus dem Site-Ordner
+studio wp azuresync ausfuehren [--probelauf]        # Alias: run
+studio wp azuresync status
+studio wp azuresync protokoll [--anzahl=20] [--format=table|csv|json]
+composer install; composer lint / composer lint:fix # WPCS 3 (phpcs.xml.dist), braucht PHP + Composer im PATH
+```
+
+## Architektur
+
+Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Ändern kennen muss:
+
+- PSR-4 unter `src/` (Namespace `Hbaes\AzureSync\`) mit eigenem Autoloader `src/autoload.php`. Das Plugin läuft also
+  ohne `vendor/`, Composer dient nur für phpcs. **Neue Klassen** werden in `Plugin::__construct()` erzeugt
+  (Konstruktor-Injektion) und über `readonly`-Eigenschaften bereitgestellt. Hooks registriert `Plugin::starten()`,
+  Admin-Code nur bei `is_admin()`.
+- Alle HTTP-Aufrufe zu Entra ID laufen über `wp_remote_*()` in `GraphClient`. Nur so greift der Mock der Tests.
+- Schutzregeln in `Synchronisierung`, die nicht aufgeweicht werden dürfen: Administratoren werden **nie** deaktiviert.
+  Liefert Graph eine leere Liste, werden fehlende Benutzer **nicht** deaktiviert. Die Sperre `hbaes_azuresync_sperre`
+  wird im `finally` gelöst.
+- Neue Benutzer und Profiländerungen verschicken keine E-Mails.
+- Zeitpunkte im Protokoll in UTC. **Bei jeder Schemaänderung `Protokoll::SCHEMA_VERSION` erhöhen** (wird bei
+  `plugins_loaded` nachgezogen).
+- Bei Änderungen an Schema, Schnittstellen oder Umfang die passende Datei in `docs/` mitpflegen.
+
+Dokumente:
+
+- Klassen, Ablauf, Zustände, Schutzmechanismen, DB-Schema, Optionen/Metas/Transients: @docs/architecture.md
+- Schnittstellen (Backend-Seite, admin-post, WP-CLI, Hooks, Optionen, PHP-Dienste, Graph-Aufrufe, Fehlermeldungen): @docs/api-spec.md
+- Erledigte und offene Aufgaben, bekannte Einschränkungen: @docs/roadmap.md
+
+## Tests
+
+Integrationstests gegen die laufende Studio-Seite, nur über WP-CLI und nur bei `wp_get_environment_type()` = `local`
+bzw. `development`. Jedes Skript beginnt mit `require __DIR__ . '/bootstrap.php';` und gibt je Prüfung `OK …` oder
+`FEHLER …` aus (`az_pruefen()`).
+
+- **Kein echtes Entra ID**: `bootstrap.php` beantwortet Token- und Graph-Anfragen per `pre_http_request` aus
+  `$GLOBALS['az_entra']` (Rohdaten wie von Graph, Helfer `az_entra_benutzer()`). `$GLOBALS['az_http_code']` simuliert
+  Fehler.
+- Die Einstellungen kommen per `pre_option_…`-Filter aus `$GLOBALS['az_einstellungen']`. **Die echte Option nie in
+  Tests speichern.** „Fehlende deaktivieren“ ist per Filter `hbaes_azuresync_verknuepfte_benutzer` auf Objekt-IDs
+  `aztest-…` beschränkt.
+- Testdaten: Benutzer `aztest_…@example.test`, Abgleich mit Auslöser `test` (`az_sync()`). Das Sicherheitsnetz löscht
+  am Skriptende nur diese Benutzer, die Protokolleinträge mit Auslöser `test` nach dem Start, das Test-Token und eine
+  vom Test gesetzte Sperre.
