@@ -76,7 +76,7 @@ Stand: Version 1.1.0.
 - [x] App-Registrierung in Entra ID anlegen und Berechtigungen erteilen (`User.Read.All`, ggf. `GroupMember.Read.All`)
 - [x] Erster Probelauf gegen den echten Mandanten (116 Benutzer, 114 würden angelegt)
 - [x] Sicherheitsgruppe für die WordPress-Benutzer anlegen und als Gruppen-ID eintragen („Alle Benutzer“, 116 Mitglieder)
-- [ ] Überflüssige App-Berechtigungen `User.ReadWrite.All` und `Group.Read.All` entfernen
+- [x] Überflüssige App-Berechtigungen `User.ReadWrite.All` und `Group.Read.All` entfernt (Token enthält nur noch `User.Read.All`, `GroupMember.Read.All`)
 - [x] Ersten echten Abgleich ausführen
 - [x] `composer lint` ausgeführt und alle Befunde behoben (mit PHP 8.2 aus „Local“, siehe `CLAUDE.md`)
 - [x] App-Berechtigung korrigiert (`User.Read.All` als Anwendungsberechtigung mit Administratorzustimmung)
