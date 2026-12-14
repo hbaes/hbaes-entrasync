@@ -84,7 +84,11 @@ $GLOBALS['az_einstellungen'] = array(
 	'bei_login_aktualisieren' => true,
 	'profilfoto_uebernehmen'  => true,
 	'gruppen_als_rollen'      => true,
+	'foto_intervall_stunden'  => 0, // Bei jedem Lauf prüfen (test_profil.php erwartet das); test_sso.php testet das Intervall.
+	'sso_aktiv'               => false,
 );
+$GLOBALS['az_id_token']      = '';      // Antwort der Code-Einlösung (SSO), siehe az_id_token().
+$GLOBALS['az_token_body']    = array(); // Zuletzt an den Token-Endpunkt geschickte Daten.
 $GLOBALS['az_gruppen']       = array(); // Objekt-ID => array( 'name' => …, 'mitglieder' => Objekt-IDs von Benutzern ).
 
 // Gruppenabgleich nur auf Testrollen anwenden, nie auf echte Azure-Rollen der Site.
@@ -122,6 +126,13 @@ add_filter(
 		);
 
 		if ( str_starts_with( $url, 'https://login.microsoftonline.com/' ) ) {
+			$GLOBALS['az_token_body'] = (array) ( $argumente['body'] ?? array() );
+			if ( 'authorization_code' === ( $argumente['body']['grant_type'] ?? '' ) ) {
+				$GLOBALS['az_anfragen'][] = 'code';
+				return '' !== $GLOBALS['az_id_token']
+					? $antwort( 200, array( 'id_token' => $GLOBALS['az_id_token'] ) )
+					: $antwort( 400, array( 'error' => 'invalid_grant' ) );
+			}
 			$GLOBALS['az_anfragen'][] = 'token';
 			return $antwort(
 				200,
@@ -213,6 +224,31 @@ register_shutdown_function(
 		}
 	}
 );
+
+/**
+ * Baut ein (unsigniertes) ID-Token wie vom Token-Endpunkt. Standard-Claims passen zu den Testeinstellungen.
+ *
+ * @param array<string, mixed> $claims Abweichende Claims (null-Werte entfernen den Claim).
+ * @return string
+ */
+function az_id_token( array $claims ): string {
+	$b64    = static fn( string $s ): string => rtrim( strtr( base64_encode( $s ), '+/', '-_' ), '=' );
+	$claims = array_filter(
+		array_merge(
+			array(
+				'aud' => 'aztest-client',
+				'iss' => 'https://login.microsoftonline.com/aztest-tid/v2.0',
+				'tid' => 'aztest-tid',
+				'exp' => time() + 3600,
+				'nbf' => time() - 60,
+				'oid' => 'aztest-anna',
+			),
+			$claims
+		),
+		static fn( $wert ) => null !== $wert
+	);
+	return $b64( '{"alg":"RS256","typ":"JWT"}' ) . '.' . $b64( (string) wp_json_encode( $claims ) ) . '.AZTEST-SIGNATUR';
+}
 
 /**
  * Gibt eine Prüfzeile aus.

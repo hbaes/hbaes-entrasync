@@ -289,6 +289,91 @@ final class Synchronisierung {
 	}
 
 	/**
+	 * SSO: WordPress-Konto zu einer Entra-Objekt-ID. Ein verknüpftes Konto wird direkt verwendet. Sonst wird wie beim
+	 * Abgleich verknüpft oder angelegt, nur wenn der Benutzer die Filter passiert (Gruppe, White-/Blacklist) und
+	 * „Neue Benutzer anlegen“ an ist.
+	 *
+	 * @param string $objekt_id Objekt-ID aus dem ID-Token (oid).
+	 * @return \WP_User|\WP_Error Fehlercodes: sso_deaktiviert, sso_kein_konto, sso_nicht_verfuegbar.
+	 */
+	public function sso_benutzer( string $objekt_id ): \WP_User|\WP_Error {
+		$benutzer = $this->benutzer_zu_objekt_id( $objekt_id );
+		if ( ! $benutzer ) {
+			try {
+				$benutzer = $this->sso_verknuepfen( $objekt_id );
+			} catch ( GraphFehler ) {
+				return new \WP_Error( 'sso_nicht_verfuegbar' );
+			} catch ( \RuntimeException ) {
+				// Anlegen gescheitert (z. B. keine gültige E-Mail) oder nur das Profilfoto: dann gibt es das Konto schon.
+				$benutzer = $this->benutzer_zu_objekt_id( $objekt_id );
+			}
+		}
+		if ( ! $benutzer ) {
+			return new \WP_Error( 'sso_kein_konto' );
+		}
+		if ( self::ist_deaktiviert( $benutzer->ID ) ) {
+			return new \WP_Error( 'sso_deaktiviert' );
+		}
+		return $benutzer;
+	}
+
+	/**
+	 * SSO: verknüpft bzw. legt das Konto zu einer Objekt-ID an, wenn die Filter es zulassen.
+	 *
+	 * @param string $objekt_id Objekt-ID.
+	 * @return \WP_User|null
+	 * @throws GraphFehler       Wenn Graph nicht erreichbar ist.
+	 * @throws \RuntimeException Wenn das Anlegen scheitert.
+	 */
+	private function sso_verknuepfen( string $objekt_id ): ?\WP_User {
+		$eintrag = $this->graph->benutzer_holen( $objekt_id );
+		if ( null === $eintrag || ! $eintrag['aktiv'] || ! $this->einstellungen->benutzer_zugelassen( $eintrag ) ) {
+			return null;
+		}
+		$gruppe = strtolower( (string) $this->einstellungen->wert( 'gruppe_id' ) );
+		if ( '' !== $gruppe && ! in_array( $gruppe, array_map( static fn( $g ) => strtolower( $g['objekt_id'] ), $this->graph->benutzer_gruppen( $objekt_id ) ), true ) ) {
+			return null;
+		}
+
+		$aktion = $this->abgleichen( $eintrag, false );
+		if ( 'nicht_angelegt' === $aktion ) {
+			return null;
+		}
+		$benutzer = $this->benutzer_zu_objekt_id( $objekt_id );
+		if ( $benutzer && 'unveraendert' !== $aktion ) {
+			$this->protokoll->schreiben(
+				'sso',
+				array(
+					'status' => 'erfolg',
+					$aktion  => 1,
+					'fehler' => array( $benutzer->user_login . ': ' . $aktion . ' (Anmeldung mit Microsoft)' ),
+				)
+			);
+		}
+		return $benutzer;
+	}
+
+	/**
+	 * Verknüpftes Konto zu einer Objekt-ID.
+	 *
+	 * @param string $objekt_id Objekt-ID.
+	 * @return \WP_User|null
+	 */
+	private function benutzer_zu_objekt_id( string $objekt_id ): ?\WP_User {
+		if ( '' === $objekt_id ) {
+			return null;
+		}
+		$treffer = get_users(
+			array(
+				'meta_key'   => self::META_OBJEKT_ID, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value' => $objekt_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+				'number'     => 1,
+			)
+		);
+		return $treffer ? $treffer[0] : null;
+	}
+
+	/**
 	 * Ob ein Benutzer durch die Synchronisierung deaktiviert ist.
 	 *
 	 * @param int $benutzer_id Benutzer-ID.

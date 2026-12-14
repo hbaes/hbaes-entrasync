@@ -64,4 +64,8 @@
 	<rule ref="Squiz.Commenting.FileComment.Missing">
 		<exclude-pattern>/tests/test_*</exclude-pattern>
 	</rule>
+	<!-- Tests bauen ID-Tokens (Base64url) für den SSO-Mock. -->
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
 </ruleset>

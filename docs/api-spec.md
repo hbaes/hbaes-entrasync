@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.0.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.1.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -19,7 +19,8 @@ Stand: Version 1.0.0. Das Datenbankschema steht in [architecture.md](architectur
 
 ## Überblick
 
-Das Plugin hat **keine REST-API, keine AJAX-Endpunkte, keine Shortcodes und keine Blöcke**.
+Das Plugin hat **keine REST-API, keine AJAX-Endpunkte, keine Shortcodes und keine Blöcke**. Die einzige öffentliche
+Adresse ist der SSO-Rückruf auf `wp-login.php`.
 
 | Art | Einstieg | Antwort |
 |---|---|---|
@@ -29,6 +30,7 @@ Das Plugin hat **keine REST-API, keine AJAX-Endpunkte, keine Shortcodes und kein
 | Kommandozeile | `studio wp azuresync …` | Text/Tabelle |
 | Zeitgesteuert | WP-Cron-Hook `hbaes_azuresync_cron` | – |
 | Benutzerprofil | `wp-admin/profile.php` bzw. `user-edit.php`: Abschnitt „Microsoft Entra ID“ (nur lesend) | HTML |
+| Anmeldung mit Microsoft | `wp-login.php?action=azuresync_sso` (GET): ohne `code` Start, mit `code`/`error` + `state` Rückruf | Redirect zu Microsoft bzw. ins Backend / zurück auf `wp-login.php?azuresync_fehler=<code>` |
 | Avatar | `get_avatar()` / `get_avatar_url()` über `pre_get_avatar_data` | URL unter `uploads/hbaes-azuresync/fotos/` |
 | Erweiterung | Action `hbaes_azuresync_abgeschlossen`, Filter `hbaes_azuresync_verknuepfte_benutzer` | – |
 
@@ -112,6 +114,7 @@ Gibt die letzten Protokolleinträge aus (Standard: 20, `table`). Formate: `table
 |---|---|---|---|
 | `hbaes_azuresync_abgeschlossen` | Action | `array $ergebnis`, `string $ausloeser` | Nach jedem vollständigen Abgleich (auch bei `fehler`, nicht bei `uebersprungen`) |
 | `hbaes_azuresync_verwaltete_rollen` | Filter | `array<string,string> $rollen` (Slug → Name) | Vor dem Gruppenabgleich. Nur die zurückgegebenen Azure-Rollen werden umbenannt, entzogen oder gelöscht |
+| `hbaes_azuresync_foto_intervall` | Filter | `int $sekunden` | Vor jeder Foto-Prüfung. Mindestabstand zwischen zwei Prüfungen (0 = immer) |
 | `hbaes_azuresync_verknuepfte_benutzer` | Filter | `array<int,string> $zuordnung` (Benutzer-ID → Objekt-ID) | Vor „fehlende deaktivieren“. Nur die zurückgegebenen Benutzer werden geprüft |
 | `hbaes_azuresync_cron` | Cron-Action | – | Je nach Intervall. Führt den Abgleich mit Auslöser `cron` aus |
 | `hbaes_azuresync_protokoll_aufraeumen` | Cron-Action | – | Täglich. Löscht Protokolleinträge, die älter als 3 Monate sind |
@@ -126,6 +129,8 @@ Gibt die letzten Protokolleinträge aus (Standard: 20, `table`). Formate: `table
 | `delete_user` | 10 | Profilfoto des gelöschten Benutzers entfernen |
 | `show_user_profile`, `edit_user_profile` | 10 | Abschnitt „Microsoft Entra ID“ im Profil (nur Backend) |
 | `wp_login` | 10 | Einzelabgleich, wenn `bei_login_aktualisieren` aktiv ist und die Zugangsdaten vollständig sind |
+| `login_form`, `login_form_azuresync_sso`, `wp_login_errors` | 10 | SSO: Button, Start/Rückruf, Fehlermeldung (nur bei `sso_aktiv`) |
+| `init` | 10 | Textdomain `hbaes-azuresync` aus `languages/` laden |
 | `add_option_hbaes_azuresync_einstellungen`, `update_option_hbaes_azuresync_einstellungen` | 10 | Cron neu planen |
 | `admin_menu`, `admin_init`, `admin_post_hbaes_azuresync_ausfuehren` | 10 | Seite, Settings API, Button-Aktion |
 | `send_email_change_email` | – | Während eines Profilabgleichs vorübergehend `false` |
@@ -152,6 +157,8 @@ Option `hbaes_azuresync_einstellungen` (Array, Autoload aus), bereinigt durch `E
 | `benutzer_blacklist` | string[] | `[]` | Muster. Passende Benutzer werden ausgeschlossen, auch wenn sie in der Whitelist stehen |
 | `gruppen_whitelist` | string[] | `[]` | Muster, verglichen mit Gruppenname und Objekt-ID. Leer = alle Gruppen |
 | `gruppen_blacklist` | string[] | `[]` | Muster. Passende Gruppen bekommen keine Rolle, vorhandene Rollen werden entfernt |
+| `foto_intervall_stunden` | int | `6` | 0–168. Profilfoto höchstens so oft bei Graph prüfen, 0 = bei jedem Lauf |
+| `sso_aktiv` | bool | `false` | Checkbox (Tab *Konfiguration*). Button „Mit Microsoft anmelden“ auf `wp-login.php` |
 
 **Muster** (`Muster::passt()`): Ein Eintrag je Zeile, `*` oder `%` steht für beliebig viele Zeichen, Groß-/Kleinschreibung egal, sonst zählt der
 ganze Wert. Im Formular sind die Listen Textfelder, gespeichert werden sie als Array
@@ -205,6 +212,11 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | Aufruf | Rückgabe | Beschreibung |
 |---|---|---|
 | `->synchronisierung->ausfuehren( string $ausloeser, bool $probelauf = false )` | `array` | Vollständiger Abgleich, siehe [Ergebnis](#ergebnis-eines-abgleichs) |
+| `->synchronisierung->sso_benutzer( string $objekt_id )` | `WP_User\|WP_Error` | Konto für SSO (verknüpfen bzw. anlegen nach den Abgleichregeln). Fehler: `sso_kein_konto`, `sso_deaktiviert`, `sso_nicht_verfuegbar` |
+| `->sso->start( string $ziel )` / `->sso->rueckruf( array $get, string $cookie )` | `array` / `array\|WP_Error` | SSO-Ablauf ohne Weiterleitungen und Cookies (für Tests) |
+| `->sso->id_token_pruefen( string $jwt, string $nonce )` | `array\|WP_Error` | Claims prüfen |
+| `Sso::redirect_uri()` | `string` | In Entra ID einzutragende Redirect-URI |
+| `->graph->code_einloesen( string $code, string $verifier, string $redirect_uri )` | `string` | ID-Token zu einem Autorisierungscode. Wirft `GraphFehler` |
 | `->synchronisierung->gruppen_ausfuehren( string $ausloeser, bool $probelauf = false )` | `array` | Nur Gruppenabgleich, Ergebnis mit `nur_gruppen` = `true` |
 | `->gruppen->benutzer_abgleichen( WP_User $benutzer, string $objekt_id, bool $probelauf )` | `array` | Azure-Rollen eines Benutzers (`angelegt`, `zugewiesen`, `entzogen`). Wirft `GraphFehler` |
 | `->graph->benutzer_gruppen( string $objekt_id )` | `array` | Gruppen eines Benutzers (transitiv) |
@@ -257,6 +269,16 @@ POST https://login.microsoftonline.com/{mandant_id}/oauth2/v2.0/token
 client_id, client_secret, scope=https://graph.microsoft.com/.default, grant_type=client_credentials
 ```
 
+**Anmeldung mit Microsoft (SSO)** (Authorization-Code-Flow mit PKCE):
+
+```
+GET  https://login.microsoftonline.com/{mandant_id}/oauth2/v2.0/authorize
+     client_id, response_type=code, response_mode=query, redirect_uri, scope=openid profile email,
+     state, nonce, code_challenge, code_challenge_method=S256, prompt=select_account
+POST https://login.microsoftonline.com/{mandant_id}/oauth2/v2.0/token
+     client_id, client_secret, grant_type=authorization_code, code, code_verifier, redirect_uri, scope
+```
+
 **Abfragen** (Graph v1.0, Header `Authorization: Bearer …` und `ConsistencyLevel: eventual`, Timeout 20 s):
 
 | Zweck | Anfrage |
@@ -281,6 +303,7 @@ Mit `$expand` liefert Graph höchstens 100 Benutzer je Seite (`$top=999` wird ge
 |---|---|
 | `User.Read.All` | immer (Benutzer, Manager, Profilfotos) |
 | `GroupMember.Read.All` | wenn `gruppe_id` gesetzt oder `gruppen_als_rollen` aktiv ist |
+| `openid`, `profile`, `email` (delegiert) | nur für SSO. Dazu die Redirect-URI unter *Authentifizierung → Web* eintragen |
 | `ProfilePhoto.Read.All` | nur falls der Mandant Profilfotos mit `User.Read.All` nicht freigibt (Fehler 403 bei „Profilfoto: …“) |
 
 ## Fehlermeldungen
@@ -302,4 +325,9 @@ Mit `$expand` liefert Graph höchstens 100 Benutzer je Seite (`$top=999` wird ge
 | `Graph lieferte keine Gruppen – Azure-Rollen nicht verändert.` | Leere Gruppenliste, es wird nichts gelöscht |
 | `White-/Blacklist schließt alle Benutzer aus – Deaktivierung fehlender Benutzer übersprungen.` | Kein Benutzer passiert die Listen (z. B. Tippfehler in der Whitelist), niemand wird deaktiviert |
 | `White-/Blacklist schließt alle Gruppen aus – Azure-Rollen nicht verändert.` | Keine Gruppe passiert die Listen, es wird nichts gelöscht |
+| `Die Anmeldung mit Microsoft ist abgelaufen oder ungültig. …` (`sso_status`) | SSO-Rückruf ohne gültigen state (älter als 10 min, schon verwendet, anderer Browser) |
+| `Die Anmeldung bei Microsoft wurde abgebrochen oder abgelehnt.` (`sso_microsoft`) | Microsoft lieferte `error` (z. B. Abbruch, fehlende Zustimmung, falsche Redirect-URI) |
+| `Die Antwort von Microsoft konnte nicht bestätigt werden.` (`sso_token`) | Code-Einlösung gescheitert oder ID-Token passt nicht (aud, iss, tid, exp, nonce) |
+| `Für dieses Microsoft-Konto gibt es kein WordPress-Konto.` (`sso_kein_konto`) | Kein Konto und Anlegen nicht erlaubt (Filter, „Neue Benutzer anlegen“ aus, inaktiv) |
+| `Microsoft Entra ID ist gerade nicht erreichbar. …` (`sso_nicht_verfuegbar`) | Graph-Fehler beim Anlegen per SSO |
 | `Dieses Konto ist in Microsoft Entra ID deaktiviert.` | Anmeldeversuch eines deaktivierten Benutzers (`WP_Error` `hbaes_azuresync_deaktiviert`) |

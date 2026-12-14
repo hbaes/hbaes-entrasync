@@ -64,6 +64,12 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   Benutzer bzw. Gruppen aus, wird nichts deaktiviert bzw. gelöscht (Schutz gegen Tippfehler), das bleibt so.
 - Einstellungsseite mit Tabs: Jedes Formular schickt `_tab` mit, `Einstellungen::bereinigen()` übernimmt nur die Felder
   aus `Einstellungen::TABS`. Eine neue Einstellung braucht einen Eintrag in `STANDARD`, in `bereinigen()` und in `TABS`.
+- SSO (`Sso`): state (Cookie + einmaliger Transient), nonce und PKCE dürfen nicht wegfallen. Neue Konten per SSO
+  entstehen nur über `Synchronisierung::sso_benutzer()`, also mit denselben Regeln wie beim Abgleich. Fehlertexte auf
+  `wp-login.php` sind feste Texte zu Codes (`Sso::meldung()`), nie Text aus der URL. Testbar ohne Weiterleitungen über
+  `start()`/`rueckruf()`, ID-Tokens baut `az_id_token()` in `tests/bootstrap.php`.
+- Übersetzungen: Quellsprache Deutsch. Nach Textänderungen `languages/hbaes-azuresync.pot` neu erzeugen (Befehl im
+  README unter „Entwicklung“). Protokollmeldungen bleiben deutsch (Daten, keine Oberfläche).
 - Profilfoto: Das Format der gespeicherten Datei ist nicht fest. Diese Site wandelt JPEG beim Speichern in AVIF um
   (`webp-uploads`, Filter `image_editor_output_format`), maßgeblich ist der Pfad aus `$editor->save()`. Fotos nur über
   `Profilfoto::datei()`/`pfad()` ansprechen.

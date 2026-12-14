@@ -5,12 +5,12 @@ deaktivieren und reaktivieren. Entra ID ist die Quelle, das Plugin schreibt nie 
 
 | | |
 |---|---|
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Schema-Version | 1 |
 | WordPress | ab 6.7 |
 | PHP | ab 8.2 |
 | Benötigt | Plugin [Members](https://wordpress.org/plugins/members/) (mehrere Rollen je Benutzer, Rechte für die Azure-Rollen) |
-| Entra ID | App-Registrierung in Entra ID mit der Anwendungsberechtigung `User.Read.All` (für Gruppen zusätzlich `GroupMember.Read.All`) |
+| Entra ID | App-Registrierung in Entra ID mit der Anwendungsberechtigung `User.Read.All` (für Gruppen zusätzlich `GroupMember.Read.All`), für SSO die Redirect-URI und die delegierten Berechtigungen `openid`, `profile`, `email` |
 | Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
 | Sprache | Deutsch |
 | Dokumentation | [Architektur und DB-Schema](docs/architecture.md), [Schnittstellen](docs/api-spec.md), [Roadmap](docs/roadmap.md) |
@@ -27,7 +27,7 @@ deaktivieren und reaktivieren. Entra ID ist die Quelle, das Plugin schreibt nie 
 - **Profilfelder:** Position, Abteilung, Telefon, Mobiltelefon, Adresse (Straße, PLZ, Ort, Bundesland, Land) und
   Manager werden übernommen. Sie stehen schreibgeschützt im Benutzerprofil unter „Microsoft Entra ID“, der Manager mit
   Link auf sein WordPress-Konto.
-- **Profilfoto als Profilbild:** Das Foto aus Entra ID wird als WordPress-Profilbild (Avatar) verwendet, also überall,
+- **Profilfoto als Profilbild** (Prüfung bei Graph höchstens alle 6 Stunden, einstellbar): Das Foto aus Entra ID wird als WordPress-Profilbild (Avatar) verwendet, also überall,
   wo WordPress Avatare zeigt (Kommentare, Autorenboxen, Backend). Es wird auf 256×256 zugeschnitten und nur neu geladen,
   wenn es sich in Entra ID geändert hat. Abschaltbar in den Einstellungen.
 - **Gruppen als Rollen:** Jede Gruppe aus Entra ID (Sicherheitsgruppen, Microsoft-365-Gruppen, Verteilerlisten) wird
@@ -46,6 +46,9 @@ deaktivieren und reaktivieren. Entra ID ist die Quelle, das Plugin schreibt nie 
   - Ist ein Konto in Entra ID gesperrt (oder fehlt es, wenn die Option aktiv ist), verliert der WordPress-Benutzer seine
     Rollen. Seine Anmeldung wird abgewiesen, und alle offenen Sitzungen werden beendet.
   - Wird das Konto in Entra ID wieder aktiv, bekommt er seine vorherigen Rollen zurück.
+- **Anmeldung mit Microsoft (SSO):** Button „Mit Microsoft anmelden“ auf der Anmeldeseite (OpenID Connect mit PKCE),
+  die Passwortanmeldung bleibt bestehen. Fehlt das WordPress-Konto, wird es nach denselben Regeln wie beim Abgleich
+  angelegt bzw. verknüpft.
 - **Auslöser:**
   - automatisch per WP-Cron (stündlich, zweimal täglich oder täglich),
   - im Backend per Button,
@@ -106,7 +109,11 @@ dafür eine Rechtsgrundlage. Telefon, Adresse und Manager erscheinen nur im Back
    - Tab *Synchronisierung*: optional Gruppen-ID, Benutzer-White-/Blacklist, Rolle für neue Benutzer, Intervall,
      Optionen sowie Gruppen als Rollen mit Gruppen-White-/Blacklist.
 
-6. **Probelauf** starten und das Ergebnis prüfen. Erst dann *Jetzt synchronisieren* bzw. den automatischen Abgleich
+6. **Optional SSO:** Auf dem Tab *Konfiguration* die angezeigte Redirect-URI kopieren und in der App-Registrierung unter
+   *Authentifizierung → Plattform hinzufügen → Web* eintragen. Unter *API-Berechtigungen* die delegierten Berechtigungen
+   `openid`, `profile` und `email` hinzufügen (meist schon vorhanden). Dann *SSO* einschalten.
+
+7. **Probelauf** starten und das Ergebnis prüfen. Erst dann *Jetzt synchronisieren* bzw. den automatischen Abgleich
    einschalten.
 
 > **Hinweis zu „Verknüpfte Benutzer deaktivieren, die in Entra ID fehlen“:** Diese Option ist standardmäßig aus. Mit
@@ -172,10 +179,23 @@ composer lint        # prüfen
 composer lint:fix    # automatisch korrigierbare Befunde beheben
 ```
 
+**Übersetzungen:** Quellsprache Deutsch, Vorlage `languages/hbaes-azuresync.pot`. Nach Textänderungen neu erzeugen:
+
+```powershell
+studio wp i18n make-pot wp-content\plugins\hbaes-azuresync wp-content\plugins\hbaes-azuresync\languages\hbaes-azuresync.pot --exclude=tests,docs,vendor
+```
+
 **Aufbau:** PSR-4-Klassen unter `src/` (Namespace `Hbaes\AzureSync\`) mit eigenem Autoloader, Einstieg ist
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.1.0
+
+- Anmeldung mit Microsoft (SSO, OpenID Connect mit PKCE): Button auf der Anmeldeseite, Passwortanmeldung bleibt.
+  Fehlende Konten werden nach den Regeln des Abgleichs angelegt bzw. verknüpft.
+- Profilfotos werden höchstens alle 6 Stunden bei Graph geprüft (einstellbar, 0 = bei jedem Lauf).
+- Übersetzungsvorlage `languages/hbaes-azuresync.pot`, Textdomain wird geladen.
 
 ### 1.0.0
 

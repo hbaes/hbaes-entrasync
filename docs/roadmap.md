@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.0.0.
+Stand: Version 1.1.0.
 
 ## Erledigt
 
@@ -59,6 +59,14 @@ Stand: Version 1.0.0.
 
 - [x] Umfang von 0.1.0 bis 0.5.0, Schnittstellen in `docs/api-spec.md` gelten als stabil (Semantic Versioning)
 
+### 1.1.0 – SSO, Foto-Intervall, Übersetzungsvorlage
+
+- [x] Anmeldung mit Microsoft (OpenID Connect, Authorization-Code-Flow mit PKCE), Button neben dem Passwortformular
+- [x] Fehlende Konten bei der SSO-Anmeldung nach den Abgleichregeln anlegen bzw. verknüpfen
+- [x] Profilfoto höchstens alle 6 Stunden prüfen (einstellbar)
+- [x] Übersetzungsvorlage `languages/hbaes-azuresync.pot`, Textdomain laden
+- [x] Tests (`tests/test_sso.php`)
+
 ## Offen
 
 ### Inbetriebnahme
@@ -76,12 +84,13 @@ Stand: Version 1.0.0.
 
 ### Bekannte Einschränkungen
 
-- [ ] Keine Anmeldung per Microsoft (SSO): Neue Benutzer haben ein zufälliges Passwort und müssen „Passwort vergessen“ nutzen
 - [ ] Nur eine Standardrolle für alle neuen Benutzer, keine Zuordnung Entra-Gruppe → WordPress-Rolle
 - [ ] Bestehende Rollen werden beim Abgleich nicht angepasst, nur beim Anlegen und Reaktivieren gesetzt
-- [ ] Keine Übersetzungsdatei (`languages/*.pot`), Texte sind direkt deutsch
+- [ ] Nur die Vorlage `languages/hbaes-azuresync.pot`, noch keine Übersetzung (z. B. Englisch)
 - [ ] Uninstall lässt deaktivierte Benutzer ohne Rolle zurück
 - [ ] Die Anzahl unveränderter Benutzer wird nicht protokolliert
 - [ ] Profilfelder sind nur lesend im Profil sichtbar, es gibt keine Ausgabe im Frontend (Block/Shortcode)
-- [ ] Je Benutzer und Lauf eine Foto-Abfrage (ETag). Bei sehr vielen Benutzern könnte Graph drosseln (429), eine
-      Wiederholung mit `Retry-After` gibt es nicht
+- [ ] Bei Drosselung durch Graph (429) gibt es keine Wiederholung mit `Retry-After` (Foto-Abfragen seit 1.1.0 nur
+      noch alle 6 Stunden je Benutzer)
+- [ ] SSO prüft die Signatur des ID-Tokens nicht (zulässig, weil es direkt vom Token-Endpunkt kommt), kein
+      Single-Logout bei Microsoft

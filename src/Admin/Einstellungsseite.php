@@ -209,6 +209,25 @@ final class Einstellungsseite {
 					</td>
 				</tr>
 			</table>
+
+			<h2><?php esc_html_e( 'Anmeldung mit Microsoft (SSO)', 'hbaes-azuresync' ); ?></h2>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><?php esc_html_e( 'SSO', 'hbaes-azuresync' ); ?></th>
+					<td>
+						<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[sso_aktiv]" value="1" <?php checked( $werte['sso_aktiv'] ); ?>>
+							<?php esc_html_e( 'Button „Mit Microsoft anmelden“ auf der Anmeldeseite anzeigen (Passwortanmeldung bleibt möglich)', 'hbaes-azuresync' ); ?></label>
+						<p class="description"><?php esc_html_e( 'Fehlt das WordPress-Konto, wird es wie beim Abgleich angelegt bzw. verknüpft (Gruppe, White-/Blacklist und „Neue Benutzer anlegen“ gelten).', 'hbaes-azuresync' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="hbaes-azuresync-redirect"><?php esc_html_e( 'Redirect-URI', 'hbaes-azuresync' ); ?></label></th>
+					<td>
+						<input type="text" class="large-text code" id="hbaes-azuresync-redirect" readonly value="<?php echo esc_attr( \Hbaes\AzureSync\Sso::redirect_uri() ); ?>" onclick="this.select()">
+						<p class="description"><?php esc_html_e( 'In der App-Registrierung unter „Authentifizierung“ → Plattform „Web“ eintragen. Benötigte delegierte Berechtigungen: openid, profile, email.', 'hbaes-azuresync' ); ?></p>
+					</td>
+				</tr>
+			</table>
 			<?php submit_button(); ?>
 		</form>
 		<?php
@@ -314,6 +333,19 @@ final class Einstellungsseite {
 							<?php esc_html_e( 'Benutzer bei der Anmeldung aus Entra ID aktualisieren', 'hbaes-azuresync' ); ?></label><br>
 						<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[profilfoto_uebernehmen]" value="1" <?php checked( $werte['profilfoto_uebernehmen'] ); ?>>
 							<?php esc_html_e( 'Profilfoto aus Entra ID als WordPress-Profilbild verwenden', 'hbaes-azuresync' ); ?></label>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="hbaes-azuresync-foto-intervall"><?php esc_html_e( 'Profilfotos prüfen', 'hbaes-azuresync' ); ?></label></th>
+					<td>
+						<?php
+						printf(
+							/* translators: %s: Eingabefeld für die Stunden */
+							esc_html__( 'alle %s Stunden', 'hbaes-azuresync' ),
+							'<input type="number" class="small-text" min="0" max="' . (int) Einstellungen::FOTO_INTERVALL_MAX . '" id="hbaes-azuresync-foto-intervall" name="' . esc_attr( $name ) . '[foto_intervall_stunden]" value="' . (int) $werte['foto_intervall_stunden'] . '">' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Alle Teile sind escaped bzw. Ganzzahlen.
+						);
+						?>
+						<p class="description"><?php esc_html_e( '0 = bei jedem Lauf. Spart je Benutzer und Lauf eine Graph-Abfrage, ein neues Foto erscheint dafür erst nach Ablauf des Intervalls.', 'hbaes-azuresync' ); ?></p>
 					</td>
 				</tr>
 			</table>
@@ -459,7 +491,7 @@ final class Einstellungsseite {
 					<tr>
 						<td><?php echo esc_html( get_date_from_gmt( $zeile->zeitpunkt, 'd.m.Y H:i:s' ) ); ?></td>
 						<td><?php echo esc_html( $zeile->ausloeser ); ?></td>
-						<td><?php echo esc_html( $zeile->status . ( (int) $zeile->probelauf ? ' (Probelauf)' : '' ) ); ?></td>
+						<td><?php echo esc_html( $zeile->status . ( (int) $zeile->probelauf ? ' ' . __( '(Probelauf)', 'hbaes-azuresync' ) : '' ) ); ?></td>
 						<td><?php echo (int) $zeile->angelegt; ?></td>
 						<td><?php echo (int) $zeile->aktualisiert; ?></td>
 						<td><?php echo (int) $zeile->deaktiviert; ?></td>

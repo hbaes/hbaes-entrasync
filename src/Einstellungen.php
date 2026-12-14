@@ -42,11 +42,16 @@ final class Einstellungen {
 		'benutzer_anlegen'        => true,
 		'login_zuordnen'          => false,
 		'kontenzuordnung'         => array(),
+		'sso_aktiv'               => false,
+		'foto_intervall_stunden'  => 6,
 	);
+
+	/** Höchstwert für foto_intervall_stunden (eine Woche). */
+	public const FOTO_INTERVALL_MAX = 168;
 
 	/** Felder je Tab der Einstellungsseite (bereinigen() übernimmt nur die Felder des abgeschickten Tabs). */
 	public const TABS = array(
-		'konfiguration'    => array( 'mandant_id', 'client_id', 'client_secret' ),
+		'konfiguration'    => array( 'mandant_id', 'client_id', 'client_secret', 'sso_aktiv' ),
 		'synchronisierung' => array(
 			'gruppe_id',
 			'benutzer_whitelist',
@@ -59,6 +64,7 @@ final class Einstellungen {
 			'fehlende_deaktivieren',
 			'bei_login_aktualisieren',
 			'profilfoto_uebernehmen',
+			'foto_intervall_stunden',
 			'gruppen_als_rollen',
 			'gruppen_whitelist',
 			'gruppen_blacklist',
@@ -184,6 +190,10 @@ final class Einstellungen {
 			'benutzer_anlegen'        => ! empty( $eingabe['benutzer_anlegen'] ),
 			'login_zuordnen'          => ! empty( $eingabe['login_zuordnen'] ),
 			'kontenzuordnung'         => self::zuordnung_bereinigen( $eingabe['kontenzuordnung'] ?? '' ),
+			'sso_aktiv'               => ! empty( $eingabe['sso_aktiv'] ),
+			'foto_intervall_stunden'  => isset( $eingabe['foto_intervall_stunden'] ) && '' !== $eingabe['foto_intervall_stunden']
+				? min( self::FOTO_INTERVALL_MAX, absint( $eingabe['foto_intervall_stunden'] ) )
+				: self::STANDARD['foto_intervall_stunden'],
 		);
 
 		// Nur die Felder des Tabs übernehmen, den Rest aus dem gespeicherten Stand.

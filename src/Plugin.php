@@ -80,6 +80,13 @@ final class Plugin {
 	public readonly Gruppen $gruppen;
 
 	/**
+	 * Anmeldung mit Microsoft (SSO).
+	 *
+	 * @var Sso
+	 */
+	public readonly Sso $sso;
+
+	/**
 	 * Erzeugt die Dienste (keine Hooks, keine Datenbankzugriffe).
 	 */
 	private function __construct() {
@@ -90,6 +97,7 @@ final class Plugin {
 		$this->profilfoto       = new Profilfoto( $this->einstellungen, $this->graph );
 		$this->gruppen          = new Gruppen( $this->einstellungen, $this->graph );
 		$this->synchronisierung = new Synchronisierung( $this->einstellungen, $this->graph, $this->protokoll, $this->profilfelder, $this->profilfoto, $this->gruppen );
+		$this->sso              = new Sso( $this->einstellungen, $this->graph, $this->synchronisierung );
 	}
 
 	/**
@@ -128,6 +136,15 @@ final class Plugin {
 
 		( new Ereignisse( $this->einstellungen, $this->synchronisierung ) )->registrieren();
 		$this->profilfoto->registrieren();
+		$this->sso->registrieren();
+
+		// Übersetzungen aus languages/ (Quellsprache der Texte ist Deutsch).
+		add_action(
+			'init',
+			static function (): void {
+				load_plugin_textdomain( 'hbaes-azuresync', false, dirname( plugin_basename( HBAES_AZURESYNC_FILE ) ) . '/languages' );
+			}
+		);
 
 		if ( is_admin() ) {
 			( new Admin\Einstellungsseite( $this->einstellungen, $this->synchronisierung, $this->protokoll ) )->registrieren();
@@ -211,6 +228,7 @@ final class Plugin {
 			Synchronisierung::META_ROLLEN,
 			Profilfoto::META_DATEI,
 			Profilfoto::META_ETAG,
+			Profilfoto::META_GEPRUEFT,
 		);
 		foreach ( array_keys( Profilfelder::FELDER ) as $feld ) {
 			$metas[] = Profilfelder::meta_schluessel( $feld );

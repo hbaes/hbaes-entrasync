@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.0.0, Schema-Version 1. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 1.1.0, Schema-Version 1. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -9,15 +9,18 @@ Stand: Version 1.0.0, Schema-Version 1. Die Schnittstellen stehen in [api-spec.m
 2. [Klassen](#klassen)
 3. [Ablauf eines Abgleichs](#ablauf-eines-abgleichs)
 4. [Zuordnung und Zustände eines Benutzers](#zuordnung-und-zustände-eines-benutzers)
-5. [Schutzmechanismen](#schutzmechanismen)
-6. [Datenbank](#datenbank)
+5. [Gruppen als Rollen](#gruppen-als-rollen)
+6. [Anmeldung mit Microsoft (SSO)](#anmeldung-mit-microsoft-sso)
+7. [Übersetzungen](#übersetzungen)
+8. [Schutzmechanismen](#schutzmechanismen)
+9. [Datenbank](#datenbank)
    - [Grundsätze](#grundsätze)
    - [hbaes_azuresync_protokoll](#hbaes_azuresync_protokoll)
    - [Benutzer-Metadaten](#benutzer-metadaten)
    - [Profilfotos (Dateien)](#profilfotos-dateien)
    - [Optionen und Transients](#optionen-und-transients)
    - [Schema-Versionen](#schema-versionen)
-7. [Lebenszyklus des Plugins](#lebenszyklus-des-plugins)
+10. [Lebenszyklus des Plugins](#lebenszyklus-des-plugins)
 
 ## Überblick
 
@@ -54,6 +57,7 @@ PSR-4 unter `src/`, Namespace `Hbaes\AzureSync\`. Eigener Autoloader in `src/aut
 | `Profilfoto` | Profilfoto bei geändertem ETag laden, prüfen, auf 256×256 zuschneiden und speichern. Avatar über `pre_get_avatar_data`, Aufräumen bei `delete_user` |
 | `Gruppen` | Alle Entra-Gruppen als Rollen `azure_<Objekt-ID>` / „Azure: <Gruppenname>“ ohne Rechte. Zuweisung an verknüpfte Benutzer (transitiv) zusätzlich zur Hauptrolle, Rollen gelöschter Gruppen entfernen |
 | `Ereignisse` | Anmeldesperre (`authenticate`) und Abgleich nach `wp_login` |
+| `Sso` | Anmeldung mit Microsoft (OpenID Connect, Authorization-Code-Flow mit PKCE): Button auf `wp-login.php`, Start, Rückruf, Prüfung des ID-Tokens |
 | `Cli` | WP-CLI-Befehl `azuresync` |
 | `Muster` | White-/Blacklists: Mustervergleich mit `*`/`%`, `zugelassen()`, Bereinigung der Listen |
 | `Admin\Einstellungsseite` | *Einstellungen → Azure-Sync* mit den Tabs Konfiguration, Synchronisierung (Formular über die Settings API, Buttons) und Protokoll. Wird nur bei `is_admin()` geladen |
@@ -139,9 +143,11 @@ Der Manager wird als Objekt-ID gespeichert, nicht als WordPress-ID. Sein WordPre
 
 **Profilfoto** (nur wenn `profilfoto_uebernehmen` aktiv ist):
 
+0. Wurde das Foto vor weniger als `foto_intervall_stunden` geprüft (Meta `hbaes_azuresync_foto_geprueft`, Standard 6 h,
+   Filter `hbaes_azuresync_foto_intervall`) und ist die Datei vorhanden, entfällt jede Abfrage. 0 = bei jedem Lauf.
 1. `GET /users/{id}/photo` liefert das ETag (`@odata.mediaEtag`). 404 (`ImageNotFound`) heißt „kein Foto“: Ein
    vorhandenes Foto wird dann gelöscht.
-2. Ist das ETag gleich dem gespeicherten und die Datei vorhanden, passiert nichts. So kommt je Benutzer und Lauf nur eine
+2. Ist das ETag gleich dem gespeicherten und die Datei vorhanden, passiert nichts. So kommt je Benutzer und Prüfung nur eine
    kleine Abfrage zustande.
 3. Sonst wird `GET /users/{id}/photo/$value` geladen (höchstens 5 MB). Es wird geprüft, ob es ein Bild ist (JPEG, PNG,
    GIF, WebP), dann wird es mit `wp_get_image_editor()` auf 256×256 zugeschnitten und gespeichert. Ändert die Site das
@@ -189,6 +195,40 @@ Mehrere Rollen je Benutzer zeigt der WordPress-Kern nicht an. Speichert man ein 
 einer Rollenauswahl, gehen die Azure-Rollen bis zum nächsten Abgleich verloren. Das Members-Plugin zeigt alle Rollen als
 Checkboxen an. Rechte für Azure-Rollen vergibt man dort.
 
+## Anmeldung mit Microsoft (SSO)
+
+Nur wenn `sso_aktiv` an ist und die Zugangsdaten vollständig sind. Die Passwortanmeldung bleibt daneben bestehen.
+
+1. **Button** „Mit Microsoft anmelden“ (`login_form`) verlinkt auf `wp-login.php?action=azuresync_sso` (mit `redirect_to`).
+2. **Start** (`login_form_azuresync_sso` ohne `code`): `state`, `nonce` und PKCE-Verifier erzeugen, im Transient
+   `hbaes_azuresync_sso_<state>` (10 min) mit dem Ziel speichern, Cookie `hbaes_azuresync_sso` = state setzen (HttpOnly,
+   SameSite=Lax) und zu `/{mandant}/oauth2/v2.0/authorize` weiterleiten (`scope=openid profile email`,
+   `code_challenge_method=S256`, `prompt=select_account`).
+3. **Rückruf** (`code` bzw. `error` und `state`): Transient einmalig lesen und löschen, `state` mit dem Cookie vergleichen
+   (Login-CSRF), Code mit Verifier und Client-Secret am Token-Endpunkt einlösen.
+4. **ID-Token prüfen**: `aud` = Client-ID, `iss` = `https://login.microsoftonline.com/{tid}/v2.0`, bei GUID-Mandant
+   `tid` = Mandant, `exp`/`nbf` (±5 min), `nonce`, `oid` vorhanden. Die Signatur wird nicht geprüft: Das Token kommt
+   direkt vom Token-Endpunkt des Mandanten über TLS und mit Client-Secret (OpenID Connect Core 3.1.3.7, Punkt 6).
+5. **Konto** (`Synchronisierung::sso_benutzer()`): über `oid` = `hbaes_azuresync_objekt_id`. Fehlt es, wird der Benutzer
+   aus Graph geholt und **wie beim Abgleich** verknüpft bzw. angelegt, aber nur, wenn er aktiv ist, die Gruppe
+   (`gruppe_id`, transitiv) und die White-/Blacklist passiert und `benutzer_anlegen` an ist. Protokoll mit Auslöser `sso`.
+   Deaktivierte Konten werden abgewiesen.
+6. **Anmelden**: `wp_set_auth_cookie()`, Action `wp_login` (löst den Einzelabgleich samt Gruppenrollen aus), Filter
+   `login_redirect`, Weiterleitung auf das geprüfte Ziel (sonst `wp-admin`).
+
+Fehler führen zurück auf `wp-login.php?azuresync_fehler=<code>` mit einem festen Text (`sso_status`, `sso_microsoft`,
+`sso_token`, `sso_kein_konto`, `sso_deaktiviert`, `sso_nicht_verfuegbar`). Texte von Microsoft werden nie angezeigt.
+
+Einrichtung in Entra ID: Redirect-URI (wird auf dem Tab *Konfiguration* angezeigt) unter *Authentifizierung → Web*
+eintragen. Delegierte Berechtigungen `openid`, `profile`, `email` (Standard, ohne Administratorzustimmung).
+
+## Übersetzungen
+
+Quellsprache der Texte ist Deutsch, Textdomain `hbaes-azuresync`, `Domain Path: /languages`. Die Vorlage
+`languages/hbaes-azuresync.pot` wird mit `studio wp i18n make-pot` erzeugt (siehe `CLAUDE.md`). Übersetzungen
+(`hbaes-azuresync-<locale>.po/.mo`) lädt `load_plugin_textdomain()` bei `init`. Meldungen im Protokoll bleiben deutsch,
+sie sind Daten und keine Oberfläche.
+
 ## Schutzmechanismen
 
 | Risiko | Schutz |
@@ -202,6 +242,9 @@ Checkboxen an. Rechte für Azure-Rollen vergibt man dort.
 | Secret in der Datenbank | Die Konstante `HBAES_AZURESYNC_CLIENT_SECRET` hat Vorrang, die Option hat Autoload aus, das Feld wird nie vorbelegt |
 | Abgleich löscht echte Rollen | Es werden nur Rollen mit dem Präfix `azure_` angefasst, leere Gruppenliste löscht nichts. Tests sehen per Filter nur `azure_aztest…` |
 | Azure-Rollen schalten Rechte frei | Azure-Rollen werden ohne Capabilities angelegt, Rechte gibt es nur, wenn man sie selbst vergibt |
+| Login-CSRF und Replay beim SSO | `state` im Cookie und in einem einmal verwendbaren Transient, `nonce` im ID-Token, PKCE (S256), Ziel nur über `wp_validate_redirect()` |
+| Fremde App oder fremder Mandant beim SSO | `aud`, `iss` und (bei GUID-Mandant) `tid` werden geprüft, das Token kommt nur vom mandantenspezifischen Token-Endpunkt |
+| SSO umgeht Filter | Neue Konten per SSO nur mit denselben Regeln wie beim Abgleich (Gruppe, White-/Blacklist, „Neue Benutzer anlegen“), deaktivierte Konten werden abgewiesen |
 | Abgelaufenes oder widerrufenes Token | Bei HTTP 401 wird der Token-Transient gelöscht, der nächste Aufruf meldet sich neu an |
 
 ## Datenbank
@@ -222,7 +265,7 @@ Ein Eintrag je Abgleich bzw. je geändertem Einzelabgleich.
 |---|---|---|
 | `id` | `INT NOT NULL AUTO_INCREMENT` | Primärschlüssel |
 | `zeitpunkt` | `DATETIME NOT NULL` | Ende des Laufs (UTC) |
-| `ausloeser` | `VARCHAR(20) NOT NULL DEFAULT ''` | `cron`, `admin`, `cli`, `login`, `test` |
+| `ausloeser` | `VARCHAR(20) NOT NULL DEFAULT ''` | `cron`, `admin`, `cli`, `login`, `sso`, `test` |
 | `status` | `VARCHAR(20) NOT NULL DEFAULT ''` | `erfolg`, `teilweise`, `fehler`, `uebersprungen` |
 | `angelegt` | `INT NOT NULL DEFAULT 0` | Anzahl angelegter Benutzer |
 | `aktualisiert` | `INT NOT NULL DEFAULT 0` | Anzahl aktualisierter Benutzer |
@@ -247,6 +290,7 @@ Die Zahl der unveränderten Benutzer wird nicht gespeichert.
 | `hbaes_azuresync_<feld>` | Text (11 Profilfelder, siehe oben) | Abgleich aktiver Benutzer, leer → gelöscht |
 | `hbaes_azuresync_foto` | Pfad relativ zum Upload-Basisordner | Foto gespeichert (gelöscht, wenn es in Entra ID fehlt) |
 | `hbaes_azuresync_foto_etag` | ETag aus Graph | wie `hbaes_azuresync_foto` |
+| `hbaes_azuresync_foto_geprueft` | Unix-Zeit der letzten Foto-Prüfung | jede Foto-Prüfung (nicht im Probelauf) |
 
 ### Profilfotos (Dateien)
 
@@ -265,6 +309,8 @@ Die Zahl der unveränderten Benutzer wird nicht gespeichert.
 | `hbaes_azuresync_sperre` | Option (Autoload aus) | Unix-Zeit des Sperrbeginns, existiert nur während eines Laufs |
 | `hbaes_azuresync_token_<md5(mandant\|client)>` | Transient | Graph-Zugriffstoken, Laufzeit `expires_in − 120 s` (mind. 60 s) |
 | `hbaes_azuresync_ergebnis_<user_id>` | Transient (60 s) | Ergebnis des letzten Button-Laufs für den Hinweis im Backend |
+| `hbaes_azuresync_sso_<state>` | Transient (10 min) | SSO: nonce, PKCE-Verifier und Ziel, beim Rückruf gelöscht |
+| `hbaes_azuresync_sso` | Cookie (10 min) | SSO: state, bindet den Rückruf an den Browser |
 
 ### Schema-Versionen
 

@@ -315,7 +315,7 @@ final class GraphClient {
 		}
 
 		$antwort = wp_remote_post(
-			'https://login.microsoftonline.com/' . rawurlencode( (string) $this->einstellungen->wert( 'mandant_id' ) ) . '/oauth2/v2.0/token',
+			$this->anmelde_url( 'token' ),
 			array(
 				'timeout' => 20,
 				'body'    => array(
@@ -339,5 +339,52 @@ final class GraphClient {
 		$token = (string) $daten['access_token'];
 		set_transient( $schluessel, $token, max( 60, (int) ( $daten['expires_in'] ?? 3600 ) - 120 ) );
 		return $token;
+	}
+
+	/**
+	 * Endpunkt der Microsoft-Identitätsplattform des eingestellten Mandanten.
+	 *
+	 * @param string $art 'authorize' oder 'token'.
+	 * @return string
+	 */
+	public function anmelde_url( string $art ): string {
+		return 'https://login.microsoftonline.com/' . rawurlencode( (string) $this->einstellungen->wert( 'mandant_id' ) ) . '/oauth2/v2.0/' . $art;
+	}
+
+	/**
+	 * SSO: löst einen Autorisierungscode (mit PKCE-Verifier) am Token-Endpunkt ein.
+	 *
+	 * @param string $code         Autorisierungscode aus dem Rückruf.
+	 * @param string $verifier     PKCE-Code-Verifier.
+	 * @param string $redirect_uri Dieselbe Redirect-URI wie bei der Anfrage.
+	 * @return string ID-Token (JWT).
+	 * @throws GraphFehler Wenn Microsoft kein ID-Token liefert.
+	 */
+	public function code_einloesen( string $code, string $verifier, string $redirect_uri ): string {
+		$antwort = wp_remote_post(
+			$this->anmelde_url( 'token' ),
+			array(
+				'timeout' => 20,
+				'body'    => array(
+					'client_id'     => (string) $this->einstellungen->wert( 'client_id' ),
+					'client_secret' => $this->einstellungen->client_secret(),
+					'grant_type'    => 'authorization_code',
+					'code'          => $code,
+					'code_verifier' => $verifier,
+					'redirect_uri'  => $redirect_uri,
+					'scope'         => 'openid profile email',
+				),
+			)
+		);
+		if ( is_wp_error( $antwort ) ) {
+			throw new GraphFehler( esc_html( $antwort->get_error_message() ), 0 );
+		}
+		$code_http = (int) wp_remote_retrieve_response_code( $antwort );
+		$daten     = json_decode( (string) wp_remote_retrieve_body( $antwort ), true );
+		if ( 200 !== $code_http || ! is_array( $daten ) || empty( $daten['id_token'] ) ) {
+			$meldung = is_array( $daten ) ? (string) ( $daten['error_description'] ?? $daten['error'] ?? '' ) : '';
+			throw new GraphFehler( esc_html( sprintf( 'Code-Einlösung fehlgeschlagen (%d): %s', $code_http, '' !== $meldung ? $meldung : 'unbekannt' ) ), (int) $code_http );
+		}
+		return (string) $daten['id_token'];
 	}
 }

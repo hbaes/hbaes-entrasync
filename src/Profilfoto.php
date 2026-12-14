@@ -24,6 +24,9 @@ final class Profilfoto {
 	/** ETag des übernommenen Fotos. */
 	public const META_ETAG = 'hbaes_azuresync_foto_etag';
 
+	/** Zeitpunkt (Unix-Zeit) der letzten Foto-Prüfung bei Graph. */
+	public const META_GEPRUEFT = 'hbaes_azuresync_foto_geprueft';
+
 	/** Ordner relativ zum Upload-Basisordner. */
 	public const ORDNER = 'hbaes-azuresync/fotos';
 
@@ -71,9 +74,52 @@ final class Profilfoto {
 	 * @throws \RuntimeException Wenn das Foto kein gültiges Bild ist oder nicht gespeichert werden kann.
 	 */
 	public function aktualisieren( int $benutzer_id, string $objekt_id, bool $probelauf ): bool {
-		$etag  = $this->graph->foto_etag( $objekt_id );
 		$datei = $this->datei( $benutzer_id );
 
+		// Nur alle foto_intervall_stunden bei Graph nachfragen (0 = bei jedem Lauf). Fehlt die Datei, sofort prüfen.
+		$intervall = $this->intervall();
+		$geprueft  = (int) get_user_meta( $benutzer_id, self::META_GEPRUEFT, true );
+		if ( $intervall > 0 && $geprueft > 0 && time() - $geprueft < $intervall && ( '' === $datei || file_exists( $this->pfad( $datei ) ) ) ) {
+			return false;
+		}
+
+		$etag      = $this->graph->foto_etag( $objekt_id );
+		$geaendert = $this->etag_anwenden( $benutzer_id, $objekt_id, $etag, $datei, $probelauf );
+		if ( ! $probelauf ) {
+			update_user_meta( $benutzer_id, self::META_GEPRUEFT, time() );
+		}
+		return $geaendert;
+	}
+
+	/**
+	 * Prüfintervall in Sekunden.
+	 *
+	 * @return int
+	 */
+	public function intervall(): int {
+		$sekunden = (int) $this->einstellungen->wert( 'foto_intervall_stunden' ) * HOUR_IN_SECONDS;
+
+		/**
+		 * Filtert, wie lange nach einer Foto-Prüfung nicht erneut bei Graph nachgefragt wird.
+		 *
+		 * @param int $sekunden Sekunden (0 = bei jedem Lauf).
+		 */
+		return max( 0, (int) apply_filters( 'hbaes_azuresync_foto_intervall', $sekunden ) );
+	}
+
+	/**
+	 * Lädt, ersetzt oder löscht das Foto je nach ETag.
+	 *
+	 * @param int         $benutzer_id Benutzer-ID.
+	 * @param string      $objekt_id   Objekt-ID.
+	 * @param string|null $etag        ETag aus Graph, null = kein Foto.
+	 * @param string      $datei       Gespeicherte Datei (relativ).
+	 * @param bool        $probelauf   Nichts ändern.
+	 * @return bool Ob sich etwas geändert hat (bzw. ändern würde).
+	 * @throws GraphFehler       Wenn das Foto nicht geladen werden kann.
+	 * @throws \RuntimeException Wenn das Foto nicht gespeichert werden kann.
+	 */
+	private function etag_anwenden( int $benutzer_id, string $objekt_id, ?string $etag, string $datei, bool $probelauf ): bool {
 		if ( null === $etag ) {
 			if ( '' === $datei ) {
 				return false;
