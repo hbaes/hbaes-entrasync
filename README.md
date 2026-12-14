@@ -5,7 +5,7 @@ deaktivieren und reaktivieren. Entra ID ist die Quelle, das Plugin schreibt nie 
 
 | | |
 |---|---|
-| Version | 0.5.0 |
+| Version | 1.0.0 |
 | Schema-Version | 1 |
 | WordPress | ab 6.7 |
 | PHP | ab 8.2 |
@@ -176,6 +176,14 @@ composer lint:fix    # automatisch korrigierbare Befunde beheben
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.0.0
+
+- Erste stabile Version. Umfang wie 0.5.0: Benutzerabgleich mit Profilfeldern und Profilfoto, Gruppen als Rollen,
+  White-/Blacklists, Kontenzuordnung, eigener Gruppenabgleich, Gruppenrollen bei der Anmeldung, Einstellungsseite mit
+  Tabs und Protokoll mit Aufbewahrung von 3 Monaten.
+- Schnittstellen (Optionen, Hooks, WP-CLI, PHP-Dienste in [api-spec.md](docs/api-spec.md)) gelten ab jetzt als stabil.
+  Inkompatible Änderungen gibt es nur mit einer neuen Hauptversion.
 
 ### 0.5.0
 

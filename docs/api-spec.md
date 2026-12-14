@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 0.5.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.0.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 

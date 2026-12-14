@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 0.5.0.
+Stand: Version 1.0.0.
 
 ## Erledigt
 
@@ -55,6 +55,10 @@ Stand: Version 0.5.0.
 - [x] Option „Neue Benutzer anlegen“
 - [x] Tests (`tests/test_zuordnung.php`)
 
+### 1.0.0 – Erste stabile Version
+
+- [x] Umfang von 0.1.0 bis 0.5.0, Schnittstellen in `docs/api-spec.md` gelten als stabil (Semantic Versioning)
+
 ## Offen
 
 ### Inbetriebnahme
@@ -70,7 +74,7 @@ Stand: Version 0.5.0.
 - [x] Eigenes Git-Repository (Branch `main`)
 - [x] Remote auf GitHub (`hbaes/hbaes_azuresync`)
 
-### Bekannte Einschränkungen von 0.1.0
+### Bekannte Einschränkungen
 
 - [ ] Keine Anmeldung per Microsoft (SSO): Neue Benutzer haben ein zufälliges Passwort und müssen „Passwort vergessen“ nutzen
 - [ ] Nur eine Standardrolle für alle neuen Benutzer, keine Zuordnung Entra-Gruppe → WordPress-Rolle
