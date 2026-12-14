@@ -69,9 +69,11 @@ Stand: Version 1.1.0.
 
 ## Offen
 
+- [ ] Implementiere Graph E-Mail als standard Mail system für WordPress.
+
 ### Inbetriebnahme
 
-- [ ] App-Registrierung in Entra ID anlegen und Berechtigungen erteilen (`User.Read.All`, ggf. `GroupMember.Read.All`)
+- [x] App-Registrierung in Entra ID anlegen und Berechtigungen erteilen (`User.Read.All`, ggf. `GroupMember.Read.All`)
 - [x] Erster Probelauf gegen den echten Mandanten (116 Benutzer, 114 würden angelegt)
 - [ ] Sicherheitsgruppe für die WordPress-Benutzer anlegen und als Gruppen-ID eintragen (sonst alle 114 aktiven Konten)
 - [ ] Überflüssige App-Berechtigungen `User.ReadWrite.All` und `Group.Read.All` entfernen
