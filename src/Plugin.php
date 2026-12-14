@@ -27,9 +27,32 @@ final class Plugin {
 	 */
 	private static ?Plugin $instanz = null;
 
+	/**
+	 * Zugriff auf die Einstellungen.
+	 *
+	 * @var Einstellungen
+	 */
 	public readonly Einstellungen $einstellungen;
+
+	/**
+	 * Protokolltabelle.
+	 *
+	 * @var Protokoll
+	 */
 	public readonly Protokoll $protokoll;
+
+	/**
+	 * Client für Microsoft Graph.
+	 *
+	 * @var GraphClient
+	 */
 	public readonly GraphClient $graph;
+
+	/**
+	 * Abgleich mit Entra ID.
+	 *
+	 * @var Synchronisierung
+	 */
 	public readonly Synchronisierung $synchronisierung;
 
 	/**

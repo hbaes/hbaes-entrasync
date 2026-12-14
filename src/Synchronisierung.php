@@ -20,9 +20,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Synchronisierung {
 
-	public const META_OBJEKT_ID  = 'hbaes_azuresync_objekt_id';
+	public const META_OBJEKT_ID   = 'hbaes_azuresync_objekt_id';
 	public const META_DEAKTIVIERT = 'hbaes_azuresync_deaktiviert';
-	public const META_ROLLEN     = 'hbaes_azuresync_vorherige_rollen';
+	public const META_ROLLEN      = 'hbaes_azuresync_vorherige_rollen';
 
 	/** Option als Sperre gegen parallele Läufe (Cron + Admin + CLI). */
 	public const SPERRE = 'hbaes_azuresync_sperre';
@@ -47,7 +47,7 @@ final class Synchronisierung {
 	/**
 	 * Vollständiger Abgleich.
 	 *
-	 * @param string $ausloeser 'cron', 'admin', 'cli', 'test' …
+	 * @param string $ausloeser Auslöser: 'cron', 'admin', 'cli', 'login' oder 'test'.
 	 * @param bool   $probelauf Nur zählen, nichts ändern.
 	 * @return array{status: string, angelegt: int, aktualisiert: int, deaktiviert: int, reaktiviert: int, unveraendert: int, fehler: string[], probelauf: bool}
 	 */
@@ -269,8 +269,10 @@ final class Synchronisierung {
 	private function login_ermitteln( array $eintrag ): string {
 		$basis = substr( sanitize_user( '' !== $eintrag['upn'] ? $eintrag['upn'] : $eintrag['email'], true ), 0, 55 );
 		$login = $basis;
-		for ( $i = 2; username_exists( $login ); $i++ ) {
+		$i     = 2;
+		while ( username_exists( $login ) ) {
 			$login = $basis . '-' . $i;
+			++$i;
 		}
 		return $login;
 	}
@@ -383,7 +385,7 @@ final class Synchronisierung {
 	private function verknuepfte_benutzer(): array {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$zeilen = $wpdb->get_results(
+		$zeilen    = $wpdb->get_results(
 			$wpdb->prepare( "SELECT user_id, meta_value FROM {$wpdb->usermeta} WHERE meta_key = %s", self::META_OBJEKT_ID )
 		);
 		$zuordnung = array();

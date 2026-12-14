@@ -219,7 +219,8 @@ Weitere Seiten werden über `@odata.nextLink` geholt.
 |---|---|
 | `Zugangsdaten unvollständig (Mandant, Client-ID, Client-Secret).` | Einstellungen unvollständig |
 | `Anmeldung an Entra ID fehlgeschlagen (<code>): <error_description>` | Falsche Mandanten-ID, Client-ID oder falsches Secret, abgelaufenes Secret |
-| `Graph-Fehler <code>: <message>` | z. B. 403 bei fehlender Berechtigung, 404 bei falscher Gruppen-ID |
+| `Graph-Fehler 403: … – Der App fehlt die Anwendungsberechtigung …` | Das Token enthält keine passende Rolle (Claim `roles`): Die Berechtigung wurde als „delegiert“ statt als „Anwendung“ angelegt, oder die Administratorzustimmung fehlt. Das Token wird verworfen, der nächste Lauf holt ein neues |
+| `Graph-Fehler <code>: <message>` | Andere API-Fehler, z. B. 404 bei falscher Gruppen-ID |
 | `Es läuft bereits eine Synchronisierung.` | Sperre gesetzt (Status `uebersprungen`) |
 | `Graph lieferte keine Benutzer – Deaktivierung fehlender Benutzer übersprungen.` | Leere Antwort bei aktivem `fehlende_deaktivieren` |
 | `<upn>: keine gültige E-Mail-Adresse` | Neuer Benutzer ohne verwertbare `mail` bzw. UPN |

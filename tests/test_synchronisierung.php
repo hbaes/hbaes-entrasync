@@ -16,7 +16,7 @@ $GLOBALS['az_entra'] = array(
 	az_entra_benutzer( 'bert' ),
 	az_entra_benutzer( 'carl', array( 'accountEnabled' => false ) ),
 );
-$e = az_sync( true );
+$e                   = az_sync( true );
 az_pruefen( 2 === $e['angelegt'] && 'erfolg' === $e['status'], 'Probelauf zählt 2 neue Benutzer' );
 az_pruefen( false === az_wp_benutzer( 'anna' ), 'Probelauf legt nichts an' );
 
@@ -34,13 +34,19 @@ $e = az_sync();
 az_pruefen( 0 === $e['angelegt'] && 0 === $e['aktualisiert'] && 3 === $e['unveraendert'], 'Zweiter Lauf ändert nichts (Carl zählt als unverändert)' );
 
 // Aktualisieren.
-$GLOBALS['az_entra'][0] = az_entra_benutzer( 'anna', array( 'surname' => 'Neu', 'displayName' => 'Anna Neu' ) );
+$GLOBALS['az_entra'][0] = az_entra_benutzer(
+	'anna',
+	array(
+		'surname'     => 'Neu',
+		'displayName' => 'Anna Neu',
+	)
+);
 $e                      = az_sync();
 $anna                   = az_wp_benutzer( 'anna' );
 az_pruefen( 1 === $e['aktualisiert'] && 'Neu' === $anna->last_name && 'Anna Neu' === $anna->display_name, 'Namensänderung übernommen' );
 
 // Verknüpfen über die E-Mail statt Duplikat.
-$dora_id                = wp_insert_user(
+$dora_id               = wp_insert_user(
 	array(
 		'user_login' => 'aztest_dora_alt',
 		'user_pass'  => wp_generate_password(),
@@ -102,7 +108,15 @@ $GLOBALS['az_entra']     = array( az_entra_benutzer( 'bert' ) );
 $GLOBALS['az_http_code'] = 500;
 $e                       = az_sync();
 az_pruefen( 'fehler' === $e['status'] && str_contains( implode( ' ', $e['fehler'] ), 'AZTEST-Fehler' ), 'Graph-Fehler 500 wird gemeldet' );
+az_pruefen( false !== get_transient( Plugin::instanz()->graph->token_schluessel() ), 'Token bleibt bei 500 im Cache' );
+
+// 403: Token verwerfen (neue Administratorzustimmung braucht ein neues Token), Hinweis in der Meldung.
+$GLOBALS['az_http_code'] = 403;
+$e                       = az_sync();
+az_pruefen( 'fehler' === $e['status'] && str_contains( implode( ' ', $e['fehler'] ), 'Administratorzustimmung' ), 'Graph-Fehler 403 nennt die Ursache' );
+az_pruefen( false === get_transient( Plugin::instanz()->graph->token_schluessel() ), 'Token wird bei 403 verworfen' );
 $GLOBALS['az_http_code'] = 200;
+az_sync(); // Neues Token holen.
 
 // Token wird gecacht.
 $GLOBALS['az_anfragen'] = array();

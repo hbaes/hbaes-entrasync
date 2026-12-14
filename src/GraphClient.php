@@ -131,12 +131,19 @@ final class GraphClient {
 		$code  = (int) wp_remote_retrieve_response_code( $antwort );
 		$daten = json_decode( (string) wp_remote_retrieve_body( $antwort ), true );
 		if ( $code < 200 || $code >= 300 ) {
-			// Abgelaufenes oder widerrufenes Token beim nächsten Versuch neu holen.
-			if ( 401 === $code ) {
+			// Token beim nächsten Versuch neu holen: Bei 401 ist es abgelaufen oder widerrufen. Bei 403 fehlen ihm
+			// Berechtigungen, und erst ein neues Token enthält eine inzwischen erteilte Administratorzustimmung.
+			if ( 401 === $code || 403 === $code ) {
 				delete_transient( $this->token_schluessel() );
 			}
 			$meldung = is_array( $daten ) ? (string) ( $daten['error']['message'] ?? '' ) : '';
-			throw new GraphFehler( esc_html( sprintf( 'Graph-Fehler %d: %s', $code, '' !== $meldung ? $meldung : 'unbekannt' ) ), $code );
+			$meldung = sprintf( 'Graph-Fehler %d: %s', $code, '' !== $meldung ? $meldung : 'unbekannt' );
+			if ( 403 === $code ) {
+				$meldung .= ' – Der App fehlt die Anwendungsberechtigung (nicht „delegiert“) User.Read.All'
+					. ( '' !== $this->einstellungen->wert( 'gruppe_id' ) ? ' bzw. GroupMember.Read.All' : '' )
+					. ' oder die Administratorzustimmung.';
+			}
+			throw new GraphFehler( esc_html( $meldung ), (int) $code );
 		}
 		return is_array( $daten ) ? $daten : array();
 	}
@@ -176,7 +183,7 @@ final class GraphClient {
 		$daten = json_decode( (string) wp_remote_retrieve_body( $antwort ), true );
 		if ( 200 !== $code || ! is_array( $daten ) || empty( $daten['access_token'] ) ) {
 			$meldung = is_array( $daten ) ? (string) ( $daten['error_description'] ?? $daten['error'] ?? '' ) : '';
-			throw new GraphFehler( esc_html( sprintf( 'Anmeldung an Entra ID fehlgeschlagen (%d): %s', $code, '' !== $meldung ? $meldung : 'unbekannt' ) ), $code );
+			throw new GraphFehler( esc_html( sprintf( 'Anmeldung an Entra ID fehlgeschlagen (%d): %s', $code, '' !== $meldung ? $meldung : 'unbekannt' ) ), (int) $code );
 		}
 
 		$token = (string) $daten['access_token'];

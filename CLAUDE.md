@@ -23,6 +23,19 @@ studio wp azuresync protokoll [--anzahl=20] [--format=table|csv|json]
 composer install; composer lint / composer lint:fix # WPCS 3 (phpcs.xml.dist), braucht PHP + Composer im PATH
 ```
 
+**Lint auf diesem Rechner** (ohne PHP/Composer im PATH): PHP 8.2 aus „Local“ verwenden. Es hat keine `php.ini`, deshalb
+müssen die Erweiterungen per `-d` geladen werden (`extension_dir=…\ext`, `openssl`, `mbstring`, `zip`, `curl`). Composer
+liegt unter `${env:ProgramFiles(x86)}\Local\resources\extraResources\bin\composer\composer.phar`. `composer install`
+**im Plugin-Ordner scheitert** („Could not delete … vendor/…“), weil ein Dateiwächter im Site-Ordner Dateien sperrt.
+Deshalb `composer.json` und `composer.lock` in ein Verzeichnis außerhalb des Site-Ordners kopieren, dort installieren und
+`vendor\squizlabs\php_codesniffer\bin\phpcs` bzw. `phpcbf` aus dem Plugin-Ordner aufrufen (liest `phpcs.xml.dist`).
+
+```powershell
+$dir = "$env:APPDATA\Local\lightning-services\php-8.2.29+0\bin\win64"
+$a   = @('-d', "extension_dir=$dir\ext", '-d', 'extension=openssl', '-d', 'extension=mbstring', '-d', 'extension=zip', '-d', 'extension=curl')
+& "$dir\php.exe" @a <werkzeuge>\vendor\squizlabs\php_codesniffer\bin\phpcs -s
+```
+
 ## Architektur
 
 Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Ändern kennen muss:

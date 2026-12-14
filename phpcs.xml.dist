@@ -43,6 +43,11 @@
 		<exclude-pattern>/tests/*</exclude-pattern>
 	</rule>
 
+	<!-- WP-CLI schreibt die Signatur ( $args, $assoc ) für alle Unterbefehle vor, auch wenn sie nicht genutzt werden. -->
+	<rule ref="Generic.CodeAnalysis.UnusedFunctionParameter">
+		<exclude-pattern>/src/Cli\.php$</exclude-pattern>
+	</rule>
+
 	<!-- Testskripte laufen nur über WP-CLI: Hilfsfunktionen az_*, Ausgaben ohne Escaping, direkte DB-Zugriffe. -->
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<exclude-pattern>/tests/*</exclude-pattern>

@@ -28,7 +28,10 @@ Stand: Version 0.1.0.
 
 - [ ] App-Registrierung in Entra ID anlegen und Berechtigungen erteilen (`User.Read.All`, ggf. `GroupMember.Read.All`)
 - [ ] Erster Probelauf gegen den echten Mandanten, Ergebnis prüfen
-- [ ] PHP und Composer lokal im PATH einrichten, `composer install` und `composer lint` ausführen, Befunde beheben
+- [x] `composer lint` ausgeführt und alle Befunde behoben (mit PHP 8.2 aus „Local“, siehe `CLAUDE.md`)
+- [ ] App-Berechtigung korrigieren: Der erste echte Lauf scheiterte mit 403, weil das Token keine Rolle enthielt.
+      `User.Read.All` als Anwendungsberechtigung mit Administratorzustimmung erteilen
+- [x] Token wird bei 403 verworfen, damit eine nachträgliche Zustimmung sofort wirkt
 - [x] Eigenes Git-Repository (Branch `main`)
 - [x] Remote auf GitHub (`hbaes/hbaes_azuresync`)
 
