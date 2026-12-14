@@ -30,7 +30,7 @@ Stand: Version 0.1.0.
 - [ ] Erster Probelauf gegen den echten Mandanten, Ergebnis prüfen
 - [ ] PHP und Composer lokal im PATH einrichten, `composer install` und `composer lint` ausführen, Befunde beheben
 - [x] Eigenes Git-Repository (Branch `main`)
-- [ ] Remote auf GitHub einrichten
+- [x] Remote auf GitHub (`hbaes/hbaes_azuresync`)
 
 ### Bekannte Einschränkungen von 0.1.0
 
