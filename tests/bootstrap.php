@@ -59,6 +59,10 @@ function az_testdaten_entfernen( int $ab_id ): void {
 	$wpdb->query(
 		$wpdb->prepare( 'DELETE FROM %i WHERE id > %d AND ausloeser = %s', Plugin::instanz()->protokoll->tabelle(), $ab_id, 'test' )
 	);
+	// Fehlgeschlagene Testmails schreiben mit Auslöser mail, Empfänger sind nur aztest-Adressen.
+	$wpdb->query(
+		$wpdb->prepare( 'DELETE FROM %i WHERE ausloeser = %s AND meldung LIKE %s', Plugin::instanz()->protokoll->tabelle(), 'mail', 'E-Mail an ' . $wpdb->esc_like( 'aztest_' ) . '%' )
+	);
 	// SSO-Tests schreiben mit Auslöser sso, betroffen sind nur aztest-Benutzer.
 	$wpdb->query(
 		$wpdb->prepare( 'DELETE FROM %i WHERE ausloeser = %s AND meldung LIKE %s', Plugin::instanz()->protokoll->tabelle(), 'sso', $wpdb->esc_like( 'aztest_' ) . '%' )
@@ -75,6 +79,7 @@ $GLOBALS['az_start_log'] = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESC
 $GLOBALS['az_entra']     = array();  // Rohdaten wie von Graph (id, displayName, givenName, surname, mail, userPrincipalName, accountEnabled).
 $GLOBALS['az_http_code'] = 200;      // Für Fehlertests auf z. B. 500 setzen.
 $GLOBALS['az_anfragen']  = array();  // Protokoll der gemockten URLs.
+$GLOBALS['az_mails']     = array();  // Über den Graph-Mock gesendete Mails (postfach, methode, daten).
 
 // Testeinstellungen statt der echten Option.
 $GLOBALS['az_einstellungen'] = array(
@@ -153,6 +158,14 @@ add_filter(
 		$GLOBALS['az_anfragen'][] = $url;
 		if ( 200 !== $GLOBALS['az_http_code'] ) {
 			return $antwort( $GLOBALS['az_http_code'], array( 'error' => array( 'message' => 'AZTEST-Fehler' ) ) );
+		}
+		if ( preg_match( '#/v1\.0/users/([^/?]+)/sendMail$#', $url, $treffer ) ) {
+			$GLOBALS['az_mails'][] = array(
+				'postfach' => rawurldecode( $treffer[1] ),
+				'methode'  => (string) ( $argumente['method'] ?? '' ),
+				'daten'    => json_decode( (string) ( $argumente['body'] ?? '' ), true ),
+			);
+			return $antwort( 202, '' );
 		}
 		if ( preg_match( '#/v1\.0/groups\?#', $url ) ) {
 			$liste = array();

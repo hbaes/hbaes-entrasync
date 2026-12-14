@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.2.0, Schema-Version 2. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 1.3.0, Schema-Version 2. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -11,16 +11,17 @@ Stand: Version 1.2.0, Schema-Version 2. Die Schnittstellen stehen in [api-spec.m
 4. [Zuordnung und Zustände eines Benutzers](#zuordnung-und-zustände-eines-benutzers)
 5. [Gruppen als Rollen](#gruppen-als-rollen)
 6. [Anmeldung mit Microsoft (SSO)](#anmeldung-mit-microsoft-sso)
-7. [Übersetzungen](#übersetzungen)
-8. [Schutzmechanismen](#schutzmechanismen)
-9. [Datenbank](#datenbank)
+7. [E-Mail-Versand über Graph](#e-mail-versand-über-graph)
+8. [Übersetzungen](#übersetzungen)
+9. [Schutzmechanismen](#schutzmechanismen)
+10. [Datenbank](#datenbank)
    - [Grundsätze](#grundsätze)
    - [hbaes_azuresync_protokoll](#hbaes_azuresync_protokoll)
    - [Benutzer-Metadaten](#benutzer-metadaten)
    - [Profilfotos (Dateien)](#profilfotos-dateien)
    - [Optionen und Transients](#optionen-und-transients)
    - [Schema-Versionen](#schema-versionen)
-10. [Lebenszyklus des Plugins](#lebenszyklus-des-plugins)
+11. [Lebenszyklus des Plugins](#lebenszyklus-des-plugins)
 
 ## Überblick
 
@@ -60,7 +61,9 @@ PSR-4 unter `src/`, Namespace `Hbaes\AzureSync\`. Eigener Autoloader in `src/aut
 | `Sso` | Anmeldung mit Microsoft (OpenID Connect, Authorization-Code-Flow mit PKCE): Button auf `wp-login.php`, Start, Rückruf, Prüfung des ID-Tokens |
 | `Cli` | WP-CLI-Befehl `azuresync` |
 | `Muster` | White-/Blacklists: Mustervergleich mit `*`/`%`, `zugelassen()`, Bereinigung der Listen |
-| `Admin\Einstellungsseite` | *Einstellungen → Azure-Sync* mit den Tabs Konfiguration, Synchronisierung (Formular über die Settings API, Buttons) und Protokoll. Wird nur bei `is_admin()` geladen |
+| `Mailversand` | E-Mail-Versand über Graph: setzt bei `pre_wp_mail` die globale PHPMailer-Instanz auf `GraphMailer`, baut die Graph-Nachricht, protokolliert Fehler, Testmail |
+| `GraphMailer` | Unterklasse von `WP_PHPMailer` (ab WordPress 6.8). `postSend()` ruft `Mailversand::senden()` statt `mail()`/SMTP |
+| `Admin\Einstellungsseite` | *Einstellungen → Azure-Sync* mit den Tabs Konfiguration, Synchronisierung (Formular über die Settings API, Buttons), E-Mail (Versand, Testmail) und Protokoll. Wird nur bei `is_admin()` geladen |
 
 ## Ablauf eines Abgleichs
 
@@ -234,6 +237,32 @@ Fehler führen zurück auf `wp-login.php?azuresync_fehler=<code>` mit einem fest
 Einrichtung in Entra ID: Redirect-URI (wird auf dem Tab *Konfiguration* angezeigt) unter *Authentifizierung → Web*
 eintragen. Delegierte Berechtigungen `openid`, `profile`, `email` (Standard, ohne Administratorzustimmung).
 
+## E-Mail-Versand über Graph
+
+Nur wenn `mail_aktiv` an ist, die Zugangsdaten vollständig sind und `mail_absender` eine gültige Adresse ist
+(`Mailversand::aktiv()`). Benötigt die Anwendungsberechtigung `Mail.Send`.
+
+1. **Einhängen:** Bei `pre_wp_mail` ersetzt `Mailversand::installieren()` die globale `$phpmailer` durch einen
+   `GraphMailer` (bzw. setzt sie auf `null` zurück, wenn der Versand aus ist). Der Rückgabewert bleibt unverändert,
+   `wp_mail()` läuft also normal weiter: Header, Empfänger, Inhalt, Zeichensatz, Anhänge, eingebettete Bilder und
+   `phpmailer_init` anderer Plugins wie gewohnt.
+2. **Versand:** `PHPMailer::send()` prüft die Nachricht (`preSend()`), dann ruft `GraphMailer::postSend()`
+   `Mailversand::senden()` auf. Die Nachricht wird aus den Eigenschaften der Instanz gebaut und mit
+   `POST /users/{mail_absender}/sendMail` verschickt (`saveToSentItems` = `mail_gesendete_speichern`).
+3. **Absender:** `from` ist immer das Postfach. Name: `FromName`, aus „WordPress“ wird der Seitentitel (Exchange kann den
+   Anzeigenamen des Postfachs verwenden). Weicht die From-Adresse vom Postfach ab und ist nicht der Standard
+   `wordpress@…`, wird sie zum `replyTo`, sofern keins gesetzt ist.
+4. **Inhalt:** `contentType` `HTML` bei `text/html`, sonst `Text`. To, Cc, Bcc und Reply-To aus PHPMailer. Eigene Header
+   nur mit Präfix `X-` (`internetMessageHeaders`, Vorgabe von Graph). Anhänge als `fileAttachment`, eingebettete Bilder
+   mit `isInline` und `contentId`. Zusammen höchstens 3 MB (`MAX_ANHAENGE_BYTES`, Graph lehnt Anfragen über 4 MB ab).
+5. **Fehler:** `GraphFehler` oder zu große bzw. unlesbare Anhänge werden zu einer `PHPMailer\Exception`. `wp_mail()`
+   liefert dann `false` und löst `wp_mail_failed` aus. Protokolleintrag mit Auslöser `mail`, Status `fehler` und
+   „E-Mail an <Empfänger> („<Betreff>“): <Fehler>“, nie mit Inhalt. Kein Rückfall auf `mail()`. Erfolgreiche Mails werden
+   nicht protokolliert.
+
+`Mail.Send` als Anwendungsberechtigung erlaubt das Senden als jedes Postfach des Mandanten. Einschränken lässt sich das
+nur in Exchange Online (RBAC for Applications bzw. Application Access Policy), nicht im Plugin.
+
 ## Übersetzungen
 
 Quellsprache der Texte ist Deutsch, Textdomain `hbaes-azuresync`, `Domain Path: /languages`. Die Vorlage
@@ -259,6 +288,8 @@ sie sind Daten und keine Oberfläche.
 | Fremde App oder fremder Mandant beim SSO | `aud`, `iss` und (bei GUID-Mandant) `tid` werden geprüft, das Token kommt nur vom mandantenspezifischen Token-Endpunkt |
 | SSO umgeht Filter | Neue Konten per SSO nur mit denselben Regeln wie beim Abgleich (Gruppe, White-/Blacklist, „Neue Benutzer anlegen“), deaktivierte Konten werden abgewiesen |
 | Abgelaufenes oder widerrufenes Token | Bei HTTP 401 wird der Token-Transient gelöscht, der nächste Aufruf meldet sich neu an |
+| Mail-Versand als beliebiges Postfach | Absender ist immer das eingestellte Postfach, fremde From-Adressen werden nur Reply-To. `Mail.Send` zusätzlich in Exchange Online auf das Postfach beschränken |
+| Mails gehen still verloren | Graph-Fehler machen `wp_mail()` zu `false` (`wp_mail_failed`) und stehen im Protokoll (Empfänger, Betreff, kein Inhalt) |
 
 ## Datenbank
 
@@ -278,7 +309,7 @@ Ein Eintrag je Abgleich bzw. je geändertem Einzelabgleich.
 |---|---|---|
 | `id` | `INT NOT NULL AUTO_INCREMENT` | Primärschlüssel |
 | `zeitpunkt` | `DATETIME NOT NULL` | Ende des Laufs (UTC) |
-| `ausloeser` | `VARCHAR(20) NOT NULL DEFAULT ''` | `cron`, `admin`, `cli`, `login`, `sso`, `test` |
+| `ausloeser` | `VARCHAR(20) NOT NULL DEFAULT ''` | `cron`, `admin`, `cli`, `login`, `sso`, `mail` (nur Versandfehler), `test` |
 | `status` | `VARCHAR(20) NOT NULL DEFAULT ''` | `erfolg`, `teilweise`, `fehler`, `uebersprungen` |
 | `angelegt` | `INT NOT NULL DEFAULT 0` | Anzahl angelegter Benutzer |
 | `aktualisiert` | `INT NOT NULL DEFAULT 0` | Anzahl aktualisierter Benutzer |
@@ -325,6 +356,7 @@ Die Zahl der unveränderten Benutzer wird nicht gespeichert.
 | `hbaes_azuresync_token_<md5(mandant\|client)>` | Transient | Graph-Zugriffstoken, Laufzeit `expires_in − 120 s` (mind. 60 s) |
 | `hbaes_azuresync_ergebnis_<user_id>` | Transient (60 s) | Ergebnis des letzten Button-Laufs für den Hinweis im Backend |
 | `hbaes_azuresync_sso_<state>` | Transient (10 min) | SSO: nonce, PKCE-Verifier und Ziel, beim Rückruf gelöscht |
+| `hbaes_azuresync_testmail_<user_id>` | Transient (60 s) | Ergebnis der Testmail für den Hinweis auf dem Tab *E-Mail* |
 | `hbaes_azuresync_sso` | Cookie (10 min) | SSO: state, bindet den Rückruf an den Browser |
 
 ### Schema-Versionen

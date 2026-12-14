@@ -71,6 +71,11 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   entstehen nur über `Synchronisierung::sso_benutzer()`, also mit denselben Regeln wie beim Abgleich. Fehlertexte auf
   `wp-login.php` sind feste Texte zu Codes (`Sso::meldung()`), nie Text aus der URL. Testbar ohne Weiterleitungen über
   `start()`/`rueckruf()`, ID-Tokens baut `az_id_token()` in `tests/bootstrap.php`.
+- Mailversand (`Mailversand`, `GraphMailer`): `pre_wp_mail` tauscht nur die globale `$phpmailer` aus und gibt den Wert
+  unverändert zurück, damit `wp_mail()` und `phpmailer_init` normal laufen. Absender ist immer `mail_absender`, eine
+  fremde From-Adresse wird nur Reply-To. Fehler führen zu `false` und einem Protokolleintrag (Auslöser `mail`) **ohne
+  Mailinhalt**, nie zum Rückfall auf `mail()`. Tests: `sendMail` landet im Mock in `$GLOBALS['az_mails']`. Ohne aktiven
+  `GraphMailer` blockiert `test_mail.php` jeden Versand, es gehen also keine echten Mails raus.
 - Übersetzungen: Quellsprache Deutsch, Englisch in `languages/hbaes-azuresync-en_US.po`. Nach Textänderungen die `.pot`
   neu erzeugen, die `.po` abgleichen und neue Texte übersetzen, dann die `.mo` kompilieren (Befehle im README unter
   „Entwicklung“). Protokollmeldungen bleiben deutsch (Daten, keine Oberfläche).

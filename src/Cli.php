@@ -23,11 +23,13 @@ final class Cli {
 	 * @param Einstellungen    $einstellungen    Einstellungen.
 	 * @param Synchronisierung $synchronisierung Synchronisierung.
 	 * @param Protokoll        $protokoll        Protokoll.
+	 * @param Mailversand      $mailversand      E-Mail-Versand über Graph.
 	 */
 	public function __construct(
 		private readonly Einstellungen $einstellungen,
 		private readonly Synchronisierung $synchronisierung,
-		private readonly Protokoll $protokoll
+		private readonly Protokoll $protokoll,
+		private readonly Mailversand $mailversand
 	) {
 	}
 
@@ -125,6 +127,35 @@ final class Cli {
 		\WP_CLI::log( 'Intervall:     ' . $werte['intervall'] );
 		\WP_CLI::log( 'Nächster Lauf: ' . ( $naechst ? wp_date( 'Y-m-d H:i:s', $naechst ) : '–' ) );
 		\WP_CLI::log( 'Letzter Lauf:  ' . ( $letzter ? $letzter->zeitpunkt . ' UTC, ' . $letzter->ausloeser . ', ' . $letzter->status : '–' ) );
+		\WP_CLI::log(
+			'E-Mail über Graph: ' . ( $this->mailversand->aktiv()
+				? 'an, als ' . $werte['mail_absender'] . ( $werte['mail_gesendete_speichern'] ? ', in Gesendete Elemente' : '' )
+				: ( $werte['mail_aktiv'] ? 'eingeschaltet, aber unvollständig (Zugangsdaten bzw. Absenderpostfach)' : 'aus' ) )
+		);
+	}
+
+	/**
+	 * Sendet eine Testmail über Microsoft Graph.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <an>
+	 * : Empfängeradresse.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     studio wp azuresync testmail ich@firma.de
+	 *
+	 * @param array<int, string>   $args  Positionsargumente.
+	 * @param array<string, mixed> $assoc Optionen.
+	 * @return void
+	 */
+	public function testmail( array $args, array $assoc ): void {
+		$ergebnis = $this->mailversand->testmail( (string) ( $args[0] ?? '' ) );
+		if ( true !== $ergebnis ) {
+			\WP_CLI::error( $ergebnis );
+		}
+		\WP_CLI::success( 'Testmail an ' . $args[0] . ' gesendet.' );
 	}
 
 	/**

@@ -8,6 +8,7 @@
 namespace Hbaes\AzureSync\Admin;
 
 use Hbaes\AzureSync\Einstellungen;
+use Hbaes\AzureSync\Mailversand;
 use Hbaes\AzureSync\Plugin;
 use Hbaes\AzureSync\Protokoll;
 use Hbaes\AzureSync\Synchronisierung;
@@ -26,17 +27,21 @@ final class Einstellungsseite {
 	private const GRUPPE = 'hbaes_azuresync';
 	private const AKTION = 'hbaes_azuresync_ausfuehren';
 
+	private const AKTION_TESTMAIL = 'hbaes_azuresync_testmail';
+
 	/**
 	 * Konstruktor.
 	 *
 	 * @param Einstellungen    $einstellungen    Einstellungen.
 	 * @param Synchronisierung $synchronisierung Synchronisierung.
 	 * @param Protokoll        $protokoll        Protokoll.
+	 * @param Mailversand      $mailversand      E-Mail-Versand über Graph.
 	 */
 	public function __construct(
 		private readonly Einstellungen $einstellungen,
 		private readonly Synchronisierung $synchronisierung,
-		private readonly Protokoll $protokoll
+		private readonly Protokoll $protokoll,
+		private readonly Mailversand $mailversand
 	) {
 	}
 
@@ -49,6 +54,38 @@ final class Einstellungsseite {
 		add_action( 'admin_menu', array( $this, 'menue' ) );
 		add_action( 'admin_init', array( $this, 'einstellungen_registrieren' ) );
 		add_action( 'admin_post_' . self::AKTION, array( $this, 'ausfuehren' ) );
+		add_action( 'admin_post_' . self::AKTION_TESTMAIL, array( $this, 'testmail' ) );
+	}
+
+	/**
+	 * Handler für den Button „Testmail senden“ (admin-post.php).
+	 *
+	 * @return void
+	 */
+	public function testmail(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Keine Berechtigung.', 'hbaes-azuresync' ), 403 );
+		}
+		check_admin_referer( self::AKTION_TESTMAIL );
+
+		$an       = sanitize_email( wp_unslash( (string) ( $_POST['empfaenger'] ?? '' ) ) );
+		$ergebnis = $this->mailversand->testmail( $an );
+		set_transient(
+			'hbaes_azuresync_testmail_' . get_current_user_id(),
+			true === $ergebnis
+				? array(
+					'ok'   => true,
+					'text' => sprintf( /* translators: %s: E-Mail-Adresse */ __( 'Testmail an %s gesendet.', 'hbaes-azuresync' ), $an ),
+				)
+				: array(
+					'ok'   => false,
+					'text' => sprintf( /* translators: %s: Fehlermeldung */ __( 'Testmail fehlgeschlagen: %s', 'hbaes-azuresync' ), $ergebnis ),
+				),
+			MINUTE_IN_SECONDS
+		);
+
+		wp_safe_redirect( self::url( 'mail' ) );
+		exit;
 	}
 
 	/**
@@ -116,6 +153,7 @@ final class Einstellungsseite {
 		$tabs = array(
 			'konfiguration'    => __( 'Konfiguration', 'hbaes-azuresync' ),
 			'synchronisierung' => __( 'Synchronisierung', 'hbaes-azuresync' ),
+			'mail'             => __( 'E-Mail', 'hbaes-azuresync' ),
 			'protokoll'        => __( 'Protokoll', 'hbaes-azuresync' ),
 		);
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nur Anzeige.
@@ -139,6 +177,7 @@ final class Einstellungsseite {
 			match ( $tab ) {
 				'konfiguration'    => $this->tab_konfiguration(),
 				'synchronisierung' => $this->tab_synchronisierung(),
+				'mail'             => $this->tab_mail(),
 				default            => $this->tab_protokoll(),
 			};
 		?>
@@ -184,7 +223,7 @@ final class Einstellungsseite {
 		$name  = Einstellungen::OPTION;
 		?>
 		<p>
-			<?php esc_html_e( 'App-Registrierung in Entra ID mit den Anwendungsberechtigungen User.Read.All und GroupMember.Read.All (für Gruppen) und Administratorzustimmung.', 'hbaes-azuresync' ); ?>
+			<?php esc_html_e( 'App-Registrierung in Entra ID mit den Anwendungsberechtigungen User.Read.All, GroupMember.Read.All (für Gruppen) und Mail.Send (für den E-Mail-Versand) und Administratorzustimmung.', 'hbaes-azuresync' ); ?>
 		</p>
 		<?php $this->formular_beginn( 'konfiguration' ); ?>
 			<table class="form-table" role="presentation">
@@ -375,6 +414,71 @@ final class Einstellungsseite {
 				?>
 			</table>
 			<?php submit_button(); ?>
+		</form>
+		<?php
+	}
+
+	/**
+	 * Tab „E-Mail“: Versand über Microsoft Graph und Testmail.
+	 *
+	 * @return void
+	 */
+	private function tab_mail(): void {
+		$werte = $this->einstellungen->alle();
+		$name  = Einstellungen::OPTION;
+		$schl  = 'hbaes_azuresync_testmail_' . get_current_user_id();
+		$notiz = get_transient( $schl );
+		$aktiv = $this->mailversand->aktiv();
+		$an    = wp_get_current_user()->user_email;
+		if ( is_array( $notiz ) ) {
+			delete_transient( $schl );
+			printf( '<div class="notice %1$s inline"><p>%2$s</p></div>', $notiz['ok'] ? 'notice-success' : 'notice-error', esc_html( (string) $notiz['text'] ) );
+		}
+		?>
+		<p>
+			<?php esc_html_e( 'Alle E-Mails von WordPress (wp_mail) werden über Microsoft Graph aus einem Exchange-Online-Postfach gesendet statt über den Server. Benötigt die Anwendungsberechtigung Mail.Send mit Administratorzustimmung.', 'hbaes-azuresync' ); ?>
+		</p>
+		<p class="description">
+			<?php esc_html_e( 'Mail.Send erlaubt der App, als jedes Postfach des Mandanten zu senden. Beschränke das in Exchange Online auf das Absenderpostfach (RBAC for Applications bzw. Application Access Policy).', 'hbaes-azuresync' ); ?>
+		</p>
+		<?php $this->formular_beginn( 'mail' ); ?>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Versand über Graph', 'hbaes-azuresync' ); ?></th>
+					<td>
+						<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[mail_aktiv]" value="1" <?php checked( $werte['mail_aktiv'] ); ?>>
+							<?php esc_html_e( 'E-Mails über Microsoft Graph senden', 'hbaes-azuresync' ); ?></label>
+						<p class="description"><?php esc_html_e( 'Scheitert der Versand, gibt es keinen Rückfall auf den Server. Der Fehler steht im Protokoll.', 'hbaes-azuresync' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="hbaes-azuresync-mail-absender"><?php esc_html_e( 'Absenderpostfach', 'hbaes-azuresync' ); ?></label></th>
+					<td>
+						<input type="email" class="regular-text" id="hbaes-azuresync-mail-absender" name="<?php echo esc_attr( $name ); ?>[mail_absender]" value="<?php echo esc_attr( $werte['mail_absender'] ); ?>" placeholder="noreply@firma.de">
+						<p class="description"><?php esc_html_e( 'Postfach oder freigegebenes Postfach in Exchange Online. Absender ist immer diese Adresse, eine abweichende Absenderadresse (z. B. aus einem Kontaktformular) wird zur Antwortadresse.', 'hbaes-azuresync' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Gesendete Elemente', 'hbaes-azuresync' ); ?></th>
+					<td>
+						<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[mail_gesendete_speichern]" value="1" <?php checked( $werte['mail_gesendete_speichern'] ); ?>>
+							<?php esc_html_e( 'Gesendete E-Mails im Ordner „Gesendete Elemente“ des Postfachs ablegen', 'hbaes-azuresync' ); ?></label>
+					</td>
+				</tr>
+			</table>
+			<?php submit_button(); ?>
+		</form>
+
+		<h2><?php esc_html_e( 'Testmail', 'hbaes-azuresync' ); ?></h2>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<input type="hidden" name="action" value="<?php echo esc_attr( self::AKTION_TESTMAIL ); ?>">
+			<?php wp_nonce_field( self::AKTION_TESTMAIL ); ?>
+			<label for="hbaes-azuresync-testmail" class="screen-reader-text"><?php esc_html_e( 'Empfänger', 'hbaes-azuresync' ); ?></label>
+			<input type="email" class="regular-text" id="hbaes-azuresync-testmail" name="empfaenger" value="<?php echo esc_attr( $an ); ?>" required>
+			<button type="submit" class="button" <?php disabled( ! $aktiv ); ?>><?php esc_html_e( 'Testmail senden', 'hbaes-azuresync' ); ?></button>
+			<?php if ( ! $aktiv ) : ?>
+				<p class="description"><?php esc_html_e( 'Erst den Versand einschalten, ein Absenderpostfach eintragen und speichern.', 'hbaes-azuresync' ); ?></p>
+			<?php endif; ?>
 		</form>
 		<?php
 	}

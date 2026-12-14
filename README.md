@@ -1,16 +1,17 @@
 # Azure-Sync
 
 Gleicht WordPress-Benutzer mit Microsoft Entra ID (ehemals Azure AD) über Microsoft Graph ab: anlegen, aktualisieren,
-deaktivieren und reaktivieren. Entra ID ist die Quelle, das Plugin schreibt nie nach Entra ID zurück.
+deaktivieren und reaktivieren. Entra ID ist die Quelle, das Plugin schreibt nie nach Entra ID zurück. Optional
+versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange-Online-Postfach.
 
 | | |
 |---|---|
-| Version | 1.2.0 |
+| Version | 1.3.0 |
 | Schema-Version | 2 |
-| WordPress | ab 6.7 |
+| WordPress | ab 6.8 |
 | PHP | ab 8.2 |
 | Benötigt | Plugin [Members](https://wordpress.org/plugins/members/) (mehrere Rollen je Benutzer, Rechte für die Azure-Rollen) |
-| Entra ID | App-Registrierung in Entra ID mit der Anwendungsberechtigung `User.Read.All` (für Gruppen zusätzlich `GroupMember.Read.All`), für SSO die Redirect-URI und die delegierten Berechtigungen `openid`, `profile`, `email` |
+| Entra ID | App-Registrierung in Entra ID mit der Anwendungsberechtigung `User.Read.All` (für Gruppen zusätzlich `GroupMember.Read.All`, für den Mailversand `Mail.Send`), für SSO die Redirect-URI und die delegierten Berechtigungen `openid`, `profile`, `email` |
 | Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
 | Sprache | Deutsch, Englisch (`en_US`) |
 | Dokumentation | [Architektur und DB-Schema](docs/architecture.md), [Schnittstellen](docs/api-spec.md), [Roadmap](docs/roadmap.md) |
@@ -53,6 +54,11 @@ deaktivieren und reaktivieren. Entra ID ist die Quelle, das Plugin schreibt nie 
 - **Anmeldung mit Microsoft (SSO):** Button „Mit Microsoft anmelden“ auf der Anmeldeseite (OpenID Connect mit PKCE),
   die Passwortanmeldung bleibt bestehen. Fehlt das WordPress-Konto, wird es nach denselben Regeln wie beim Abgleich
   angelegt bzw. verknüpft.
+- **E-Mail über Microsoft Graph:** Alle Mails von WordPress und Plugins (`wp_mail()`) gehen über Graph aus einem
+  Exchange-Online-Postfach statt über den Server, mit Empfängern, Cc, Bcc, HTML und Anhängen (zusammen bis 3 MB).
+  Absender ist immer das Postfach, eine abweichende Absenderadresse (z. B. aus einem Kontaktformular) wird zur
+  Antwortadresse. Optional landen die Mails in *Gesendete Elemente*. Scheitert der Versand, gibt es keinen Rückfall auf
+  den Server, der Fehler steht im Protokoll. Mit Button *Testmail senden*.
 - **Auslöser:**
   - automatisch per WP-Cron (stündlich, zweimal täglich oder täglich),
   - im Backend per Button,
@@ -94,8 +100,9 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
 3. **App-Registrierung in Entra ID** (Microsoft Entra Admin Center → *Anwendungen → App-Registrierungen*):
    1. *Neue Registrierung*. Ein Name genügt, eine Umleitungs-URI ist nicht nötig.
    2. *API-Berechtigungen → Berechtigung hinzufügen → Microsoft Graph → **Anwendungsberechtigungen*** (nicht
-      „Delegiert“): `User.Read.All`, für Gruppen (Einschränkung oder Gruppen als Rollen) zusätzlich `GroupMember.Read.All`. Mehr braucht
-      das Plugin nicht, auch nicht für Manager und Profilfotos. Schreibrechte wie `User.ReadWrite.All` sind unnötig.
+      „Delegiert“): `User.Read.All`, für Gruppen (Einschränkung oder Gruppen als Rollen) zusätzlich
+      `GroupMember.Read.All`. Mehr braucht der Abgleich nicht, auch nicht für Manager und Profilfotos (Mailversand:
+      siehe Schritt 7). Schreibrechte wie `User.ReadWrite.All` sind unnötig.
    3. *Administratorzustimmung erteilen*.
    4. *Zertifikate & Geheimnisse → Neuer geheimer Clientschlüssel*. Den **Wert** sofort kopieren, er wird nur einmal
       angezeigt.
@@ -116,7 +123,13 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
    *Authentifizierung → Plattform hinzufügen → Web* eintragen. Unter *API-Berechtigungen* die delegierten Berechtigungen
    `openid`, `profile` und `email` hinzufügen (meist schon vorhanden). Dann *SSO* einschalten.
 
-7. **Probelauf** starten und das Ergebnis prüfen. Erst dann *Jetzt synchronisieren* bzw. den automatischen Abgleich
+7. **Optional E-Mail über Graph:** In der App-Registrierung die Anwendungsberechtigung `Mail.Send` hinzufügen und die
+   Administratorzustimmung erteilen. `Mail.Send` erlaubt der App, als **jedes** Postfach des Mandanten zu senden. In
+   Exchange Online deshalb auf das Absenderpostfach beschränken (*RBAC for Applications*, früher *Application Access
+   Policy*). Dann auf dem Tab *E-Mail* den Versand einschalten, das Postfach eintragen, speichern und eine Testmail
+   senden.
+
+8. **Probelauf** starten und das Ergebnis prüfen. Erst dann *Jetzt synchronisieren* bzw. den automatischen Abgleich
    einschalten.
 
 > **Hinweis zu „Verknüpfte Benutzer deaktivieren, die in Entra ID fehlen“:** Diese Option ist standardmäßig aus. Mit
@@ -125,9 +138,9 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
 
 ## Bedienung
 
-**Backend:** *Einstellungen → Azure-Sync* hat drei Tabs: *Konfiguration* (Zugangsdaten), *Synchronisierung*
-(Einstellungen, Listen, Buttons *Jetzt synchronisieren* und *Probelauf*) und *Protokoll* (die letzten 50 Einträge). Zugriff haben nur Benutzer mit
-`manage_options`.
+**Backend:** *Einstellungen → Azure-Sync* hat vier Tabs: *Konfiguration* (Zugangsdaten, SSO), *Synchronisierung*
+(Einstellungen, Listen, Buttons *Jetzt synchronisieren* und *Probelauf*), *E-Mail* (Versand über Graph, Testmail) und
+*Protokoll* (die letzten 50 Einträge). Zugriff haben nur Benutzer mit `manage_options`.
 
 **WP-CLI** (in WordPress Studio mit `studio wp`, auf einem Server mit `wp`):
 
@@ -135,7 +148,8 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
 studio wp azuresync ausfuehren --probelauf     # was würde sich ändern?
 studio wp azuresync ausfuehren                 # Abgleich (Alias: run); Exit-Code 1 bei Fehler
 studio wp azuresync gruppen [--probelauf]      # nur Gruppenrollen der vorhandenen Benutzer abgleichen
-studio wp azuresync status                     # Konfiguration, nächster und letzter Lauf
+studio wp azuresync status                     # Konfiguration, nächster und letzter Lauf, E-Mail-Versand
+studio wp azuresync testmail ich@firma.de      # Testmail über Graph
 studio wp azuresync protokoll --anzahl=50 --format=csv
 ```
 
@@ -197,6 +211,13 @@ studio wp i18n make-mo wp-content\plugins\hbaes-azuresync\languages
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.3.0
+
+- E-Mail-Versand über Microsoft Graph (`sendMail`, Anwendungsberechtigung `Mail.Send`): neuer Tab *E-Mail* mit
+  Absenderpostfach, *Gesendete Elemente* (Standard an) und Testmail, WP-CLI `azuresync testmail`. Fehler landen im
+  Protokoll (Auslöser `mail`), kein Rückfall auf den Server.
+- Benötigt WordPress 6.8 (`WP_PHPMailer`).
 
 ### 1.2.0
 

@@ -1,10 +1,11 @@
 <?php
 /**
- * Minimaler Client für Microsoft Graph (Client-Credentials-Flow, nur lesend).
+ * Minimaler Client für Microsoft Graph (Client-Credentials-Flow). Liest Benutzer und Gruppen, schreibt nie nach Entra ID.
+ * Einzige schreibende Aktion ist der Mailversand (sendMail).
  *
  * Benötigte Anwendungsberechtigungen (mit Administratorzustimmung):
  * User.Read.All (Benutzer, Manager, Profilfotos), bei Einschränkung auf eine Gruppe zusätzlich GroupMember.Read.All.
- * Lässt ein Mandant die Profilfotos damit nicht zu, hilft ProfilePhoto.Read.All.
+ * Lässt ein Mandant die Profilfotos damit nicht zu, hilft ProfilePhoto.Read.All. Für den Mailversand Mail.Send.
  *
  * @package HbaesAzureSync
  */
@@ -257,23 +258,50 @@ final class GraphClient {
 	}
 
 	/**
-	 * GET-Anfrage an Graph, Rückgabe des unveränderten Antwortkörpers.
+	 * Sendet eine E-Mail als das angegebene Postfach (POST /users/{postfach}/sendMail, Anwendungsberechtigung Mail.Send).
 	 *
-	 * @param string $url Vollständige URL.
+	 * @param string               $postfach  Absenderpostfach (UPN, E-Mail oder Objekt-ID).
+	 * @param array<string, mixed> $nachricht Graph-Ressource message (subject, body, toRecipients …).
+	 * @param bool                 $speichern In „Gesendete Elemente“ ablegen.
+	 * @return void
+	 * @throws GraphFehler Bei Fehlern.
+	 */
+	public function mail_senden( string $postfach, array $nachricht, bool $speichern ): void {
+		$this->roh_anfrage(
+			self::GRAPH . '/users/' . rawurlencode( $postfach ) . '/sendMail',
+			'POST',
+			array(
+				'message'         => $nachricht,
+				'saveToSentItems' => $speichern,
+			),
+			'Mail.Send (oder eine Exchange-Zugriffsrichtlinie sperrt das Postfach)'
+		);
+	}
+
+	/**
+	 * Anfrage an Graph, Rückgabe des unveränderten Antwortkörpers.
+	 *
+	 * @param string                    $url          Vollständige URL.
+	 * @param string                    $methode      HTTP-Methode.
+	 * @param array<string, mixed>|null $json         Körper als JSON (nur bei POST).
+	 * @param string                    $berechtigung Benötigte Berechtigung für den Hinweis bei 403 ('' = Benutzer/Gruppen).
 	 * @return string
 	 * @throws GraphFehler Bei Fehlern.
 	 */
-	private function roh_anfrage( string $url ): string {
-		$antwort = wp_remote_get(
-			$url,
-			array(
-				'timeout' => 20,
-				'headers' => array(
-					'Authorization'    => 'Bearer ' . $this->token(),
-					'ConsistencyLevel' => 'eventual',
-				),
-			)
+	private function roh_anfrage( string $url, string $methode = 'GET', ?array $json = null, string $berechtigung = '' ): string {
+		$argumente = array(
+			'method'  => $methode,
+			'timeout' => 20,
+			'headers' => array(
+				'Authorization'    => 'Bearer ' . $this->token(),
+				'ConsistencyLevel' => 'eventual',
+			),
 		);
+		if ( null !== $json ) {
+			$argumente['headers']['Content-Type'] = 'application/json';
+			$argumente['body']                    = (string) wp_json_encode( $json );
+		}
+		$antwort = wp_remote_request( $url, $argumente );
 		if ( is_wp_error( $antwort ) ) {
 			throw new GraphFehler( esc_html( $antwort->get_error_message() ), 0 );
 		}
@@ -289,9 +317,10 @@ final class GraphClient {
 			$meldung = is_array( $daten ) ? (string) ( $daten['error']['message'] ?? '' ) : '';
 			$meldung = sprintf( 'Graph-Fehler %d: %s', $code, '' !== $meldung ? $meldung : 'unbekannt' );
 			if ( 403 === $code ) {
-				$meldung .= ' – Der App fehlt die Anwendungsberechtigung (nicht „delegiert“) User.Read.All'
-					. ( '' !== $this->einstellungen->wert( 'gruppe_id' ) ? ' bzw. GroupMember.Read.All' : '' )
-					. ' oder die Administratorzustimmung.';
+				if ( '' === $berechtigung ) {
+					$berechtigung = 'User.Read.All' . ( '' !== $this->einstellungen->wert( 'gruppe_id' ) ? ' bzw. GroupMember.Read.All' : '' );
+				}
+				$meldung .= ' – Der App fehlt die Anwendungsberechtigung (nicht „delegiert“) ' . $berechtigung . ' oder die Administratorzustimmung.';
 			}
 			throw new GraphFehler( esc_html( $meldung ), (int) $code );
 		}

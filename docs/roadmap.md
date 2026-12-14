@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.2.0.
+Stand: Version 1.3.0.
 
 ## Erledigt
 
@@ -81,9 +81,23 @@ Stand: Version 1.2.0.
 - [x] Englische Übersetzung `languages/hbaes-azuresync-en_US.po/.mo`
 - [x] Tests (`tests/test_rollen_loeschen.php`)
 
+### 1.3.0 – E-Mail über Microsoft Graph
+
+- [x] `wp_mail()` über Graph (`sendMail`, Anwendungsberechtigung `Mail.Send`) statt `mail()`/SMTP, per `pre_wp_mail` und `GraphMailer`
+- [x] Absender immer das Postfach, abweichende From-Adresse als Reply-To, „Gesendete Elemente“ einstellbar
+- [x] Fehler: `wp_mail()` liefert `false`, Protokoll mit Auslöser `mail` (ohne Inhalt), kein Rückfall auf den Server
+- [x] Tab *E-Mail* mit Testmail, WP-CLI `azuresync testmail`
+- [x] WordPress ab 6.8 (`WP_PHPMailer`)
+- [x] Tests (`tests/test_mail.php`)
+
 ## Offen
 
-- [ ] Implementiere Graph E-Mail als standard Mail system für WordPress.
+- [ ] Testmail nach der Exchange-Einschränkung erfolgreich senden (wartet darauf, dass die Rollenzuweisung wirksam wird)
+
+### Inbetriebnahme E-Mail
+
+- [x] `Mail.Send` in Entra ID erteilt, erste Testmail über Graph erfolgreich
+- [x] `Mail.Send` per RBAC for Applications in Exchange Online auf das Absenderpostfach beschränkt, Erteilung in Entra ID entfernt
 
 ### Inbetriebnahme
 
@@ -110,5 +124,7 @@ Stand: Version 1.2.0.
 - [ ] Profilfelder sind nur lesend im Profil sichtbar, es gibt keine Ausgabe im Frontend (Block/Shortcode)
 - [ ] Bei Drosselung durch Graph (429) gibt es keine Wiederholung mit `Retry-After` (Foto-Abfragen seit 1.1.0 nur
       noch alle 6 Stunden je Benutzer)
+- [ ] E-Mail über Graph: Anhänge zusammen höchstens 3 MB (kein Upload-Session-Verfahren), eigene Header nur mit
+      Präfix `X-`, der Anzeigename des Absenders kann von Exchange durch den des Postfachs ersetzt werden
 - [ ] SSO prüft die Signatur des ID-Tokens nicht (zulässig, weil es direkt vom Token-Endpunkt kommt), kein
       Single-Logout bei Microsoft

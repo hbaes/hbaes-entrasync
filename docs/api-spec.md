@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.2.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.3.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -32,18 +32,21 @@ Adresse ist der SSO-Rückruf auf `wp-login.php`.
 | Benutzerprofil | `wp-admin/profile.php` bzw. `user-edit.php`: Abschnitt „Microsoft Entra ID“ (nur lesend) | HTML |
 | Anmeldung mit Microsoft | `wp-login.php?action=azuresync_sso` (GET): ohne `code` Start, mit `code`/`error` + `state` Rückruf | Redirect zu Microsoft bzw. ins Backend / zurück auf `wp-login.php?azuresync_fehler=<code>` |
 | Avatar | `get_avatar()` / `get_avatar_url()` über `pre_get_avatar_data` | URL unter `uploads/hbaes-azuresync/fotos/` |
+| E-Mail-Versand | `wp_mail()` über `pre_wp_mail` (nur bei `mail_aktiv`) | `true` bzw. `false` + `wp_mail_failed` |
+| Testmail | `wp-admin/admin-post.php` (POST, `action=hbaes_azuresync_testmail`) | Redirect (302) auf den Tab `mail` |
 | Erweiterung | Action `hbaes_azuresync_abgeschlossen`, Filter `hbaes_azuresync_verknuepfte_benutzer` | – |
 
 Alle Backend-Zugriffe erfordern die Capability `manage_options`.
 
 ## Seite im Backend
 
-**Einstellungen → Azure-Sync** (`options-general.php?page=hbaes-azuresync&tab=<tab>`) mit drei Tabs:
+**Einstellungen → Azure-Sync** (`options-general.php?page=hbaes-azuresync&tab=<tab>`) mit vier Tabs:
 
 | Tab | Inhalt |
 |---|---|
-| `konfiguration` | Mandanten-ID, Client-ID, Client-Secret. Standard-Tab, solange die Zugangsdaten unvollständig sind |
+| `konfiguration` | Mandanten-ID, Client-ID, Client-Secret, SSO. Standard-Tab, solange die Zugangsdaten unvollständig sind |
 | `synchronisierung` | Buttons „Jetzt synchronisieren“ und „Probelauf“ (deaktiviert bei unvollständigen Zugangsdaten), Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall, Optionen, Gruppen als Rollen mit Gruppen-White-/Blacklist |
+| `mail` | Versand über Graph an/aus, Absenderpostfach, Gesendete Elemente, Button „Testmail senden“ (deaktiviert, solange `Mailversand::aktiv()` falsch ist) |
 | `protokoll` | Die letzten 50 Protokolleinträge und der nächste Aufräumtermin |
 
 Jeder Tab ist ein eigenes Formular für dieselbe Option. Das versteckte Feld `_tab` sorgt dafür, dass
@@ -71,6 +74,18 @@ verlinkt, wenn er ein WordPress-Konto hat und der Betrachter es bearbeiten darf 
 Ablauf: Rechteprüfung (`manage_options`, sonst 403), `check_admin_referer()`, dann
 `Synchronisierung::ausfuehren( 'admin', $probelauf )` bzw. `gruppen_ausfuehren( 'admin', $probelauf )`. Das Ergebnis wird 60 s im Transient gehalten, danach folgt der
 Redirect auf die Einstellungsseite.
+
+### `hbaes_azuresync_testmail`
+
+| Parameter | Pflicht | Bedeutung |
+|---|---|---|
+| `action` | ja | `hbaes_azuresync_testmail` |
+| `_wpnonce` | ja | Nonce zur Aktion `hbaes_azuresync_testmail` |
+| `empfaenger` | ja | E-Mail-Adresse (`sanitize_email()`) |
+
+Ablauf: Rechteprüfung (`manage_options`, sonst 403), `check_admin_referer()`, dann `Mailversand::testmail()`. Das
+Ergebnis wird 60 s im Transient `hbaes_azuresync_testmail_<user_id>` gehalten, danach folgt der Redirect auf den Tab
+`mail`.
 
 ## WP-CLI
 
@@ -100,7 +115,13 @@ Ausgabe: Hinweise, Fehler als `Warning:`. Exit-Code 1 bei `fehler` (z. B. Option
 ### `studio wp azuresync status`
 
 Zeigt, ob die Zugangsdaten vollständig sind, die Herkunft des Secrets (`wp-config.php` oder Option), Gruppe,
-Standardrolle, Intervall, den nächsten Cron-Lauf (Ortszeit) und den letzten Protokolleintrag (UTC).
+Standardrolle, Intervall, den nächsten Cron-Lauf (Ortszeit), den letzten Protokolleintrag (UTC) und den Stand des
+E-Mail-Versands.
+
+### `studio wp azuresync testmail <an>`
+
+Sendet eine Testmail über `wp_mail()` und Graph (`Mailversand::testmail()`). Exit-Code 1, wenn der Versand aus ist, die
+Adresse ungültig ist oder Graph den Versand ablehnt (mit der Fehlermeldung).
 
 ### `studio wp azuresync protokoll [--anzahl=<n>] [--format=<format>]`
 
@@ -136,7 +157,8 @@ Gibt die letzten Protokolleinträge aus (Standard: 20, `table`). Formate: `table
 | `login_form`, `login_form_azuresync_sso`, `wp_login_errors` | 10 | SSO: Button, Start/Rückruf, Fehlermeldung (nur bei `sso_aktiv`) |
 | `init` | 10 | Textdomain `hbaes-azuresync` aus `languages/` laden |
 | `add_option_hbaes_azuresync_einstellungen`, `update_option_hbaes_azuresync_einstellungen` | 10 | Cron neu planen |
-| `admin_menu`, `admin_init`, `admin_post_hbaes_azuresync_ausfuehren` | 10 | Seite, Settings API, Button-Aktion |
+| `admin_menu`, `admin_init`, `admin_post_hbaes_azuresync_ausfuehren`, `admin_post_hbaes_azuresync_testmail` | 10 | Seite, Settings API, Button-Aktionen |
+| `pre_wp_mail` | 10 | PHPMailer-Instanz durch `GraphMailer` ersetzen bzw. zurücksetzen (Rückgabewert unverändert) |
 | `send_email_change_email` | – | Während eines Profilabgleichs vorübergehend `false` |
 
 ## Optionen
@@ -163,12 +185,15 @@ Option `hbaes_azuresync_einstellungen` (Array, Autoload aus), bereinigt durch `E
 | `gruppen_whitelist` | string[] | `[]` | Muster, verglichen mit Gruppenname und Objekt-ID. Leer = alle Gruppen |
 | `gruppen_blacklist` | string[] | `[]` | Muster. Passende Gruppen bekommen keine Rolle, vorhandene Rollen werden entfernt |
 | `foto_intervall_stunden` | int | `6` | 0–168. Profilfoto höchstens so oft bei Graph prüfen, 0 = bei jedem Lauf |
+| `profilfoto_uebernehmen` | bool | `true` | Checkbox. Aus: keine Foto-Abfragen, gespeicherte Fotos werden nicht als Avatar verwendet |
 | `sso_aktiv` | bool | `false` | Checkbox (Tab *Konfiguration*). Button „Mit Microsoft anmelden“ auf `wp-login.php` |
+| `mail_aktiv` | bool | `false` | Checkbox (Tab *E-Mail*). `wp_mail()` über Graph senden |
+| `mail_absender` | string | `''` | Absenderpostfach (`sanitize_email()`, klein). Ohne gültige Adresse ist der Versand über Graph aus |
+| `mail_gesendete_speichern` | bool | `true` | Checkbox. `saveToSentItems` beim Versand |
 
 **Muster** (`Muster::passt()`): Ein Eintrag je Zeile, `*` oder `%` steht für beliebig viele Zeichen, Groß-/Kleinschreibung egal, sonst zählt der
 ganze Wert. Im Formular sind die Listen Textfelder, gespeichert werden sie als Array
 (getrimmt, ohne Leerzeilen und Duplikate, höchstens 500 Einträge zu je 200 Zeichen).
-| `profilfoto_uebernehmen` | bool | `true` | Checkbox. Aus: keine Foto-Abfragen, gespeicherte Fotos werden nicht als Avatar verwendet |
 
 Die Zugangsdaten gelten als vollständig (`Einstellungen::vollstaendig()`), wenn `mandant_id`, `client_id` und das Secret
 nicht leer sind.
@@ -249,6 +274,10 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `->graph->gruppen_abrufen()` / `->gruppenmitglieder( string $gruppe_id )` | `array` | Alle Gruppen bzw. Objekt-IDs der (transitiven) Mitglieder |
 | `->protokoll->letzte( int $anzahl = 20 )` | `object[]` | Protokolleinträge, neueste zuerst |
 | `->protokoll->schreiben( string $ausloeser, array $ergebnis )` | `int` | Eintrag schreiben, gibt die ID zurück (0 bei Fehler) |
+| `->mailversand->aktiv()` | `bool` | Versand über Graph an, Zugangsdaten vollständig und Absenderpostfach gültig |
+| `->mailversand->testmail( string $an )` | `true\|string` | Testmail über `wp_mail()`, sonst die Fehlermeldung |
+| `->mailversand->nachricht( PHPMailer $mailer, string $postfach )` | `array` | Graph-Ressource `message` aus einer befüllten PHPMailer-Instanz. Wirft `RuntimeException` bei Anhängen über 3 MB |
+| `->graph->mail_senden( string $postfach, array $nachricht, bool $speichern )` | `void` | `POST /users/{postfach}/sendMail`. Wirft `GraphFehler` |
 
 Internes Benutzerformat (`normalisieren()`):
 
@@ -301,6 +330,7 @@ POST https://login.microsoftonline.com/{mandant_id}/oauth2/v2.0/token
 | Gruppen eines Benutzers (Anmeldung) | `GET /v1.0/users/{objekt_id}/transitiveMemberOf/microsoft.graph.group?$select=id,displayName&$top=999` |
 | ETag des Profilfotos | `GET /v1.0/users/{objekt_id}/photo` (404 `ImageNotFound` = kein Foto) |
 | Profilfoto | `GET /v1.0/users/{objekt_id}/photo/$value` (nur bei geändertem ETag) |
+| E-Mail senden | `POST /v1.0/users/{mail_absender}/sendMail` mit JSON `{ message, saveToSentItems }`, Antwort 202 |
 
 `<Felder>` = `id,displayName,givenName,surname,mail,userPrincipalName,accountEnabled,businessPhones,mobilePhone,jobTitle,department,streetAddress,postalCode,city,state,country`.
 
@@ -315,6 +345,7 @@ Mit `$expand` liefert Graph höchstens 100 Benutzer je Seite (`$top=999` wird ge
 | `GroupMember.Read.All` | wenn `gruppe_id` gesetzt oder `gruppen_als_rollen` aktiv ist |
 | `openid`, `profile`, `email` (delegiert) | nur für SSO. Dazu die Redirect-URI unter *Authentifizierung → Web* eintragen |
 | `ProfilePhoto.Read.All` | nur falls der Mandant Profilfotos mit `User.Read.All` nicht freigibt (Fehler 403 bei „Profilfoto: …“) |
+| `Mail.Send` | nur bei `mail_aktiv`. Erlaubt das Senden als jedes Postfach, in Exchange Online auf das Absenderpostfach beschränken (RBAC for Applications bzw. Application Access Policy) |
 
 ## Fehlermeldungen
 
@@ -324,6 +355,9 @@ Mit `$expand` liefert Graph höchstens 100 Benutzer je Seite (`$top=999` wird ge
 | `Anmeldung an Entra ID fehlgeschlagen (<code>): <error_description>` | Falsche Mandanten-ID, Client-ID oder falsches Secret, abgelaufenes Secret |
 | `Graph-Fehler 403: … – Der App fehlt die Anwendungsberechtigung …` | Das Token enthält keine passende Rolle (Claim `roles`): Die Berechtigung wurde als „delegiert“ statt als „Anwendung“ angelegt, oder die Administratorzustimmung fehlt. Das Token wird verworfen, der nächste Lauf holt ein neues |
 | `Graph-Fehler <code>: <message>` | Andere API-Fehler, z. B. 404 bei falscher Gruppen-ID |
+| `E-Mail an <Empfänger> („<Betreff>“): Graph-Fehler 403: … Mail.Send …` (Auslöser `mail`) | `Mail.Send` fehlt, keine Administratorzustimmung, oder eine Exchange-Zugriffsrichtlinie erlaubt das Postfach nicht |
+| `E-Mail an … : Graph-Fehler 404: …` | Absenderpostfach gibt es nicht bzw. es hat keine Exchange-Online-Lizenz |
+| `E-Mail an … : Anhänge sind größer als 3 MB (Grenze von Graph).` | Anhänge zu groß, die Mail wird nicht gesendet |
 | `Es läuft bereits eine Synchronisierung.` | Sperre gesetzt (Status `uebersprungen`) |
 | `Graph lieferte keine Benutzer – Deaktivierung fehlender Benutzer übersprungen.` | Leere Antwort bei aktivem `fehlende_deaktivieren` |
 | `<upn>: keine gültige E-Mail-Adresse` | Neuer Benutzer ohne verwertbare `mail` bzw. UPN |

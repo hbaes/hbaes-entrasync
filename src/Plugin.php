@@ -87,6 +87,13 @@ final class Plugin {
 	public readonly Sso $sso;
 
 	/**
+	 * E-Mail-Versand über Microsoft Graph.
+	 *
+	 * @var Mailversand
+	 */
+	public readonly Mailversand $mailversand;
+
+	/**
 	 * Erzeugt die Dienste (keine Hooks, keine Datenbankzugriffe).
 	 */
 	private function __construct() {
@@ -98,6 +105,7 @@ final class Plugin {
 		$this->gruppen          = new Gruppen( $this->einstellungen, $this->graph );
 		$this->synchronisierung = new Synchronisierung( $this->einstellungen, $this->graph, $this->protokoll, $this->profilfelder, $this->profilfoto, $this->gruppen );
 		$this->sso              = new Sso( $this->einstellungen, $this->graph, $this->synchronisierung );
+		$this->mailversand      = new Mailversand( $this->einstellungen, $this->graph, $this->protokoll );
 	}
 
 	/**
@@ -137,6 +145,7 @@ final class Plugin {
 		( new Ereignisse( $this->einstellungen, $this->synchronisierung ) )->registrieren();
 		$this->profilfoto->registrieren();
 		$this->sso->registrieren();
+		$this->mailversand->registrieren();
 
 		// Übersetzungen aus languages/ (Quellsprache der Texte ist Deutsch).
 		add_action(
@@ -147,12 +156,12 @@ final class Plugin {
 		);
 
 		if ( is_admin() ) {
-			( new Admin\Einstellungsseite( $this->einstellungen, $this->synchronisierung, $this->protokoll ) )->registrieren();
+			( new Admin\Einstellungsseite( $this->einstellungen, $this->synchronisierung, $this->protokoll, $this->mailversand ) )->registrieren();
 			$this->profilfelder->registrieren();
 		}
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
-			\WP_CLI::add_command( 'azuresync', new Cli( $this->einstellungen, $this->synchronisierung, $this->protokoll ) );
+			\WP_CLI::add_command( 'azuresync', new Cli( $this->einstellungen, $this->synchronisierung, $this->protokoll, $this->mailversand ) );
 		}
 	}
 
