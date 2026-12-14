@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.1.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.1.1. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -216,6 +216,7 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `->sso->start( string $ziel )` / `->sso->rueckruf( array $get, string $cookie )` | `array` / `array\|WP_Error` | SSO-Ablauf ohne Weiterleitungen und Cookies (für Tests) |
 | `->sso->id_token_pruefen( string $jwt, string $nonce )` | `array\|WP_Error` | Claims prüfen |
 | `Sso::redirect_uri()` | `string` | In Entra ID einzutragende Redirect-URI |
+| `Sso::ziel( string $ziel, ?WP_User $benutzer )` | `string` | Ziel nach der SSO-Anmeldung, nie leer (Backend, Profil bzw. Startseite wie `wp-login.php`) |
 | `->graph->code_einloesen( string $code, string $verifier, string $redirect_uri )` | `string` | ID-Token zu einem Autorisierungscode. Wirft `GraphFehler` |
 | `->synchronisierung->gruppen_ausfuehren( string $ausloeser, bool $probelauf = false )` | `array` | Nur Gruppenabgleich, Ergebnis mit `nur_gruppen` = `true` |
 | `->gruppen->benutzer_abgleichen( WP_User $benutzer, string $objekt_id, bool $probelauf )` | `array` | Azure-Rollen eines Benutzers (`angelegt`, `zugewiesen`, `entzogen`). Wirft `GraphFehler` |

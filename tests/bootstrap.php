@@ -59,6 +59,10 @@ function az_testdaten_entfernen( int $ab_id ): void {
 	$wpdb->query(
 		$wpdb->prepare( 'DELETE FROM %i WHERE id > %d AND ausloeser = %s', Plugin::instanz()->protokoll->tabelle(), $ab_id, 'test' )
 	);
+	// SSO-Tests schreiben mit Auslöser sso, betroffen sind nur aztest-Benutzer.
+	$wpdb->query(
+		$wpdb->prepare( 'DELETE FROM %i WHERE ausloeser = %s AND meldung LIKE %s', Plugin::instanz()->protokoll->tabelle(), 'sso', $wpdb->esc_like( 'aztest_' ) . '%' )
+	);
 	foreach ( array_keys( wp_roles()->get_names() ) as $slug ) {
 		if ( str_starts_with( (string) $slug, 'azure_aztest' ) ) {
 			remove_role( $slug );

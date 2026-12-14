@@ -138,8 +138,27 @@ final class Sso {
 
 		/** Dokumentiert in wp-login.php. */
 		$ziel = apply_filters( 'login_redirect', $ergebnis['ziel'], $ergebnis['ziel'], $benutzer ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Kern-Hook.
-		wp_safe_redirect( wp_validate_redirect( (string) $ziel, admin_url() ) );
+		wp_safe_redirect( self::ziel( (string) $ziel, $benutzer ) );
 		exit;
+	}
+
+	/**
+	 * Ziel nach der Anmeldung wie in wp-login.php: geprüftes redirect_to, sonst Backend, ohne edit_posts das Profil,
+	 * ohne read die Startseite. Nie leer (wp_validate_redirect( '' ) liefert '', wp_redirect( '' ) leitet nicht weiter).
+	 *
+	 * @param string        $ziel     Gewünschtes Ziel.
+	 * @param \WP_User|null $benutzer Angemeldeter Benutzer.
+	 * @return string
+	 */
+	public static function ziel( string $ziel, ?\WP_User $benutzer = null ): string {
+		$ziel = '' !== trim( $ziel ) ? wp_validate_redirect( $ziel, '' ) : '';
+		if ( '' === $ziel || admin_url() === $ziel ) {
+			$ziel = admin_url();
+			if ( $benutzer && ! $benutzer->has_cap( 'edit_posts' ) ) {
+				$ziel = $benutzer->has_cap( 'read' ) ? admin_url( 'profile.php' ) : home_url( '/' );
+			}
+		}
+		return $ziel;
 	}
 
 	/**
@@ -157,7 +176,7 @@ final class Sso {
 			array(
 				'nonce'    => $nonce,
 				'verifier' => $verifier,
-				'ziel'     => wp_validate_redirect( $ziel, admin_url() ),
+				'ziel'     => '' !== trim( $ziel ) ? wp_validate_redirect( $ziel, '' ) : '',
 			),
 			self::GUELTIGKEIT
 		);

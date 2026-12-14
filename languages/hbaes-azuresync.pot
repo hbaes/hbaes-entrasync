@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-14T15:15:29+00:00\n"
-"Project-Id-Version: Azure-Sync 1.1.0\n"
+"POT-Creation-Date: 2026-12-14T17:29:22+00:00\n"
+"Project-Id-Version: Azure-Sync 1.1.1\n"
 "Report-Msgid-Bugs-To: https://github.com/hbaes/hbaes_azuresync/issues\n"
 "X-Domain: hbaes-azuresync\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -351,7 +351,7 @@ msgid "(Probelauf)"
 msgstr ""
 
 #: src/Ereignisse.php:53
-#: src/Sso.php:288
+#: src/Sso.php:307
 msgid "Dieses Konto ist in Microsoft Entra ID deaktiviert."
 msgstr ""
 
@@ -395,22 +395,22 @@ msgstr ""
 msgid "oder mit Benutzername und Passwort:"
 msgstr ""
 
-#: src/Sso.php:284
+#: src/Sso.php:303
 msgid "Die Anmeldung mit Microsoft ist abgelaufen oder ungültig. Bitte erneut versuchen."
 msgstr ""
 
-#: src/Sso.php:285
+#: src/Sso.php:304
 msgid "Die Anmeldung bei Microsoft wurde abgebrochen oder abgelehnt."
 msgstr ""
 
-#: src/Sso.php:286
+#: src/Sso.php:305
 msgid "Die Antwort von Microsoft konnte nicht bestätigt werden."
 msgstr ""
 
-#: src/Sso.php:287
+#: src/Sso.php:306
 msgid "Für dieses Microsoft-Konto gibt es kein WordPress-Konto."
 msgstr ""
 
-#: src/Sso.php:289
+#: src/Sso.php:308
 msgid "Microsoft Entra ID ist gerade nicht erreichbar. Bitte später erneut versuchen."
 msgstr ""

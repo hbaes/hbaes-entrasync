@@ -56,7 +56,35 @@ $e                      = $sso->rueckruf(
 az_pruefen( is_array( $e ) && az_wp_benutzer( 'anna' )->ID === $e['benutzer']->ID && admin_url( 'profile.php' ) === $e['ziel'], 'Anna angemeldet, Ziel übernommen' );
 az_pruefen( 'AZTEST-CODE' === $GLOBALS['az_token_body']['code'] && rtrim( strtr( base64_encode( hash( 'sha256', $GLOBALS['az_token_body']['code_verifier'], true ) ), '+/', '-_' ), '=' ) === $p['code_challenge'], 'Code und passender PKCE-Verifier eingelöst' );
 
+// Ohne redirect_to: Ziel nie leer (sonst weiße Seite statt Weiterleitung).
+$s                      = az_sso_start();
+$GLOBALS['az_id_token'] = az_id_token( array( 'nonce' => $s['nonce'] ) );
+$e                      = $sso->rueckruf(
+	array(
+		'code'  => 'X',
+		'state' => $s['state'],
+	),
+	$s['state']
+);
+az_pruefen( is_array( $e ) && '' === $e['ziel'], 'Ohne redirect_to: kein Ziel gespeichert' );
+$anna = az_wp_benutzer( 'anna' );
+az_pruefen( admin_url( 'profile.php' ) === Sso::ziel( '', $anna ), 'Ohne Ziel, Abonnent: Profil' );
+$anna->add_cap( 'edit_posts' );
+az_pruefen( admin_url() === Sso::ziel( '', $anna ), 'Ohne Ziel, mit edit_posts: Backend' );
+$anna->remove_cap( 'edit_posts' );
+az_pruefen( admin_url() === Sso::ziel( 'https://fremd.example/', null ) && home_url( '/x' ) === Sso::ziel( home_url( '/x' ), $anna ), 'Fremdes Ziel → Backend, eigenes bleibt' );
+
 // state ist nur einmal gültig.
+$s = az_sso_start( admin_url( 'profile.php' ) );
+wp_parse_str( (string) wp_parse_url( $s['url'], PHP_URL_QUERY ), $p );
+$GLOBALS['az_id_token'] = az_id_token( array( 'nonce' => $s['nonce'] ) );
+$sso->rueckruf(
+	array(
+		'code'  => 'AZTEST-CODE',
+		'state' => $s['state'],
+	),
+	$s['state']
+);
 $e = $sso->rueckruf(
 	array(
 		'code'  => 'AZTEST-CODE',

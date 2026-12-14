@@ -5,7 +5,7 @@ deaktivieren und reaktivieren. Entra ID ist die Quelle, das Plugin schreibt nie 
 
 | | |
 |---|---|
-| Version | 1.1.0 |
+| Version | 1.1.1 |
 | Schema-Version | 1 |
 | WordPress | ab 6.7 |
 | PHP | ab 8.2 |
@@ -189,6 +189,12 @@ studio wp i18n make-pot wp-content\plugins\hbaes-azuresync wp-content\plugins\hb
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.1.1
+
+- SSO: Nach der Anmeldung ohne `redirect_to` blieb die Seite weiß (leeres Ziel, keine Weiterleitung). Ziel jetzt wie bei
+  `wp-login.php`: Backend, ohne `edit_posts` das Profil, ohne `read` die Startseite.
+- Tests räumen ihre SSO-Protokolleinträge auf.
 
 ### 1.1.0
 

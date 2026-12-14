@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.1.0.
+Stand: Version 1.1.1.
 
 ## Erledigt
 
@@ -66,6 +66,11 @@ Stand: Version 1.1.0.
 - [x] Profilfoto höchstens alle 6 Stunden prüfen (einstellbar)
 - [x] Übersetzungsvorlage `languages/hbaes-azuresync.pot`, Textdomain laden
 - [x] Tests (`tests/test_sso.php`)
+
+### 1.1.1 – Korrektur SSO
+
+- [x] Weiße Seite nach der SSO-Anmeldung ohne `redirect_to` behoben (`Sso::ziel()`)
+- [x] Tests räumen Protokolleinträge mit Auslöser `sso` auf
 
 ## Offen
 

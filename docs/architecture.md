@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.1.0, Schema-Version 1. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 1.1.1, Schema-Version 1. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -214,7 +214,8 @@ Nur wenn `sso_aktiv` an ist und die Zugangsdaten vollständig sind. Die Passwort
    (`gruppe_id`, transitiv) und die White-/Blacklist passiert und `benutzer_anlegen` an ist. Protokoll mit Auslöser `sso`.
    Deaktivierte Konten werden abgewiesen.
 6. **Anmelden**: `wp_set_auth_cookie()`, Action `wp_login` (löst den Einzelabgleich samt Gruppenrollen aus), Filter
-   `login_redirect`, Weiterleitung auf das geprüfte Ziel (sonst `wp-admin`).
+   `login_redirect`, Weiterleitung auf das geprüfte Ziel (`Sso::ziel()`). Ohne Ziel wie `wp-login.php`: Backend, ohne
+   `edit_posts` das Profil, ohne `read` die Startseite.
 
 Fehler führen zurück auf `wp-login.php?azuresync_fehler=<code>` mit einem festen Text (`sso_status`, `sso_microsoft`,
 `sso_token`, `sso_kein_konto`, `sso_deaktiviert`, `sso_nicht_verfuegbar`). Texte von Microsoft werden nie angezeigt.
