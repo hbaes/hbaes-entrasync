@@ -33,3 +33,31 @@ $w = $einstellungen->bereinigen( array( 'client_secret' => ' neu ' ) );
 az_pruefen( 'neu' === $w['client_secret'], 'Neues Secret wird übernommen (getrimmt)' );
 
 az_pruefen( $einstellungen->vollstaendig(), 'Testeinstellungen sind vollständig' );
+
+// Listen: eine Zeile je Eintrag, getrimmt, ohne Leerzeilen und Duplikate.
+$w = $einstellungen->bereinigen( array( 'benutzer_blacklist' => " *#EXT#* \n\nraum-%\r\n*#EXT#*\n<b>x</b>" ) );
+az_pruefen( array( '*#EXT#*', 'raum-%', 'x' ) === $w['benutzer_blacklist'], 'Liste bereinigt (Zeilen, Duplikate, HTML)' );
+az_pruefen( array() === $w['gruppen_whitelist'], 'Leere Liste → leeres Array' );
+
+// Tab-weises Speichern: nur die Felder des Tabs ändern sich.
+$GLOBALS['az_einstellungen']['gruppen_blacklist'] = array( 'Alle*' );
+$w = $einstellungen->bereinigen(
+	array(
+		'_tab'       => 'konfiguration',
+		'mandant_id' => 'neu.onmicrosoft.com',
+	)
+);
+az_pruefen( 'neu.onmicrosoft.com' === $w['mandant_id'] && true === $w['profilfoto_uebernehmen'] && array( 'Alle*' ) === $w['gruppen_blacklist'], 'Tab Konfiguration lässt Synchronisierungsfelder unverändert' );
+az_pruefen( ! array_key_exists( '_tab', $w ), 'Tab-Kennung wird nicht gespeichert' );
+$w = $einstellungen->bereinigen(
+	array(
+		'_tab'              => 'synchronisierung',
+		'gruppen_blacklist' => "A\nB",
+	)
+);
+az_pruefen( 'aztest-mandant' === $w['mandant_id'] && 'aztest-secret' === $w['client_secret'] && array( 'A', 'B' ) === $w['gruppen_blacklist'] && false === $w['profilfoto_uebernehmen'], 'Tab Synchronisierung lässt Zugangsdaten unverändert' );
+
+// Kontenzuordnung.
+$w = $einstellungen->bereinigen( array( 'kontenzuordnung' => "hbaes = Harald@Firma.de\nkaputt\n = x\nanna=aaaa-bbbb" ) );
+az_pruefen( array( 'hbaes = harald@firma.de', 'anna = aaaa-bbbb' ) === $w['kontenzuordnung'], 'Kontenzuordnung bereinigt' );
+az_pruefen( false === $w['benutzer_anlegen'] && false === $w['login_zuordnen'], 'Fehlende Checkboxen „anlegen“/„Login zuordnen“ → false' );

@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 0.3.0, Schema-Version 1. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 0.5.0, Schema-Version 1. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -55,7 +55,8 @@ PSR-4 unter `src/`, Namespace `Hbaes\AzureSync\`. Eigener Autoloader in `src/aut
 | `Gruppen` | Alle Entra-Gruppen als Rollen `azure_<Objekt-ID>` / „Azure: <Gruppenname>“ ohne Rechte. Zuweisung an verknüpfte Benutzer (transitiv) zusätzlich zur Hauptrolle, Rollen gelöschter Gruppen entfernen |
 | `Ereignisse` | Anmeldesperre (`authenticate`) und Abgleich nach `wp_login` |
 | `Cli` | WP-CLI-Befehl `azuresync` |
-| `Admin\Einstellungsseite` | *Einstellungen → Azure-Sync*: Formular (Settings API), Buttons und Protokolltabelle. Wird nur bei `is_admin()` geladen |
+| `Muster` | White-/Blacklists: Mustervergleich mit `*`/`%`, `zugelassen()`, Bereinigung der Listen |
+| `Admin\Einstellungsseite` | *Einstellungen → Azure-Sync* mit den Tabs Konfiguration, Synchronisierung (Formular über die Settings API, Buttons) und Protokoll. Wird nur bei `is_admin()` geladen |
 
 ## Ablauf eines Abgleichs
 
@@ -65,15 +66,18 @@ PSR-4 unter `src/`, Namespace `Hbaes\AzureSync\`. Eigener Autoloader in `src/aut
 2. **Benutzer abrufen** (`GraphClient::benutzer_abrufen()`). Ohne Gruppe kommen alle Benutzer des Mandanten, sonst die
    transitiven Mitglieder der Gruppe, jeweils mit Profilfeldern und Manager (`$expand=manager`). Wegen `$expand` liefert
    Graph höchstens 100 Benutzer je Seite. Weitere Seiten kommen über `@odata.nextLink`, höchstens 1000 Seiten.
-3. **Jeden Eintrag abgleichen** (siehe nächster Abschnitt). Ein Fehler bei einem Benutzer bricht den Lauf nicht ab, er
+3. **White-/Blacklist anwenden** (`Einstellungen::benutzer_zugelassen()`, verglichen mit UPN, E-Mail und Anzeigename).
+   Ausgeschlossene Einträge gelten im weiteren Ablauf als „nicht in Entra ID“. Die Zahl landet als Hinweis im Ergebnis.
+4. **Jeden Eintrag abgleichen** (siehe nächster Abschnitt). Ein Fehler bei einem Benutzer bricht den Lauf nicht ab, er
    landet im Ergebnis unter `fehler`.
-4. **Fehlende deaktivieren** (nur wenn die Option `fehlende_deaktivieren` aktiv ist): Verknüpfte WP-Benutzer, deren
-   Objekt-ID in der Antwort fehlt, werden deaktiviert. Liefert Graph keine Benutzer, wird dieser Schritt übersprungen.
-5. **Gruppen als Rollen** (nur wenn `gruppen_als_rollen` aktiv ist), siehe [Gruppen als Rollen](#gruppen-als-rollen).
+5. **Fehlende deaktivieren** (nur wenn die Option `fehlende_deaktivieren` aktiv ist): Verknüpfte WP-Benutzer, deren
+   Objekt-ID in der gefilterten Antwort fehlt, werden deaktiviert. Ist die gefilterte Liste leer (Graph liefert nichts
+   oder die Listen schließen alle aus), wird dieser Schritt übersprungen.
+6. **Gruppen als Rollen** (nur wenn `gruppen_als_rollen` aktiv ist), siehe [Gruppen als Rollen](#gruppen-als-rollen).
    Ein Graph-Fehler hier macht den Lauf nur `teilweise`, der Benutzerabgleich bleibt gültig.
-6. **Status bestimmen**: `erfolg`, `teilweise` (Fehler bei einzelnen Benutzern) oder `fehler` (`GraphFehler`, nichts
+7. **Status bestimmen**: `erfolg`, `teilweise` (Fehler bei einzelnen Benutzern) oder `fehler` (`GraphFehler`, nichts
    geändert).
-7. **Sperre lösen** (`finally`), **Protokolleintrag schreiben** und die Action `hbaes_azuresync_abgeschlossen` auslösen.
+8. **Sperre lösen** (`finally`), **Protokolleintrag schreiben** und die Action `hbaes_azuresync_abgeschlossen` auslösen.
 
 Im **Probelauf** laufen alle Schritte, nur ohne Schreibzugriffe auf Benutzer. Die Zähler zeigen, was passieren würde.
 
@@ -86,15 +90,21 @@ aktiv ist. Ein Protokolleintrag entsteht nur, wenn sich etwas geändert hat.
 **Zuordnung** eines Entra-Eintrags zu einem WP-Benutzer:
 
 1. über das Meta `hbaes_azuresync_objekt_id` = Entra-Objekt-ID,
-2. sonst über die E-Mail-Adresse. Verknüpft wird dabei nur, wenn der WP-Benutzer noch keine Objekt-ID hat. Die
-   Objekt-ID wird dann gespeichert (nicht im Probelauf).
+2. sonst über die **Kontenzuordnung** aus den Einstellungen (`wp-benutzername = UPN, E-Mail oder Objekt-ID`),
+3. sonst über die E-Mail-Adresse,
+4. sonst (nur mit Option `login_zuordnen`) über den Benutzernamen: WP-Login = UPN oder Teil des UPN vor dem @. Passen
+   zwei verschiedene Konten, wird keines zugeordnet.
+
+Verknüpft wird in 2–4 nur, wenn der WP-Benutzer noch keine Objekt-ID hat. Die Objekt-ID wird dann gespeichert (nicht im
+Probelauf). Ab dann gilt das Konto als verknüpft: Name, E-Mail, Profilfelder und Gruppenrollen kommen aus Entra ID, die
+vorhandenen Rollen bleiben.
 
 **Entscheidung** je Eintrag (Rückgabewert = Zähler im Ergebnis):
 
 | WP-Benutzer gefunden? | Entra `accountEnabled` | WP deaktiviert? | Aktion |
 |---|---|---|---|
 | nein | `false` | – | `unveraendert` (wird nicht angelegt) |
-| nein | `true` | – | `angelegt`. Ohne gültige E-Mail gibt es einen Fehler |
+| nein | `true` | – | `angelegt`. Ohne gültige E-Mail gibt es einen Fehler. Ist `benutzer_anlegen` aus: `unveraendert` plus Hinweis „nicht angelegt“ |
 | ja | `false` | nein | `deaktiviert` (Administratoren: `unveraendert`) |
 | ja | `false` | ja | `unveraendert` |
 | ja | `true` | ja | `reaktiviert` (Profil, Profilfelder und Foto werden zusätzlich aktualisiert) |
@@ -163,8 +173,17 @@ werden beide Metas gelöscht.
 5. Rollen, deren Gruppe es nicht mehr gibt, werden allen Benutzern entzogen und gelöscht. Liefert Graph keine Gruppen,
    passiert nichts (Warnung, Status `teilweise`).
 
-Kosten: eine Abfrage für die Gruppenliste plus eine je Gruppe (plus Paging). Der Einzelabgleich bei der Anmeldung
-aktualisiert die Gruppenrollen **nicht**, nur der vollständige Abgleich.
+Kosten: eine Abfrage für die Gruppenliste plus eine je Gruppe (plus Paging).
+
+**Nur Gruppenabgleich** (`Synchronisierung::gruppen_ausfuehren()`, Button bzw. `studio wp azuresync gruppen`): dieselben
+Schritte 1–5 für die vorhandenen, verknüpften Benutzer, ohne Benutzerabfrage. Es werden keine Benutzer angelegt,
+aktualisiert oder deaktiviert. Gleiche Sperre wie der vollständige Abgleich, ein Protokolleintrag mit dem Hinweis
+„Nur Gruppenabgleich.“.
+
+**Bei der Anmeldung** (Einzelabgleich, wenn `gruppen_als_rollen` aktiv ist): `GET /users/{id}/transitiveMemberOf/microsoft.graph.group`
+liefert die Gruppen des Benutzers (eine Abfrage plus Paging). Nach der Gruppen-White-/Blacklist werden fehlende
+Azure-Rollen angelegt und zugewiesen und nicht mehr passende entzogen. Umbenannt oder gelöscht werden Rollen nur beim
+vollständigen bzw. Gruppenabgleich. Graph-Fehler werden geschluckt.
 
 Mehrere Rollen je Benutzer zeigt der WordPress-Kern nicht an. Speichert man ein Profil über den Kern-Dialog mit nur
 einer Rollenauswahl, gehen die Azure-Rollen bis zum nächsten Abgleich verloren. Das Members-Plugin zeigt alle Rollen als
@@ -177,7 +196,7 @@ Checkboxen an. Rechte für Azure-Rollen vergibt man dort.
 | Administratoren sperren sich aus | Benutzer mit Rolle `administrator` oder Super-Admin werden nie deaktiviert. `administrator` ist als Standardrolle nicht erlaubt |
 | Falsche Gruppe oder fehlende Berechtigung liefert 0 Benutzer | Dann gibt es keine Deaktivierung fehlender Benutzer, Status `teilweise` mit Hinweis |
 | Parallele Läufe (Cron + Admin + CLI) | Sperre `hbaes_azuresync_sperre` über `add_option()` (atomar). Nach 15 Minuten gilt sie als verwaist und wird übernommen |
-| Duplikate bei bestehenden Konten | Die Zuordnung über die E-Mail verknüpft bestehende Konten |
+| Duplikate bei bestehenden Konten | Kontenzuordnung, E-Mail und optional Benutzername verknüpfen bestehende Konten. Ein schon verknüpftes Konto wird nie umgehängt, ein mehrdeutiger Benutzername nie zugeordnet |
 | Anmeldung hängt von Graph ab | Der Einzelabgleich nach `wp_login` schluckt Graph-Fehler |
 | Deaktivierte melden sich trotzdem an | `authenticate` (Priorität 100) gibt `WP_Error`, bestehende Sitzungen sind beendet, ohne Rolle gibt es keine Rechte |
 | Secret in der Datenbank | Die Konstante `HBAES_AZURESYNC_CLIENT_SECRET` hat Vorrang, die Option hat Autoload aus, das Feld wird nie vorbelegt |
@@ -214,7 +233,8 @@ Ein Eintrag je Abgleich bzw. je geändertem Einzelabgleich.
 
 Indizes: `PRIMARY KEY (id)`, `KEY zeitpunkt (zeitpunkt)`.
 
-Aufbewahrung: Der Cron löscht nach jedem Lauf Einträge, die älter als 90 Tage sind (`Protokoll::AUFBEWAHRUNG_TAGE`).
+Aufbewahrung: Der tägliche Cron `hbaes_azuresync_protokoll_aufraeumen` löscht Einträge, die älter als 3 Monate sind
+(`Protokoll::AUFBEWAHRUNG_MONATE`). Er läuft unabhängig vom Sync-Intervall und wird bei `init` nachgeplant, falls er fehlt.
 Die Zahl der unveränderten Benutzer wird nicht gespeichert.
 
 ### Benutzer-Metadaten
@@ -264,8 +284,8 @@ bearbeitbar und vergibt Rechte an sie.
 
 | Ereignis | Wirkung |
 |---|---|
-| Aktivierung | Tabelle anlegen, Option ohne Autoload anlegen, Cron je nach Intervall planen |
+| Aktivierung | Tabelle anlegen, Option ohne Autoload anlegen, Cron je nach Intervall und täglichen Aufräum-Cron planen |
 | `plugins_loaded` | Schema-Version prüfen, ggf. `dbDelta()` |
 | Einstellungen gespeichert | `cron_planen()`: Cron mit neuem Intervall neu planen oder entfernen (`aus`) |
-| Deaktivierung | Cron entfernen, alle Daten bleiben |
-| Deinstallation (`uninstall.php`) | Cron, Token-Transient, Tabelle, Optionen, alle Benutzer-Metas des Plugins, den Fotoordner und alle Azure-Rollen löschen. **Die WP-Benutzer bleiben bestehen.** Deaktivierte Benutzer haben danach keine Rolle und keine Anmeldesperre mehr |
+| Deaktivierung | Beide Crons entfernen, alle Daten bleiben |
+| Deinstallation (`uninstall.php`) | Beide Crons, Token-Transient, Tabelle, Optionen, alle Benutzer-Metas des Plugins, den Fotoordner und alle Azure-Rollen löschen. **Die WP-Benutzer bleiben bestehen.** Deaktivierte Benutzer haben danach keine Rolle und keine Anmeldesperre mehr |

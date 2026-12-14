@@ -5,7 +5,7 @@ deaktivieren und reaktivieren. Entra ID ist die Quelle, das Plugin schreibt nie 
 
 | | |
 |---|---|
-| Version | 0.3.0 |
+| Version | 0.5.0 |
 | Schema-Version | 1 |
 | WordPress | ab 6.7 |
 | PHP | ab 8.2 |
@@ -34,7 +34,12 @@ deaktivieren und reaktivieren. Entra ID ist die Quelle, das Plugin schreibt nie 
   als WordPress-Rolle „Azure: <Gruppenname>“ angelegt, **ohne Rechte**. Mitglieder (auch über verschachtelte Gruppen)
   bekommen die Rolle zusätzlich zu ihrer Hauptrolle. Umbenannte Gruppen benennen die Rolle um, gelöschte Gruppen
   entfernen sie. Rechte für diese Rollen vergibst du bei Bedarf im Plugin [Members](https://wordpress.org/plugins/members/),
-  das mehrere Rollen je Benutzer auch im Profil anzeigt.
+  das mehrere Rollen je Benutzer auch im Profil anzeigt. Die Mitgliedschaften werden beim vollständigen Abgleich, mit
+  dem Button *Nur Gruppen abgleichen* (`studio wp azuresync gruppen`) und bei jeder Anmeldung für den angemeldeten
+  Benutzer abgeglichen.
+- **Vorhandene Konten zuordnen:** Bestehende WordPress-Konten werden über die E-Mail, eine feste *Kontenzuordnung*
+  (`wp-benutzername = upn`) oder optional über den Benutzernamen mit Entra ID verknüpft. Mit der Option *Neue Benutzer
+  anlegen* aus gleicht das Plugin nur vorhandene Konten ab.
 - **Gruppe (optional):** Statt aller Benutzer des Mandanten werden nur die Mitglieder einer Gruppe abgeglichen, auch die
   aus verschachtelten Gruppen.
 - **Deaktivieren und Reaktivieren:**
@@ -47,8 +52,11 @@ deaktivieren und reaktivieren. Entra ID ist die Quelle, das Plugin schreibt nie 
   - über WP-CLI,
   - bei jeder Anmeldung (nur der angemeldete Benutzer).
 - **Probelauf:** Zeigt, was angelegt, geändert oder deaktiviert würde, ohne etwas zu ändern.
-- **Protokoll:** Jeder Lauf wird mit Auslöser, Status, Zählern und Meldungen festgehalten. Einträge werden nach 90 Tagen
-  gelöscht.
+- **Protokoll:** Jeder Lauf wird mit Auslöser, Status, Zählern und Meldungen festgehalten. Einträge werden nach 3 Monaten
+  automatisch gelöscht (täglicher Cron).
+- **White-/Blacklists für Benutzer und Gruppen:** Mehrere Einträge mit Platzhaltern `*` oder `%`, z. B. `*#EXT#*`
+  (Gäste), `raum-*` oder `*@firma.de`. Benutzer werden mit UPN, E-Mail und Anzeigename verglichen, Gruppen mit Name
+  und Objekt-ID. Ist eine Whitelist gefüllt, kommen nur passende Einträge durch, die Blacklist hat immer Vorrang.
 - **Schutzmechanismen:**
   - Administratoren werden nie deaktiviert.
   - Liefert Graph keine Benutzer (z. B. falsche Gruppe oder fehlende Berechtigung), wird niemand deaktiviert.
@@ -93,21 +101,22 @@ dafür eine Rechtsgrundlage. Telefon, Adresse und Manager erscheinen nur im Back
    define( 'HBAES_AZURESYNC_CLIENT_SECRET', '…' );
    ```
 
-5. **Einstellungen → Azure-Sync** öffnen und die folgenden Felder ausfüllen:
-   - Mandanten-ID und Client-ID,
-   - das Secret, falls es nicht in `wp-config.php` steht,
-   - optional die Gruppen-ID, die Rolle für neue Benutzer, das Intervall und die Optionen.
+5. **Einstellungen → Azure-Sync** öffnen:
+   - Tab *Konfiguration*: Mandanten-ID, Client-ID und das Secret, falls es nicht in `wp-config.php` steht.
+   - Tab *Synchronisierung*: optional Gruppen-ID, Benutzer-White-/Blacklist, Rolle für neue Benutzer, Intervall,
+     Optionen sowie Gruppen als Rollen mit Gruppen-White-/Blacklist.
 
 6. **Probelauf** starten und das Ergebnis prüfen. Erst dann *Jetzt synchronisieren* bzw. den automatischen Abgleich
    einschalten.
 
 > **Hinweis zu „Verknüpfte Benutzer deaktivieren, die in Entra ID fehlen“:** Diese Option ist standardmäßig aus. Mit
-> Gruppen-ID bedeutet „fehlen“ auch „nicht (mehr) Mitglied der Gruppe“. Vor dem Einschalten einen Probelauf machen.
+> Gruppen-ID bedeutet „fehlen“ auch „nicht (mehr) Mitglied der Gruppe“, ebenso „durch White-/Blacklist ausgeschlossen“.
+> Schließen die Listen alle Benutzer aus, wird niemand deaktiviert. Vor dem Einschalten einen Probelauf machen.
 
 ## Bedienung
 
-**Backend:** *Einstellungen → Azure-Sync* enthält die Einstellungen, die Buttons *Jetzt synchronisieren* und
-*Probelauf*, das Ergebnis des letzten Laufs und die letzten 20 Protokolleinträge. Zugriff haben nur Benutzer mit
+**Backend:** *Einstellungen → Azure-Sync* hat drei Tabs: *Konfiguration* (Zugangsdaten), *Synchronisierung*
+(Einstellungen, Listen, Buttons *Jetzt synchronisieren* und *Probelauf*) und *Protokoll* (die letzten 50 Einträge). Zugriff haben nur Benutzer mit
 `manage_options`.
 
 **WP-CLI** (in WordPress Studio mit `studio wp`, auf einem Server mit `wp`):
@@ -115,6 +124,7 @@ dafür eine Rechtsgrundlage. Telefon, Adresse und Manager erscheinen nur im Back
 ```powershell
 studio wp azuresync ausfuehren --probelauf     # was würde sich ändern?
 studio wp azuresync ausfuehren                 # Abgleich (Alias: run); Exit-Code 1 bei Fehler
+studio wp azuresync gruppen [--probelauf]      # nur Gruppenrollen der vorhandenen Benutzer abgleichen
 studio wp azuresync status                     # Konfiguration, nächster und letzter Lauf
 studio wp azuresync protokoll --anzahl=50 --format=csv
 ```
@@ -166,6 +176,19 @@ composer lint:fix    # automatisch korrigierbare Befunde beheben
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 0.5.0
+
+- Eigener Gruppenabgleich (Buttons *Nur Gruppen abgleichen* / *Probelauf (nur Gruppen)*, `studio wp azuresync gruppen`).
+- Gruppenrollen werden auch bei der Anmeldung für den angemeldeten Benutzer abgeglichen (`transitiveMemberOf`).
+- Vorhandene Konten zuordnen: Kontenzuordnung `wp-benutzername = UPN/E-Mail/Objekt-ID`, optional über den Benutzernamen.
+- Option *Neue Benutzer anlegen* (aus = nur vorhandene Konten abgleichen).
+
+### 0.4.0
+
+- Einstellungsseite mit Tabs: Konfiguration, Synchronisierung, Protokoll. Jeder Tab speichert nur seine Felder.
+- White-/Blacklists für Benutzer und Gruppen, mehrere Einträge, Platzhalter `*` und `%`.
+- Protokoll wird täglich aufgeräumt, Aufbewahrung 3 Monate (vorher 90 Tage und nur nach Cron-Abgleichen).
 
 ### 0.3.0
 

@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 0.3.0.
+Stand: Version 0.5.0.
 
 ## Erledigt
 
@@ -17,7 +17,7 @@ Stand: Version 0.3.0.
 - [x] Schutz: Administratoren nie deaktivieren, keine Deaktivierung bei leerer Graph-Antwort, Sperre gegen parallele Läufe
 - [x] Anmeldesperre für deaktivierte Benutzer, Sitzungen beim Deaktivieren beenden
 - [x] Auslöser: WP-Cron, Button und Probelauf im Backend, WP-CLI (`ausfuehren`, `status`, `protokoll`), Abgleich bei der Anmeldung
-- [x] Protokolltabelle mit Aufbewahrung von 90 Tagen
+- [x] Protokolltabelle mit Aufbewahrung von 90 Tagen (ab 0.4.0: 3 Monate, täglicher Cron)
 - [x] Integrationstests mit gemocktem Graph (`tests/`, `alle-tests.ps1`)
 - [x] phpcs-Konfiguration (WPCS 3) und Composer-Skripte
 - [x] Dokumentation: `README.md`, `CLAUDE.md`, `docs/architecture.md`, `docs/api-spec.md`, `docs/roadmap.md`
@@ -38,6 +38,22 @@ Stand: Version 0.3.0.
 - [x] Tests (`tests/test_gruppen.php`), Testlauf rührt echte Azure-Rollen nicht an
 - [x] Erster echter Abgleich: 114 Benutzer angelegt, 53 Gruppen als Rollen, 655 Zuweisungen
 - [x] Abhängigkeit zum Plugin Members (`Requires Plugins: members`)
+
+### 0.4.0 – Tabs, White-/Blacklists, Protokoll-Aufräumen
+
+- [x] Einstellungsseite mit Tabs Konfiguration, Synchronisierung, Protokoll (jeder Tab speichert nur seine Felder)
+- [x] White-/Blacklists für Benutzer (UPN, E-Mail, Anzeigename) und Gruppen (Name, Objekt-ID), Platzhalter `*` und `%`
+- [x] Schutz: Listen, die alles ausschließen, deaktivieren keine Benutzer und löschen keine Rollen
+- [x] Täglicher Cron löscht Protokolleinträge älter als 3 Monate
+- [x] Tests (`tests/test_muster.php`, `tests/test_listen.php`)
+
+### 0.5.0 – Gruppenmitgliedschaften und vorhandene Konten
+
+- [x] Eigener Gruppenabgleich (Admin-Buttons, `studio wp azuresync gruppen`)
+- [x] Gruppenrollen beim Einzelabgleich nach der Anmeldung (`transitiveMemberOf`)
+- [x] Zuordnung vorhandener Konten über Kontenzuordnung und optional über den Benutzernamen
+- [x] Option „Neue Benutzer anlegen“
+- [x] Tests (`tests/test_zuordnung.php`)
 
 ## Offen
 
@@ -62,7 +78,6 @@ Stand: Version 0.3.0.
 - [ ] Keine Übersetzungsdatei (`languages/*.pot`), Texte sind direkt deutsch
 - [ ] Uninstall lässt deaktivierte Benutzer ohne Rolle zurück
 - [ ] Die Anzahl unveränderter Benutzer wird nicht protokolliert
-- [ ] Gruppenrollen werden nur beim vollständigen Abgleich aktualisiert, nicht beim Einzelabgleich nach der Anmeldung
 - [ ] Profilfelder sind nur lesend im Profil sichtbar, es gibt keine Ausgabe im Frontend (Block/Shortcode)
 - [ ] Je Benutzer und Lauf eine Foto-Abfrage (ETag). Bei sehr vielen Benutzern könnte Graph drosseln (429), eine
       Wiederholung mit `Retry-After` gibt es nicht

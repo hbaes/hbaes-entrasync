@@ -22,8 +22,8 @@ final class Protokoll {
 
 	public const OPTION_SCHEMA = 'hbaes_azuresync_schema_version';
 
-	/** Einträge älter als diese Anzahl Tage löscht aufraeumen(). */
-	public const AUFBEWAHRUNG_TAGE = 90;
+	/** Einträge älter als diese Anzahl Monate löscht aufraeumen() (täglicher Cron). */
+	public const AUFBEWAHRUNG_MONATE = 3;
 
 	/**
 	 * Tabellenname mit Präfix.
@@ -117,15 +117,25 @@ final class Protokoll {
 	}
 
 	/**
-	 * Löscht Einträge älter als AUFBEWAHRUNG_TAGE.
+	 * Löscht Einträge älter als AUFBEWAHRUNG_MONATE.
 	 *
-	 * @return void
+	 * @return int Anzahl gelöschter Einträge.
 	 */
-	public function aufraeumen(): void {
+	public function aufraeumen(): int {
 		global $wpdb;
-		$grenze = gmdate( 'Y-m-d H:i:s', time() - self::AUFBEWAHRUNG_TAGE * DAY_IN_SECONDS );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE zeitpunkt < %s', $this->tabelle(), $grenze ) );
+		return (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE zeitpunkt < %s', $this->tabelle(), self::grenze() ) );
+	}
+
+	/**
+	 * Zeitpunkt (UTC), vor dem Einträge gelöscht werden.
+	 *
+	 * @return string
+	 */
+	public static function grenze(): string {
+		return ( new \DateTimeImmutable( 'now', new \DateTimeZone( 'UTC' ) ) )
+			->modify( sprintf( '-%d months', self::AUFBEWAHRUNG_MONATE ) )
+			->format( 'Y-m-d H:i:s' );
 	}
 
 	/**

@@ -8,7 +8,7 @@
  * pre_option-Filter, die echte Option bleibt unangetastet.
  *
  * Sicherheitsnetz beim Skriptende (auch nach Abbruch): löscht Benutzer „aztest_…“, Rollen „azure_aztest…“,
- * Protokolleinträge mit Auslöser „test“ nach dem Start, das Test-Token und eine vom Test gesetzte Sperre. Nie mehr.
+ * Protokolleinträge mit Auslöser „test“ nach dem Start (am Skriptanfang auch Reste früherer Läufe), das Test-Token und eine vom Test gesetzte Sperre. Nie mehr.
  * Der Gruppenabgleich sieht per Filter nur Testrollen, echte Azure-Rollen der Site bleiben unangetastet.
  *
  * @package HbaesAzureSync
@@ -34,6 +34,38 @@ if ( ! class_exists( Plugin::class ) ) {
 
 global $wpdb;
 require_once ABSPATH . 'wp-admin/includes/user.php';
+
+// Ein echter Abgleich (z. B. der stündliche Cron) hält die Sperre: Tests würden nur „uebersprungen“ melden.
+$az_sperre = (int) get_option( Synchronisierung::SPERRE, 0 );
+if ( $az_sperre && time() - $az_sperre < 15 * MINUTE_IN_SECONDS ) {
+	echo 'Abbruch: Es läuft gerade eine echte Synchronisierung (Sperre seit ' . gmdate( 'H:i:s', $az_sperre ) . ' UTC). Bitte gleich erneut starten.' . PHP_EOL;
+	exit( 1 );
+}
+
+/**
+ * Entfernt Testdaten: Benutzer „aztest_…“, Rollen „azure_aztest…“ und Protokolleinträge mit Auslöser „test“ ab einer ID.
+ * Läuft am Skriptanfang (Reste eines abgebrochenen Laufs, bei fatalen Fehlern beendet WP-CLI vor unserem
+ * Shutdown-Handler) und am Skriptende.
+ *
+ * @param int $ab_id Nur Protokolleinträge mit größerer ID löschen.
+ * @return void
+ */
+function az_testdaten_entfernen( int $ab_id ): void {
+	global $wpdb;
+	$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->users} WHERE user_login LIKE %s", $wpdb->esc_like( 'aztest_' ) . '%' ) );
+	foreach ( $ids as $id ) {
+		wp_delete_user( (int) $id );
+	}
+	$wpdb->query(
+		$wpdb->prepare( 'DELETE FROM %i WHERE id > %d AND ausloeser = %s', Plugin::instanz()->protokoll->tabelle(), $ab_id, 'test' )
+	);
+	foreach ( array_keys( wp_roles()->get_names() ) as $slug ) {
+		if ( str_starts_with( (string) $slug, 'azure_aztest' ) ) {
+			remove_role( $slug );
+		}
+	}
+}
+az_testdaten_entfernen( 0 );
 
 $GLOBALS['az_start_log'] = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(MAX(id), 0) FROM %i', Plugin::instanz()->protokoll->tabelle() ) );
 $GLOBALS['az_entra']     = array();  // Rohdaten wie von Graph (id, displayName, givenName, surname, mail, userPrincipalName, accountEnabled).
@@ -121,6 +153,19 @@ add_filter(
 			$ids = $GLOBALS['az_gruppen'][ rawurldecode( $treffer[1] ) ]['mitglieder'];
 			return $antwort( 200, array( 'value' => array_map( static fn( $id ) => array( 'id' => $id ), $ids ) ) );
 		}
+		if ( preg_match( '#/v1\.0/users/([^?/]+)/transitiveMemberOf#', $url, $treffer ) ) {
+			$id    = rawurldecode( $treffer[1] );
+			$liste = array();
+			foreach ( $GLOBALS['az_gruppen'] as $gid => $gruppe ) {
+				if ( in_array( $id, $gruppe['mitglieder'], true ) ) {
+					$liste[] = array(
+						'id'          => $gid,
+						'displayName' => $gruppe['name'],
+					);
+				}
+			}
+			return $antwort( 200, array( 'value' => $liste ) );
+		}
 		if ( preg_match( '#/v1\.0/users/([^?/]+)/photo(/\$value)?$#', $url, $treffer ) ) {
 			$foto = $GLOBALS['az_fotos'][ rawurldecode( $treffer[1] ) ] ?? null;
 			if ( null === $foto ) {
@@ -161,19 +206,7 @@ add_filter(
 
 register_shutdown_function(
 	static function (): void {
-		global $wpdb;
-		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->users} WHERE user_login LIKE %s", $wpdb->esc_like( 'aztest_' ) . '%' ) );
-		foreach ( $ids as $id ) {
-			wp_delete_user( (int) $id );
-		}
-		$wpdb->query(
-			$wpdb->prepare( 'DELETE FROM %i WHERE id > %d AND ausloeser = %s', Plugin::instanz()->protokoll->tabelle(), $GLOBALS['az_start_log'], 'test' )
-		);
-		foreach ( array_keys( wp_roles()->get_names() ) as $slug ) {
-			if ( str_starts_with( (string) $slug, 'azure_aztest' ) ) {
-				remove_role( $slug );
-			}
-		}
+		az_testdaten_entfernen( $GLOBALS['az_start_log'] );
 		delete_transient( Plugin::instanz()->graph->token_schluessel() );
 		if ( ! empty( $GLOBALS['az_sperre_gesetzt'] ) ) {
 			delete_option( Synchronisierung::SPERRE );

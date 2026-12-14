@@ -96,8 +96,30 @@ final class GraphClient {
 	 * @throws GraphFehler Bei Fehlern (z. B. 403 ohne GroupMember.Read.All).
 	 */
 	public function gruppen_abrufen(): array {
+		return $this->gruppenliste( self::GRAPH . '/groups?$select=id,displayName&$top=999' );
+	}
+
+	/**
+	 * Alle Gruppen, in denen ein Benutzer (auch über verschachtelte Gruppen) Mitglied ist.
+	 *
+	 * @param string $objekt_id Objekt-ID des Benutzers.
+	 * @return array<int, array{objekt_id: string, name: string}>
+	 * @throws GraphFehler Bei Fehlern.
+	 */
+	public function benutzer_gruppen( string $objekt_id ): array {
+		return $this->gruppenliste( self::GRAPH . '/users/' . rawurlencode( $objekt_id ) . '/transitiveMemberOf/microsoft.graph.group?$select=id,displayName&$top=999' );
+	}
+
+	/**
+	 * Liest eine Gruppenliste (alle Seiten) ins Format objekt_id/name.
+	 *
+	 * @param string $url Erste Seite.
+	 * @return array<int, array{objekt_id: string, name: string}>
+	 * @throws GraphFehler Bei Fehlern.
+	 */
+	private function gruppenliste( string $url ): array {
 		$gruppen = array();
-		foreach ( $this->alle_seiten( self::GRAPH . '/groups?$select=id,displayName&$top=999' ) as $eintrag ) {
+		foreach ( $this->alle_seiten( $url ) as $eintrag ) {
 			$id = (string) ( $eintrag['id'] ?? '' );
 			if ( '' !== $id ) {
 				$gruppen[] = array(

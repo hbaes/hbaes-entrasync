@@ -35,6 +35,34 @@ final class Einstellungen {
 		'bei_login_aktualisieren' => true,
 		'profilfoto_uebernehmen'  => true,
 		'gruppen_als_rollen'      => true,
+		'benutzer_whitelist'      => array(),
+		'benutzer_blacklist'      => array(),
+		'gruppen_whitelist'       => array(),
+		'gruppen_blacklist'       => array(),
+		'benutzer_anlegen'        => true,
+		'login_zuordnen'          => false,
+		'kontenzuordnung'         => array(),
+	);
+
+	/** Felder je Tab der Einstellungsseite (bereinigen() übernimmt nur die Felder des abgeschickten Tabs). */
+	public const TABS = array(
+		'konfiguration'    => array( 'mandant_id', 'client_id', 'client_secret' ),
+		'synchronisierung' => array(
+			'gruppe_id',
+			'benutzer_whitelist',
+			'benutzer_blacklist',
+			'benutzer_anlegen',
+			'login_zuordnen',
+			'kontenzuordnung',
+			'standardrolle',
+			'intervall',
+			'fehlende_deaktivieren',
+			'bei_login_aktualisieren',
+			'profilfoto_uebernehmen',
+			'gruppen_als_rollen',
+			'gruppen_whitelist',
+			'gruppen_blacklist',
+		),
 	);
 
 	/**
@@ -88,7 +116,38 @@ final class Einstellungen {
 	}
 
 	/**
+	 * Ob ein Entra-Benutzer die Benutzer-White-/Blacklist passiert (verglichen mit UPN, E-Mail und Anzeigename).
+	 *
+	 * @param array<string, mixed> $eintrag Normalisierter Eintrag (GraphClient::normalisieren()).
+	 * @return bool
+	 */
+	public function benutzer_zugelassen( array $eintrag ): bool {
+		return Muster::zugelassen(
+			array( (string) ( $eintrag['upn'] ?? '' ), (string) ( $eintrag['email'] ?? '' ), (string) ( $eintrag['anzeigename'] ?? '' ) ),
+			(array) $this->wert( 'benutzer_whitelist' ),
+			(array) $this->wert( 'benutzer_blacklist' )
+		);
+	}
+
+	/**
+	 * Ob eine Gruppe die Gruppen-White-/Blacklist passiert (verglichen mit Name und Objekt-ID).
+	 *
+	 * @param array{objekt_id: string, name: string} $gruppe Gruppe.
+	 * @return bool
+	 */
+	public function gruppe_zugelassen( array $gruppe ): bool {
+		return Muster::zugelassen(
+			array( $gruppe['name'], $gruppe['objekt_id'] ),
+			(array) $this->wert( 'gruppen_whitelist' ),
+			(array) $this->wert( 'gruppen_blacklist' )
+		);
+	}
+
+	/**
 	 * Sanitize-Callback der Settings API. Ein leeres Secret-Feld behält das gespeicherte Secret.
+	 *
+	 * Enthält die Eingabe `_tab`, werden nur die Felder dieses Tabs übernommen, alle anderen bleiben, wie sie sind
+	 * (sonst würde z. B. das Speichern der Konfiguration alle Checkboxen der Synchronisierung ausschalten).
 	 *
 	 * @param mixed $eingabe Formulardaten.
 	 * @return array<string, mixed>
@@ -96,6 +155,8 @@ final class Einstellungen {
 	public function bereinigen( mixed $eingabe ): array {
 		$eingabe = is_array( $eingabe ) ? $eingabe : array();
 		$alt     = $this->alle();
+		$tab     = (string) ( $eingabe['_tab'] ?? '' );
+		$felder  = self::TABS[ $tab ] ?? array_merge( ...array_values( self::TABS ) );
 
 		$secret = isset( $eingabe['client_secret'] ) ? trim( (string) $eingabe['client_secret'] ) : '';
 		$rolle  = sanitize_key( (string) ( $eingabe['standardrolle'] ?? '' ) );
@@ -104,7 +165,7 @@ final class Einstellungen {
 		}
 		$intervall = (string) ( $eingabe['intervall'] ?? 'aus' );
 
-		return array(
+		$neu = array(
 			// Mandant: GUID oder Domäne (contoso.onmicrosoft.com).
 			'mandant_id'              => (string) preg_replace( '/[^A-Za-z0-9.\-]/', '', (string) ( $eingabe['mandant_id'] ?? '' ) ),
 			'client_id'               => self::guid( $eingabe['client_id'] ?? '' ),
@@ -116,7 +177,54 @@ final class Einstellungen {
 			'bei_login_aktualisieren' => ! empty( $eingabe['bei_login_aktualisieren'] ),
 			'profilfoto_uebernehmen'  => ! empty( $eingabe['profilfoto_uebernehmen'] ),
 			'gruppen_als_rollen'      => ! empty( $eingabe['gruppen_als_rollen'] ),
+			'benutzer_whitelist'      => Muster::liste_bereinigen( $eingabe['benutzer_whitelist'] ?? '' ),
+			'benutzer_blacklist'      => Muster::liste_bereinigen( $eingabe['benutzer_blacklist'] ?? '' ),
+			'gruppen_whitelist'       => Muster::liste_bereinigen( $eingabe['gruppen_whitelist'] ?? '' ),
+			'gruppen_blacklist'       => Muster::liste_bereinigen( $eingabe['gruppen_blacklist'] ?? '' ),
+			'benutzer_anlegen'        => ! empty( $eingabe['benutzer_anlegen'] ),
+			'login_zuordnen'          => ! empty( $eingabe['login_zuordnen'] ),
+			'kontenzuordnung'         => self::zuordnung_bereinigen( $eingabe['kontenzuordnung'] ?? '' ),
 		);
+
+		// Nur die Felder des Tabs übernehmen, den Rest aus dem gespeicherten Stand.
+		$ergebnis = array();
+		foreach ( array_keys( self::STANDARD ) as $schluessel ) {
+			$ergebnis[ $schluessel ] = in_array( $schluessel, $felder, true ) ? $neu[ $schluessel ] : $alt[ $schluessel ];
+		}
+		return $ergebnis;
+	}
+
+	/**
+	 * Kontenzuordnung: Zeilen „wp-benutzername = upn, E-Mail oder Objekt-ID“. Ungültige Zeilen werden verworfen.
+	 *
+	 * @param mixed $eingabe Text oder Array von Zeilen.
+	 * @return string[] Normalisierte Zeilen „login = ziel“ (Ziel klein geschrieben).
+	 */
+	private static function zuordnung_bereinigen( mixed $eingabe ): array {
+		$zeilen = array();
+		foreach ( Muster::liste_bereinigen( $eingabe ) as $zeile ) {
+			$teile = array_map( 'trim', explode( '=', $zeile, 2 ) );
+			if ( 2 === count( $teile ) && '' !== $teile[0] && '' !== $teile[1] ) {
+				$zeilen[] = $teile[0] . ' = ' . strtolower( $teile[1] );
+			}
+		}
+		return $zeilen;
+	}
+
+	/**
+	 * Kontenzuordnung als Array: Ziel (UPN, E-Mail oder Objekt-ID, klein) => WordPress-Benutzername.
+	 *
+	 * @return array<string, string>
+	 */
+	public function kontenzuordnung(): array {
+		$zuordnung = array();
+		foreach ( (array) $this->wert( 'kontenzuordnung' ) as $zeile ) {
+			$teile = array_map( 'trim', explode( '=', (string) $zeile, 2 ) );
+			if ( 2 === count( $teile ) && '' !== $teile[0] && '' !== $teile[1] ) {
+				$zuordnung[ strtolower( $teile[1] ) ] = $teile[0];
+			}
+		}
+		return $zuordnung;
 	}
 
 	/**

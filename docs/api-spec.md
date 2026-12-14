@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 0.3.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 0.5.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -36,12 +36,18 @@ Alle Backend-Zugriffe erfordern die Capability `manage_options`.
 
 ## Seite im Backend
 
-**Einstellungen → Azure-Sync** (`options-general.php?page=hbaes-azuresync`). Die Seite enthält:
+**Einstellungen → Azure-Sync** (`options-general.php?page=hbaes-azuresync&tab=<tab>`) mit drei Tabs:
 
-- das Formular für alle Einstellungen (siehe [Optionen](#optionen)),
-- die Buttons „Jetzt synchronisieren“ und „Probelauf“. Beide sind deaktiviert, solange die Zugangsdaten unvollständig sind,
-- einen Hinweis mit dem Ergebnis des letzten Button-Laufs (einmalig, aus dem Transient `hbaes_azuresync_ergebnis_<user_id>`),
-- eine Tabelle mit den letzten 20 Protokolleinträgen.
+| Tab | Inhalt |
+|---|---|
+| `konfiguration` | Mandanten-ID, Client-ID, Client-Secret. Standard-Tab, solange die Zugangsdaten unvollständig sind |
+| `synchronisierung` | Buttons „Jetzt synchronisieren“ und „Probelauf“ (deaktiviert bei unvollständigen Zugangsdaten), Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall, Optionen, Gruppen als Rollen mit Gruppen-White-/Blacklist |
+| `protokoll` | Die letzten 50 Protokolleinträge und der nächste Aufräumtermin |
+
+Jeder Tab ist ein eigenes Formular für dieselbe Option. Das versteckte Feld `_tab` sorgt dafür, dass
+`Einstellungen::bereinigen()` nur die Felder dieses Tabs übernimmt (`Einstellungen::TABS`), alle anderen bleiben
+gespeichert. Nach dem Button-Lauf geht es zurück auf den Tab `synchronisierung` mit einem einmaligen Hinweis zum
+Ergebnis (Transient `hbaes_azuresync_ergebnis_<user_id>`).
 
 Das Secret-Feld wird nie vorbelegt. Kommt das Secret aus der Konstante, wird statt des Felds ein Hinweis angezeigt.
 
@@ -58,9 +64,10 @@ verlinkt, wenn er ein WordPress-Konto hat und der Betrachter es bearbeiten darf 
 | `action` | ja | `hbaes_azuresync_ausfuehren` |
 | `_wpnonce` | ja | Nonce zur Aktion `hbaes_azuresync_ausfuehren` |
 | `probelauf` | nein | `1` = Probelauf |
+| `nur_gruppen` | nein | `1` = nur Gruppenabgleich (Buttons „Nur Gruppen abgleichen“ / „Probelauf (nur Gruppen)“) |
 
 Ablauf: Rechteprüfung (`manage_options`, sonst 403), `check_admin_referer()`, dann
-`Synchronisierung::ausfuehren( 'admin', $probelauf )`. Das Ergebnis wird 60 s im Transient gehalten, danach folgt der
+`Synchronisierung::ausfuehren( 'admin', $probelauf )` bzw. `gruppen_ausfuehren( 'admin', $probelauf )`. Das Ergebnis wird 60 s im Transient gehalten, danach folgt der
 Redirect auf die Einstellungsseite.
 
 ## WP-CLI
@@ -81,6 +88,12 @@ unveraendert: 14
 Success: Synchronisierung: erfolg
 ```
 
+### `studio wp azuresync gruppen [--probelauf]`
+
+Nur Gruppenabgleich mit dem Auslöser `cli`: Azure-Rollen und Zuweisungen der vorhandenen, verknüpften Benutzer.
+Ausgabe: Hinweise, Fehler als `Warning:`. Exit-Code 1 bei `fehler` (z. B. Option `gruppen_als_rollen` aus) oder
+`uebersprungen`.
+
 ### `studio wp azuresync status`
 
 Zeigt, ob die Zugangsdaten vollständig sind, die Herkunft des Secrets (`wp-config.php` oder Option), Gruppe,
@@ -100,7 +113,8 @@ Gibt die letzten Protokolleinträge aus (Standard: 20, `table`). Formate: `table
 | `hbaes_azuresync_abgeschlossen` | Action | `array $ergebnis`, `string $ausloeser` | Nach jedem vollständigen Abgleich (auch bei `fehler`, nicht bei `uebersprungen`) |
 | `hbaes_azuresync_verwaltete_rollen` | Filter | `array<string,string> $rollen` (Slug → Name) | Vor dem Gruppenabgleich. Nur die zurückgegebenen Azure-Rollen werden umbenannt, entzogen oder gelöscht |
 | `hbaes_azuresync_verknuepfte_benutzer` | Filter | `array<int,string> $zuordnung` (Benutzer-ID → Objekt-ID) | Vor „fehlende deaktivieren“. Nur die zurückgegebenen Benutzer werden geprüft |
-| `hbaes_azuresync_cron` | Cron-Action | – | Je nach Intervall. Führt den Abgleich mit Auslöser `cron` aus und räumt das Protokoll auf |
+| `hbaes_azuresync_cron` | Cron-Action | – | Je nach Intervall. Führt den Abgleich mit Auslöser `cron` aus |
+| `hbaes_azuresync_protokoll_aufraeumen` | Cron-Action | – | Täglich. Löscht Protokolleinträge, die älter als 3 Monate sind |
 
 ### Vom Plugin genutzt
 
@@ -131,6 +145,17 @@ Option `hbaes_azuresync_einstellungen` (Array, Autoload aus), bereinigt durch `E
 | `fehlende_deaktivieren` | bool | `false` | Checkbox |
 | `bei_login_aktualisieren` | bool | `true` | Checkbox |
 | `gruppen_als_rollen` | bool | `true` | Checkbox. Aus: keine Gruppenabfragen, vorhandene Azure-Rollen bleiben unverändert |
+| `benutzer_anlegen` | bool | `true` | Checkbox. Aus: Entra-Benutzer ohne WP-Konto werden nicht angelegt |
+| `login_zuordnen` | bool | `false` | Checkbox. Unverknüpfte WP-Konten auch über den Benutzernamen zuordnen (= UPN oder Teil vor dem @, nur eindeutig) |
+| `kontenzuordnung` | string[] | `[]` | Zeilen `wp-benutzername = UPN, E-Mail oder Objekt-ID` (Ziel klein gespeichert), Vorrang vor der E-Mail |
+| `benutzer_whitelist` | string[] | `[]` | Muster, verglichen mit UPN, E-Mail und Anzeigename. Leer = alle Benutzer |
+| `benutzer_blacklist` | string[] | `[]` | Muster. Passende Benutzer werden ausgeschlossen, auch wenn sie in der Whitelist stehen |
+| `gruppen_whitelist` | string[] | `[]` | Muster, verglichen mit Gruppenname und Objekt-ID. Leer = alle Gruppen |
+| `gruppen_blacklist` | string[] | `[]` | Muster. Passende Gruppen bekommen keine Rolle, vorhandene Rollen werden entfernt |
+
+**Muster** (`Muster::passt()`): Ein Eintrag je Zeile, `*` oder `%` steht für beliebig viele Zeichen, Groß-/Kleinschreibung egal, sonst zählt der
+ganze Wert. Im Formular sind die Listen Textfelder, gespeichert werden sie als Array
+(getrimmt, ohne Leerzeilen und Duplikate, höchstens 500 Einträge zu je 200 Zeichen).
 | `profilfoto_uebernehmen` | bool | `true` | Checkbox. Aus: keine Foto-Abfragen, gespeicherte Fotos werden nicht als Avatar verwendet |
 
 Die Zugangsdaten gelten als vollständig (`Einstellungen::vollstaendig()`), wenn `mandant_id`, `client_id` und das Secret
@@ -161,6 +186,7 @@ array(
 	'fehler'       => array(),   // string[]: "upn: Meldung" bzw. allgemeine Meldungen
 	'hinweise'     => array(),   // string[]: z. B. Zusammenfassung des Gruppenabgleichs (kein Fehler)
 	'gruppen'      => null,      // null oder array( 'gruppen', 'angelegt', 'umbenannt', 'geloescht', 'zugewiesen', 'entzogen' => int )
+	'nur_gruppen'  => false,     // true bei gruppen_ausfuehren()
 	'probelauf'    => false,
 )
 ```
@@ -179,7 +205,11 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | Aufruf | Rückgabe | Beschreibung |
 |---|---|---|
 | `->synchronisierung->ausfuehren( string $ausloeser, bool $probelauf = false )` | `array` | Vollständiger Abgleich, siehe [Ergebnis](#ergebnis-eines-abgleichs) |
-| `->synchronisierung->benutzer_aktualisieren( WP_User $benutzer, string $ausloeser = 'login' )` | `string` | Einzelabgleich. Liefert `aktualisiert`, `deaktiviert`, `reaktiviert`, `unveraendert` oder `''` (nicht verknüpft bzw. Graph-Fehler) |
+| `->synchronisierung->gruppen_ausfuehren( string $ausloeser, bool $probelauf = false )` | `array` | Nur Gruppenabgleich, Ergebnis mit `nur_gruppen` = `true` |
+| `->gruppen->benutzer_abgleichen( WP_User $benutzer, string $objekt_id, bool $probelauf )` | `array` | Azure-Rollen eines Benutzers (`angelegt`, `zugewiesen`, `entzogen`). Wirft `GraphFehler` |
+| `->graph->benutzer_gruppen( string $objekt_id )` | `array` | Gruppen eines Benutzers (transitiv) |
+| `->einstellungen->kontenzuordnung()` | `array` | Kontenzuordnung: Ziel (klein) → WP-Benutzername |
+| `->synchronisierung->benutzer_aktualisieren( WP_User $benutzer, string $ausloeser = 'login' )` | `string` | Einzelabgleich inkl. Gruppenrollen (`aktualisiert`, wenn sich nur Rollen ändern). Liefert `aktualisiert`, `deaktiviert`, `reaktiviert`, `unveraendert` oder `''` (nicht verknüpft bzw. Graph-Fehler) |
 | `Synchronisierung::ist_deaktiviert( int $benutzer_id )` | `bool` | Ob der Benutzer durch das Plugin deaktiviert ist |
 | `->graph->benutzer_abrufen()` | `array[]` | Alle Benutzer bzw. Gruppenmitglieder, normalisiert. Wirft `GraphFehler` |
 | `->graph->benutzer_holen( string $objekt_id )` | `?array` | Ein Benutzer, `null` bei 404. Wirft `GraphFehler` |
@@ -236,6 +266,7 @@ client_id, client_secret, scope=https://graph.microsoft.com/.default, grant_type
 | Ein Benutzer | `GET /v1.0/users/{objekt_id}?$select=<Felder>&$expand=…` |
 | Alle Gruppen | `GET /v1.0/groups?$select=id,displayName&$top=999` |
 | Mitglieder einer Gruppe (Rollen) | `GET /v1.0/groups/{id}/transitiveMembers/microsoft.graph.user?$select=id&$top=999` |
+| Gruppen eines Benutzers (Anmeldung) | `GET /v1.0/users/{objekt_id}/transitiveMemberOf/microsoft.graph.group?$select=id,displayName&$top=999` |
 | ETag des Profilfotos | `GET /v1.0/users/{objekt_id}/photo` (404 `ImageNotFound` = kein Foto) |
 | Profilfoto | `GET /v1.0/users/{objekt_id}/photo/$value` (nur bei geändertem ETag) |
 
@@ -269,4 +300,6 @@ Mit `$expand` liefert Graph höchstens 100 Benutzer je Seite (`$top=999` wird ge
 | `<upn>: Profilfoto: Fotoordner kann nicht angelegt werden.` / `… kann nicht gespeichert werden.` | Keine Schreibrechte in `wp-content/uploads` |
 | `Gruppen: Graph-Fehler 403: …` | `GroupMember.Read.All` fehlt. Benutzer sind abgeglichen, Rollen nicht (Status `teilweise`) |
 | `Graph lieferte keine Gruppen – Azure-Rollen nicht verändert.` | Leere Gruppenliste, es wird nichts gelöscht |
+| `White-/Blacklist schließt alle Benutzer aus – Deaktivierung fehlender Benutzer übersprungen.` | Kein Benutzer passiert die Listen (z. B. Tippfehler in der Whitelist), niemand wird deaktiviert |
+| `White-/Blacklist schließt alle Gruppen aus – Azure-Rollen nicht verändert.` | Keine Gruppe passiert die Listen, es wird nichts gelöscht |
 | `Dieses Konto ist in Microsoft Entra ID deaktiviert.` | Anmeldeversuch eines deaktivierten Benutzers (`WP_Error` `hbaes_azuresync_deaktiviert`) |

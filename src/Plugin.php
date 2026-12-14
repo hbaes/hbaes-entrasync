@@ -20,6 +20,9 @@ final class Plugin {
 	/** Name des WP-Cron-Hooks für den zeitgesteuerten Abgleich. */
 	public const CRON_HOOK = 'hbaes_azuresync_cron';
 
+	/** Täglicher Cron zum Aufräumen des Protokolls (unabhängig vom Sync-Intervall). */
+	public const AUFRAEUMEN_HOOK = 'hbaes_azuresync_protokoll_aufraeumen';
+
 	/**
 	 * Einzige Instanz.
 	 *
@@ -85,7 +88,7 @@ final class Plugin {
 		$this->graph            = new GraphClient( $this->einstellungen );
 		$this->profilfelder     = new Profilfelder();
 		$this->profilfoto       = new Profilfoto( $this->einstellungen, $this->graph );
-		$this->gruppen          = new Gruppen( $this->graph );
+		$this->gruppen          = new Gruppen( $this->einstellungen, $this->graph );
 		$this->synchronisierung = new Synchronisierung( $this->einstellungen, $this->graph, $this->protokoll, $this->profilfelder, $this->profilfoto, $this->gruppen );
 	}
 
@@ -111,9 +114,13 @@ final class Plugin {
 			self::CRON_HOOK,
 			function (): void {
 				$this->synchronisierung->ausfuehren( 'cron' );
-				$this->protokoll->aufraeumen();
 			}
 		);
+
+		// Protokoll täglich aufräumen. Der Termin wird nachgeplant, falls er fehlt (z. B. nach einem Update ohne
+		// Reaktivierung).
+		add_action( self::AUFRAEUMEN_HOOK, array( $this->protokoll, 'aufraeumen' ) );
+		add_action( 'init', array( $this, 'aufraeumen_planen' ) );
 
 		// Intervall geändert → Cron neu planen.
 		add_action( 'add_option_' . Einstellungen::OPTION, array( $this, 'cron_planen' ), 10, 0 );
@@ -141,6 +148,7 @@ final class Plugin {
 		$this->protokoll->tabelle_anlegen();
 		add_option( Einstellungen::OPTION, array(), '', false );
 		$this->cron_planen();
+		$this->aufraeumen_planen();
 	}
 
 	/**
@@ -150,6 +158,18 @@ final class Plugin {
 	 */
 	public function deaktivieren(): void {
 		wp_clear_scheduled_hook( self::CRON_HOOK );
+		wp_clear_scheduled_hook( self::AUFRAEUMEN_HOOK );
+	}
+
+	/**
+	 * Plant das tägliche Aufräumen des Protokolls, falls es noch nicht geplant ist.
+	 *
+	 * @return void
+	 */
+	public function aufraeumen_planen(): void {
+		if ( ! wp_next_scheduled( self::AUFRAEUMEN_HOOK ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::AUFRAEUMEN_HOOK );
+		}
 	}
 
 	/**
@@ -177,6 +197,7 @@ final class Plugin {
 	 */
 	public function deinstallieren(): void {
 		wp_clear_scheduled_hook( self::CRON_HOOK );
+		wp_clear_scheduled_hook( self::AUFRAEUMEN_HOOK );
 		delete_transient( $this->graph->token_schluessel() );
 		$this->protokoll->tabelle_loeschen();
 		delete_option( Einstellungen::OPTION );

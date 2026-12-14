@@ -58,18 +58,7 @@ final class Synchronisierung {
 	 * @return array{status: string, angelegt: int, aktualisiert: int, deaktiviert: int, reaktiviert: int, unveraendert: int, fehler: string[], hinweise: string[], gruppen: array<string, int>|null, probelauf: bool}
 	 */
 	public function ausfuehren( string $ausloeser, bool $probelauf = false ): array {
-		$ergebnis = array(
-			'status'       => 'erfolg',
-			'angelegt'     => 0,
-			'aktualisiert' => 0,
-			'deaktiviert'  => 0,
-			'reaktiviert'  => 0,
-			'unveraendert' => 0,
-			'fehler'       => array(),
-			'hinweise'     => array(),
-			'gruppen'      => null, // Zähler des Gruppenabgleichs, null wenn ausgeschaltet oder nicht gelaufen.
-			'probelauf'    => $probelauf,
-		);
+		$ergebnis = self::leeres_ergebnis( $probelauf );
 
 		if ( ! $this->sperre_setzen() ) {
 			$ergebnis['status']   = 'uebersprungen';
@@ -79,24 +68,40 @@ final class Synchronisierung {
 		}
 
 		try {
-			$entra   = $this->graph->benutzer_abrufen();
-			$gesehen = array();
+			$alle  = $this->graph->benutzer_abrufen();
+			$entra = array_values( array_filter( $alle, array( $this->einstellungen, 'benutzer_zugelassen' ) ) );
+			if ( count( $entra ) < count( $alle ) ) {
+				$ergebnis['hinweise'][] = sprintf( 'Benutzer: %d von %d durch White-/Blacklist ausgeschlossen.', count( $alle ) - count( $entra ), count( $alle ) );
+			}
+			$gesehen        = array();
+			$nicht_angelegt = 0;
 			foreach ( $entra as $eintrag ) {
 				if ( '' === $eintrag['objekt_id'] ) {
 					continue;
 				}
 				$gesehen[ $eintrag['objekt_id'] ] = true;
 				try {
-					++$ergebnis[ $this->abgleichen( $eintrag, $probelauf ) ];
+					$aktion = $this->abgleichen( $eintrag, $probelauf );
+					if ( 'nicht_angelegt' === $aktion ) {
+						++$nicht_angelegt;
+						$aktion = 'unveraendert';
+					}
+					++$ergebnis[ $aktion ];
 				} catch ( \Throwable $fehler ) {
 					$ergebnis['fehler'][] = $eintrag['upn'] . ': ' . $fehler->getMessage();
 				}
 			}
+			if ( $nicht_angelegt > 0 ) {
+				$ergebnis['hinweise'][] = sprintf( 'Benutzer: %d ohne WordPress-Konto nicht angelegt (Option „Neue Benutzer anlegen“ ist aus).', $nicht_angelegt );
+			}
 
 			if ( $this->einstellungen->wert( 'fehlende_deaktivieren' ) ) {
 				if ( array() === $entra ) {
-					// Leere Antwort (falsche Gruppe, fehlende Berechtigung …) würde sonst alle Benutzer sperren.
-					$ergebnis['fehler'][] = 'Graph lieferte keine Benutzer – Deaktivierung fehlender Benutzer übersprungen.';
+					// Leere Antwort (falsche Gruppe, fehlende Berechtigung, Tippfehler in der Whitelist …) würde sonst alle
+					// Benutzer sperren.
+					$ergebnis['fehler'][] = array() === $alle
+						? 'Graph lieferte keine Benutzer – Deaktivierung fehlender Benutzer übersprungen.'
+						: 'White-/Blacklist schließt alle Benutzer aus – Deaktivierung fehlender Benutzer übersprungen.';
 				} else {
 					foreach ( $this->verknuepfte_benutzer() as $benutzer_id => $objekt_id ) {
 						if ( ! isset( $gesehen[ $objekt_id ] ) && $this->deaktivieren( get_userdata( $benutzer_id ), $probelauf ) ) {
@@ -108,22 +113,7 @@ final class Synchronisierung {
 
 			// Gruppen als Rollen: nach den Benutzern, damit neu angelegte Benutzer ihre Rollen gleich bekommen.
 			if ( $this->einstellungen->wert( 'gruppen_als_rollen' ) ) {
-				try {
-					$gruppen                = $this->gruppen->abgleichen( $this->verknuepfte_benutzer(), $probelauf );
-					$ergebnis['fehler']     = array_merge( $ergebnis['fehler'], $gruppen['warnungen'] );
-					$ergebnis['gruppen']    = array_diff_key( $gruppen, array( 'warnungen' => true ) );
-					$ergebnis['hinweise'][] = sprintf(
-						'Gruppen: %d; Azure-Rollen %d angelegt, %d umbenannt, %d gelöscht; %d zugewiesen, %d entzogen.',
-						$gruppen['gruppen'],
-						$gruppen['angelegt'],
-						$gruppen['umbenannt'],
-						$gruppen['geloescht'],
-						$gruppen['zugewiesen'],
-						$gruppen['entzogen']
-					);
-				} catch ( GraphFehler $fehler ) {
-					$ergebnis['fehler'][] = 'Gruppen: ' . $fehler->getMessage();
-				}
+				$this->gruppen_schritt( $ergebnis, $probelauf );
 			}
 
 			if ( $ergebnis['fehler'] ) {
@@ -150,6 +140,97 @@ final class Synchronisierung {
 	}
 
 	/**
+	 * Nur Gruppenabgleich: Azure-Rollen und Zuweisungen der vorhandenen, verknüpften Benutzer. Benutzer werden weder
+	 * angelegt noch aktualisiert oder deaktiviert.
+	 *
+	 * @param string $ausloeser Auslöser: 'admin', 'cli' oder 'test'.
+	 * @param bool   $probelauf Nur zählen, nichts ändern.
+	 * @return array<string, mixed> Ergebnis wie ausfuehren(), mit 'nur_gruppen' => true.
+	 */
+	public function gruppen_ausfuehren( string $ausloeser, bool $probelauf = false ): array {
+		$ergebnis                = self::leeres_ergebnis( $probelauf );
+		$ergebnis['nur_gruppen'] = true;
+
+		if ( ! $this->einstellungen->wert( 'gruppen_als_rollen' ) ) {
+			$ergebnis['status']   = 'fehler';
+			$ergebnis['fehler'][] = 'Gruppen als Rollen ist ausgeschaltet.';
+			return $ergebnis;
+		}
+		if ( ! $this->sperre_setzen() ) {
+			$ergebnis['status']   = 'uebersprungen';
+			$ergebnis['fehler'][] = 'Es läuft bereits eine Synchronisierung.';
+			$this->protokoll->schreiben( $ausloeser, $ergebnis );
+			return $ergebnis;
+		}
+
+		try {
+			$ergebnis['hinweise'][] = 'Nur Gruppenabgleich.';
+			$this->gruppen_schritt( $ergebnis, $probelauf );
+			if ( null === $ergebnis['gruppen'] ) {
+				$ergebnis['status'] = 'fehler';
+			} elseif ( $ergebnis['fehler'] ) {
+				$ergebnis['status'] = 'teilweise';
+			}
+		} finally {
+			$this->sperre_loesen();
+		}
+
+		$this->protokoll->schreiben( $ausloeser, $ergebnis );
+		return $ergebnis;
+	}
+
+	/**
+	 * Leeres Ergebnis eines Laufs.
+	 *
+	 * @param bool $probelauf Probelauf.
+	 * @return array<string, mixed>
+	 */
+	private static function leeres_ergebnis( bool $probelauf ): array {
+		return array(
+			'status'       => 'erfolg',
+			'angelegt'     => 0,
+			'aktualisiert' => 0,
+			'deaktiviert'  => 0,
+			'reaktiviert'  => 0,
+			'unveraendert' => 0,
+			'fehler'       => array(),
+			'hinweise'     => array(),
+			'gruppen'      => null, // Zähler des Gruppenabgleichs, null wenn ausgeschaltet oder nicht gelaufen.
+			'nur_gruppen'  => false,
+			'probelauf'    => $probelauf,
+		);
+	}
+
+	/**
+	 * Gruppenabgleich als Teil eines Laufs. Ein Graph-Fehler landet in den Fehlern, 'gruppen' bleibt dann null.
+	 *
+	 * @param array<string, mixed> $ergebnis  Ergebnis (wird ergänzt).
+	 * @param bool                 $probelauf Nichts ändern.
+	 * @return void
+	 */
+	private function gruppen_schritt( array &$ergebnis, bool $probelauf ): void {
+		try {
+			$gruppen             = $this->gruppen->abgleichen( $this->verknuepfte_benutzer(), $probelauf );
+			$ergebnis['fehler']  = array_merge( $ergebnis['fehler'], $gruppen['warnungen'] );
+			$ergebnis['gruppen'] = array_diff_key( $gruppen, array( 'warnungen' => true ) );
+			if ( $gruppen['ausgeschlossen'] > 0 ) {
+				$ergebnis['hinweise'][] = sprintf( 'Gruppen: %d durch White-/Blacklist ausgeschlossen.', $gruppen['ausgeschlossen'] );
+			}
+			$ergebnis['hinweise'][] = sprintf(
+				'Gruppen: %d; Azure-Rollen %d angelegt, %d umbenannt, %d gelöscht; %d zugewiesen, %d entzogen.',
+				$gruppen['gruppen'],
+				$gruppen['angelegt'],
+				$gruppen['umbenannt'],
+				$gruppen['geloescht'],
+				$gruppen['zugewiesen'],
+				$gruppen['entzogen']
+			);
+		} catch ( GraphFehler $fehler ) {
+			$ergebnis['fehler'][] = 'Gruppen: ' . $fehler->getMessage();
+		}
+	}
+
+	/**
 	 * Gleicht einen einzelnen, bereits verknüpften Benutzer ab (z. B. bei der Anmeldung).
 	 * Graph-Fehler werden geschluckt, damit die Anmeldung nicht davon abhängt.
 	 *
@@ -168,19 +249,39 @@ final class Synchronisierung {
 			return '';
 		}
 
+		// Durch White-/Blacklist ausgeschlossene Benutzer behandelt nur der vollständige Abgleich.
+		if ( null !== $eintrag && ! $this->einstellungen->benutzer_zugelassen( $eintrag ) ) {
+			return 'unveraendert';
+		}
+
+		$hinweise = array();
 		if ( null === $eintrag ) {
 			$aktion = $this->einstellungen->wert( 'fehlende_deaktivieren' ) && $this->deaktivieren( $benutzer, false )
 				? 'deaktiviert'
 				: 'unveraendert';
 		} else {
 			$aktion = $this->abgleichen( $eintrag, false );
+
+			// Azure-Rollen dieses Benutzers (Gruppen per transitiveMemberOf). Fehler dürfen die Anmeldung nicht stören.
+			if ( $this->einstellungen->wert( 'gruppen_als_rollen' ) && 'deaktiviert' !== $aktion ) {
+				try {
+					$z = $this->gruppen->benutzer_abgleichen( get_userdata( $benutzer->ID ), $objekt_id, false );
+					if ( $z['angelegt'] + $z['zugewiesen'] + $z['entzogen'] > 0 ) {
+						$hinweise[] = sprintf( 'Gruppen: Azure-Rollen %d angelegt; %d zugewiesen, %d entzogen.', $z['angelegt'], $z['zugewiesen'], $z['entzogen'] );
+						$aktion     = 'unveraendert' === $aktion ? 'aktualisiert' : $aktion;
+					}
+				} catch ( GraphFehler ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
+					// Anmeldung nicht von Graph abhängig machen, der nächste vollständige Abgleich holt es nach.
+				}
+			}
 		}
 
 		if ( 'unveraendert' !== $aktion ) {
 			$ergebnis = array(
-				'status' => 'erfolg',
-				$aktion  => 1,
-				'fehler' => array( $benutzer->user_login . ': ' . $aktion ),
+				'status'   => 'erfolg',
+				$aktion    => 1,
+				'fehler'   => array( $benutzer->user_login . ': ' . $aktion ),
+				'hinweise' => $hinweise,
 			);
 			$this->protokoll->schreiben( $ausloeser, $ergebnis );
 		}
@@ -211,6 +312,9 @@ final class Synchronisierung {
 		if ( ! $benutzer ) {
 			if ( ! $eintrag['aktiv'] ) {
 				return 'unveraendert';
+			}
+			if ( ! $this->einstellungen->wert( 'benutzer_anlegen' ) ) {
+				return 'nicht_angelegt';
 			}
 			if ( ! is_email( $eintrag['email'] ) ) {
 				throw new \RuntimeException( 'keine gültige E-Mail-Adresse' );
@@ -257,7 +361,9 @@ final class Synchronisierung {
 	}
 
 	/**
-	 * Sucht den WordPress-Benutzer zu einem Entra-Eintrag und verknüpft ihn bei Treffer über die E-Mail.
+	 * Sucht den WordPress-Benutzer zu einem Entra-Eintrag. Reihenfolge: Objekt-ID (Meta), Kontenzuordnung aus den
+	 * Einstellungen, E-Mail, Benutzername (nur mit Option „login_zuordnen“). Ein Treffer ohne Objekt-ID wird verknüpft
+	 * (nicht im Probelauf). Bereits mit einem anderen Entra-Objekt verknüpfte Konten werden nie übernommen.
 	 *
 	 * @param array<string, mixed> $eintrag   Normalisierter Eintrag.
 	 * @param bool                 $probelauf Nicht verknüpfen.
@@ -275,7 +381,7 @@ final class Synchronisierung {
 			return $treffer[0];
 		}
 
-		$benutzer = '' !== $eintrag['email'] ? get_user_by( 'email', $eintrag['email'] ) : false;
+		$benutzer = $this->kandidat( $eintrag );
 		if ( ! $benutzer || '' !== (string) get_user_meta( $benutzer->ID, self::META_OBJEKT_ID, true ) ) {
 			return null;
 		}
@@ -283,6 +389,43 @@ final class Synchronisierung {
 			update_user_meta( $benutzer->ID, self::META_OBJEKT_ID, $eintrag['objekt_id'] );
 		}
 		return $benutzer;
+	}
+
+	/**
+	 * Kandidat für die Verknüpfung (ohne Prüfung, ob er schon verknüpft ist).
+	 *
+	 * @param array<string, mixed> $eintrag Normalisierter Eintrag.
+	 * @return \WP_User|null
+	 */
+	private function kandidat( array $eintrag ): ?\WP_User {
+		// 1. Kontenzuordnung aus den Einstellungen (explizit, hat Vorrang).
+		$zuordnung = $this->einstellungen->kontenzuordnung();
+		foreach ( array( $eintrag['objekt_id'], $eintrag['upn'], $eintrag['email'] ) as $schluessel ) {
+			$schluessel = strtolower( (string) $schluessel );
+			if ( '' !== $schluessel && isset( $zuordnung[ $schluessel ] ) ) {
+				$benutzer = get_user_by( 'login', $zuordnung[ $schluessel ] );
+				return $benutzer ? $benutzer : null;
+			}
+		}
+
+		// 2. E-Mail.
+		$benutzer = '' !== $eintrag['email'] ? get_user_by( 'email', $eintrag['email'] ) : false;
+		if ( $benutzer ) {
+			return $benutzer;
+		}
+
+		// 3. Benutzername = UPN oder Teil des UPN vor dem @ (nur wenn eindeutig).
+		if ( ! $this->einstellungen->wert( 'login_zuordnen' ) || '' === $eintrag['upn'] ) {
+			return null;
+		}
+		$treffer = array();
+		foreach ( array_unique( array( $eintrag['upn'], (string) strstr( $eintrag['upn'], '@', true ) ) ) as $login ) {
+			$benutzer = '' !== $login ? get_user_by( 'login', $login ) : false;
+			if ( $benutzer ) {
+				$treffer[ $benutzer->ID ] = $benutzer;
+			}
+		}
+		return 1 === count( $treffer ) ? reset( $treffer ) : null;
 	}
 
 	/**

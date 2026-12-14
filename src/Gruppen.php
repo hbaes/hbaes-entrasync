@@ -28,9 +28,13 @@ final class Gruppen {
 	/**
 	 * Konstruktor.
 	 *
-	 * @param GraphClient $graph Graph-Client.
+	 * @param Einstellungen $einstellungen Einstellungen (Gruppen-White-/Blacklist).
+	 * @param GraphClient   $graph         Graph-Client.
 	 */
-	public function __construct( private readonly GraphClient $graph ) {
+	public function __construct(
+		private readonly Einstellungen $einstellungen,
+		private readonly GraphClient $graph
+	) {
 	}
 
 	/**
@@ -48,28 +52,33 @@ final class Gruppen {
 	 *
 	 * @param array<int, string> $verknuepft  Verknüpfte Benutzer: Benutzer-ID => Objekt-ID.
 	 * @param bool               $probelauf   Nur zählen, nichts ändern.
-	 * @return array{angelegt: int, umbenannt: int, geloescht: int, zugewiesen: int, entzogen: int, gruppen: int, warnungen: string[]}
+	 * @return array{angelegt: int, umbenannt: int, geloescht: int, zugewiesen: int, entzogen: int, gruppen: int, ausgeschlossen: int, warnungen: string[]}
 	 * @throws GraphFehler Wenn Gruppen oder Mitglieder nicht gelesen werden können.
 	 */
 	public function abgleichen( array $verknuepft, bool $probelauf ): array {
 		$z = array(
-			'angelegt'   => 0,
-			'umbenannt'  => 0,
-			'geloescht'  => 0,
-			'zugewiesen' => 0,
-			'entzogen'   => 0,
-			'gruppen'    => 0,
-			'warnungen'  => array(),
+			'angelegt'       => 0,
+			'umbenannt'      => 0,
+			'geloescht'      => 0,
+			'zugewiesen'     => 0,
+			'entzogen'       => 0,
+			'gruppen'        => 0,
+			'ausgeschlossen' => 0,
+			'warnungen'      => array(),
 		);
 
-		$gruppen      = $this->graph->gruppen_abrufen();
-		$z['gruppen'] = count( $gruppen );
-		$vorhanden    = $this->verwaltete_rollen();
+		$alle                = $this->graph->gruppen_abrufen();
+		$gruppen             = array_values( array_filter( $alle, array( $this->einstellungen, 'gruppe_zugelassen' ) ) );
+		$z['gruppen']        = count( $gruppen );
+		$z['ausgeschlossen'] = count( $alle ) - count( $gruppen );
+		$vorhanden           = $this->verwaltete_rollen();
 
 		if ( array() === $gruppen ) {
-			// Leere Antwort (fehlende Berechtigung o. Ä.) darf nicht alle Azure-Rollen löschen.
+			// Leere Antwort (fehlende Berechtigung, Tippfehler in der Whitelist …) darf nicht alle Azure-Rollen löschen.
 			if ( $vorhanden ) {
-				$z['warnungen'][] = 'Graph lieferte keine Gruppen – Azure-Rollen nicht verändert.';
+				$z['warnungen'][] = array() === $alle
+					? 'Graph lieferte keine Gruppen – Azure-Rollen nicht verändert.'
+					: 'White-/Blacklist schließt alle Gruppen aus – Azure-Rollen nicht verändert.';
 			}
 			return $z;
 		}
@@ -132,6 +141,60 @@ final class Gruppen {
 			}
 		}
 
+		return $z;
+	}
+
+	/**
+	 * Gleicht die Azure-Rollen eines einzelnen verknüpften Benutzers ab (z. B. bei der Anmeldung).
+	 *
+	 * Fehlende Rollen werden angelegt, Rollen werden hier aber weder umbenannt noch gelöscht. Das bleibt dem
+	 * vollständigen Abgleich vorbehalten, weil nur er alle Gruppen kennt.
+	 *
+	 * @param \WP_User $benutzer  Verknüpfter WordPress-Benutzer.
+	 * @param string   $objekt_id Objekt-ID in Entra ID.
+	 * @param bool     $probelauf Nur zählen, nichts ändern.
+	 * @return array{angelegt: int, zugewiesen: int, entzogen: int}
+	 * @throws GraphFehler Wenn die Gruppen nicht gelesen werden können.
+	 */
+	public function benutzer_abgleichen( \WP_User $benutzer, string $objekt_id, bool $probelauf ): array {
+		$z = array(
+			'angelegt'   => 0,
+			'zugewiesen' => 0,
+			'entzogen'   => 0,
+		);
+		if ( Synchronisierung::ist_deaktiviert( $benutzer->ID ) ) {
+			return $z;
+		}
+
+		$vorhanden = $this->verwaltete_rollen();
+		$soll      = array();
+		foreach ( $this->graph->benutzer_gruppen( $objekt_id ) as $gruppe ) {
+			if ( ! $this->einstellungen->gruppe_zugelassen( $gruppe ) ) {
+				continue;
+			}
+			$slug          = self::rollen_slug( $gruppe['objekt_id'] );
+			$soll[ $slug ] = true;
+			if ( ! wp_roles()->is_role( $slug ) ) {
+				++$z['angelegt'];
+				if ( ! $probelauf ) {
+					add_role( $slug, self::NAMEN_PRAEFIX . ( '' !== $gruppe['name'] ? $gruppe['name'] : $gruppe['objekt_id'] ), array() );
+				}
+			}
+		}
+
+		$ist = array_values( array_filter( $benutzer->roles, static fn( $r ) => isset( $vorhanden[ $r ] ) || isset( $soll[ $r ] ) ) );
+		foreach ( array_diff( array_keys( $soll ), $ist ) as $slug ) {
+			++$z['zugewiesen'];
+			if ( ! $probelauf ) {
+				$benutzer->add_role( $slug );
+			}
+		}
+		foreach ( array_diff( $ist, array_keys( $soll ) ) as $slug ) {
+			++$z['entzogen'];
+			if ( ! $probelauf ) {
+				$benutzer->remove_role( $slug );
+			}
+		}
 		return $z;
 	}
 

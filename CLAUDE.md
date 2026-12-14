@@ -56,6 +56,14 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
 - Gruppen als Rollen: Das Plugin fasst nur Rollen mit dem Präfix `azure_` an (Slug aus der Objekt-ID der Gruppe,
   Name „Azure: …“). Azure-Rollen haben **keine Capabilities**, das bleibt so. Tests sehen per Filter
   `hbaes_azuresync_verwaltete_rollen` nur `azure_aztest…`, damit ein Testlauf keine echten Azure-Rollen löscht.
+  Der Einzelabgleich (Anmeldung) legt fehlende Azure-Rollen an und weist zu/entzieht, **löscht und benennt aber nie
+  um**. Das macht nur der vollständige bzw. der Gruppenabgleich, weil nur er alle Gruppen kennt.
+- Zuordnung bestehender Konten (`Synchronisierung::kandidat()`): Kontenzuordnung → E-Mail → Benutzername (Option).
+  Ein schon verknüpftes Konto wird nie umgehängt, ein mehrdeutiger Benutzername nie zugeordnet.
+- White-/Blacklists (`Muster`): Ausgeschlossene Benutzer gelten wie „nicht in Entra ID“. Schließen die Listen **alle**
+  Benutzer bzw. Gruppen aus, wird nichts deaktiviert bzw. gelöscht (Schutz gegen Tippfehler), das bleibt so.
+- Einstellungsseite mit Tabs: Jedes Formular schickt `_tab` mit, `Einstellungen::bereinigen()` übernimmt nur die Felder
+  aus `Einstellungen::TABS`. Eine neue Einstellung braucht einen Eintrag in `STANDARD`, in `bereinigen()` und in `TABS`.
 - Profilfoto: Das Format der gespeicherten Datei ist nicht fest. Diese Site wandelt JPEG beim Speichern in AVIF um
   (`webp-uploads`, Filter `image_editor_output_format`), maßgeblich ist der Pfad aus `$editor->save()`. Fotos nur über
   `Profilfoto::datei()`/`pfad()` ansprechen.

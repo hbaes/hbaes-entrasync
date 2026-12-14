@@ -70,6 +70,37 @@ final class Cli {
 	}
 
 	/**
+	 * Gleicht nur die Gruppen als Rollen ab (Azure-Rollen und Zuweisungen der vorhandenen, verknüpften Benutzer).
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--probelauf]
+	 * : Nur anzeigen, was sich ändern würde.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     studio wp azuresync gruppen --probelauf
+	 *
+	 * @param array<int, string>   $args  Positionsargumente.
+	 * @param array<string, mixed> $assoc Optionen.
+	 * @return void
+	 */
+	public function gruppen( array $args, array $assoc ): void {
+		$ergebnis = $this->synchronisierung->gruppen_ausfuehren( 'cli', ! empty( $assoc['probelauf'] ) );
+		foreach ( $ergebnis['hinweise'] as $hinweis ) {
+			\WP_CLI::log( $hinweis );
+		}
+		foreach ( $ergebnis['fehler'] as $fehler ) {
+			\WP_CLI::warning( $fehler );
+		}
+		$text = $ergebnis['probelauf'] ? 'Probelauf (Gruppen)' : 'Gruppenabgleich';
+		if ( in_array( $ergebnis['status'], array( 'fehler', 'uebersprungen' ), true ) ) {
+			\WP_CLI::error( $text . ': ' . $ergebnis['status'] );
+		}
+		\WP_CLI::success( $text . ': ' . $ergebnis['status'] );
+	}
+
+	/**
 	 * Zeigt Konfiguration, nächsten Cron-Lauf und letzten Protokolleintrag.
 	 *
 	 * @param array<int, string>   $args  Positionsargumente.
@@ -85,6 +116,11 @@ final class Cli {
 		\WP_CLI::log( 'Secret aus:    ' . ( $this->einstellungen->secret_aus_konstante() ? 'wp-config.php' : 'Option' ) );
 		\WP_CLI::log( 'Gruppe:        ' . ( '' !== $werte['gruppe_id'] ? $werte['gruppe_id'] : '(alle Benutzer)' ) );
 		\WP_CLI::log( 'Standardrolle: ' . $werte['standardrolle'] );
+		\WP_CLI::log( 'Neue Benutzer:      ' . ( $werte['benutzer_anlegen'] ? 'anlegen' : 'nicht anlegen' ) );
+		\WP_CLI::log( 'Über Login zuordnen: ' . ( $werte['login_zuordnen'] ? 'ja' : 'nein' ) );
+		foreach ( array( 'kontenzuordnung', 'benutzer_whitelist', 'benutzer_blacklist', 'gruppen_whitelist', 'gruppen_blacklist' ) as $liste ) {
+			\WP_CLI::log( str_pad( ucfirst( str_replace( '_', '-', $liste ) ) . ':', 20 ) . ( $werte[ $liste ] ? implode( ' | ', $werte[ $liste ] ) : '(leer)' ) );
+		}
 		\WP_CLI::log( 'Intervall:     ' . $werte['intervall'] );
 		\WP_CLI::log( 'Nächster Lauf: ' . ( $naechst ? wp_date( 'Y-m-d H:i:s', $naechst ) : '–' ) );
 		\WP_CLI::log( 'Letzter Lauf:  ' . ( $letzter ? $letzter->zeitpunkt . ' UTC, ' . $letzter->ausloeser . ', ' . $letzter->status : '–' ) );
