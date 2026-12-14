@@ -20,7 +20,7 @@ Stand: Version 0.1.0.
 - [x] Protokolltabelle mit Aufbewahrung von 90 Tagen
 - [x] Integrationstests mit gemocktem Graph (`tests/`, `alle-tests.ps1`)
 - [x] phpcs-Konfiguration (WPCS 3) und Composer-Skripte
-- [x] Dokumentation: `CLAUDE.md`, `docs/architecture.md`, `docs/api-spec.md`, `docs/roadmap.md`
+- [x] Dokumentation: `README.md`, `CLAUDE.md`, `docs/architecture.md`, `docs/api-spec.md`, `docs/roadmap.md`
 
 ## Offen
 
