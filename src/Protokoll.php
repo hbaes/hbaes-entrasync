@@ -95,7 +95,7 @@ final class Protokoll {
 				'deaktiviert'  => (int) ( $ergebnis['deaktiviert'] ?? 0 ),
 				'reaktiviert'  => (int) ( $ergebnis['reaktiviert'] ?? 0 ),
 				'probelauf'    => empty( $ergebnis['probelauf'] ) ? 0 : 1,
-				'meldung'      => mb_substr( implode( "\n", (array) ( $ergebnis['fehler'] ?? array() ) ), 0, 10000 ),
+				'meldung'      => mb_substr( implode( "\n", array_merge( (array) ( $ergebnis['fehler'] ?? array() ), (array) ( $ergebnis['hinweise'] ?? array() ) ) ), 0, 10000 ),
 			),
 			array( '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%s' )
 		);

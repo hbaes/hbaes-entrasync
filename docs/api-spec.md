@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 0.1.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 0.3.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -28,6 +28,8 @@ Das Plugin hat **keine REST-API, keine AJAX-Endpunkte, keine Shortcodes und kein
 | Abgleich starten | `wp-admin/admin-post.php` (POST, `action=hbaes_azuresync_ausfuehren`) | Redirect (302) zurück auf die Seite |
 | Kommandozeile | `studio wp azuresync …` | Text/Tabelle |
 | Zeitgesteuert | WP-Cron-Hook `hbaes_azuresync_cron` | – |
+| Benutzerprofil | `wp-admin/profile.php` bzw. `user-edit.php`: Abschnitt „Microsoft Entra ID“ (nur lesend) | HTML |
+| Avatar | `get_avatar()` / `get_avatar_url()` über `pre_get_avatar_data` | URL unter `uploads/hbaes-azuresync/fotos/` |
 | Erweiterung | Action `hbaes_azuresync_abgeschlossen`, Filter `hbaes_azuresync_verknuepfte_benutzer` | – |
 
 Alle Backend-Zugriffe erfordern die Capability `manage_options`.
@@ -42,6 +44,10 @@ Alle Backend-Zugriffe erfordern die Capability `manage_options`.
 - eine Tabelle mit den letzten 20 Protokolleinträgen.
 
 Das Secret-Feld wird nie vorbelegt. Kommt das Secret aus der Konstante, wird statt des Felds ein Hinweis angezeigt.
+
+**Benutzerprofil:** Bei verknüpften Benutzern zeigt das Profil (eigenes und fremdes) einen schreibgeschützten Abschnitt
+„Microsoft Entra ID“ mit Position, Abteilung, Telefon, Mobiltelefon, Adresse und Manager. Der Manager ist auf sein Profil
+verlinkt, wenn er ein WordPress-Konto hat und der Betrachter es bearbeiten darf (`edit_user`).
 
 ## Aktionen über admin-post.php
 
@@ -92,6 +98,7 @@ Gibt die letzten Protokolleinträge aus (Standard: 20, `table`). Formate: `table
 | Hook | Art | Parameter | Wann |
 |---|---|---|---|
 | `hbaes_azuresync_abgeschlossen` | Action | `array $ergebnis`, `string $ausloeser` | Nach jedem vollständigen Abgleich (auch bei `fehler`, nicht bei `uebersprungen`) |
+| `hbaes_azuresync_verwaltete_rollen` | Filter | `array<string,string> $rollen` (Slug → Name) | Vor dem Gruppenabgleich. Nur die zurückgegebenen Azure-Rollen werden umbenannt, entzogen oder gelöscht |
 | `hbaes_azuresync_verknuepfte_benutzer` | Filter | `array<int,string> $zuordnung` (Benutzer-ID → Objekt-ID) | Vor „fehlende deaktivieren“. Nur die zurückgegebenen Benutzer werden geprüft |
 | `hbaes_azuresync_cron` | Cron-Action | – | Je nach Intervall. Führt den Abgleich mit Auslöser `cron` aus und räumt das Protokoll auf |
 
@@ -101,6 +108,9 @@ Gibt die letzten Protokolleinträge aus (Standard: 20, `table`). Formate: `table
 |---|---|---|
 | `plugins_loaded` | 10 | Schema-Version prüfen |
 | `authenticate` | 100 | Deaktivierte Benutzer abweisen (`WP_Error` mit Code `hbaes_azuresync_deaktiviert`) |
+| `pre_get_avatar_data` | 10 | Profilfoto als Avatar, wenn `profilfoto_uebernehmen` aktiv ist |
+| `delete_user` | 10 | Profilfoto des gelöschten Benutzers entfernen |
+| `show_user_profile`, `edit_user_profile` | 10 | Abschnitt „Microsoft Entra ID“ im Profil (nur Backend) |
 | `wp_login` | 10 | Einzelabgleich, wenn `bei_login_aktualisieren` aktiv ist und die Zugangsdaten vollständig sind |
 | `add_option_hbaes_azuresync_einstellungen`, `update_option_hbaes_azuresync_einstellungen` | 10 | Cron neu planen |
 | `admin_menu`, `admin_init`, `admin_post_hbaes_azuresync_ausfuehren` | 10 | Seite, Settings API, Button-Aktion |
@@ -120,6 +130,8 @@ Option `hbaes_azuresync_einstellungen` (Array, Autoload aus), bereinigt durch `E
 | `intervall` | string | `aus` | `aus`, `hourly`, `twicedaily`, `daily` |
 | `fehlende_deaktivieren` | bool | `false` | Checkbox |
 | `bei_login_aktualisieren` | bool | `true` | Checkbox |
+| `gruppen_als_rollen` | bool | `true` | Checkbox. Aus: keine Gruppenabfragen, vorhandene Azure-Rollen bleiben unverändert |
+| `profilfoto_uebernehmen` | bool | `true` | Checkbox. Aus: keine Foto-Abfragen, gespeicherte Fotos werden nicht als Avatar verwendet |
 
 Die Zugangsdaten gelten als vollständig (`Einstellungen::vollstaendig()`), wenn `mandant_id`, `client_id` und das Secret
 nicht leer sind.
@@ -147,6 +159,8 @@ array(
 	'reaktiviert'  => 0,
 	'unveraendert' => 0,
 	'fehler'       => array(),   // string[]: "upn: Meldung" bzw. allgemeine Meldungen
+	'hinweise'     => array(),   // string[]: z. B. Zusammenfassung des Gruppenabgleichs (kein Fehler)
+	'gruppen'      => null,      // null oder array( 'gruppen', 'angelegt', 'umbenannt', 'geloescht', 'zugewiesen', 'entzogen' => int )
 	'probelauf'    => false,
 )
 ```
@@ -172,6 +186,15 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `GraphClient::normalisieren( array $eintrag )` | `array` | Graph-Rohdaten ins interne Format |
 | `->einstellungen->alle()` / `->wert( $schluessel )` | `array` / `mixed` | Einstellungen mit Standardwerten |
 | `->einstellungen->client_secret()` / `->vollstaendig()` | `string` / `bool` | Secret (Konstante vor Option) bzw. Vollständigkeit |
+| `->graph->foto_etag( string $objekt_id )` | `?string` | ETag des Profilfotos, `null` bei 404. Wirft `GraphFehler` |
+| `->graph->foto_laden( string $objekt_id )` | `string` | Bilddaten (höchstens 5 MB). Wirft `GraphFehler` |
+| `Profilfelder::wert( int $benutzer_id, string $feld )` | `string` | Gespeichertes Profilfeld (`position`, `abteilung`, `telefon` …, siehe [architecture.md](architecture.md#zuordnung-und-zustände-eines-benutzers)) |
+| `Profilfelder::benutzer_zu_objekt_id( string $objekt_id )` | `?WP_User` | WordPress-Konto zu einer Objekt-ID, z. B. des Managers |
+| `->profilfoto->datei( int $benutzer_id )` / `->pfad( string $relativ )` | `string` | Gespeichertes Foto (relativ zu uploads) bzw. absoluter Pfad |
+| `->gruppen->abgleichen( array $verknuepft, bool $probelauf )` | `array` | Gruppenabgleich allein (`$verknuepft`: Benutzer-ID → Objekt-ID). Wirft `GraphFehler` |
+| `Gruppen::rollen_slug( string $objekt_id )` | `string` | Rollen-Slug `azure_…` zu einer Gruppe |
+| `->gruppen->verwaltete_rollen()` | `array` | Vorhandene Azure-Rollen (Slug → Name), gefiltert |
+| `->graph->gruppen_abrufen()` / `->gruppenmitglieder( string $gruppe_id )` | `array` | Alle Gruppen bzw. Objekt-IDs der (transitiven) Mitglieder |
 | `->protokoll->letzte( int $anzahl = 20 )` | `object[]` | Protokolleinträge, neueste zuerst |
 | `->protokoll->schreiben( string $ausloeser, array $ergebnis )` | `int` | Eintrag schreiben, gibt die ID zurück (0 bei Fehler) |
 
@@ -186,6 +209,14 @@ Internes Benutzerformat (`normalisieren()`):
 | `email` | `mail`, sonst `userPrincipalName` (klein geschrieben) |
 | `upn` | `userPrincipalName` (klein geschrieben) |
 | `aktiv` | `accountEnabled` (Standard `true`) |
+| `telefon` | `businessPhones` (alle, mit „, “ verbunden) |
+| `mobiltelefon` | `mobilePhone` |
+| `position` | `jobTitle` |
+| `abteilung` | `department` |
+| `strasse`, `plz`, `ort`, `bundesland`, `land` | `streetAddress`, `postalCode`, `city`, `state`, `country` |
+| `manager_objekt_id`, `manager_name` | `manager.id`, `manager.displayName` (`$expand`) |
+
+Alle Textfelder sind `''`, wenn sie in Entra ID leer sind.
 
 ## Microsoft Graph
 
@@ -200,18 +231,26 @@ client_id, client_secret, scope=https://graph.microsoft.com/.default, grant_type
 
 | Zweck | Anfrage |
 |---|---|
-| Alle Benutzer | `GET /v1.0/users?$select=id,displayName,givenName,surname,mail,userPrincipalName,accountEnabled&$top=999` |
-| Mitglieder einer Gruppe (transitiv) | `GET /v1.0/groups/{gruppe_id}/transitiveMembers/microsoft.graph.user?$select=…&$top=999` |
-| Ein Benutzer | `GET /v1.0/users/{objekt_id}?$select=…` |
+| Alle Benutzer | `GET /v1.0/users?$select=<Felder>&$expand=manager($select=id,displayName)&$top=999` |
+| Mitglieder einer Gruppe (transitiv) | `GET /v1.0/groups/{gruppe_id}/transitiveMembers/microsoft.graph.user?$select=<Felder>&$expand=…&$top=999` |
+| Ein Benutzer | `GET /v1.0/users/{objekt_id}?$select=<Felder>&$expand=…` |
+| Alle Gruppen | `GET /v1.0/groups?$select=id,displayName&$top=999` |
+| Mitglieder einer Gruppe (Rollen) | `GET /v1.0/groups/{id}/transitiveMembers/microsoft.graph.user?$select=id&$top=999` |
+| ETag des Profilfotos | `GET /v1.0/users/{objekt_id}/photo` (404 `ImageNotFound` = kein Foto) |
+| Profilfoto | `GET /v1.0/users/{objekt_id}/photo/$value` (nur bei geändertem ETag) |
 
-Weitere Seiten werden über `@odata.nextLink` geholt.
+`<Felder>` = `id,displayName,givenName,surname,mail,userPrincipalName,accountEnabled,businessPhones,mobilePhone,jobTitle,department,streetAddress,postalCode,city,state,country`.
+
+Mit `$expand` liefert Graph höchstens 100 Benutzer je Seite (`$top=999` wird gekürzt). Weitere Seiten werden über
+`@odata.nextLink` geholt.
 
 **Benötigte Anwendungsberechtigungen** (App-Registrierung, mit Administratorzustimmung):
 
 | Berechtigung | Wann |
 |---|---|
-| `User.Read.All` | immer |
-| `GroupMember.Read.All` | wenn `gruppe_id` gesetzt ist |
+| `User.Read.All` | immer (Benutzer, Manager, Profilfotos) |
+| `GroupMember.Read.All` | wenn `gruppe_id` gesetzt oder `gruppen_als_rollen` aktiv ist |
+| `ProfilePhoto.Read.All` | nur falls der Mandant Profilfotos mit `User.Read.All` nicht freigibt (Fehler 403 bei „Profilfoto: …“) |
 
 ## Fehlermeldungen
 
@@ -225,4 +264,9 @@ Weitere Seiten werden über `@odata.nextLink` geholt.
 | `Graph lieferte keine Benutzer – Deaktivierung fehlender Benutzer übersprungen.` | Leere Antwort bei aktivem `fehlende_deaktivieren` |
 | `<upn>: keine gültige E-Mail-Adresse` | Neuer Benutzer ohne verwertbare `mail` bzw. UPN |
 | `<upn>: E-Mail-Adresse gehört bereits einem anderen Benutzer` | E-Mail-Änderung kollidiert mit einem anderen WP-Konto |
+| `<upn>: Profilfoto: Profilfoto ist kein gültiges Bild …` | Graph lieferte keine Bilddaten (JPEG, PNG, GIF, WebP). Die Profilfelder sind trotzdem gespeichert |
+| `<upn>: Profilfoto: Profilfoto ist größer als 5 MB.` | Foto zu groß, wird nicht übernommen |
+| `<upn>: Profilfoto: Fotoordner kann nicht angelegt werden.` / `… kann nicht gespeichert werden.` | Keine Schreibrechte in `wp-content/uploads` |
+| `Gruppen: Graph-Fehler 403: …` | `GroupMember.Read.All` fehlt. Benutzer sind abgeglichen, Rollen nicht (Status `teilweise`) |
+| `Graph lieferte keine Gruppen – Azure-Rollen nicht verändert.` | Leere Gruppenliste, es wird nichts gelöscht |
 | `Dieses Konto ist in Microsoft Entra ID deaktiviert.` | Anmeldeversuch eines deaktivierten Benutzers (`WP_Error` `hbaes_azuresync_deaktiviert`) |

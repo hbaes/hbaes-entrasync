@@ -5,7 +5,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Kontext
 
 Eigenes WordPress-Plugin „Azure-Sync“: gleicht WordPress-Benutzer mit Microsoft Entra ID (Azure AD) über Microsoft Graph
-ab. Nur lesend gegenüber Entra ID. Allgemeine Studio-/WP-CLI- und Datenbankregeln stehen in der Root-`CLAUDE.md` →
+ab. Nur lesend gegenüber Entra ID. Setzt das Plugin **Members** voraus (`Requires Plugins: members`, nur für mehrere
+Rollen je Benutzer und Rechtevergabe, im Code wird Members nicht aufgerufen). Allgemeine Studio-/WP-CLI- und Datenbankregeln stehen in der Root-`CLAUDE.md` →
 `AGENTS.md` → `STUDIO.md` sowie `.claude/rules/`. Eigenes Git-Repository (Branch `main`); das Site-Repo ignoriert den Ordner.
 
 ## Befehle
@@ -49,6 +50,15 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   Liefert Graph eine leere Liste, werden fehlende Benutzer **nicht** deaktiviert. Die Sperre `hbaes_azuresync_sperre`
   wird im `finally` gelöst.
 - Neue Benutzer und Profiländerungen verschicken keine E-Mails.
+- Profilfelder: Ein neues Feld braucht einen Eintrag in `GraphClient::FELDER` (`$select`), in `normalisieren()` und in
+  `Profilfelder::FELDER`. Speichern, Löschen und Deinstallation laufen dann automatisch. Der Manager wird als
+  Objekt-ID gespeichert, nie als WordPress-ID.
+- Gruppen als Rollen: Das Plugin fasst nur Rollen mit dem Präfix `azure_` an (Slug aus der Objekt-ID der Gruppe,
+  Name „Azure: …“). Azure-Rollen haben **keine Capabilities**, das bleibt so. Tests sehen per Filter
+  `hbaes_azuresync_verwaltete_rollen` nur `azure_aztest…`, damit ein Testlauf keine echten Azure-Rollen löscht.
+- Profilfoto: Das Format der gespeicherten Datei ist nicht fest. Diese Site wandelt JPEG beim Speichern in AVIF um
+  (`webp-uploads`, Filter `image_editor_output_format`), maßgeblich ist der Pfad aus `$editor->save()`. Fotos nur über
+  `Profilfoto::datei()`/`pfad()` ansprechen.
 - Zeitpunkte im Protokoll in UTC. **Bei jeder Schemaänderung `Protokoll::SCHEMA_VERSION` erhöhen** (wird bei
   `plugins_loaded` nachgezogen).
 - Bei Änderungen an Schema, Schnittstellen oder Umfang die passende Datei in `docs/` mitpflegen.

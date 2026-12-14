@@ -196,7 +196,11 @@ final class Einstellungsseite {
 							<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[fehlende_deaktivieren]" value="1" <?php checked( $werte['fehlende_deaktivieren'] ); ?>>
 								<?php esc_html_e( 'Verknüpfte Benutzer deaktivieren, die in Entra ID fehlen (Administratoren ausgenommen)', 'hbaes-azuresync' ); ?></label><br>
 							<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[bei_login_aktualisieren]" value="1" <?php checked( $werte['bei_login_aktualisieren'] ); ?>>
-								<?php esc_html_e( 'Benutzer bei der Anmeldung aus Entra ID aktualisieren', 'hbaes-azuresync' ); ?></label>
+								<?php esc_html_e( 'Benutzer bei der Anmeldung aus Entra ID aktualisieren', 'hbaes-azuresync' ); ?></label><br>
+							<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[profilfoto_uebernehmen]" value="1" <?php checked( $werte['profilfoto_uebernehmen'] ); ?>>
+								<?php esc_html_e( 'Profilfoto aus Entra ID als WordPress-Profilbild verwenden', 'hbaes-azuresync' ); ?></label><br>
+							<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[gruppen_als_rollen]" value="1" <?php checked( $werte['gruppen_als_rollen'] ); ?>>
+								<?php esc_html_e( 'Alle Entra-Gruppen als Rollen „Azure: …“ (ohne Rechte) anlegen und den Mitgliedern zusätzlich zuweisen', 'hbaes-azuresync' ); ?></label>
 						</td>
 					</tr>
 				</table>
@@ -252,8 +256,8 @@ final class Einstellungsseite {
 				)
 			)
 		);
-		foreach ( $ergebnis['fehler'] as $fehler ) {
-			echo '<p>' . esc_html( $fehler ) . '</p>';
+		foreach ( array_merge( $ergebnis['hinweise'] ?? array(), $ergebnis['fehler'] ) as $zeile ) {
+			echo '<p>' . esc_html( $zeile ) . '</p>';
 		}
 		echo '</div>';
 	}

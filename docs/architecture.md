@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 0.1.0, Schema-Version 1. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 0.3.0, Schema-Version 1. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -14,6 +14,7 @@ Stand: Version 0.1.0, Schema-Version 1. Die Schnittstellen stehen in [api-spec.m
    - [Grundsätze](#grundsätze)
    - [hbaes_azuresync_protokoll](#hbaes_azuresync_protokoll)
    - [Benutzer-Metadaten](#benutzer-metadaten)
+   - [Profilfotos (Dateien)](#profilfotos-dateien)
    - [Optionen und Transients](#optionen-und-transients)
    - [Schema-Versionen](#schema-versionen)
 7. [Lebenszyklus des Plugins](#lebenszyklus-des-plugins)
@@ -33,7 +34,8 @@ WordPress-Benutzern ab. Die Richtung ist **einseitig**: Entra ID ist die Quelle,
 └──────────────────────┘                │   │                │
                                         │   │                └──▶ Transient (Token)
                                         │   └──▶ Protokoll ──▶ {prefix}hbaes_azuresync_protokoll
-                                        └──▶ wp_users / wp_usermeta (Benutzer, Rollen, Verknüpfung)
+                                        ├──▶ wp_users / wp_usermeta (Benutzer, Rollen, Verknüpfung, Profilfelder)
+                                        └──▶ Profilfoto ──▶ uploads/hbaes-azuresync/fotos/ ──▶ get_avatar()
 ```
 
 ## Klassen
@@ -44,10 +46,13 @@ PSR-4 unter `src/`, Namespace `Hbaes\AzureSync\`. Eigener Autoloader in `src/aut
 |---|---|
 | `Plugin` | Singleton. Erzeugt alle Dienste per Konstruktor-Injektion und stellt sie als `readonly`-Eigenschaften bereit. `starten()` registriert die Hooks, dazu kommen `aktivieren()`, `deaktivieren()`, `cron_planen()` und `deinstallieren()` |
 | `Einstellungen` | Liest die Option `hbaes_azuresync_einstellungen` (mit Standardwerten). `bereinigen()` ist der Sanitize-Callback. Das Secret kommt aus der Konstante oder aus der Option |
-| `GraphClient` | Client-Credentials-Flow, Token-Cache, `benutzer_abrufen()` (mit Paging), `benutzer_holen()`, `normalisieren()` |
+| `GraphClient` | Client-Credentials-Flow, Token-Cache, `benutzer_abrufen()` (mit Paging, Manager per `$expand`), `benutzer_holen()`, `foto_etag()`, `foto_laden()`, `normalisieren()` |
 | `GraphFehler` | `RuntimeException` für Anmelde-, Verbindungs- und API-Fehler. Code = HTTP-Status (0 bei Verbindungsfehlern) |
 | `Synchronisierung` | Vollständiger Abgleich (`ausfuehren()`), Einzelabgleich (`benutzer_aktualisieren()`), Sperre |
 | `Protokoll` | Schema per `dbDelta()`, Einträge schreiben, lesen und aufräumen |
+| `Profilfelder` | Zusätzliche Felder (Telefon, Mobiltelefon, Position, Abteilung, Adresse, Manager) als Benutzer-Metas speichern. Schreibgeschützter Abschnitt „Microsoft Entra ID“ im Benutzerprofil (nur Backend) |
+| `Profilfoto` | Profilfoto bei geändertem ETag laden, prüfen, auf 256×256 zuschneiden und speichern. Avatar über `pre_get_avatar_data`, Aufräumen bei `delete_user` |
+| `Gruppen` | Alle Entra-Gruppen als Rollen `azure_<Objekt-ID>` / „Azure: <Gruppenname>“ ohne Rechte. Zuweisung an verknüpfte Benutzer (transitiv) zusätzlich zur Hauptrolle, Rollen gelöschter Gruppen entfernen |
 | `Ereignisse` | Anmeldesperre (`authenticate`) und Abgleich nach `wp_login` |
 | `Cli` | WP-CLI-Befehl `azuresync` |
 | `Admin\Einstellungsseite` | *Einstellungen → Azure-Sync*: Formular (Settings API), Buttons und Protokolltabelle. Wird nur bei `is_admin()` geladen |
@@ -58,14 +63,17 @@ PSR-4 unter `src/`, Namespace `Hbaes\AzureSync\`. Eigener Autoloader in `src/aut
 
 1. **Sperre setzen.** Ist sie schon gesetzt, endet der Lauf mit Status `uebersprungen` und einem Protokolleintrag.
 2. **Benutzer abrufen** (`GraphClient::benutzer_abrufen()`). Ohne Gruppe kommen alle Benutzer des Mandanten, sonst die
-   transitiven Mitglieder der Gruppe. Je Seite sind es 999 Benutzer, höchstens 200 Seiten.
+   transitiven Mitglieder der Gruppe, jeweils mit Profilfeldern und Manager (`$expand=manager`). Wegen `$expand` liefert
+   Graph höchstens 100 Benutzer je Seite. Weitere Seiten kommen über `@odata.nextLink`, höchstens 1000 Seiten.
 3. **Jeden Eintrag abgleichen** (siehe nächster Abschnitt). Ein Fehler bei einem Benutzer bricht den Lauf nicht ab, er
    landet im Ergebnis unter `fehler`.
 4. **Fehlende deaktivieren** (nur wenn die Option `fehlende_deaktivieren` aktiv ist): Verknüpfte WP-Benutzer, deren
    Objekt-ID in der Antwort fehlt, werden deaktiviert. Liefert Graph keine Benutzer, wird dieser Schritt übersprungen.
-5. **Status bestimmen**: `erfolg`, `teilweise` (Fehler bei einzelnen Benutzern) oder `fehler` (`GraphFehler`, nichts
+5. **Gruppen als Rollen** (nur wenn `gruppen_als_rollen` aktiv ist), siehe [Gruppen als Rollen](#gruppen-als-rollen).
+   Ein Graph-Fehler hier macht den Lauf nur `teilweise`, der Benutzerabgleich bleibt gültig.
+6. **Status bestimmen**: `erfolg`, `teilweise` (Fehler bei einzelnen Benutzern) oder `fehler` (`GraphFehler`, nichts
    geändert).
-6. **Sperre lösen** (`finally`), **Protokolleintrag schreiben** und die Action `hbaes_azuresync_abgeschlossen` auslösen.
+7. **Sperre lösen** (`finally`), **Protokolleintrag schreiben** und die Action `hbaes_azuresync_abgeschlossen` auslösen.
 
 Im **Probelauf** laufen alle Schritte, nur ohne Schreibzugriffe auf Benutzer. Die Zähler zeigen, was passieren würde.
 
@@ -89,8 +97,8 @@ aktiv ist. Ein Protokolleintrag entsteht nur, wenn sich etwas geändert hat.
 | nein | `true` | – | `angelegt`. Ohne gültige E-Mail gibt es einen Fehler |
 | ja | `false` | nein | `deaktiviert` (Administratoren: `unveraendert`) |
 | ja | `false` | ja | `unveraendert` |
-| ja | `true` | ja | `reaktiviert` (Profil wird zusätzlich aktualisiert) |
-| ja | `true` | nein | `aktualisiert`, wenn sich Name oder E-Mail unterscheiden, sonst `unveraendert` |
+| ja | `true` | ja | `reaktiviert` (Profil, Profilfelder und Foto werden zusätzlich aktualisiert) |
+| ja | `true` | nein | `aktualisiert`, wenn sich Name, E-Mail, ein Profilfeld oder das Foto unterscheidet, sonst `unveraendert` |
 
 **Anlegen**: Login aus dem UPN (`sanitize_user( …, true )`, max. 55 Zeichen, bei Kollision `-2`, `-3` …), zufälliges
 Passwort mit 32 Zeichen, Rolle = `standardrolle`. Es wird keine E-Mail verschickt.
@@ -99,11 +107,68 @@ Passwort mit 32 Zeichen, Rolle = `standardrolle`. Es wird keine E-Mail verschick
 `user_email` ← `mail` bzw. UPN (nur wenn gültig und nicht von einem anderen Benutzer belegt). Die Benachrichtigung
 „E-Mail geändert“ ist während des Abgleichs abgeschaltet.
 
+**Profilfelder** (bei jedem Abgleich aktiver Benutzer, auch direkt nach dem Anlegen). Leere Werte in Entra ID löschen das
+Meta:
+
+| Entra ID (Graph) | Feld | Meta-Schlüssel |
+|---|---|---|
+| `jobTitle` | Position | `hbaes_azuresync_position` |
+| `department` | Abteilung | `hbaes_azuresync_abteilung` |
+| `businessPhones` (alle, mit „, “ verbunden) | Telefon | `hbaes_azuresync_telefon` |
+| `mobilePhone` | Mobiltelefon | `hbaes_azuresync_mobiltelefon` |
+| `streetAddress` | Straße | `hbaes_azuresync_strasse` |
+| `postalCode` | PLZ | `hbaes_azuresync_plz` |
+| `city` | Ort | `hbaes_azuresync_ort` |
+| `state` | Bundesland | `hbaes_azuresync_bundesland` |
+| `country` | Land | `hbaes_azuresync_land` |
+| `manager.id` | Manager (Objekt-ID) | `hbaes_azuresync_manager_objekt_id` |
+| `manager.displayName` | Manager | `hbaes_azuresync_manager_name` |
+
+Der Manager wird als Objekt-ID gespeichert, nicht als WordPress-ID. Sein WordPress-Konto wird erst bei der Anzeige über
+`hbaes_azuresync_objekt_id` gesucht. So ist es egal, in welcher Reihenfolge Benutzer und Manager angelegt werden.
+
+**Profilfoto** (nur wenn `profilfoto_uebernehmen` aktiv ist):
+
+1. `GET /users/{id}/photo` liefert das ETag (`@odata.mediaEtag`). 404 (`ImageNotFound`) heißt „kein Foto“: Ein
+   vorhandenes Foto wird dann gelöscht.
+2. Ist das ETag gleich dem gespeicherten und die Datei vorhanden, passiert nichts. So kommt je Benutzer und Lauf nur eine
+   kleine Abfrage zustande.
+3. Sonst wird `GET /users/{id}/photo/$value` geladen (höchstens 5 MB). Es wird geprüft, ob es ein Bild ist (JPEG, PNG,
+   GIF, WebP), dann wird es mit `wp_get_image_editor()` auf 256×256 zugeschnitten und gespeichert. Ändert die Site das
+   Ausgabeformat (Filter `image_editor_output_format`, z. B. JPEG → AVIF durch `webp-uploads`), gilt die vom Editor
+   geschriebene Datei.
+4. Das vorherige Foto wird erst nach erfolgreichem Speichern gelöscht. Ein Fehler beim Foto landet im Ergebnis unter
+   `fehler` („Profilfoto: …“), die Profilfelder sind dann bereits gespeichert.
+
+`get_avatar()` liefert die Foto-URL über `pre_get_avatar_data` für Benutzer-ID, E-Mail, `WP_User`, `WP_Post`
+(Autor) und `WP_Comment`. Ist die Option aus, wird das gespeicherte Foto ignoriert und der Standard-Avatar (Gravatar)
+angezeigt.
+
 **Deaktivieren**: Rollen in `hbaes_azuresync_vorherige_rollen` merken, alle Rollen entziehen, `hbaes_azuresync_deaktiviert`
 = 1 setzen und alle Sitzungen beenden (`WP_Session_Tokens::destroy_all()`).
 
 **Reaktivieren**: Die gemerkten Rollen werden wiederhergestellt, ohne gemerkte Rollen gilt die `standardrolle`. Danach
 werden beide Metas gelöscht.
+
+## Gruppen als Rollen
+
+1. `GET /groups` liefert alle Gruppen (Sicherheitsgruppen, Microsoft-365-Gruppen, Verteilerlisten).
+2. Je Gruppe liefert `GET /groups/{id}/transitiveMembers/microsoft.graph.user` die Objekt-IDs der Mitglieder, auch die
+   aus verschachtelten Gruppen. Mitglieder ohne WordPress-Konto werden ignoriert.
+3. Je Gruppe gibt es eine Rolle mit dem Slug `azure_<Objekt-ID ohne Bindestriche>` und dem Namen „Azure: <Gruppenname>“,
+   **ohne Capabilities**. Wird die Gruppe umbenannt, ändert sich nur der Name (direkt in `wp_user_roles`, WordPress hat
+   dafür keine API), der Slug bleibt.
+4. Verknüpfte, nicht deaktivierte Benutzer bekommen ihre Azure-Rollen **zusätzlich** zur Hauptrolle, fehlende werden
+   entzogen. Rollen ohne Präfix `azure_` werden nie verändert.
+5. Rollen, deren Gruppe es nicht mehr gibt, werden allen Benutzern entzogen und gelöscht. Liefert Graph keine Gruppen,
+   passiert nichts (Warnung, Status `teilweise`).
+
+Kosten: eine Abfrage für die Gruppenliste plus eine je Gruppe (plus Paging). Der Einzelabgleich bei der Anmeldung
+aktualisiert die Gruppenrollen **nicht**, nur der vollständige Abgleich.
+
+Mehrere Rollen je Benutzer zeigt der WordPress-Kern nicht an. Speichert man ein Profil über den Kern-Dialog mit nur
+einer Rollenauswahl, gehen die Azure-Rollen bis zum nächsten Abgleich verloren. Das Members-Plugin zeigt alle Rollen als
+Checkboxen an. Rechte für Azure-Rollen vergibt man dort.
 
 ## Schutzmechanismen
 
@@ -116,6 +181,8 @@ werden beide Metas gelöscht.
 | Anmeldung hängt von Graph ab | Der Einzelabgleich nach `wp_login` schluckt Graph-Fehler |
 | Deaktivierte melden sich trotzdem an | `authenticate` (Priorität 100) gibt `WP_Error`, bestehende Sitzungen sind beendet, ohne Rolle gibt es keine Rechte |
 | Secret in der Datenbank | Die Konstante `HBAES_AZURESYNC_CLIENT_SECRET` hat Vorrang, die Option hat Autoload aus, das Feld wird nie vorbelegt |
+| Abgleich löscht echte Rollen | Es werden nur Rollen mit dem Präfix `azure_` angefasst, leere Gruppenliste löscht nichts. Tests sehen per Filter nur `azure_aztest…` |
+| Azure-Rollen schalten Rechte frei | Azure-Rollen werden ohne Capabilities angelegt, Rechte gibt es nur, wenn man sie selbst vergibt |
 | Abgelaufenes oder widerrufenes Token | Bei HTTP 401 wird der Token-Transient gelöscht, der nächste Aufruf meldet sich neu an |
 
 ## Datenbank
@@ -157,6 +224,17 @@ Die Zahl der unveränderten Benutzer wird nicht gespeichert.
 | `hbaes_azuresync_objekt_id` | Entra-Objekt-ID (GUID) | Anlegen oder Verknüpfen über die E-Mail |
 | `hbaes_azuresync_deaktiviert` | `1` | Deaktivieren (gelöscht beim Reaktivieren) |
 | `hbaes_azuresync_vorherige_rollen` | Array der Rollen-Slugs | Deaktivieren (gelöscht beim Reaktivieren) |
+| `hbaes_azuresync_<feld>` | Text (11 Profilfelder, siehe oben) | Abgleich aktiver Benutzer, leer → gelöscht |
+| `hbaes_azuresync_foto` | Pfad relativ zum Upload-Basisordner | Foto gespeichert (gelöscht, wenn es in Entra ID fehlt) |
+| `hbaes_azuresync_foto_etag` | ETag aus Graph | wie `hbaes_azuresync_foto` |
+
+### Profilfotos (Dateien)
+
+- Ordner: `wp-content/uploads/hbaes-azuresync/fotos/` mit einer `index.php` gegen Verzeichnisauflistung.
+- Dateiname: `<Benutzer-ID>-<20 Zufallszeichen>.<jpg|png|gif|webp|avif>`. Die URL ist öffentlich, damit der Avatar
+  überall angezeigt werden kann, soll aber nicht über die Benutzer-ID erratbar sein.
+- Je Benutzer gibt es genau eine Datei. Ein neues Foto bekommt einen neuen Namen, so veralten auch Browser-Caches nicht.
+- Beim Löschen eines WordPress-Benutzers (`delete_user`) wird sein Foto mitgelöscht.
 
 ### Optionen und Transients
 
@@ -179,10 +257,15 @@ Bei jeder Schemaänderung muss `Protokoll::SCHEMA_VERSION` erhöht werden. Bei `
 
 ## Lebenszyklus des Plugins
 
+Das Plugin setzt **Members** voraus (Header `Requires Plugins: members`, ab WordPress 6.5). WordPress verhindert das
+Aktivieren ohne Members und das Deaktivieren von Members, solange Azure-Sync aktiv ist. Im Code wird Members nicht
+aufgerufen: Die Azure-Rollen sind normale WordPress-Rollen. Members macht sie im Profil als mehrere Rollen sichtbar und
+bearbeitbar und vergibt Rechte an sie.
+
 | Ereignis | Wirkung |
 |---|---|
 | Aktivierung | Tabelle anlegen, Option ohne Autoload anlegen, Cron je nach Intervall planen |
 | `plugins_loaded` | Schema-Version prüfen, ggf. `dbDelta()` |
 | Einstellungen gespeichert | `cron_planen()`: Cron mit neuem Intervall neu planen oder entfernen (`aus`) |
 | Deaktivierung | Cron entfernen, alle Daten bleiben |
-| Deinstallation (`uninstall.php`) | Cron, Token-Transient, Tabelle, Optionen und alle drei Benutzer-Metas löschen. **Die WP-Benutzer bleiben bestehen.** Deaktivierte Benutzer haben danach keine Rolle und keine Anmeldesperre mehr |
+| Deinstallation (`uninstall.php`) | Cron, Token-Transient, Tabelle, Optionen, alle Benutzer-Metas des Plugins, den Fotoordner und alle Azure-Rollen löschen. **Die WP-Benutzer bleiben bestehen.** Deaktivierte Benutzer haben danach keine Rolle und keine Anmeldesperre mehr |

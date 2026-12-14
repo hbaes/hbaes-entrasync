@@ -33,6 +33,8 @@ final class Einstellungen {
 		'intervall'               => 'aus',
 		'fehlende_deaktivieren'   => false,
 		'bei_login_aktualisieren' => true,
+		'profilfoto_uebernehmen'  => true,
+		'gruppen_als_rollen'      => true,
 	);
 
 	/**
@@ -112,6 +114,8 @@ final class Einstellungen {
 			'intervall'               => in_array( $intervall, self::INTERVALLE, true ) ? $intervall : 'aus',
 			'fehlende_deaktivieren'   => ! empty( $eingabe['fehlende_deaktivieren'] ),
 			'bei_login_aktualisieren' => ! empty( $eingabe['bei_login_aktualisieren'] ),
+			'profilfoto_uebernehmen'  => ! empty( $eingabe['profilfoto_uebernehmen'] ),
+			'gruppen_als_rollen'      => ! empty( $eingabe['gruppen_als_rollen'] ),
 		);
 	}
 

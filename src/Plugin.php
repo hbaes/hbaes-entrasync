@@ -56,13 +56,37 @@ final class Plugin {
 	public readonly Synchronisierung $synchronisierung;
 
 	/**
+	 * Zusätzliche Profilfelder (Telefon, Position, Abteilung, Adresse, Manager).
+	 *
+	 * @var Profilfelder
+	 */
+	public readonly Profilfelder $profilfelder;
+
+	/**
+	 * Profilfoto als Avatar.
+	 *
+	 * @var Profilfoto
+	 */
+	public readonly Profilfoto $profilfoto;
+
+	/**
+	 * Gruppen als Rollen.
+	 *
+	 * @var Gruppen
+	 */
+	public readonly Gruppen $gruppen;
+
+	/**
 	 * Erzeugt die Dienste (keine Hooks, keine Datenbankzugriffe).
 	 */
 	private function __construct() {
 		$this->einstellungen    = new Einstellungen();
 		$this->protokoll        = new Protokoll();
 		$this->graph            = new GraphClient( $this->einstellungen );
-		$this->synchronisierung = new Synchronisierung( $this->einstellungen, $this->graph, $this->protokoll );
+		$this->profilfelder     = new Profilfelder();
+		$this->profilfoto       = new Profilfoto( $this->einstellungen, $this->graph );
+		$this->gruppen          = new Gruppen( $this->graph );
+		$this->synchronisierung = new Synchronisierung( $this->einstellungen, $this->graph, $this->protokoll, $this->profilfelder, $this->profilfoto, $this->gruppen );
 	}
 
 	/**
@@ -96,9 +120,11 @@ final class Plugin {
 		add_action( 'update_option_' . Einstellungen::OPTION, array( $this, 'cron_planen' ), 10, 0 );
 
 		( new Ereignisse( $this->einstellungen, $this->synchronisierung ) )->registrieren();
+		$this->profilfoto->registrieren();
 
 		if ( is_admin() ) {
 			( new Admin\Einstellungsseite( $this->einstellungen, $this->synchronisierung, $this->protokoll ) )->registrieren();
+			$this->profilfelder->registrieren();
 		}
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
@@ -156,7 +182,19 @@ final class Plugin {
 		delete_option( Einstellungen::OPTION );
 		delete_option( Protokoll::OPTION_SCHEMA );
 		delete_option( Synchronisierung::SPERRE );
-		foreach ( array( Synchronisierung::META_OBJEKT_ID, Synchronisierung::META_DEAKTIVIERT, Synchronisierung::META_ROLLEN ) as $schluessel ) {
+		$this->profilfoto->ordner_loeschen();
+		$this->gruppen->alle_entfernen();
+		$metas = array(
+			Synchronisierung::META_OBJEKT_ID,
+			Synchronisierung::META_DEAKTIVIERT,
+			Synchronisierung::META_ROLLEN,
+			Profilfoto::META_DATEI,
+			Profilfoto::META_ETAG,
+		);
+		foreach ( array_keys( Profilfelder::FELDER ) as $feld ) {
+			$metas[] = Profilfelder::meta_schluessel( $feld );
+		}
+		foreach ( $metas as $schluessel ) {
 			delete_metadata( 'user', 0, $schluessel, '', true );
 		}
 	}

@@ -3,7 +3,8 @@
  * Minimaler Client für Microsoft Graph (Client-Credentials-Flow, nur lesend).
  *
  * Benötigte Anwendungsberechtigungen (mit Administratorzustimmung):
- * User.Read.All, bei Einschränkung auf eine Gruppe zusätzlich GroupMember.Read.All.
+ * User.Read.All (Benutzer, Manager, Profilfotos), bei Einschränkung auf eine Gruppe zusätzlich GroupMember.Read.All.
+ * Lässt ein Mandant die Profilfotos damit nicht zu, hilft ProfilePhoto.Read.All.
  *
  * @package HbaesAzureSync
  */
@@ -21,10 +22,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class GraphClient {
 
 	private const GRAPH  = 'https://graph.microsoft.com/v1.0';
-	private const FELDER = 'id,displayName,givenName,surname,mail,userPrincipalName,accountEnabled';
+	private const FELDER = 'id,displayName,givenName,surname,mail,userPrincipalName,accountEnabled,'
+		. 'businessPhones,mobilePhone,jobTitle,department,streetAddress,postalCode,city,state,country';
 
-	/** Schutz gegen Endlosschleifen beim Paging (999 Benutzer je Seite). */
-	private const MAX_SEITEN = 200;
+	/** Vorgesetzter wird mitgeladen. Mit $expand liefert Graph höchstens 100 Benutzer je Seite. */
+	private const EXPAND = 'manager($select=id,displayName)';
+
+	/** Schutz gegen Endlosschleifen beim Paging (100 Benutzer je Seite). */
+	private const MAX_SEITEN = 1000;
+
+	/** Größtes Profilfoto, das heruntergeladen wird (Graph liefert bis 648×648 bzw. das Original). */
+	private const MAX_FOTO_BYTES = 5 * MB_IN_BYTES;
 
 	/**
 	 * Konstruktor.
@@ -37,7 +45,7 @@ final class GraphClient {
 	/**
 	 * Alle Benutzer des Mandanten bzw. (transitiv) der eingestellten Gruppe, normalisiert.
 	 *
-	 * @return array<int, array{objekt_id: string, anzeigename: string, vorname: string, nachname: string, email: string, upn: string, aktiv: bool}>
+	 * @return array<int, array<string, mixed>> Siehe normalisieren().
 	 * @throws GraphFehler Bei Anmelde-, Verbindungs- oder API-Fehlern.
 	 */
 	public function benutzer_abrufen(): array {
@@ -45,7 +53,7 @@ final class GraphClient {
 		$url    = '' !== $gruppe
 			? self::GRAPH . '/groups/' . rawurlencode( $gruppe ) . '/transitiveMembers/microsoft.graph.user'
 			: self::GRAPH . '/users';
-		$url   .= '?$select=' . self::FELDER . '&$top=999';
+		$url   .= '?$select=' . self::FELDER . '&$expand=' . self::EXPAND . '&$top=999';
 
 		$benutzer = array();
 		$seiten   = 0;
@@ -70,13 +78,105 @@ final class GraphClient {
 	 */
 	public function benutzer_holen( string $objekt_id ): ?array {
 		try {
-			return self::normalisieren( $this->anfrage( self::GRAPH . '/users/' . rawurlencode( $objekt_id ) . '?$select=' . self::FELDER ) );
+			return self::normalisieren(
+				$this->anfrage( self::GRAPH . '/users/' . rawurlencode( $objekt_id ) . '?$select=' . self::FELDER . '&$expand=' . self::EXPAND )
+			);
 		} catch ( GraphFehler $fehler ) {
 			if ( 404 === $fehler->getCode() ) {
 				return null;
 			}
 			throw $fehler;
 		}
+	}
+
+	/**
+	 * Alle Gruppen des Mandanten (Sicherheitsgruppen, Microsoft-365-Gruppen, Verteilerlisten).
+	 *
+	 * @return array<int, array{objekt_id: string, name: string}>
+	 * @throws GraphFehler Bei Fehlern (z. B. 403 ohne GroupMember.Read.All).
+	 */
+	public function gruppen_abrufen(): array {
+		$gruppen = array();
+		foreach ( $this->alle_seiten( self::GRAPH . '/groups?$select=id,displayName&$top=999' ) as $eintrag ) {
+			$id = (string) ( $eintrag['id'] ?? '' );
+			if ( '' !== $id ) {
+				$gruppen[] = array(
+					'objekt_id' => $id,
+					'name'      => trim( (string) ( $eintrag['displayName'] ?? '' ) ),
+				);
+			}
+		}
+		return $gruppen;
+	}
+
+	/**
+	 * Objekt-IDs aller Benutzer, die (auch über verschachtelte Gruppen) Mitglied einer Gruppe sind.
+	 *
+	 * @param string $gruppe_id Objekt-ID der Gruppe.
+	 * @return string[]
+	 * @throws GraphFehler Bei Fehlern.
+	 */
+	public function gruppenmitglieder( string $gruppe_id ): array {
+		$url = self::GRAPH . '/groups/' . rawurlencode( $gruppe_id ) . '/transitiveMembers/microsoft.graph.user?$select=id&$top=999';
+		return array_values( array_filter( array_map( static fn( $e ) => (string) ( $e['id'] ?? '' ), $this->alle_seiten( $url ) ) ) );
+	}
+
+	/**
+	 * Sammelt die Einträge aller Seiten einer Liste (@odata.nextLink).
+	 *
+	 * @param string $url Erste Seite.
+	 * @return array<int, array<string, mixed>>
+	 * @throws GraphFehler Bei Fehlern.
+	 */
+	private function alle_seiten( string $url ): array {
+		$eintraege = array();
+		$seiten    = 0;
+		while ( is_string( $url ) && '' !== $url && $seiten++ < self::MAX_SEITEN ) {
+			$antwort = $this->anfrage( $url );
+			foreach ( (array) ( $antwort['value'] ?? array() ) as $eintrag ) {
+				if ( is_array( $eintrag ) ) {
+					$eintraege[] = $eintrag;
+				}
+			}
+			$url = $antwort['@odata.nextLink'] ?? null;
+		}
+		return $eintraege;
+	}
+
+	/**
+	 * ETag des Profilfotos, null wenn der Benutzer keines hat (404 ImageNotFound).
+	 *
+	 * @param string $objekt_id Objekt-ID in Entra ID.
+	 * @return string|null
+	 * @throws GraphFehler Bei anderen Fehlern als 404.
+	 */
+	public function foto_etag( string $objekt_id ): ?string {
+		try {
+			$daten = $this->anfrage( self::GRAPH . '/users/' . rawurlencode( $objekt_id ) . '/photo' );
+		} catch ( GraphFehler $fehler ) {
+			if ( 404 === $fehler->getCode() ) {
+				return null;
+			}
+			throw $fehler;
+		}
+		$etag = (string) ( $daten['@odata.mediaEtag'] ?? '' );
+		// Ohne ETag aus Breite×Höhe ableiten, damit ein Foto trotzdem nur einmal geladen wird.
+		return '' !== $etag ? $etag : 'groesse-' . (int) ( $daten['width'] ?? 0 ) . 'x' . (int) ( $daten['height'] ?? 0 );
+	}
+
+	/**
+	 * Bilddaten des Profilfotos (Original).
+	 *
+	 * @param string $objekt_id Objekt-ID in Entra ID.
+	 * @return string Binärdaten.
+	 * @throws GraphFehler Bei Fehlern oder zu großem Foto.
+	 */
+	public function foto_laden( string $objekt_id ): string {
+		$daten = $this->roh_anfrage( self::GRAPH . '/users/' . rawurlencode( $objekt_id ) . '/photo/$value' );
+		if ( strlen( $daten ) > self::MAX_FOTO_BYTES ) {
+			throw new GraphFehler( 'Profilfoto ist größer als 5 MB.', 0 );
+		}
+		return $daten;
 	}
 
 	/**
@@ -92,29 +192,56 @@ final class GraphClient {
 	 * Bringt einen Graph-Eintrag in das interne Format.
 	 *
 	 * @param array<string, mixed> $eintrag Rohdaten aus Graph.
-	 * @return array{objekt_id: string, anzeigename: string, vorname: string, nachname: string, email: string, upn: string, aktiv: bool}
+	 * @return array<string, mixed> Schlüssel: objekt_id, anzeigename, vorname, nachname, email, upn, aktiv (bool) sowie die
+	 *                              Profilfelder telefon, mobiltelefon, position, abteilung, strasse, plz, ort, bundesland,
+	 *                              land, manager_objekt_id, manager_name (jeweils string, '' wenn leer).
 	 */
 	public static function normalisieren( array $eintrag ): array {
-		$upn = strtolower( (string) ( $eintrag['userPrincipalName'] ?? '' ) );
+		$upn     = strtolower( (string) ( $eintrag['userPrincipalName'] ?? '' ) );
+		$text    = static fn( string $feld ): string => trim( (string) ( $eintrag[ $feld ] ?? '' ) );
+		$manager = is_array( $eintrag['manager'] ?? null ) ? $eintrag['manager'] : array();
 		return array(
-			'objekt_id'   => (string) ( $eintrag['id'] ?? '' ),
-			'anzeigename' => (string) ( $eintrag['displayName'] ?? '' ),
-			'vorname'     => (string) ( $eintrag['givenName'] ?? '' ),
-			'nachname'    => (string) ( $eintrag['surname'] ?? '' ),
-			'email'       => strtolower( (string) ( $eintrag['mail'] ?? $upn ) ),
-			'upn'         => $upn,
-			'aktiv'       => (bool) ( $eintrag['accountEnabled'] ?? true ),
+			'objekt_id'         => (string) ( $eintrag['id'] ?? '' ),
+			'anzeigename'       => $text( 'displayName' ),
+			'vorname'           => $text( 'givenName' ),
+			'nachname'          => $text( 'surname' ),
+			'email'             => strtolower( (string) ( $eintrag['mail'] ?? $upn ) ),
+			'upn'               => $upn,
+			'aktiv'             => (bool) ( $eintrag['accountEnabled'] ?? true ),
+			'telefon'           => implode( ', ', array_filter( array_map( 'trim', (array) ( $eintrag['businessPhones'] ?? array() ) ) ) ),
+			'mobiltelefon'      => $text( 'mobilePhone' ),
+			'position'          => $text( 'jobTitle' ),
+			'abteilung'         => $text( 'department' ),
+			'strasse'           => $text( 'streetAddress' ),
+			'plz'               => $text( 'postalCode' ),
+			'ort'               => $text( 'city' ),
+			'bundesland'        => $text( 'state' ),
+			'land'              => $text( 'country' ),
+			'manager_objekt_id' => (string) ( $manager['id'] ?? '' ),
+			'manager_name'      => trim( (string) ( $manager['displayName'] ?? '' ) ),
 		);
 	}
 
 	/**
-	 * GET-Anfrage an Graph.
+	 * GET-Anfrage an Graph mit JSON-Antwort.
 	 *
 	 * @param string $url Vollständige URL.
 	 * @return array<string, mixed>
 	 * @throws GraphFehler Bei Fehlern.
 	 */
 	private function anfrage( string $url ): array {
+		$daten = json_decode( $this->roh_anfrage( $url ), true );
+		return is_array( $daten ) ? $daten : array();
+	}
+
+	/**
+	 * GET-Anfrage an Graph, Rückgabe des unveränderten Antwortkörpers.
+	 *
+	 * @param string $url Vollständige URL.
+	 * @return string
+	 * @throws GraphFehler Bei Fehlern.
+	 */
+	private function roh_anfrage( string $url ): string {
 		$antwort = wp_remote_get(
 			$url,
 			array(
@@ -128,9 +255,10 @@ final class GraphClient {
 		if ( is_wp_error( $antwort ) ) {
 			throw new GraphFehler( esc_html( $antwort->get_error_message() ), 0 );
 		}
-		$code  = (int) wp_remote_retrieve_response_code( $antwort );
-		$daten = json_decode( (string) wp_remote_retrieve_body( $antwort ), true );
+		$code    = (int) wp_remote_retrieve_response_code( $antwort );
+		$koerper = (string) wp_remote_retrieve_body( $antwort );
 		if ( $code < 200 || $code >= 300 ) {
+			$daten = json_decode( $koerper, true );
 			// Token beim nächsten Versuch neu holen: Bei 401 ist es abgelaufen oder widerrufen. Bei 403 fehlen ihm
 			// Berechtigungen, und erst ein neues Token enthält eine inzwischen erteilte Administratorzustimmung.
 			if ( 401 === $code || 403 === $code ) {
@@ -145,7 +273,7 @@ final class GraphClient {
 			}
 			throw new GraphFehler( esc_html( $meldung ), (int) $code );
 		}
-		return is_array( $daten ) ? $daten : array();
+		return $koerper;
 	}
 
 	/**

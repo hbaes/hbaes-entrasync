@@ -7,8 +7,9 @@
  * Graph-Anfragen aus $GLOBALS['az_entra'] (Rohdaten wie von Graph). Die Einstellungen kommen per
  * pre_option-Filter, die echte Option bleibt unangetastet.
  *
- * Sicherheitsnetz beim Skriptende (auch nach Abbruch): löscht Benutzer „aztest_…“, Protokolleinträge mit
- * Auslöser „test“ nach dem Start, das Test-Token und eine vom Test gesetzte Sperre. Nie mehr.
+ * Sicherheitsnetz beim Skriptende (auch nach Abbruch): löscht Benutzer „aztest_…“, Rollen „azure_aztest…“,
+ * Protokolleinträge mit Auslöser „test“ nach dem Start, das Test-Token und eine vom Test gesetzte Sperre. Nie mehr.
+ * Der Gruppenabgleich sieht per Filter nur Testrollen, echte Azure-Rollen der Site bleiben unangetastet.
  *
  * @package HbaesAzureSync
  */
@@ -49,7 +50,17 @@ $GLOBALS['az_einstellungen'] = array(
 	'intervall'               => 'aus',
 	'fehlende_deaktivieren'   => true,
 	'bei_login_aktualisieren' => true,
+	'profilfoto_uebernehmen'  => true,
+	'gruppen_als_rollen'      => true,
 );
+$GLOBALS['az_gruppen']       = array(); // Objekt-ID => array( 'name' => …, 'mitglieder' => Objekt-IDs von Benutzern ).
+
+// Gruppenabgleich nur auf Testrollen anwenden, nie auf echte Azure-Rollen der Site.
+add_filter(
+	'hbaes_azuresync_verwaltete_rollen',
+	static fn( array $rollen ): array => array_filter( $rollen, static fn( $slug ) => str_starts_with( (string) $slug, 'azure_aztest' ), ARRAY_FILTER_USE_KEY )
+);
+$GLOBALS['az_fotos'] = array(); // Objekt-ID => array( 'etag' => …, 'daten' => Bilddaten ); fehlt = 404 ImageNotFound.
 add_filter( 'pre_option_hbaes_azuresync_einstellungen', static fn() => $GLOBALS['az_einstellungen'] );
 
 // „Fehlende deaktivieren“ nur auf Testbenutzer anwenden, nie auf echte verknüpfte Benutzer.
@@ -67,9 +78,9 @@ add_filter( 'pre_wp_mail', '__return_true', 5 );
 add_filter(
 	'pre_http_request',
 	static function ( $vorher, array $argumente, string $url ) {
-		$antwort = static fn( int $code, array $daten ) => array(
+		$antwort = static fn( int $code, array|string $daten ) => array(
 			'headers'  => array(),
-			'body'     => wp_json_encode( $daten ),
+			'body'     => is_string( $daten ) ? $daten : wp_json_encode( $daten ),
 			'response' => array(
 				'code'    => $code,
 				'message' => '',
@@ -96,6 +107,44 @@ add_filter(
 		if ( 200 !== $GLOBALS['az_http_code'] ) {
 			return $antwort( $GLOBALS['az_http_code'], array( 'error' => array( 'message' => 'AZTEST-Fehler' ) ) );
 		}
+		if ( preg_match( '#/v1\.0/groups\?#', $url ) ) {
+			$liste = array();
+			foreach ( $GLOBALS['az_gruppen'] as $id => $gruppe ) {
+				$liste[] = array(
+					'id'          => $id,
+					'displayName' => $gruppe['name'],
+				);
+			}
+			return $antwort( 200, array( 'value' => $liste ) );
+		}
+		if ( preg_match( '#/v1\.0/groups/([^/?]+)/transitiveMembers#', $url, $treffer ) && isset( $GLOBALS['az_gruppen'][ rawurldecode( $treffer[1] ) ] ) ) {
+			$ids = $GLOBALS['az_gruppen'][ rawurldecode( $treffer[1] ) ]['mitglieder'];
+			return $antwort( 200, array( 'value' => array_map( static fn( $id ) => array( 'id' => $id ), $ids ) ) );
+		}
+		if ( preg_match( '#/v1\.0/users/([^?/]+)/photo(/\$value)?$#', $url, $treffer ) ) {
+			$foto = $GLOBALS['az_fotos'][ rawurldecode( $treffer[1] ) ] ?? null;
+			if ( null === $foto ) {
+				return $antwort(
+					404,
+					array(
+						'error' => array(
+							'code'    => 'ImageNotFound',
+							'message' => 'Not found',
+						),
+					)
+				);
+			}
+			return ! empty( $treffer[2] )
+				? $antwort( 200, $foto['daten'] )
+				: $antwort(
+					200,
+					array(
+						'@odata.mediaEtag' => $foto['etag'],
+						'width'            => 648,
+						'height'           => 648,
+					)
+				);
+		}
 		if ( preg_match( '#/v1\.0/users/([^?/]+)#', $url, $treffer ) ) {
 			foreach ( $GLOBALS['az_entra'] as $eintrag ) {
 				if ( rawurlencode( $eintrag['id'] ) === $treffer[1] ) {
@@ -120,6 +169,11 @@ register_shutdown_function(
 		$wpdb->query(
 			$wpdb->prepare( 'DELETE FROM %i WHERE id > %d AND ausloeser = %s', Plugin::instanz()->protokoll->tabelle(), $GLOBALS['az_start_log'], 'test' )
 		);
+		foreach ( array_keys( wp_roles()->get_names() ) as $slug ) {
+			if ( str_starts_with( (string) $slug, 'azure_aztest' ) ) {
+				remove_role( $slug );
+			}
+		}
 		delete_transient( Plugin::instanz()->graph->token_schluessel() );
 		if ( ! empty( $GLOBALS['az_sperre_gesetzt'] ) ) {
 			delete_option( Synchronisierung::SPERRE );
@@ -169,6 +223,20 @@ function az_entra_benutzer( string $kurz, array $extra = array() ): array {
 function az_wp_benutzer( string $kurz ) {
 	clean_user_cache( (int) email_exists( 'aztest_' . $kurz . '@example.test' ) );
 	return get_user_by( 'email', 'aztest_' . $kurz . '@example.test' );
+}
+
+/**
+ * Erzeugt ein einfarbiges Testbild.
+ *
+ * @param int $rot Rotanteil (unterscheidet Bilder).
+ * @return string JPEG-Daten (600×400, also nicht quadratisch).
+ */
+function az_testbild( int $rot = 200 ): string {
+	$bild = imagecreatetruecolor( 600, 400 );
+	imagefill( $bild, 0, 0, imagecolorallocate( $bild, $rot, 80, 40 ) );
+	ob_start();
+	imagejpeg( $bild );
+	return (string) ob_get_clean();
 }
 
 /**

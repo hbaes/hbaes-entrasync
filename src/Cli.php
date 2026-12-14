@@ -55,6 +55,9 @@ final class Cli {
 		foreach ( array( 'angelegt', 'aktualisiert', 'deaktiviert', 'reaktiviert', 'unveraendert' ) as $zaehler ) {
 			\WP_CLI::log( sprintf( '%-13s %d', $zaehler . ':', $ergebnis[ $zaehler ] ) );
 		}
+		foreach ( $ergebnis['hinweise'] as $hinweis ) {
+			\WP_CLI::log( $hinweis );
+		}
 		foreach ( $ergebnis['fehler'] as $fehler ) {
 			\WP_CLI::warning( $fehler );
 		}

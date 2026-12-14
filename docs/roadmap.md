@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 0.1.0.
+Stand: Version 0.3.0.
 
 ## Erledigt
 
@@ -22,15 +22,34 @@ Stand: Version 0.1.0.
 - [x] phpcs-Konfiguration (WPCS 3) und Composer-Skripte
 - [x] Dokumentation: `README.md`, `CLAUDE.md`, `docs/architecture.md`, `docs/api-spec.md`, `docs/roadmap.md`
 
+### 0.2.0 – Profilfelder und Profilfoto
+
+- [x] Profilfelder Position, Abteilung, Telefon, Mobiltelefon, Adresse und Manager als Benutzer-Metas
+- [x] Schreibgeschützter Abschnitt „Microsoft Entra ID“ im Benutzerprofil, Manager mit Link auf sein Konto
+- [x] Profilfoto als Avatar (`pre_get_avatar_data`), 256×256, Download nur bei geändertem ETag, Option zum Abschalten
+- [x] Foto wird beim Löschen des Benutzers und bei der Deinstallation entfernt
+- [x] Tests für Profilfelder und Profilfoto (`tests/test_profil.php`)
+
+### 0.3.0 – Gruppen als Rollen
+
+- [x] Alle Entra-Gruppen als Rollen `azure_<Objekt-ID>` / „Azure: <Gruppenname>“ ohne Rechte
+- [x] Transitive Mitgliedschaft, Zuweisung zusätzlich zur Hauptrolle, Entzug bei Austritt
+- [x] Umbenennen und Löschen von Gruppen nachziehen, leere Gruppenliste löscht nichts
+- [x] Tests (`tests/test_gruppen.php`), Testlauf rührt echte Azure-Rollen nicht an
+- [x] Erster echter Abgleich: 114 Benutzer angelegt, 53 Gruppen als Rollen, 655 Zuweisungen
+- [x] Abhängigkeit zum Plugin Members (`Requires Plugins: members`)
+
 ## Offen
 
 ### Inbetriebnahme
 
 - [ ] App-Registrierung in Entra ID anlegen und Berechtigungen erteilen (`User.Read.All`, ggf. `GroupMember.Read.All`)
-- [ ] Erster Probelauf gegen den echten Mandanten, Ergebnis prüfen
+- [x] Erster Probelauf gegen den echten Mandanten (116 Benutzer, 114 würden angelegt)
+- [ ] Sicherheitsgruppe für die WordPress-Benutzer anlegen und als Gruppen-ID eintragen (sonst alle 114 aktiven Konten)
+- [ ] Überflüssige App-Berechtigungen `User.ReadWrite.All` und `Group.Read.All` entfernen
+- [x] Ersten echten Abgleich ausführen
 - [x] `composer lint` ausgeführt und alle Befunde behoben (mit PHP 8.2 aus „Local“, siehe `CLAUDE.md`)
-- [ ] App-Berechtigung korrigieren: Der erste echte Lauf scheiterte mit 403, weil das Token keine Rolle enthielt.
-      `User.Read.All` als Anwendungsberechtigung mit Administratorzustimmung erteilen
+- [x] App-Berechtigung korrigiert (`User.Read.All` als Anwendungsberechtigung mit Administratorzustimmung)
 - [x] Token wird bei 403 verworfen, damit eine nachträgliche Zustimmung sofort wirkt
 - [x] Eigenes Git-Repository (Branch `main`)
 - [x] Remote auf GitHub (`hbaes/hbaes_azuresync`)
@@ -43,3 +62,7 @@ Stand: Version 0.1.0.
 - [ ] Keine Übersetzungsdatei (`languages/*.pot`), Texte sind direkt deutsch
 - [ ] Uninstall lässt deaktivierte Benutzer ohne Rolle zurück
 - [ ] Die Anzahl unveränderter Benutzer wird nicht protokolliert
+- [ ] Gruppenrollen werden nur beim vollständigen Abgleich aktualisiert, nicht beim Einzelabgleich nach der Anmeldung
+- [ ] Profilfelder sind nur lesend im Profil sichtbar, es gibt keine Ausgabe im Frontend (Block/Shortcode)
+- [ ] Je Benutzer und Lauf eine Foto-Abfrage (ETag). Bei sehr vielen Benutzern könnte Graph drosseln (429), eine
+      Wiederholung mit `Retry-After` gibt es nicht

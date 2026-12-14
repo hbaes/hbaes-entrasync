@@ -36,11 +36,17 @@ final class Synchronisierung {
 	 * @param Einstellungen $einstellungen Einstellungen.
 	 * @param GraphClient   $graph         Graph-Client.
 	 * @param Protokoll     $protokoll     Protokoll.
+	 * @param Profilfelder  $profilfelder  Zusätzliche Profilfelder.
+	 * @param Profilfoto    $profilfoto    Profilfoto.
+	 * @param Gruppen       $gruppen       Gruppen als Rollen.
 	 */
 	public function __construct(
 		private readonly Einstellungen $einstellungen,
 		private readonly GraphClient $graph,
-		private readonly Protokoll $protokoll
+		private readonly Protokoll $protokoll,
+		private readonly Profilfelder $profilfelder,
+		private readonly Profilfoto $profilfoto,
+		private readonly Gruppen $gruppen
 	) {
 	}
 
@@ -49,7 +55,7 @@ final class Synchronisierung {
 	 *
 	 * @param string $ausloeser Auslöser: 'cron', 'admin', 'cli', 'login' oder 'test'.
 	 * @param bool   $probelauf Nur zählen, nichts ändern.
-	 * @return array{status: string, angelegt: int, aktualisiert: int, deaktiviert: int, reaktiviert: int, unveraendert: int, fehler: string[], probelauf: bool}
+	 * @return array{status: string, angelegt: int, aktualisiert: int, deaktiviert: int, reaktiviert: int, unveraendert: int, fehler: string[], hinweise: string[], gruppen: array<string, int>|null, probelauf: bool}
 	 */
 	public function ausfuehren( string $ausloeser, bool $probelauf = false ): array {
 		$ergebnis = array(
@@ -60,6 +66,8 @@ final class Synchronisierung {
 			'reaktiviert'  => 0,
 			'unveraendert' => 0,
 			'fehler'       => array(),
+			'hinweise'     => array(),
+			'gruppen'      => null, // Zähler des Gruppenabgleichs, null wenn ausgeschaltet oder nicht gelaufen.
 			'probelauf'    => $probelauf,
 		);
 
@@ -95,6 +103,26 @@ final class Synchronisierung {
 							++$ergebnis['deaktiviert'];
 						}
 					}
+				}
+			}
+
+			// Gruppen als Rollen: nach den Benutzern, damit neu angelegte Benutzer ihre Rollen gleich bekommen.
+			if ( $this->einstellungen->wert( 'gruppen_als_rollen' ) ) {
+				try {
+					$gruppen                = $this->gruppen->abgleichen( $this->verknuepfte_benutzer(), $probelauf );
+					$ergebnis['fehler']     = array_merge( $ergebnis['fehler'], $gruppen['warnungen'] );
+					$ergebnis['gruppen']    = array_diff_key( $gruppen, array( 'warnungen' => true ) );
+					$ergebnis['hinweise'][] = sprintf(
+						'Gruppen: %d; Azure-Rollen %d angelegt, %d umbenannt, %d gelöscht; %d zugewiesen, %d entzogen.',
+						$gruppen['gruppen'],
+						$gruppen['angelegt'],
+						$gruppen['umbenannt'],
+						$gruppen['geloescht'],
+						$gruppen['zugewiesen'],
+						$gruppen['entzogen']
+					);
+				} catch ( GraphFehler $fehler ) {
+					$ergebnis['fehler'][] = 'Gruppen: ' . $fehler->getMessage();
 				}
 			}
 
@@ -188,7 +216,7 @@ final class Synchronisierung {
 				throw new \RuntimeException( 'keine gültige E-Mail-Adresse' );
 			}
 			if ( ! $probelauf ) {
-				$this->anlegen( $eintrag );
+				$this->zusatz_aktualisieren( $this->anlegen( $eintrag ), $eintrag, false );
 			}
 			return 'angelegt';
 		}
@@ -198,11 +226,34 @@ final class Synchronisierung {
 		}
 
 		$reaktiviert = $this->reaktivieren( $benutzer, $probelauf );
-		$geaendert   = $this->profil_aktualisieren( $benutzer, $eintrag, $probelauf );
+		$profil      = $this->profil_aktualisieren( $benutzer, $eintrag, $probelauf );
+		$zusatz      = $this->zusatz_aktualisieren( $benutzer->ID, $eintrag, $probelauf );
+		$geaendert   = $profil || $zusatz;
 		if ( $reaktiviert ) {
 			return 'reaktiviert';
 		}
 		return $geaendert ? 'aktualisiert' : 'unveraendert';
+	}
+
+	/**
+	 * Übernimmt die zusätzlichen Profilfelder und (falls eingeschaltet) das Profilfoto.
+	 *
+	 * @param int                  $benutzer_id Benutzer-ID.
+	 * @param array<string, mixed> $eintrag     Normalisierter Eintrag.
+	 * @param bool                 $probelauf   Nichts ändern.
+	 * @return bool Ob sich etwas geändert hat (bzw. ändern würde).
+	 * @throws \RuntimeException Wenn das Profilfoto nicht übernommen werden kann (Profilfelder sind dann schon gespeichert).
+	 */
+	private function zusatz_aktualisieren( int $benutzer_id, array $eintrag, bool $probelauf ): bool {
+		$geaendert = $this->profilfelder->aktualisieren( $benutzer_id, $eintrag, $probelauf );
+		if ( ! $this->einstellungen->wert( 'profilfoto_uebernehmen' ) ) {
+			return $geaendert;
+		}
+		try {
+			return $this->profilfoto->aktualisieren( $benutzer_id, $eintrag['objekt_id'], $probelauf ) || $geaendert;
+		} catch ( \RuntimeException $fehler ) {
+			throw new \RuntimeException( esc_html( 'Profilfoto: ' . $fehler->getMessage() ), 0, $fehler ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- $fehler ist nur die Ursache.
+		}
 	}
 
 	/**
@@ -359,7 +410,10 @@ final class Synchronisierung {
 			$rollen = is_array( $rollen ) && $rollen ? $rollen : array( (string) $this->einstellungen->wert( 'standardrolle' ) );
 			$benutzer->set_role( '' );
 			foreach ( $rollen as $rolle ) {
-				$benutzer->add_role( (string) $rolle );
+				// Rollen, die es inzwischen nicht mehr gibt (z. B. Azure-Rolle einer gelöschten Gruppe), auslassen.
+				if ( wp_roles()->is_role( (string) $rolle ) ) {
+					$benutzer->add_role( (string) $rolle );
+				}
 			}
 			delete_user_meta( $benutzer->ID, self::META_ROLLEN );
 			delete_user_meta( $benutzer->ID, self::META_DEAKTIVIERT );
