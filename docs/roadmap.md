@@ -92,12 +92,11 @@ Stand: Version 1.3.0.
 
 ## Offen
 
-- [ ] Testmail nach der Exchange-Einschränkung erfolgreich senden (wartet darauf, dass die Rollenzuweisung wirksam wird)
-
 ### Inbetriebnahme E-Mail
 
 - [x] `Mail.Send` in Entra ID erteilt, erste Testmail über Graph erfolgreich
 - [x] `Mail.Send` per RBAC for Applications in Exchange Online auf das Absenderpostfach beschränkt, Erteilung in Entra ID entfernt
+- [x] Testmail nach der Exchange-Einschränkung erfolgreich gesendet
 
 ### Inbetriebnahme
 
