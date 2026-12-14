@@ -1,0 +1,430 @@
+# Copyright (C) 2026 Harald Bäs-Fischlmair
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: 2026-12-14 19:05+0000\n"
+"POT-Creation-Date: 2026-12-14T19:05:17+00:00\n"
+"Project-Id-Version: Azure-Sync 1.2.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-azuresync\n"
+"X-Domain: hbaes-azuresync\n"
+"X-Generator: WP-CLI 3.0.1\n"
+
+#. Plugin Name of the plugin
+#: hbaes-azuresync.php:3
+#: src/Admin/Einstellungsseite.php:61
+#: src/Admin/Einstellungsseite.php:62
+msgid "Azure-Sync"
+msgstr "Azure-Sync"
+
+#. Description of the plugin
+#: hbaes-azuresync.php:4
+msgid "Synchronisiert WordPress-Benutzer mit Microsoft Entra ID (Azure AD) über Microsoft Graph."
+msgstr "Synchronizes WordPress users with Microsoft Entra ID (Azure AD) via Microsoft Graph."
+
+#. Author of the plugin
+#: hbaes-azuresync.php:9
+msgid "Harald Bäs-Fischlmair"
+msgstr "Harald Bäs-Fischlmair"
+
+#. Author URI of the plugin
+#: hbaes-azuresync.php:10
+msgid "https://cdata.de"
+msgstr "https://cdata.de"
+
+#: src/Admin/Einstellungsseite.php:93
+msgid "Keine Berechtigung."
+msgstr "Permission denied."
+
+#: src/Admin/Einstellungsseite.php:117
+msgid "Konfiguration"
+msgstr "Configuration"
+
+#: src/Admin/Einstellungsseite.php:118
+msgid "Synchronisierung"
+msgstr "Synchronization"
+
+#: src/Admin/Einstellungsseite.php:119
+msgid "Protokoll"
+msgstr "Log"
+
+#: src/Admin/Einstellungsseite.php:128
+msgid "Azure-Sync (Microsoft Entra ID)"
+msgstr "Azure-Sync (Microsoft Entra ID)"
+
+#: src/Admin/Einstellungsseite.php:187
+msgid "App-Registrierung in Entra ID mit den Anwendungsberechtigungen User.Read.All und GroupMember.Read.All (für Gruppen) und Administratorzustimmung."
+msgstr "App registration in Entra ID with the application permissions User.Read.All and GroupMember.Read.All (for groups) and admin consent."
+
+#: src/Admin/Einstellungsseite.php:192
+msgid "Mandanten-ID (Tenant)"
+msgstr "Tenant ID"
+
+#: src/Admin/Einstellungsseite.php:196
+msgid "Client-ID (Anwendungs-ID)"
+msgstr "Client ID (application ID)"
+
+#: src/Admin/Einstellungsseite.php:200
+msgid "Client-Secret"
+msgstr "Client secret"
+
+#: src/Admin/Einstellungsseite.php:203
+msgid "Wird aus HBAES_AZURESYNC_CLIENT_SECRET in wp-config.php gelesen."
+msgstr "Read from HBAES_AZURESYNC_CLIENT_SECRET in wp-config.php."
+
+#: src/Admin/Einstellungsseite.php:206
+msgid "gespeichert – leer lassen, um es zu behalten"
+msgstr "saved – leave empty to keep it"
+
+#: src/Admin/Einstellungsseite.php:207
+msgid "Sicherer: in wp-config.php als HBAES_AZURESYNC_CLIENT_SECRET definieren."
+msgstr "More secure: define it in wp-config.php as HBAES_AZURESYNC_CLIENT_SECRET."
+
+#: src/Admin/Einstellungsseite.php:213
+msgid "Anmeldung mit Microsoft (SSO)"
+msgstr "Sign in with Microsoft (SSO)"
+
+#: src/Admin/Einstellungsseite.php:216
+msgid "SSO"
+msgstr "SSO"
+
+#: src/Admin/Einstellungsseite.php:219
+msgid "Button „Mit Microsoft anmelden“ auf der Anmeldeseite anzeigen (Passwortanmeldung bleibt möglich)"
+msgstr "Show the “Sign in with Microsoft” button on the login page (password login remains available)"
+
+#: src/Admin/Einstellungsseite.php:220
+msgid "Fehlt das WordPress-Konto, wird es wie beim Abgleich angelegt bzw. verknüpft (Gruppe, White-/Blacklist und „Neue Benutzer anlegen“ gelten)."
+msgstr "If there is no WordPress account, it is created or linked as during synchronization (group, allow/block lists and “Create new users” apply)."
+
+#: src/Admin/Einstellungsseite.php:224
+msgid "Redirect-URI"
+msgstr "Redirect URI"
+
+#: src/Admin/Einstellungsseite.php:227
+msgid "In der App-Registrierung unter „Authentifizierung“ → Plattform „Web“ eintragen. Benötigte delegierte Berechtigungen: openid, profile, email."
+msgstr "Add it in the app registration under “Authentication” → platform “Web”. Required delegated permissions: openid, profile, email."
+
+#: src/Admin/Einstellungsseite.php:248
+msgid "Aus (nur manuell)"
+msgstr "Off (manual only)"
+
+#: src/Admin/Einstellungsseite.php:249
+msgid "Stündlich"
+msgstr "Hourly"
+
+#: src/Admin/Einstellungsseite.php:250
+msgid "Zweimal täglich"
+msgstr "Twice daily"
+
+#: src/Admin/Einstellungsseite.php:251
+msgid "Täglich"
+msgstr "Daily"
+
+#: src/Admin/Einstellungsseite.php:253
+msgid "Ein Eintrag je Zeile. * oder % steht für beliebig viele Zeichen, Groß-/Kleinschreibung egal."
+msgstr "One entry per line. * or % matches any number of characters, case-insensitive."
+
+#: src/Admin/Einstellungsseite.php:257
+msgid "Die Zugangsdaten sind unvollständig."
+msgstr "The credentials are incomplete."
+
+#: src/Admin/Einstellungsseite.php:258
+msgid "Zur Konfiguration"
+msgstr "Go to configuration"
+
+#: src/Admin/Einstellungsseite.php:262
+msgid "Jetzt ausführen"
+msgstr "Run now"
+
+#: src/Admin/Einstellungsseite.php:266
+msgid "Jetzt synchronisieren"
+msgstr "Synchronize now"
+
+#: src/Admin/Einstellungsseite.php:267
+msgid "Probelauf"
+msgstr "Dry run"
+
+#: src/Admin/Einstellungsseite.php:274
+msgid "Nur Gruppen abgleichen"
+msgstr "Synchronize groups only"
+
+#: src/Admin/Einstellungsseite.php:275
+msgid "Probelauf (nur Gruppen)"
+msgstr "Dry run (groups only)"
+
+#: src/Admin/Einstellungsseite.php:276
+msgid "Gleicht nur Azure-Rollen und Gruppenmitgliedschaften der vorhandenen Benutzer ab."
+msgstr "Only synchronizes Azure roles and group memberships of existing users."
+
+#: src/Admin/Einstellungsseite.php:280
+msgid "Benutzer"
+msgstr "Users"
+
+#: src/Admin/Einstellungsseite.php:283
+msgid "Gruppen-ID (optional)"
+msgstr "Group ID (optional)"
+
+#: src/Admin/Einstellungsseite.php:286
+msgid "Leer = alle Benutzer des Mandanten, sonst nur (auch verschachtelte) Mitglieder dieser Gruppe."
+msgstr "Empty = all users of the tenant, otherwise only (including nested) members of this group."
+
+#: src/Admin/Einstellungsseite.php:290
+msgid "Benutzer-Whitelist"
+msgstr "User allow list"
+
+#: src/Admin/Einstellungsseite.php:290
+msgid "Leer = alle. Sonst nur Benutzer, deren UPN, E-Mail oder Anzeigename passt."
+msgstr "Empty = all. Otherwise only users whose UPN, email or display name matches."
+
+#: src/Admin/Einstellungsseite.php:291
+msgid "Kontenzuordnung"
+msgstr "Account mapping"
+
+#: src/Admin/Einstellungsseite.php:291
+msgid "Vorhandene WordPress-Konten fest einem Entra-Konto zuordnen: eine Zeile je Konto „wp-benutzername = UPN, E-Mail oder Objekt-ID“. Hat Vorrang vor der Zuordnung über die E-Mail."
+msgstr "Map existing WordPress accounts to an Entra account: one line per account “wp-username = UPN, email or object ID”. Takes precedence over matching by email."
+
+#: src/Admin/Einstellungsseite.php:292
+msgid "Benutzer-Blacklist"
+msgstr "User block list"
+
+#: src/Admin/Einstellungsseite.php:292
+msgid "Passende Benutzer werden ausgeschlossen, auch wenn sie in der Whitelist stehen. Bestehende Konten gelten dann als „fehlend“."
+msgstr "Matching users are excluded, even if they are on the allow list. Existing accounts are then treated as “missing”."
+
+#: src/Admin/Einstellungsseite.php:295
+msgid "Standardrolle"
+msgstr "Default role"
+
+#: src/Admin/Einstellungsseite.php:302
+msgid "Für neue Benutzer und für verknüpfte Benutzer, die keine Rolle außer Azure-Rollen haben. Vorhandene Rollen bleiben unverändert."
+msgstr "For new users and for linked users who have no role other than Azure roles. Existing roles are not changed."
+
+#: src/Admin/Einstellungsseite.php:306
+msgid "Automatischer Abgleich"
+msgstr "Automatic synchronization"
+
+#. translators: %s: Datum und Uhrzeit
+#: src/Admin/Einstellungsseite.php:317
+#, php-format
+msgid "Nächster Lauf: %s"
+msgstr "Next run: %s"
+
+#. translators: %s: Datum und Uhrzeit
+#: src/Admin/Einstellungsseite.php:318
+msgid "Kein Lauf geplant."
+msgstr "No run scheduled."
+
+#: src/Admin/Einstellungsseite.php:325
+msgid "Optionen"
+msgstr "Options"
+
+#: src/Admin/Einstellungsseite.php:328
+msgid "Neue Benutzer anlegen (aus: nur vorhandene bzw. zugeordnete WordPress-Konten abgleichen)"
+msgstr "Create new users (off: only synchronize existing or mapped WordPress accounts)"
+
+#: src/Admin/Einstellungsseite.php:330
+msgid "Vorhandene Konten auch über den Benutzernamen zuordnen (Benutzername = UPN oder Teil vor dem @)"
+msgstr "Also match existing accounts by username (username = UPN or the part before the @)"
+
+#: src/Admin/Einstellungsseite.php:332
+msgid "Verknüpfte Benutzer deaktivieren, die in Entra ID fehlen oder ausgeschlossen sind (Administratoren ausgenommen)"
+msgstr "Deactivate linked users who are missing from Entra ID or excluded (except administrators)"
+
+#. translators: %d: Anzahl Tage
+#: src/Admin/Einstellungsseite.php:337
+#, php-format
+msgid "Benutzer löschen, die seit mindestens %d Tagen deaktiviert sind und keine Beiträge und keine Kommentare haben (bei jedem Abgleich und bei der Deinstallation)"
+msgstr "Delete users who have been deactivated for at least %d days and have no posts and no comments (on every synchronization and on uninstall)"
+
+#: src/Admin/Einstellungsseite.php:343
+msgid "Benutzer bei der Anmeldung aus Entra ID aktualisieren"
+msgstr "Update users from Entra ID when they log in"
+
+#: src/Admin/Einstellungsseite.php:345
+msgid "Profilfoto aus Entra ID als WordPress-Profilbild verwenden"
+msgstr "Use the Entra ID profile photo as the WordPress profile picture"
+
+#: src/Admin/Einstellungsseite.php:349
+msgid "Profilfotos prüfen"
+msgstr "Check profile photos"
+
+#. translators: %s: Eingabefeld für die Stunden
+#: src/Admin/Einstellungsseite.php:354
+#, php-format
+msgid "alle %s Stunden"
+msgstr "every %s hours"
+
+#: src/Admin/Einstellungsseite.php:358
+msgid "0 = bei jedem Lauf. Spart je Benutzer und Lauf eine Graph-Abfrage, ein neues Foto erscheint dafür erst nach Ablauf des Intervalls."
+msgstr "0 = on every run. Saves one Graph request per user and run, but a new photo only appears after the interval has passed."
+
+#: src/Admin/Einstellungsseite.php:363
+#: src/Admin/Einstellungsseite.php:366
+msgid "Gruppen als Rollen"
+msgstr "Groups as roles"
+
+#: src/Admin/Einstellungsseite.php:369
+msgid "Entra-Gruppen als Rollen „Azure: …“ (ohne Rechte) anlegen und den Mitgliedern zusätzlich zuweisen"
+msgstr "Create Entra groups as roles “Azure: …” (without capabilities) and assign them to members in addition"
+
+#: src/Admin/Einstellungsseite.php:373
+msgid "Gruppen-Whitelist"
+msgstr "Group allow list"
+
+#: src/Admin/Einstellungsseite.php:373
+msgid "Leer = alle Gruppen. Sonst nur Gruppen, deren Name oder Objekt-ID passt."
+msgstr "Empty = all groups. Otherwise only groups whose name or object ID matches."
+
+#: src/Admin/Einstellungsseite.php:374
+msgid "Gruppen-Blacklist"
+msgstr "Group block list"
+
+#: src/Admin/Einstellungsseite.php:374
+msgid "Passende Gruppen werden ausgeschlossen, ihre Azure-Rollen werden entfernt."
+msgstr "Matching groups are excluded, their Azure roles are removed."
+
+#. translators: 1: Anzahl Monate, 2: Datum und Uhrzeit
+#: src/Admin/Einstellungsseite.php:418
+#, php-format
+msgid "Einträge werden nach %1$d Monaten automatisch gelöscht. Nächstes Aufräumen: %2$s"
+msgstr "Entries are deleted automatically after %1$d months. Next cleanup: %2$s"
+
+#: src/Admin/Einstellungsseite.php:420
+msgid "nicht geplant"
+msgstr "not scheduled"
+
+#: src/Admin/Einstellungsseite.php:453
+msgid "Probelauf (nur Gruppen):"
+msgstr "Dry run (groups only):"
+
+#: src/Admin/Einstellungsseite.php:453
+msgid "Gruppenabgleich:"
+msgstr "Group synchronization:"
+
+#: src/Admin/Einstellungsseite.php:454
+msgid "Probelauf:"
+msgstr "Dry run:"
+
+#: src/Admin/Einstellungsseite.php:454
+msgid "Synchronisierung:"
+msgstr "Synchronization:"
+
+#. translators: 1: angelegt, 2: aktualisiert, 3: deaktiviert, 4: reaktiviert, 5: gelöscht, 6: unverändert
+#: src/Admin/Einstellungsseite.php:459
+#, php-format
+msgid "%1$d angelegt, %2$d aktualisiert, %3$d deaktiviert, %4$d reaktiviert, %5$d gelöscht, %6$d unverändert."
+msgstr "%1$d created, %2$d updated, %3$d deactivated, %4$d reactivated, %5$d deleted, %6$d unchanged."
+
+#: src/Admin/Einstellungsseite.php:483
+msgid "Noch keine Einträge."
+msgstr "No entries yet."
+
+#: src/Admin/Einstellungsseite.php:490
+msgid "Zeitpunkt"
+msgstr "Time"
+
+#: src/Admin/Einstellungsseite.php:491
+msgid "Auslöser"
+msgstr "Trigger"
+
+#: src/Admin/Einstellungsseite.php:492
+msgid "Status"
+msgstr "Status"
+
+#: src/Admin/Einstellungsseite.php:493
+msgid "Angelegt"
+msgstr "Created"
+
+#: src/Admin/Einstellungsseite.php:494
+msgid "Aktualisiert"
+msgstr "Updated"
+
+#: src/Admin/Einstellungsseite.php:495
+msgid "Deaktiviert"
+msgstr "Deactivated"
+
+#: src/Admin/Einstellungsseite.php:496
+msgid "Reaktiviert"
+msgstr "Reactivated"
+
+#: src/Admin/Einstellungsseite.php:497
+msgid "Gelöscht"
+msgstr "Deleted"
+
+#: src/Admin/Einstellungsseite.php:498
+msgid "Meldung"
+msgstr "Message"
+
+#: src/Admin/Einstellungsseite.php:506
+msgid "(Probelauf)"
+msgstr "(dry run)"
+
+#: src/Ereignisse.php:53
+#: src/Sso.php:307
+msgid "Dieses Konto ist in Microsoft Entra ID deaktiviert."
+msgstr "This account is disabled in Microsoft Entra ID."
+
+#: src/Profilfelder.php:143
+msgid "Position"
+msgstr "Job title"
+
+#: src/Profilfelder.php:144
+msgid "Abteilung"
+msgstr "Department"
+
+#: src/Profilfelder.php:145
+msgid "Telefon"
+msgstr "Phone"
+
+#: src/Profilfelder.php:146
+msgid "Mobiltelefon"
+msgstr "Mobile phone"
+
+#: src/Profilfelder.php:147
+msgid "Adresse"
+msgstr "Address"
+
+#: src/Profilfelder.php:148
+msgid "Manager"
+msgstr "Manager"
+
+#: src/Profilfelder.php:151
+msgid "Microsoft Entra ID"
+msgstr "Microsoft Entra ID"
+
+#: src/Profilfelder.php:152
+msgid "Diese Angaben werden aus Microsoft Entra ID übernommen und beim nächsten Abgleich überschrieben."
+msgstr "These details are taken from Microsoft Entra ID and will be overwritten on the next synchronization."
+
+#: src/Sso.php:100
+msgid "Mit Microsoft anmelden"
+msgstr "Sign in with Microsoft"
+
+#: src/Sso.php:103
+msgid "oder mit Benutzername und Passwort:"
+msgstr "or with username and password:"
+
+#: src/Sso.php:303
+msgid "Die Anmeldung mit Microsoft ist abgelaufen oder ungültig. Bitte erneut versuchen."
+msgstr "The Microsoft sign-in has expired or is invalid. Please try again."
+
+#: src/Sso.php:304
+msgid "Die Anmeldung bei Microsoft wurde abgebrochen oder abgelehnt."
+msgstr "The Microsoft sign-in was cancelled or denied."
+
+#: src/Sso.php:305
+msgid "Die Antwort von Microsoft konnte nicht bestätigt werden."
+msgstr "The response from Microsoft could not be verified."
+
+#: src/Sso.php:306
+msgid "Für dieses Microsoft-Konto gibt es kein WordPress-Konto."
+msgstr "There is no WordPress account for this Microsoft account."
+
+#: src/Sso.php:308
+msgid "Microsoft Entra ID ist gerade nicht erreichbar. Bitte später erneut versuchen."
+msgstr "Microsoft Entra ID is currently unavailable. Please try again later."

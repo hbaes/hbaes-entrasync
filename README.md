@@ -5,14 +5,14 @@ deaktivieren und reaktivieren. Entra ID ist die Quelle, das Plugin schreibt nie 
 
 | | |
 |---|---|
-| Version | 1.1.1 |
-| Schema-Version | 1 |
+| Version | 1.2.0 |
+| Schema-Version | 2 |
 | WordPress | ab 6.7 |
 | PHP | ab 8.2 |
 | Benötigt | Plugin [Members](https://wordpress.org/plugins/members/) (mehrere Rollen je Benutzer, Rechte für die Azure-Rollen) |
 | Entra ID | App-Registrierung in Entra ID mit der Anwendungsberechtigung `User.Read.All` (für Gruppen zusätzlich `GroupMember.Read.All`), für SSO die Redirect-URI und die delegierten Berechtigungen `openid`, `profile`, `email` |
 | Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
-| Sprache | Deutsch |
+| Sprache | Deutsch, Englisch (`en_US`) |
 | Dokumentation | [Architektur und DB-Schema](docs/architecture.md), [Schnittstellen](docs/api-spec.md), [Roadmap](docs/roadmap.md) |
 | Quellcode | [github.com/hbaes/hbaes_azuresync](https://github.com/hbaes/hbaes_azuresync) |
 | Lizenz | [GPL-2.0-or-later](https://www.gnu.org/licenses/gpl-2.0.html) |
@@ -24,6 +24,8 @@ deaktivieren und reaktivieren. Entra ID ist die Quelle, das Plugin schreibt nie 
     gehalten.
   - Bestehende Konten werden über die E-Mail-Adresse verknüpft statt doppelt angelegt.
   - Die Zuordnung läuft danach dauerhaft über die Entra-Objekt-ID. Sie übersteht also auch Namens- und E-Mail-Änderungen.
+  - Hat ein verknüpfter Benutzer keine Rolle außer Azure-Rollen, bekommt er die Standardrolle. Vorhandene Rollen bleiben
+    unverändert.
 - **Profilfelder:** Position, Abteilung, Telefon, Mobiltelefon, Adresse (Straße, PLZ, Ort, Bundesland, Land) und
   Manager werden übernommen. Sie stehen schreibgeschützt im Benutzerprofil unter „Microsoft Entra ID“, der Manager mit
   Link auf sein WordPress-Konto.
@@ -46,6 +48,8 @@ deaktivieren und reaktivieren. Entra ID ist die Quelle, das Plugin schreibt nie 
   - Ist ein Konto in Entra ID gesperrt (oder fehlt es, wenn die Option aktiv ist), verliert der WordPress-Benutzer seine
     Rollen. Seine Anmeldung wird abgewiesen, und alle offenen Sitzungen werden beendet.
   - Wird das Konto in Entra ID wieder aktiv, bekommt er seine vorherigen Rollen zurück.
+  - Optional werden Benutzer gelöscht, die seit mindestens 30 Tagen deaktiviert sind und keine Beiträge (alle Typen und
+    Status) und keine Kommentare haben. Die Option ist standardmäßig aus.
 - **Anmeldung mit Microsoft (SSO):** Button „Mit Microsoft anmelden“ auf der Anmeldeseite (OpenID Connect mit PKCE),
   die Passwortanmeldung bleibt bestehen. Fehlt das WordPress-Konto, wird es nach denselben Regeln wie beim Abgleich
   angelegt bzw. verknüpft.
@@ -54,7 +58,7 @@ deaktivieren und reaktivieren. Entra ID ist die Quelle, das Plugin schreibt nie 
   - im Backend per Button,
   - über WP-CLI,
   - bei jeder Anmeldung (nur der angemeldete Benutzer).
-- **Probelauf:** Zeigt, was angelegt, geändert oder deaktiviert würde, ohne etwas zu ändern.
+- **Probelauf:** Zeigt, was angelegt, geändert, deaktiviert oder gelöscht würde, ohne etwas zu ändern.
 - **Protokoll:** Jeder Lauf wird mit Auslöser, Status, Zählern und Meldungen festgehalten. Einträge werden nach 3 Monaten
   automatisch gelöscht (täglicher Cron).
 - **White-/Blacklists für Benutzer und Gruppen:** Mehrere Einträge mit Platzhaltern `*` oder `%`, z. B. `*#EXT#*`
@@ -70,9 +74,8 @@ deaktivieren und reaktivieren. Entra ID ist die Quelle, das Plugin schreibt nie 
 öffentlich abrufbar (nicht erratbarer Dateiname). Wer Fotos von Beschäftigten auf einer öffentlichen Seite zeigt, braucht
 dafür eine Rechtsgrundlage. Telefon, Adresse und Manager erscheinen nur im Backend-Profil.
 
-**Nicht enthalten:** Anmeldung per Microsoft (SSO). Neue Benutzer erhalten ein zufälliges Passwort und setzen es über
-„Passwort vergessen“, oder du kombinierst das Plugin mit einem SSO-Plugin. Weitere Einschränkungen stehen in der
-[Roadmap](docs/roadmap.md).
+**Passwörter:** Neue Benutzer erhalten ein zufälliges Passwort. Sie melden sich mit Microsoft (SSO) an oder setzen das
+Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der [Roadmap](docs/roadmap.md).
 
 ## Installation
 
@@ -106,7 +109,7 @@ dafür eine Rechtsgrundlage. Telefon, Adresse und Manager erscheinen nur im Back
 
 5. **Einstellungen → Azure-Sync** öffnen:
    - Tab *Konfiguration*: Mandanten-ID, Client-ID und das Secret, falls es nicht in `wp-config.php` steht.
-   - Tab *Synchronisierung*: optional Gruppen-ID, Benutzer-White-/Blacklist, Rolle für neue Benutzer, Intervall,
+   - Tab *Synchronisierung*: optional Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall,
      Optionen sowie Gruppen als Rollen mit Gruppen-White-/Blacklist.
 
 6. **Optional SSO:** Auf dem Tab *Konfiguration* die angezeigte Redirect-URI kopieren und in der App-Registrierung unter
@@ -153,9 +156,10 @@ Auslöser). Alle Hooks und PHP-Dienste stehen in [docs/api-spec.md](docs/api-spe
 ## Deinstallation
 
 Beim Löschen über das Backend entfernt das Plugin seine Tabelle, Optionen, das Token und die Verknüpfungsdaten an den
-Benutzern. **Die WordPress-Benutzer selbst bleiben bestehen.** Durch das Plugin deaktivierte Benutzer haben danach keine
-Rolle und keine Anmeldesperre mehr. Ein reines Deaktivieren des Plugins stoppt nur den automatischen Abgleich, alle
-Daten bleiben erhalten.
+Benutzern. **Die WordPress-Benutzer selbst bleiben bestehen.** Ausnahme: Ist *Deaktivierte Benutzer löschen* an, werden
+Benutzer, die seit mindestens 30 Tagen deaktiviert sind und weder Beiträge noch Kommentare haben, vorher gelöscht. Die
+übrigen deaktivierten Benutzer haben danach keine Rolle und keine Anmeldesperre mehr. Ein reines Deaktivieren des
+Plugins stoppt nur den automatischen Abgleich, alle Daten bleiben erhalten.
 
 ## Entwicklung
 
@@ -179,16 +183,31 @@ composer lint        # prüfen
 composer lint:fix    # automatisch korrigierbare Befunde beheben
 ```
 
-**Übersetzungen:** Quellsprache Deutsch, Vorlage `languages/hbaes-azuresync.pot`. Nach Textänderungen neu erzeugen:
+**Übersetzungen:** Quellsprache Deutsch, Vorlage `languages/hbaes-azuresync.pot`, Englisch in
+`languages/hbaes-azuresync-en_US.po`. Nach Textänderungen die Vorlage neu erzeugen, die `.po` abgleichen, neue Texte
+übersetzen und die `.mo` kompilieren (aus dem Site-Ordner):
 
 ```powershell
 studio wp i18n make-pot wp-content\plugins\hbaes-azuresync wp-content\plugins\hbaes-azuresync\languages\hbaes-azuresync.pot --exclude=tests,docs,vendor
+studio wp i18n update-po wp-content\plugins\hbaes-azuresync\languages\hbaes-azuresync.pot wp-content\plugins\hbaes-azuresync\languages
+studio wp i18n make-mo wp-content\plugins\hbaes-azuresync\languages
 ```
 
 **Aufbau:** PSR-4-Klassen unter `src/` (Namespace `Hbaes\AzureSync\`) mit eigenem Autoloader, Einstieg ist
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.2.0
+
+- Verknüpfte Benutzer ohne Rolle (außer Azure-Rollen) bekommen beim Abgleich die Standardrolle, auch bei der Anmeldung.
+- Neue Option *Deaktivierte Benutzer löschen* (standardmäßig aus): löscht Benutzer, die seit mindestens 30 Tagen
+  deaktiviert sind und weder Rolle noch Beiträge noch Kommentare haben, bei jedem vollständigen Abgleich und bei der
+  Deinstallation. Der Zeitpunkt der Deaktivierung steht im Meta `hbaes_azuresync_deaktiviert_seit`. Bei früher
+  deaktivierten Benutzern beginnt die Frist mit dem ersten Lauf. Filter `hbaes_azuresync_hat_inhalte` und
+  `hbaes_azuresync_loeschfrist`.
+- Protokoll mit neuer Spalte `geloescht` (Schema-Version 2), Ergebnis und WP-CLI mit Zähler `geloescht`.
+- Englische Übersetzung (`en_US`).
 
 ### 1.1.1
 

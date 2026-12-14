@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.1.1, Schema-Version 1. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 1.2.0, Schema-Version 2. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -77,11 +77,18 @@ PSR-4 unter `src/`, Namespace `Hbaes\AzureSync\`. Eigener Autoloader in `src/aut
 5. **Fehlende deaktivieren** (nur wenn die Option `fehlende_deaktivieren` aktiv ist): Verknüpfte WP-Benutzer, deren
    Objekt-ID in der gefilterten Antwort fehlt, werden deaktiviert. Ist die gefilterte Liste leer (Graph liefert nichts
    oder die Listen schließen alle aus), wird dieser Schritt übersprungen.
-6. **Gruppen als Rollen** (nur wenn `gruppen_als_rollen` aktiv ist), siehe [Gruppen als Rollen](#gruppen-als-rollen).
+6. **Deaktivierte löschen** (nur wenn die Option `deaktivierte_loeschen` aktiv ist,
+   `Synchronisierung::deaktivierte_loeschen()`): Verknüpfte Benutzer, die seit mindestens 30 Tagen deaktiviert sind
+   (`LOESCHFRIST_TAGE`, Meta `hbaes_azuresync_deaktiviert_seit`, Filter `hbaes_azuresync_loeschfrist`), keine Rolle haben
+   und keine Inhalte (`hat_inhalte()`: Beiträge aller Typen und Status oder Kommentare, Filter
+   `hbaes_azuresync_hat_inhalte`), werden mit `wp_delete_user()` gelöscht. Administratoren und Super-Admins nie. Fehlt
+   der Zeitpunkt (deaktiviert vor 1.2.0), wird er jetzt gesetzt, die Frist beginnt also erst mit diesem Lauf. Zähler
+   `geloescht`, die Login-Namen stehen als Hinweis im Ergebnis.
+7. **Gruppen als Rollen** (nur wenn `gruppen_als_rollen` aktiv ist), siehe [Gruppen als Rollen](#gruppen-als-rollen).
    Ein Graph-Fehler hier macht den Lauf nur `teilweise`, der Benutzerabgleich bleibt gültig.
-7. **Status bestimmen**: `erfolg`, `teilweise` (Fehler bei einzelnen Benutzern) oder `fehler` (`GraphFehler`, nichts
+8. **Status bestimmen**: `erfolg`, `teilweise` (Fehler bei einzelnen Benutzern) oder `fehler` (`GraphFehler`, nichts
    geändert).
-8. **Sperre lösen** (`finally`), **Protokolleintrag schreiben** und die Action `hbaes_azuresync_abgeschlossen` auslösen.
+9. **Sperre lösen** (`finally`), **Protokolleintrag schreiben** und die Action `hbaes_azuresync_abgeschlossen` auslösen.
 
 Im **Probelauf** laufen alle Schritte, nur ohne Schreibzugriffe auf Benutzer. Die Zähler zeigen, was passieren würde.
 
@@ -112,7 +119,11 @@ vorhandenen Rollen bleiben.
 | ja | `false` | nein | `deaktiviert` (Administratoren: `unveraendert`) |
 | ja | `false` | ja | `unveraendert` |
 | ja | `true` | ja | `reaktiviert` (Profil, Profilfelder und Foto werden zusätzlich aktualisiert) |
-| ja | `true` | nein | `aktualisiert`, wenn sich Name, E-Mail, ein Profilfeld oder das Foto unterscheidet, sonst `unveraendert` |
+| ja | `true` | nein | `aktualisiert`, wenn sich Name, E-Mail, ein Profilfeld oder das Foto unterscheidet oder die Hauptrolle ergänzt wird, sonst `unveraendert` |
+
+**Hauptrolle**: Hat ein aktiver, verknüpfter Benutzer keine Rolle außer Azure-Rollen (`azure_…`), bekommt er die
+`standardrolle` (beim vollständigen Abgleich und beim Einzelabgleich). Vorhandene Rollen werden nie geändert oder
+entzogen. Die Zahl steht als Hinweis im Ergebnis.
 
 **Anlegen**: Login aus dem UPN (`sanitize_user( …, true )`, max. 55 Zeichen, bei Kollision `-2`, `-3` …), zufälliges
 Passwort mit 32 Zeichen, Rolle = `standardrolle`. Es wird keine E-Mail verschickt.
@@ -161,10 +172,10 @@ Der Manager wird als Objekt-ID gespeichert, nicht als WordPress-ID. Sein WordPre
 angezeigt.
 
 **Deaktivieren**: Rollen in `hbaes_azuresync_vorherige_rollen` merken, alle Rollen entziehen, `hbaes_azuresync_deaktiviert`
-= 1 setzen und alle Sitzungen beenden (`WP_Session_Tokens::destroy_all()`).
+= 1 und `hbaes_azuresync_deaktiviert_seit` = jetzt setzen und alle Sitzungen beenden (`WP_Session_Tokens::destroy_all()`).
 
 **Reaktivieren**: Die gemerkten Rollen werden wiederhergestellt, ohne gemerkte Rollen gilt die `standardrolle`. Danach
-werden beide Metas gelöscht.
+werden die drei Metas gelöscht.
 
 ## Gruppen als Rollen
 
@@ -227,7 +238,7 @@ eintragen. Delegierte Berechtigungen `openid`, `profile`, `email` (Standard, ohn
 
 Quellsprache der Texte ist Deutsch, Textdomain `hbaes-azuresync`, `Domain Path: /languages`. Die Vorlage
 `languages/hbaes-azuresync.pot` wird mit `studio wp i18n make-pot` erzeugt (siehe `CLAUDE.md`). Übersetzungen
-(`hbaes-azuresync-<locale>.po/.mo`) lädt `load_plugin_textdomain()` bei `init`. Meldungen im Protokoll bleiben deutsch,
+(`hbaes-azuresync-<locale>.po/.mo`, vorhanden: `en_US`) lädt `load_plugin_textdomain()` bei `init`. Meldungen im Protokoll bleiben deutsch,
 sie sind Daten und keine Oberfläche.
 
 ## Schutzmechanismen
@@ -241,6 +252,7 @@ sie sind Daten und keine Oberfläche.
 | Anmeldung hängt von Graph ab | Der Einzelabgleich nach `wp_login` schluckt Graph-Fehler |
 | Deaktivierte melden sich trotzdem an | `authenticate` (Priorität 100) gibt `WP_Error`, bestehende Sitzungen sind beendet, ohne Rolle gibt es keine Rechte |
 | Secret in der Datenbank | Die Konstante `HBAES_AZURESYNC_CLIENT_SECRET` hat Vorrang, die Option hat Autoload aus, das Feld wird nie vorbelegt |
+| Benutzer mit Inhalten oder nur vorübergehend Gesperrte werden gelöscht | Gelöscht werden nur verknüpfte Benutzer, die seit mindestens 30 Tagen deaktiviert sind, ohne Rolle, ohne Beiträge (alle Typen und Status) und ohne Kommentare, nur mit der Option `deaktivierte_loeschen` (standardmäßig aus). Administratoren nie. Tests sehen per Filter nur Objekt-IDs `aztest-…` |
 | Abgleich löscht echte Rollen | Es werden nur Rollen mit dem Präfix `azure_` angefasst, leere Gruppenliste löscht nichts. Tests sehen per Filter nur `azure_aztest…` |
 | Azure-Rollen schalten Rechte frei | Azure-Rollen werden ohne Capabilities angelegt, Rechte gibt es nur, wenn man sie selbst vergibt |
 | Login-CSRF und Replay beim SSO | `state` im Cookie und in einem einmal verwendbaren Transient, `nonce` im ID-Token, PKCE (S256), Ziel nur über `wp_validate_redirect()` |
@@ -272,6 +284,7 @@ Ein Eintrag je Abgleich bzw. je geändertem Einzelabgleich.
 | `aktualisiert` | `INT NOT NULL DEFAULT 0` | Anzahl aktualisierter Benutzer |
 | `deaktiviert` | `INT NOT NULL DEFAULT 0` | Anzahl deaktivierter Benutzer |
 | `reaktiviert` | `INT NOT NULL DEFAULT 0` | Anzahl reaktivierter Benutzer |
+| `geloescht` | `INT NOT NULL DEFAULT 0` | Anzahl gelöschter Benutzer (deaktiviert, ohne Inhalte) |
 | `probelauf` | `TINYINT NOT NULL DEFAULT 0` | 1 = Probelauf, nichts geändert |
 | `meldung` | `TEXT NULL` | Fehler bzw. Hinweise, zeilenweise (max. 10 000 Zeichen) |
 
@@ -287,6 +300,7 @@ Die Zahl der unveränderten Benutzer wird nicht gespeichert.
 |---|---|---|
 | `hbaes_azuresync_objekt_id` | Entra-Objekt-ID (GUID) | Anlegen oder Verknüpfen über die E-Mail |
 | `hbaes_azuresync_deaktiviert` | `1` | Deaktivieren (gelöscht beim Reaktivieren) |
+| `hbaes_azuresync_deaktiviert_seit` | Unix-Zeit der Deaktivierung | Deaktivieren bzw. erster Löschlauf bei Altbestand (gelöscht beim Reaktivieren) |
 | `hbaes_azuresync_vorherige_rollen` | Array der Rollen-Slugs | Deaktivieren (gelöscht beim Reaktivieren) |
 | `hbaes_azuresync_<feld>` | Text (11 Profilfelder, siehe oben) | Abgleich aktiver Benutzer, leer → gelöscht |
 | `hbaes_azuresync_foto` | Pfad relativ zum Upload-Basisordner | Foto gespeichert (gelöscht, wenn es in Entra ID fehlt) |
@@ -318,6 +332,7 @@ Die Zahl der unveränderten Benutzer wird nicht gespeichert.
 | Version | Änderung |
 |---|---|
 | 1 | Tabelle `hbaes_azuresync_protokoll` |
+| 2 | Spalte `geloescht` (Version 1.2.0) |
 
 Bei jeder Schemaänderung muss `Protokoll::SCHEMA_VERSION` erhöht werden. Bei `plugins_loaded` wird sie mit der Option
 `hbaes_azuresync_schema_version` verglichen und `dbDelta()` nachgezogen, weil der Aktivierungs-Hook bei Updates nicht läuft.
@@ -335,4 +350,4 @@ bearbeitbar und vergibt Rechte an sie.
 | `plugins_loaded` | Schema-Version prüfen, ggf. `dbDelta()` |
 | Einstellungen gespeichert | `cron_planen()`: Cron mit neuem Intervall neu planen oder entfernen (`aus`) |
 | Deaktivierung | Beide Crons entfernen, alle Daten bleiben |
-| Deinstallation (`uninstall.php`) | Beide Crons, Token-Transient, Tabelle, Optionen, alle Benutzer-Metas des Plugins, den Fotoordner und alle Azure-Rollen löschen. **Die WP-Benutzer bleiben bestehen.** Deaktivierte Benutzer haben danach keine Rolle und keine Anmeldesperre mehr |
+| Deinstallation (`uninstall.php`) | Beide Crons, Token-Transient, Tabelle, Optionen, alle Benutzer-Metas des Plugins, den Fotoordner und alle Azure-Rollen löschen. **Die WP-Benutzer bleiben bestehen**, außer mit der Option `deaktivierte_loeschen`: Dann werden seit mindestens 30 Tagen deaktivierte Benutzer ohne Inhalte vorher gelöscht. Übrige deaktivierte Benutzer haben danach keine Rolle und keine Anmeldesperre mehr |

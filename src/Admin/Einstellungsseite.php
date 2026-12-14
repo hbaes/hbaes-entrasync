@@ -292,13 +292,14 @@ final class Einstellungsseite {
 				$this->liste_feld( 'benutzer_blacklist', __( 'Benutzer-Blacklist', 'hbaes-azuresync' ), __( 'Passende Benutzer werden ausgeschlossen, auch wenn sie in der Whitelist stehen. Bestehende Konten gelten dann als „fehlend“.', 'hbaes-azuresync' ) . ' ' . $muster_hinweis, '*#EXT#*' . "\n" . 'raum-*' );
 				?>
 				<tr>
-					<th scope="row"><label for="hbaes-azuresync-rolle"><?php esc_html_e( 'Rolle für neue Benutzer', 'hbaes-azuresync' ); ?></label></th>
+					<th scope="row"><label for="hbaes-azuresync-rolle"><?php esc_html_e( 'Standardrolle', 'hbaes-azuresync' ); ?></label></th>
 					<td>
 						<select id="hbaes-azuresync-rolle" name="<?php echo esc_attr( $name ); ?>[standardrolle]">
 							<?php foreach ( $rollen as $schluessel => $bezeichnung ) : ?>
 								<option value="<?php echo esc_attr( $schluessel ); ?>" <?php selected( $werte['standardrolle'], $schluessel ); ?>><?php echo esc_html( translate_user_role( $bezeichnung ) ); ?></option>
 							<?php endforeach; ?>
 						</select>
+						<p class="description"><?php esc_html_e( 'Für neue Benutzer und für verknüpfte Benutzer, die keine Rolle außer Azure-Rollen haben. Vorhandene Rollen bleiben unverändert.', 'hbaes-azuresync' ); ?></p>
 					</td>
 				</tr>
 				<tr>
@@ -329,6 +330,15 @@ final class Einstellungsseite {
 							<?php esc_html_e( 'Vorhandene Konten auch über den Benutzernamen zuordnen (Benutzername = UPN oder Teil vor dem @)', 'hbaes-azuresync' ); ?></label><br>
 						<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[fehlende_deaktivieren]" value="1" <?php checked( $werte['fehlende_deaktivieren'] ); ?>>
 							<?php esc_html_e( 'Verknüpfte Benutzer deaktivieren, die in Entra ID fehlen oder ausgeschlossen sind (Administratoren ausgenommen)', 'hbaes-azuresync' ); ?></label><br>
+						<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[deaktivierte_loeschen]" value="1" <?php checked( $werte['deaktivierte_loeschen'] ); ?>>
+							<?php
+							printf(
+								/* translators: %d: Anzahl Tage */
+								esc_html__( 'Benutzer löschen, die seit mindestens %d Tagen deaktiviert sind und keine Beiträge und keine Kommentare haben (bei jedem Abgleich und bei der Deinstallation)', 'hbaes-azuresync' ),
+								(int) intdiv( Synchronisierung::loeschfrist(), DAY_IN_SECONDS )
+							);
+							?>
+							</label><br>
 						<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[bei_login_aktualisieren]" value="1" <?php checked( $werte['bei_login_aktualisieren'] ); ?>>
 							<?php esc_html_e( 'Benutzer bei der Anmeldung aus Entra ID aktualisieren', 'hbaes-azuresync' ); ?></label><br>
 						<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[profilfoto_uebernehmen]" value="1" <?php checked( $werte['profilfoto_uebernehmen'] ); ?>>
@@ -445,12 +455,13 @@ final class Einstellungsseite {
 			),
 			esc_html(
 				! empty( $ergebnis['nur_gruppen'] ) ? '' : sprintf(
-					/* translators: 1: angelegt, 2: aktualisiert, 3: deaktiviert, 4: reaktiviert, 5: unverändert */
-					__( '%1$d angelegt, %2$d aktualisiert, %3$d deaktiviert, %4$d reaktiviert, %5$d unverändert.', 'hbaes-azuresync' ),
+					/* translators: 1: angelegt, 2: aktualisiert, 3: deaktiviert, 4: reaktiviert, 5: gelöscht, 6: unverändert */
+					__( '%1$d angelegt, %2$d aktualisiert, %3$d deaktiviert, %4$d reaktiviert, %5$d gelöscht, %6$d unverändert.', 'hbaes-azuresync' ),
 					$ergebnis['angelegt'],
 					$ergebnis['aktualisiert'],
 					$ergebnis['deaktiviert'],
 					$ergebnis['reaktiviert'],
+					$ergebnis['geloescht'] ?? 0,
 					$ergebnis['unveraendert']
 				)
 			)
@@ -483,6 +494,7 @@ final class Einstellungsseite {
 					<th><?php esc_html_e( 'Aktualisiert', 'hbaes-azuresync' ); ?></th>
 					<th><?php esc_html_e( 'Deaktiviert', 'hbaes-azuresync' ); ?></th>
 					<th><?php esc_html_e( 'Reaktiviert', 'hbaes-azuresync' ); ?></th>
+					<th><?php esc_html_e( 'Gelöscht', 'hbaes-azuresync' ); ?></th>
 					<th><?php esc_html_e( 'Meldung', 'hbaes-azuresync' ); ?></th>
 				</tr>
 			</thead>
@@ -496,6 +508,7 @@ final class Einstellungsseite {
 						<td><?php echo (int) $zeile->aktualisiert; ?></td>
 						<td><?php echo (int) $zeile->deaktiviert; ?></td>
 						<td><?php echo (int) $zeile->reaktiviert; ?></td>
+						<td><?php echo (int) ( $zeile->geloescht ?? 0 ); ?></td>
 						<td><?php echo nl2br( esc_html( (string) $zeile->meldung ) ); ?></td>
 					</tr>
 				<?php endforeach; ?>

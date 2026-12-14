@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.1.1. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.2.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -86,6 +86,7 @@ angelegt:     2
 aktualisiert: 0
 deaktiviert:  0
 reaktiviert:  0
+geloescht:    0
 unveraendert: 14
 Success: Synchronisierung: erfolg
 ```
@@ -104,7 +105,8 @@ Standardrolle, Intervall, den nächsten Cron-Lauf (Ortszeit) und den letzten Pro
 ### `studio wp azuresync protokoll [--anzahl=<n>] [--format=<format>]`
 
 Gibt die letzten Protokolleinträge aus (Standard: 20, `table`). Formate: `table`, `csv`, `json`. Spalten: `id`,
-`zeitpunkt`, `ausloeser`, `status`, `angelegt`, `aktualisiert`, `deaktiviert`, `reaktiviert`, `probelauf`, `meldung`.
+`zeitpunkt`, `ausloeser`, `status`, `angelegt`, `aktualisiert`, `deaktiviert`, `reaktiviert`, `geloescht`, `probelauf`,
+`meldung`.
 
 ## WordPress-Hooks
 
@@ -114,6 +116,8 @@ Gibt die letzten Protokolleinträge aus (Standard: 20, `table`). Formate: `table
 |---|---|---|---|
 | `hbaes_azuresync_abgeschlossen` | Action | `array $ergebnis`, `string $ausloeser` | Nach jedem vollständigen Abgleich (auch bei `fehler`, nicht bei `uebersprungen`) |
 | `hbaes_azuresync_verwaltete_rollen` | Filter | `array<string,string> $rollen` (Slug → Name) | Vor dem Gruppenabgleich. Nur die zurückgegebenen Azure-Rollen werden umbenannt, entzogen oder gelöscht |
+| `hbaes_azuresync_hat_inhalte` | Filter | `bool $inhalte`, `int $benutzer_id` | Vor dem Löschen eines deaktivierten Benutzers (`deaktivierte_loeschen`). `true` = hat Inhalte, wird nicht gelöscht |
+| `hbaes_azuresync_loeschfrist` | Filter | `int $sekunden` (Standard 30 Tage) | Vor dem Löschen deaktivierter Benutzer. Mindestdauer seit der Deaktivierung |
 | `hbaes_azuresync_foto_intervall` | Filter | `int $sekunden` | Vor jeder Foto-Prüfung. Mindestabstand zwischen zwei Prüfungen (0 = immer) |
 | `hbaes_azuresync_verknuepfte_benutzer` | Filter | `array<int,string> $zuordnung` (Benutzer-ID → Objekt-ID) | Vor „fehlende deaktivieren“. Nur die zurückgegebenen Benutzer werden geprüft |
 | `hbaes_azuresync_cron` | Cron-Action | – | Je nach Intervall. Führt den Abgleich mit Auslöser `cron` aus |
@@ -145,9 +149,10 @@ Option `hbaes_azuresync_einstellungen` (Array, Autoload aus), bereinigt durch `E
 | `client_id` | string | `''` | GUID der App-Registrierung, sonst `''` |
 | `client_secret` | string | `''` | Ein leeres Feld behält den gespeicherten Wert. Die Konstante hat Vorrang |
 | `gruppe_id` | string | `''` | GUID einer Gruppe oder `''` (= alle Benutzer) |
-| `standardrolle` | string | `subscriber` | Vorhandene Rolle außer `administrator`, sonst `subscriber` |
+| `standardrolle` | string | `subscriber` | Vorhandene Rolle außer `administrator`, sonst `subscriber`. Für neue Benutzer und verknüpfte Benutzer ohne Rolle außer Azure-Rollen |
 | `intervall` | string | `aus` | `aus`, `hourly`, `twicedaily`, `daily` |
 | `fehlende_deaktivieren` | bool | `false` | Checkbox |
+| `deaktivierte_loeschen` | bool | `false` | Checkbox. Benutzer, die seit mindestens 30 Tagen deaktiviert sind und weder Rolle noch Beiträge noch Kommentare haben, beim vollständigen Abgleich und bei der Deinstallation löschen |
 | `bei_login_aktualisieren` | bool | `true` | Checkbox |
 | `gruppen_als_rollen` | bool | `true` | Checkbox. Aus: keine Gruppenabfragen, vorhandene Azure-Rollen bleiben unverändert |
 | `benutzer_anlegen` | bool | `true` | Checkbox. Aus: Entra-Benutzer ohne WP-Konto werden nicht angelegt |
@@ -189,6 +194,7 @@ array(
 	'aktualisiert' => 0,
 	'deaktiviert'  => 0,
 	'reaktiviert'  => 0,
+	'geloescht'    => 0,         // nur mit deaktivierte_loeschen
 	'unveraendert' => 0,
 	'fehler'       => array(),   // string[]: "upn: Meldung" bzw. allgemeine Meldungen
 	'hinweise'     => array(),   // string[]: z. B. Zusammenfassung des Gruppenabgleichs (kein Fehler)
@@ -224,6 +230,9 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `->einstellungen->kontenzuordnung()` | `array` | Kontenzuordnung: Ziel (klein) → WP-Benutzername |
 | `->synchronisierung->benutzer_aktualisieren( WP_User $benutzer, string $ausloeser = 'login' )` | `string` | Einzelabgleich inkl. Gruppenrollen (`aktualisiert`, wenn sich nur Rollen ändern). Liefert `aktualisiert`, `deaktiviert`, `reaktiviert`, `unveraendert` oder `''` (nicht verknüpft bzw. Graph-Fehler) |
 | `Synchronisierung::ist_deaktiviert( int $benutzer_id )` | `bool` | Ob der Benutzer durch das Plugin deaktiviert ist |
+| `->synchronisierung->deaktivierte_loeschen( bool $probelauf )` | `string[]` | Seit mindestens `loeschfrist()` deaktivierte, verknüpfte Benutzer ohne Rolle und Inhalte löschen, Login-Namen zurück (unabhängig von der Option). Setzt fehlende Deaktivierungszeitpunkte |
+| `Synchronisierung::loeschfrist()` | `int` | Löschfrist in Sekunden (`LOESCHFRIST_TAGE` = 30, Filter `hbaes_azuresync_loeschfrist`) |
+| `Synchronisierung::hat_inhalte( int $benutzer_id )` | `bool` | Beiträge (alle Typen und Status) oder Kommentare vorhanden, Filter `hbaes_azuresync_hat_inhalte` |
 | `->graph->benutzer_abrufen()` | `array[]` | Alle Benutzer bzw. Gruppenmitglieder, normalisiert. Wirft `GraphFehler` |
 | `->graph->benutzer_holen( string $objekt_id )` | `?array` | Ein Benutzer, `null` bei 404. Wirft `GraphFehler` |
 | `GraphClient::normalisieren( array $eintrag )` | `array` | Graph-Rohdaten ins interne Format |

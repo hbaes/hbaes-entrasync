@@ -24,11 +24,24 @@ final class Synchronisierung {
 	public const META_DEAKTIVIERT = 'hbaes_azuresync_deaktiviert';
 	public const META_ROLLEN      = 'hbaes_azuresync_vorherige_rollen';
 
+	/** Unix-Zeit der Deaktivierung (Grundlage der Löschfrist). */
+	public const META_DEAKTIVIERT_SEIT = 'hbaes_azuresync_deaktiviert_seit';
+
+	/** Deaktivierte Benutzer werden frühestens nach so vielen Tagen gelöscht (Filter hbaes_azuresync_loeschfrist). */
+	public const LOESCHFRIST_TAGE = 30;
+
 	/** Option als Sperre gegen parallele Läufe (Cron + Admin + CLI). */
 	public const SPERRE = 'hbaes_azuresync_sperre';
 
 	/** Nach dieser Zeit gilt eine Sperre als verwaist. */
 	private const SPERRE_DAUER = 15 * MINUTE_IN_SECONDS;
+
+	/**
+	 * Anzahl der Benutzer, denen im laufenden Abgleich die Standardrolle ergänzt wurde (für den Hinweis).
+	 *
+	 * @var int
+	 */
+	private int $rollen_ergaenzt = 0;
 
 	/**
 	 * Konstruktor.
@@ -55,10 +68,11 @@ final class Synchronisierung {
 	 *
 	 * @param string $ausloeser Auslöser: 'cron', 'admin', 'cli', 'login' oder 'test'.
 	 * @param bool   $probelauf Nur zählen, nichts ändern.
-	 * @return array{status: string, angelegt: int, aktualisiert: int, deaktiviert: int, reaktiviert: int, unveraendert: int, fehler: string[], hinweise: string[], gruppen: array<string, int>|null, probelauf: bool}
+	 * @return array{status: string, angelegt: int, aktualisiert: int, deaktiviert: int, reaktiviert: int, geloescht: int, unveraendert: int, fehler: string[], hinweise: string[], gruppen: array<string, int>|null, probelauf: bool}
 	 */
 	public function ausfuehren( string $ausloeser, bool $probelauf = false ): array {
-		$ergebnis = self::leeres_ergebnis( $probelauf );
+		$ergebnis              = self::leeres_ergebnis( $probelauf );
+		$this->rollen_ergaenzt = 0;
 
 		if ( ! $this->sperre_setzen() ) {
 			$ergebnis['status']   = 'uebersprungen';
@@ -94,6 +108,9 @@ final class Synchronisierung {
 			if ( $nicht_angelegt > 0 ) {
 				$ergebnis['hinweise'][] = sprintf( 'Benutzer: %d ohne WordPress-Konto nicht angelegt (Option „Neue Benutzer anlegen“ ist aus).', $nicht_angelegt );
 			}
+			if ( $this->rollen_ergaenzt > 0 ) {
+				$ergebnis['hinweise'][] = sprintf( 'Benutzer: %d ohne Rolle bekamen die Standardrolle „%s“.', $this->rollen_ergaenzt, (string) $this->einstellungen->wert( 'standardrolle' ) );
+			}
 
 			if ( $this->einstellungen->wert( 'fehlende_deaktivieren' ) ) {
 				if ( array() === $entra ) {
@@ -108,6 +125,15 @@ final class Synchronisierung {
 							++$ergebnis['deaktiviert'];
 						}
 					}
+				}
+			}
+
+			// Deaktivierte Benutzer ohne Rolle und ohne Inhalte löschen (nach dem Deaktivieren, vor den Gruppen).
+			if ( $this->einstellungen->wert( 'deaktivierte_loeschen' ) ) {
+				$geloescht             = $this->deaktivierte_loeschen( $probelauf );
+				$ergebnis['geloescht'] = count( $geloescht );
+				if ( $geloescht ) {
+					$ergebnis['hinweise'][] = sprintf( 'Gelöscht (seit mindestens %d Tagen deaktiviert, ohne Inhalte): ', intdiv( self::loeschfrist(), DAY_IN_SECONDS ) ) . implode( ', ', $geloescht );
 				}
 			}
 
@@ -192,6 +218,7 @@ final class Synchronisierung {
 			'aktualisiert' => 0,
 			'deaktiviert'  => 0,
 			'reaktiviert'  => 0,
+			'geloescht'    => 0,
 			'unveraendert' => 0,
 			'fehler'       => array(),
 			'hinweise'     => array(),
@@ -415,9 +442,11 @@ final class Synchronisierung {
 		}
 
 		$reaktiviert = $this->reaktivieren( $benutzer, $probelauf );
-		$profil      = $this->profil_aktualisieren( $benutzer, $eintrag, $probelauf );
-		$zusatz      = $this->zusatz_aktualisieren( $benutzer->ID, $eintrag, $probelauf );
-		$geaendert   = $profil || $zusatz;
+		// Im Probelauf hat ein (noch) deaktivierter Benutzer keine Rollen, die Reaktivierung stellt sie erst her.
+		$rolle     = ! ( $reaktiviert && $probelauf ) && $this->hauptrolle_ergaenzen( $benutzer, $probelauf );
+		$profil    = $this->profil_aktualisieren( $benutzer, $eintrag, $probelauf );
+		$zusatz    = $this->zusatz_aktualisieren( $benutzer->ID, $eintrag, $probelauf );
+		$geaendert = $rolle || $profil || $zusatz;
 		if ( $reaktiviert ) {
 			return 'reaktiviert';
 		}
@@ -617,6 +646,7 @@ final class Synchronisierung {
 			update_user_meta( $benutzer->ID, self::META_ROLLEN, array_values( $benutzer->roles ) );
 			$benutzer->set_role( '' );
 			update_user_meta( $benutzer->ID, self::META_DEAKTIVIERT, 1 );
+			update_user_meta( $benutzer->ID, self::META_DEAKTIVIERT_SEIT, time() );
 			\WP_Session_Tokens::get_instance( $benutzer->ID )->destroy_all();
 		}
 		return true;
@@ -645,8 +675,106 @@ final class Synchronisierung {
 			}
 			delete_user_meta( $benutzer->ID, self::META_ROLLEN );
 			delete_user_meta( $benutzer->ID, self::META_DEAKTIVIERT );
+			delete_user_meta( $benutzer->ID, self::META_DEAKTIVIERT_SEIT );
 		}
 		return true;
+	}
+
+	/**
+	 * Ergänzt die Standardrolle, wenn ein aktiver, verknüpfter Benutzer keine Rolle außer Azure-Rollen hat.
+	 * Vorhandene Rollen bleiben unverändert.
+	 *
+	 * @param \WP_User $benutzer  WordPress-Benutzer.
+	 * @param bool     $probelauf Nichts ändern.
+	 * @return bool Ob die Rolle ergänzt wurde (bzw. würde).
+	 */
+	private function hauptrolle_ergaenzen( \WP_User $benutzer, bool $probelauf ): bool {
+		$rolle = (string) $this->einstellungen->wert( 'standardrolle' );
+		if ( ! wp_roles()->is_role( $rolle ) || self::ist_deaktiviert( $benutzer->ID ) || is_super_admin( $benutzer->ID ) ) {
+			return false;
+		}
+		foreach ( $benutzer->roles as $vorhanden ) {
+			if ( ! str_starts_with( (string) $vorhanden, Gruppen::ROLLEN_PRAEFIX ) ) {
+				return false;
+			}
+		}
+		if ( ! $probelauf ) {
+			$benutzer->add_role( $rolle );
+		}
+		++$this->rollen_ergaenzt;
+		return true;
+	}
+
+	/**
+	 * Löschfrist in Sekunden.
+	 *
+	 * @return int
+	 */
+	public static function loeschfrist(): int {
+		/**
+		 * Filtert, wie lange ein Benutzer mindestens deaktiviert sein muss, bevor er gelöscht wird.
+		 *
+		 * @param int $sekunden Standard: LOESCHFRIST_TAGE Tage.
+		 */
+		return max( 0, (int) apply_filters( 'hbaes_azuresync_loeschfrist', self::LOESCHFRIST_TAGE * DAY_IN_SECONDS ) );
+	}
+
+	/**
+	 * Löscht verknüpfte Benutzer, die durch das Plugin seit mindestens loeschfrist() deaktiviert sind, keine Rolle haben
+	 * und keine Inhalte (Beiträge aller Typen und Status, Kommentare). Administratoren und Super-Admins nie.
+	 *
+	 * Deaktivierte ohne Zeitpunkt (deaktiviert vor Version 1.2.0) bekommen ihn jetzt, die Frist beginnt also erst hier.
+	 *
+	 * @param bool $probelauf Nur ermitteln, nichts löschen.
+	 * @return string[] Login-Namen der gelöschten (bzw. zu löschenden) Benutzer.
+	 */
+	public function deaktivierte_loeschen( bool $probelauf ): array {
+		require_once ABSPATH . 'wp-admin/includes/user.php';
+
+		$geloescht = array();
+		foreach ( array_keys( $this->verknuepfte_benutzer() ) as $benutzer_id ) {
+			$benutzer = get_userdata( $benutzer_id );
+			if ( ! $benutzer || ! self::ist_deaktiviert( $benutzer->ID ) || $benutzer->roles || $this->geschuetzt( $benutzer ) ) {
+				continue;
+			}
+			$seit = (int) get_user_meta( $benutzer->ID, self::META_DEAKTIVIERT_SEIT, true );
+			if ( $seit <= 0 ) {
+				if ( ! $probelauf ) {
+					update_user_meta( $benutzer->ID, self::META_DEAKTIVIERT_SEIT, time() );
+				}
+				continue;
+			}
+			if ( time() - $seit < self::loeschfrist() || self::hat_inhalte( $benutzer->ID ) ) {
+				continue;
+			}
+			// Ohne Inhalte gibt es nichts neu zuzuordnen. Das Profilfoto entfernt Profilfoto über delete_user.
+			if ( $probelauf || wp_delete_user( $benutzer->ID ) ) {
+				$geloescht[] = $benutzer->user_login;
+			}
+		}
+		return $geloescht;
+	}
+
+	/**
+	 * Ob ein Benutzer Inhalte hat: Beiträge (alle Typen und Status, auch Seiten, Medien, Entwürfe) oder Kommentare.
+	 *
+	 * @param int $benutzer_id Benutzer-ID.
+	 * @return bool
+	 */
+	public static function hat_inhalte( int $benutzer_id ): bool {
+		global $wpdb;
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery
+		$inhalte = (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT 1 FROM %i WHERE post_author = %d LIMIT 1', $wpdb->posts, $benutzer_id ) )
+			|| (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT 1 FROM %i WHERE user_id = %d LIMIT 1', $wpdb->comments, $benutzer_id ) );
+		// phpcs:enable
+
+		/**
+		 * Filtert, ob ein deaktivierter Benutzer Inhalte hat und deshalb nicht gelöscht wird.
+		 *
+		 * @param bool $inhalte     Beiträge oder Kommentare vorhanden.
+		 * @param int  $benutzer_id Benutzer-ID.
+		 */
+		return (bool) apply_filters( 'hbaes_azuresync_hat_inhalte', $inhalte, $benutzer_id );
 	}
 
 	/**

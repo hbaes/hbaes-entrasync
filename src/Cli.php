@@ -52,7 +52,7 @@ final class Cli {
 	public function ausfuehren( array $args, array $assoc ): void {
 		$ergebnis = $this->synchronisierung->ausfuehren( 'cli', ! empty( $assoc['probelauf'] ) );
 
-		foreach ( array( 'angelegt', 'aktualisiert', 'deaktiviert', 'reaktiviert', 'unveraendert' ) as $zaehler ) {
+		foreach ( array( 'angelegt', 'aktualisiert', 'deaktiviert', 'reaktiviert', 'geloescht', 'unveraendert' ) as $zaehler ) {
 			\WP_CLI::log( sprintf( '%-13s %d', $zaehler . ':', $ergebnis[ $zaehler ] ) );
 		}
 		foreach ( $ergebnis['hinweise'] as $hinweis ) {
@@ -121,6 +121,7 @@ final class Cli {
 		foreach ( array( 'kontenzuordnung', 'benutzer_whitelist', 'benutzer_blacklist', 'gruppen_whitelist', 'gruppen_blacklist' ) as $liste ) {
 			\WP_CLI::log( str_pad( ucfirst( str_replace( '_', '-', $liste ) ) . ':', 20 ) . ( $werte[ $liste ] ? implode( ' | ', $werte[ $liste ] ) : '(leer)' ) );
 		}
+		\WP_CLI::log( 'Deaktivierte ohne Inhalte löschen: ' . ( $werte['deaktivierte_loeschen'] ? 'ja' : 'nein' ) );
 		\WP_CLI::log( 'Intervall:     ' . $werte['intervall'] );
 		\WP_CLI::log( 'Nächster Lauf: ' . ( $naechst ? wp_date( 'Y-m-d H:i:s', $naechst ) : '–' ) );
 		\WP_CLI::log( 'Letzter Lauf:  ' . ( $letzter ? $letzter->zeitpunkt . ' UTC, ' . $letzter->ausloeser . ', ' . $letzter->status : '–' ) );
@@ -156,7 +157,7 @@ final class Cli {
 		\WP_CLI\Utils\format_items(
 			(string) $assoc['format'],
 			$zeilen,
-			array( 'id', 'zeitpunkt', 'ausloeser', 'status', 'angelegt', 'aktualisiert', 'deaktiviert', 'reaktiviert', 'probelauf', 'meldung' )
+			array( 'id', 'zeitpunkt', 'ausloeser', 'status', 'angelegt', 'aktualisiert', 'deaktiviert', 'reaktiviert', 'geloescht', 'probelauf', 'meldung' )
 		);
 	}
 }

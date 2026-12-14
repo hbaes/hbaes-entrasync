@@ -48,7 +48,10 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
 - Alle HTTP-Aufrufe zu Entra ID laufen über `wp_remote_*()` in `GraphClient`. Nur so greift der Mock der Tests.
 - Schutzregeln in `Synchronisierung`, die nicht aufgeweicht werden dürfen: Administratoren werden **nie** deaktiviert.
   Liefert Graph eine leere Liste, werden fehlende Benutzer **nicht** deaktiviert. Die Sperre `hbaes_azuresync_sperre`
-  wird im `finally` gelöst.
+  wird im `finally` gelöst. Gelöscht werden Benutzer nur mit der Option `deaktivierte_loeschen` und nur, wenn sie
+  verknüpft und seit mindestens 30 Tagen deaktiviert sind (`hbaes_azuresync_deaktiviert_seit`) und weder Rolle noch
+  Beiträge (alle Typen und Status) noch Kommentare haben (`deaktivierte_loeschen()`, `hat_inhalte()`).
+  Die Hauptrolle wird nur ergänzt, vorhandene Rollen werden nie geändert.
 - Neue Benutzer und Profiländerungen verschicken keine E-Mails.
 - Profilfelder: Ein neues Feld braucht einen Eintrag in `GraphClient::FELDER` (`$select`), in `normalisieren()` und in
   `Profilfelder::FELDER`. Speichern, Löschen und Deinstallation laufen dann automatisch. Der Manager wird als
@@ -68,8 +71,9 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   entstehen nur über `Synchronisierung::sso_benutzer()`, also mit denselben Regeln wie beim Abgleich. Fehlertexte auf
   `wp-login.php` sind feste Texte zu Codes (`Sso::meldung()`), nie Text aus der URL. Testbar ohne Weiterleitungen über
   `start()`/`rueckruf()`, ID-Tokens baut `az_id_token()` in `tests/bootstrap.php`.
-- Übersetzungen: Quellsprache Deutsch. Nach Textänderungen `languages/hbaes-azuresync.pot` neu erzeugen (Befehl im
-  README unter „Entwicklung“). Protokollmeldungen bleiben deutsch (Daten, keine Oberfläche).
+- Übersetzungen: Quellsprache Deutsch, Englisch in `languages/hbaes-azuresync-en_US.po`. Nach Textänderungen die `.pot`
+  neu erzeugen, die `.po` abgleichen und neue Texte übersetzen, dann die `.mo` kompilieren (Befehle im README unter
+  „Entwicklung“). Protokollmeldungen bleiben deutsch (Daten, keine Oberfläche).
 - Profilfoto: Das Format der gespeicherten Datei ist nicht fest. Diese Site wandelt JPEG beim Speichern in AVIF um
   (`webp-uploads`, Filter `image_editor_output_format`), maßgeblich ist der Pfad aus `$editor->save()`. Fotos nur über
   `Profilfoto::datei()`/`pfad()` ansprechen.

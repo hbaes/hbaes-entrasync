@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.1.1.
+Stand: Version 1.2.0.
 
 ## Erledigt
 
@@ -72,6 +72,15 @@ Stand: Version 1.1.1.
 - [x] Weiße Seite nach der SSO-Anmeldung ohne `redirect_to` behoben (`Sso::ziel()`)
 - [x] Tests räumen Protokolleinträge mit Auslöser `sso` auf
 
+### 1.2.0 – Rollen ergänzen, deaktivierte Benutzer löschen, Englisch
+
+- [x] Verknüpfte Benutzer ohne Rolle (außer Azure-Rollen) bekommen beim Abgleich und bei der Anmeldung die Standardrolle
+- [x] Option „Deaktivierte Benutzer löschen“ (ohne Beiträge und Kommentare), beim Abgleich und bei der Deinstallation
+- [x] Löschfrist: erst nach 30 Tagen Deaktivierung (Meta `hbaes_azuresync_deaktiviert_seit`, Filter `hbaes_azuresync_loeschfrist`)
+- [x] Protokollspalte `geloescht` (Schema-Version 2)
+- [x] Englische Übersetzung `languages/hbaes-azuresync-en_US.po/.mo`
+- [x] Tests (`tests/test_rollen_loeschen.php`)
+
 ## Offen
 
 - [ ] Implementiere Graph E-Mail als standard Mail system für WordPress.
@@ -92,9 +101,11 @@ Stand: Version 1.1.1.
 ### Bekannte Einschränkungen
 
 - [ ] Nur eine Standardrolle für alle neuen Benutzer, keine Zuordnung Entra-Gruppe → WordPress-Rolle
-- [ ] Bestehende Rollen werden beim Abgleich nicht angepasst, nur beim Anlegen und Reaktivieren gesetzt
-- [ ] Nur die Vorlage `languages/hbaes-azuresync.pot`, noch keine Übersetzung (z. B. Englisch)
-- [ ] Uninstall lässt deaktivierte Benutzer ohne Rolle zurück
+- [ ] Bestehende Rollen werden beim Abgleich nicht angepasst, nur fehlende Hauptrollen ergänzt (seit 1.2.0)
+- [ ] Nur Englisch (`en_US`) als Übersetzung, kein `en_GB`
+- [ ] Uninstall lässt deaktivierte Benutzer mit Inhalten oder innerhalb der 30-Tage-Frist (bzw. alle, wenn „Deaktivierte
+      Benutzer löschen“ aus ist) ohne Rolle und ohne Anmeldesperre zurück
+- [ ] Die Löschfrist ist nur per Filter einstellbar, nicht auf der Einstellungsseite
 - [ ] Die Anzahl unveränderter Benutzer wird nicht protokolliert
 - [ ] Profilfelder sind nur lesend im Profil sichtbar, es gibt keine Ausgabe im Frontend (Block/Shortcode)
 - [ ] Bei Drosselung durch Graph (429) gibt es keine Wiederholung mit `Retry-After` (Foto-Abfragen seit 1.1.0 nur

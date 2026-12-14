@@ -4,13 +4,13 @@ msgid ""
 msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Content-Type: text/plain; charset=UTF-8\n"
-"Language-Team: \n"
-"Last-Translator: \n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-14T17:29:22+00:00\n"
-"Project-Id-Version: Azure-Sync 1.1.1\n"
-"Report-Msgid-Bugs-To: https://github.com/hbaes/hbaes_azuresync/issues\n"
+"POT-Creation-Date: 2026-12-14T19:05:17+00:00\n"
+"Project-Id-Version: Azure-Sync 1.2.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-azuresync\n"
 "X-Domain: hbaes-azuresync\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
@@ -197,156 +197,170 @@ msgid "Passende Benutzer werden ausgeschlossen, auch wenn sie in der Whitelist s
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:295
-msgid "Rolle für neue Benutzer"
+msgid "Standardrolle"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:305
+#: src/Admin/Einstellungsseite.php:302
+msgid "Für neue Benutzer und für verknüpfte Benutzer, die keine Rolle außer Azure-Rollen haben. Vorhandene Rollen bleiben unverändert."
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:306
 msgid "Automatischer Abgleich"
 msgstr ""
 
 #. translators: %s: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:316
+#: src/Admin/Einstellungsseite.php:317
 #, php-format
 msgid "Nächster Lauf: %s"
 msgstr ""
 
 #. translators: %s: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:317
+#: src/Admin/Einstellungsseite.php:318
 msgid "Kein Lauf geplant."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:324
+#: src/Admin/Einstellungsseite.php:325
 msgid "Optionen"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:327
+#: src/Admin/Einstellungsseite.php:328
 msgid "Neue Benutzer anlegen (aus: nur vorhandene bzw. zugeordnete WordPress-Konten abgleichen)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:329
+#: src/Admin/Einstellungsseite.php:330
 msgid "Vorhandene Konten auch über den Benutzernamen zuordnen (Benutzername = UPN oder Teil vor dem @)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:331
+#: src/Admin/Einstellungsseite.php:332
 msgid "Verknüpfte Benutzer deaktivieren, die in Entra ID fehlen oder ausgeschlossen sind (Administratoren ausgenommen)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:333
+#. translators: %d: Anzahl Tage
+#: src/Admin/Einstellungsseite.php:337
+#, php-format
+msgid "Benutzer löschen, die seit mindestens %d Tagen deaktiviert sind und keine Beiträge und keine Kommentare haben (bei jedem Abgleich und bei der Deinstallation)"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:343
 msgid "Benutzer bei der Anmeldung aus Entra ID aktualisieren"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:335
+#: src/Admin/Einstellungsseite.php:345
 msgid "Profilfoto aus Entra ID als WordPress-Profilbild verwenden"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:339
+#: src/Admin/Einstellungsseite.php:349
 msgid "Profilfotos prüfen"
 msgstr ""
 
 #. translators: %s: Eingabefeld für die Stunden
-#: src/Admin/Einstellungsseite.php:344
+#: src/Admin/Einstellungsseite.php:354
 #, php-format
 msgid "alle %s Stunden"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:348
+#: src/Admin/Einstellungsseite.php:358
 msgid "0 = bei jedem Lauf. Spart je Benutzer und Lauf eine Graph-Abfrage, ein neues Foto erscheint dafür erst nach Ablauf des Intervalls."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:353
-#: src/Admin/Einstellungsseite.php:356
+#: src/Admin/Einstellungsseite.php:363
+#: src/Admin/Einstellungsseite.php:366
 msgid "Gruppen als Rollen"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:359
+#: src/Admin/Einstellungsseite.php:369
 msgid "Entra-Gruppen als Rollen „Azure: …“ (ohne Rechte) anlegen und den Mitgliedern zusätzlich zuweisen"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:363
+#: src/Admin/Einstellungsseite.php:373
 msgid "Gruppen-Whitelist"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:363
+#: src/Admin/Einstellungsseite.php:373
 msgid "Leer = alle Gruppen. Sonst nur Gruppen, deren Name oder Objekt-ID passt."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:364
+#: src/Admin/Einstellungsseite.php:374
 msgid "Gruppen-Blacklist"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:364
+#: src/Admin/Einstellungsseite.php:374
 msgid "Passende Gruppen werden ausgeschlossen, ihre Azure-Rollen werden entfernt."
 msgstr ""
 
 #. translators: 1: Anzahl Monate, 2: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:408
+#: src/Admin/Einstellungsseite.php:418
 #, php-format
 msgid "Einträge werden nach %1$d Monaten automatisch gelöscht. Nächstes Aufräumen: %2$s"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:410
+#: src/Admin/Einstellungsseite.php:420
 msgid "nicht geplant"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:443
+#: src/Admin/Einstellungsseite.php:453
 msgid "Probelauf (nur Gruppen):"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:443
+#: src/Admin/Einstellungsseite.php:453
 msgid "Gruppenabgleich:"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:444
+#: src/Admin/Einstellungsseite.php:454
 msgid "Probelauf:"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:444
+#: src/Admin/Einstellungsseite.php:454
 msgid "Synchronisierung:"
 msgstr ""
 
-#. translators: 1: angelegt, 2: aktualisiert, 3: deaktiviert, 4: reaktiviert, 5: unverändert
-#: src/Admin/Einstellungsseite.php:449
+#. translators: 1: angelegt, 2: aktualisiert, 3: deaktiviert, 4: reaktiviert, 5: gelöscht, 6: unverändert
+#: src/Admin/Einstellungsseite.php:459
 #, php-format
-msgid "%1$d angelegt, %2$d aktualisiert, %3$d deaktiviert, %4$d reaktiviert, %5$d unverändert."
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:472
-msgid "Noch keine Einträge."
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:479
-msgid "Zeitpunkt"
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:480
-msgid "Auslöser"
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:481
-msgid "Status"
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:482
-msgid "Angelegt"
+msgid "%1$d angelegt, %2$d aktualisiert, %3$d deaktiviert, %4$d reaktiviert, %5$d gelöscht, %6$d unverändert."
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:483
-msgid "Aktualisiert"
+msgid "Noch keine Einträge."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:484
-msgid "Deaktiviert"
+#: src/Admin/Einstellungsseite.php:490
+msgid "Zeitpunkt"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:485
-msgid "Reaktiviert"
+#: src/Admin/Einstellungsseite.php:491
+msgid "Auslöser"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:486
-msgid "Meldung"
+#: src/Admin/Einstellungsseite.php:492
+msgid "Status"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:493
+msgid "Angelegt"
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:494
+msgid "Aktualisiert"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:495
+msgid "Deaktiviert"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:496
+msgid "Reaktiviert"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:497
+msgid "Gelöscht"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:498
+msgid "Meldung"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:506
 msgid "(Probelauf)"
 msgstr ""
 

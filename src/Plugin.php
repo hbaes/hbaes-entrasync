@@ -208,11 +208,15 @@ final class Plugin {
 
 	/**
 	 * Deinstallation: Cron, Tabelle, Optionen, Token und Benutzer-Metadaten entfernen.
-	 * Die angelegten WordPress-Benutzer bleiben bestehen.
+	 * Die angelegten WordPress-Benutzer bleiben bestehen. Ist „Deaktivierte Benutzer ohne Inhalte löschen“ an, werden
+	 * diese vorher gelöscht (danach wären sie nicht mehr als deaktiviert erkennbar).
 	 *
 	 * @return void
 	 */
 	public function deinstallieren(): void {
+		if ( $this->einstellungen->wert( 'deaktivierte_loeschen' ) ) {
+			$this->synchronisierung->deaktivierte_loeschen( false );
+		}
 		wp_clear_scheduled_hook( self::CRON_HOOK );
 		wp_clear_scheduled_hook( self::AUFRAEUMEN_HOOK );
 		delete_transient( $this->graph->token_schluessel() );
@@ -225,6 +229,7 @@ final class Plugin {
 		$metas = array(
 			Synchronisierung::META_OBJEKT_ID,
 			Synchronisierung::META_DEAKTIVIERT,
+			Synchronisierung::META_DEAKTIVIERT_SEIT,
 			Synchronisierung::META_ROLLEN,
 			Profilfoto::META_DATEI,
 			Profilfoto::META_ETAG,
