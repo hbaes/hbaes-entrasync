@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.6.0.
+Stand: Version 1.7.0.
 
 ## Erledigt
 
@@ -120,6 +120,17 @@ Stand: Version 1.6.0.
 - [x] Block: Vorschau mit echten Werten im Editor (REST-Route)
 - [x] Tests (`test_mail.php`, `test_drosselung.php`, `test_sso.php`, `test_block.php`, `test_rollenzuordnung.php`)
 
+### 1.7.0 – Gesperrte Rollen, Neuinstallation, Profilliste
+
+- [x] Verwaltete Rollen und Azure-Rollen in der Rollenauswahl des Profils gesperrt, beim Speichern geschützt
+- [x] Deinstallation: Spur an gesperrten Benutzern, Neuinstallation verknüpft und reaktiviert sie statt Duplikaten,
+      WP-CLI `azuresync gesperrte`
+- [x] Nachlauf nach Drosselung auch für den reinen Gruppenabgleich
+- [x] Britisches Englisch (`en_GB`)
+- [x] Block *Entra-Profilliste* (Tabelle/Karten, feste Filter, Suche und Auswahl für Besucher, Detailseite über
+      `?profil=`), Sichtbarkeit für beide Blöcke
+- [x] Tests (`test_profilliste.php`, `test_sperre.php`, `test_rollenzuordnung.php`, `test_drosselung.php`)
+
 ## Offen
 
 ### Inbetriebnahme 1.6.0
@@ -152,15 +163,14 @@ Stand: Version 1.6.0.
 
 ### Bekannte Einschränkungen
 
-- [ ] Die Rollenzuordnung wird nur im Abgleich angewandt: Wer eine zugeordnete Rolle von Hand entzieht, bekommt sie
-      beim nächsten Abgleich zurück (Profil und Benutzerliste weisen darauf hin, ein Zurücksetzen beim Speichern gibt
-      es nicht)
-- [ ] Nur Englisch (`en_US`) als Übersetzung, kein `en_GB`
-- [ ] Nach der Deinstallation sind übrige deaktivierte Benutzer gesperrt, aber nicht gelöscht. Entsperren geht nur von
-      Hand (E-Mail-Adresse und Passwort neu setzen)
+- [ ] Gesperrte Rollen gelten nur im Profil (Members). Massenaktionen der Benutzerliste und Code (`set_role()`) können
+      sie ändern, der nächste Abgleich setzt sie zurück
+- [ ] Übersetzungen nur Englisch (`en_US`, `en_GB`)
+- [ ] Nach der Deinstallation sind übrige deaktivierte Benutzer gesperrt. Ohne Neuinstallation entsperrt man sie nur
+      von Hand (E-Mail-Adresse und Passwort neu setzen). Die ursprüngliche E-Mail-Adresse bleibt dafür als Meta erhalten
 - [ ] Kurze Wartezeiten bei Drosselung (bis 30 s, zusammen höchstens 60 s je Vorgang) blockieren weiterhin (`sleep`).
-      Der Nachlauf gibt es nur für den vollständigen Abgleich, nicht für den Gruppenabgleich allein und den
-      Einzelabgleich
+      Für den Einzelabgleich gibt es keinen Nachlauf
+- [ ] Profilliste: Suche und Auswahl filtern nur die ausgegebenen Einträge (höchstens 1000), kein Blättern
 - [ ] E-Mail über Graph: Anhänge zusammen höchstens 150 MB (über 3 MB nur mit `Mail.ReadWrite`, dann immer in
       „Gesendete Elemente“), eigene Header nur mit Präfix `X-`, der Anzeigename des Absenders kann von Exchange durch
       den des Postfachs ersetzt werden

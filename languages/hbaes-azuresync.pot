@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-15T06:44:26+00:00\n"
-"Project-Id-Version: Azure-Sync 1.6.0\n"
+"POT-Creation-Date: 2026-12-15T07:09:09+00:00\n"
+"Project-Id-Version: Azure-Sync 1.7.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-azuresync\n"
 "X-Domain: hbaes-azuresync\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -427,6 +427,7 @@ msgstr ""
 
 #: src/Admin/Einstellungsseite.php:574
 #: src/Admin/Einstellungsseite.php:591
+#: blocks/profilliste/index.js:162
 msgid "WordPress-Rolle"
 msgstr ""
 
@@ -443,6 +444,7 @@ msgid "Entra-Gruppe → WordPress-Rolle"
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:590
+#: blocks/profilliste/index.js:169
 msgid "Entra-Gruppe"
 msgstr ""
 
@@ -608,99 +610,140 @@ msgstr ""
 msgid "Unbekannter Fehler."
 msgstr ""
 
-#: src/Profilblock.php:131
+#: src/Profilblock.php:134
 #: blocks/profil/index.js:20
+#: blocks/profilliste/index.js:22
 msgid "Name"
 msgstr ""
 
-#: src/Profilblock.php:132
+#: src/Profilblock.php:135
 #: blocks/profil/index.js:21
+#: blocks/profilliste/index.js:21
 msgid "Foto"
 msgstr ""
 
-#: src/Profilblock.php:133
-#: src/Profilfelder.php:231
+#: src/Profilblock.php:136
+#: src/Profilfelder.php:328
 #: blocks/profil/index.js:22
+#: blocks/profilliste/index.js:23
+#: blocks/profilliste/index.js:34
+#: blocks/profilliste/index.js:183
 msgid "Position"
 msgstr ""
 
-#: src/Profilblock.php:134
-#: src/Profilfelder.php:232
+#: src/Profilblock.php:137
+#: src/Profilfelder.php:329
 #: blocks/profil/index.js:23
+#: blocks/profilliste/index.js:24
+#: blocks/profilliste/index.js:32
+#: blocks/profilliste/index.js:182
 msgid "Abteilung"
 msgstr ""
 
-#: src/Profilblock.php:135
-#: src/Profilfelder.php:233
+#: src/Profilblock.php:138
+#: src/Profilfelder.php:330
 #: blocks/profil/index.js:24
+#: blocks/profilliste/index.js:25
 msgid "Telefon"
 msgstr ""
 
-#: src/Profilblock.php:136
-#: src/Profilfelder.php:234
+#: src/Profilblock.php:139
+#: src/Profilfelder.php:331
 #: blocks/profil/index.js:25
+#: blocks/profilliste/index.js:26
 msgid "Mobiltelefon"
 msgstr ""
 
-#: src/Profilblock.php:137
-#: src/Profilfelder.php:235
+#: src/Profilblock.php:140
+#: src/Profilfelder.php:332
 #: blocks/profil/index.js:26
+#: blocks/profilliste/index.js:27
 msgid "Adresse"
 msgstr ""
 
-#: src/Profilblock.php:138
-#: src/Profilfelder.php:236
+#: src/Profilblock.php:141
+#: src/Profilfelder.php:333
 #: blocks/profil/index.js:27
+#: blocks/profilliste/index.js:28
 msgid "Manager"
 msgstr ""
 
-#: src/Profilfelder.php:122
+#: src/Profilfelder.php:219
 msgid "Entra ID"
 msgstr ""
 
-#: src/Profilfelder.php:142
+#: src/Profilfelder.php:239
 msgid "deaktiviert"
 msgstr ""
 
-#: src/Profilfelder.php:142
+#: src/Profilfelder.php:239
 msgid "verknüpft"
 msgstr ""
 
 #. translators: %s: Rollen
-#: src/Profilfelder.php:148
+#: src/Profilfelder.php:245
 #, php-format
 msgid "Rollen per Zuordnung: %s"
 msgstr ""
 
-#: src/Profilfelder.php:230
+#: src/Profilfelder.php:327
 msgid "Verwaltete Rollen"
 msgstr ""
 
-#: src/Profilfelder.php:239
+#: src/Profilfelder.php:336
 msgid "Microsoft Entra ID"
 msgstr ""
 
-#: src/Profilfelder.php:240
+#: src/Profilfelder.php:337
 msgid "Diese Angaben werden aus Microsoft Entra ID übernommen und beim nächsten Abgleich überschrieben."
 msgstr ""
 
-#. translators: 1: Rollen des Benutzers, 2: alle verwalteten Rollen
-#: src/Profilfelder.php:266
-#, php-format
-msgid "Per Rollenzuordnung: %1$s. Verwaltet werden %2$s. Diese Rollen setzt der Abgleich nach den Gruppen in Entra ID, Änderungen von Hand werden beim nächsten Abgleich überschrieben."
+#: src/Profilfelder.php:365
+msgid "(aus Entra ID)"
 msgstr ""
 
-#: src/Profilfelder.php:267
+#. translators: 1: Rollen des Benutzers, 2: alle verwalteten Rollen
+#: src/Profilfelder.php:384
+#, php-format
+msgid "Per Rollenzuordnung: %1$s. Verwaltet werden %2$s. Diese Rollen setzt der Abgleich nach den Gruppen in Entra ID, in der Rollenauswahl sind sie deshalb gesperrt."
+msgstr ""
+
+#: src/Profilfelder.php:385
 msgid "keine"
 msgstr ""
 
 #. translators: %d: Anzahl Azure-Rollen
-#: src/Profilfelder.php:276
+#: src/Profilfelder.php:394
 #, php-format
 msgid "%d Azure-Rolle aus den Gruppen, wird ebenfalls beim Abgleich gesetzt."
 msgid_plural "%d Azure-Rollen aus den Gruppen, werden ebenfalls beim Abgleich gesetzt."
 msgstr[0] ""
 msgstr[1] ""
+
+#: src/Profilliste.php:252
+#: blocks/profilliste/index.js:237
+msgid "Details"
+msgstr ""
+
+#: src/Profilliste.php:296
+msgid "Keine Einträge gefunden."
+msgstr ""
+
+#: src/Profilliste.php:321
+msgid "Suchen …"
+msgstr ""
+
+#: src/Profilliste.php:325
+msgid "Alle Abteilungen"
+msgstr ""
+
+#: src/Profilliste.php:326
+msgid "Alle Orte"
+msgstr ""
+
+#: src/Profilliste.php:327
+msgid "Alle Positionen"
+msgstr ""
 
 #: src/Sso.php:283
 msgid "Mit Microsoft anmelden"
@@ -738,24 +781,150 @@ msgstr ""
 msgid "Leer = Autor des Beitrags. Deaktivierte Benutzer werden nie angezeigt."
 msgstr ""
 
-#: blocks/profil/index.js:170
+#: blocks/profil/index.js:134
+msgid "Benutzer aus der Adresse (?profil=)"
+msgstr ""
+
+#: blocks/profil/index.js:135
+msgid "Für die Detailseite der Entra-Profilliste: zeigt den Benutzer, dessen Details-Button geklickt wurde. Ohne Parameter gilt die Auswahl oben."
+msgstr ""
+
+#: blocks/profil/index.js:141
+#: blocks/profilliste/index.js:244
+msgid "Sichtbar für"
+msgstr ""
+
+#: blocks/profil/index.js:144
+#: blocks/profilliste/index.js:247
+msgid "Alle Besucher"
+msgstr ""
+
+#: blocks/profil/index.js:145
+#: blocks/profilliste/index.js:248
+msgid "Nur angemeldete Besucher"
+msgstr ""
+
+#: blocks/profil/index.js:188
 msgid "leer"
 msgstr ""
 
-#: blocks/profil/index.js:170
+#: blocks/profil/index.js:188
 msgid "kein Benutzer"
 msgstr ""
 
-#: blocks/profil/index.js:221
+#: blocks/profil/index.js:239
 msgid "Größe (Pixel)"
 msgstr ""
 
-#: blocks/profil/index.js:234
+#: blocks/profil/index.js:252
 msgid "Beschriftung anzeigen"
 msgstr ""
 
-#: blocks/profil/index.js:245
+#: blocks/profil/index.js:263
 msgid "Als Telefon-Link (tel:)"
+msgstr ""
+
+#: blocks/profilliste/index.js:33
+#: blocks/profilliste/index.js:184
+msgid "Ort"
+msgstr ""
+
+#: blocks/profilliste/index.js:103
+#: blocks/profilliste/index.js:105
+msgid "Darstellung"
+msgstr ""
+
+#: blocks/profilliste/index.js:108
+msgid "Tabelle"
+msgstr ""
+
+#: blocks/profilliste/index.js:109
+msgid "Karten"
+msgstr ""
+
+#: blocks/profilliste/index.js:114
+msgid "Angaben"
+msgstr ""
+
+#: blocks/profilliste/index.js:126
+msgid "Fotogröße (Pixel)"
+msgstr ""
+
+#: blocks/profilliste/index.js:135
+msgid "Telefonnummern als Link (tel:)"
+msgstr ""
+
+#: blocks/profilliste/index.js:144
+msgid "Feste Filter und Sortierung"
+msgstr ""
+
+#: blocks/profilliste/index.js:146
+msgid "Abteilungen"
+msgstr ""
+
+#: blocks/profilliste/index.js:154
+msgid "Orte"
+msgstr ""
+
+#: blocks/profilliste/index.js:164
+#: blocks/profilliste/index.js:172
+msgid "Alle"
+msgstr ""
+
+#: blocks/profilliste/index.js:170
+msgid "Nur Mitglieder dieser Gruppe (Azure-Rolle, braucht „Gruppen als Rollen“)."
+msgstr ""
+
+#: blocks/profilliste/index.js:177
+msgid "Sortierung"
+msgstr ""
+
+#: blocks/profilliste/index.js:180
+msgid "Nachname"
+msgstr ""
+
+#: blocks/profilliste/index.js:181
+msgid "Anzeigename"
+msgstr ""
+
+#: blocks/profilliste/index.js:190
+msgid "Höchstens (0 = alle)"
+msgstr ""
+
+#: blocks/profilliste/index.js:201
+msgid "Filter für Besucher"
+msgstr ""
+
+#: blocks/profilliste/index.js:203
+msgid "Suchfeld anzeigen"
+msgstr ""
+
+#: blocks/profilliste/index.js:204
+msgid "Sucht in Name, Position, Abteilung und Ort, ohne die Seite neu zu laden."
+msgstr ""
+
+#: blocks/profilliste/index.js:209
+msgid "Auswahllisten"
+msgstr ""
+
+#: blocks/profilliste/index.js:223
+msgid "Detailseite und Sichtbarkeit"
+msgstr ""
+
+#: blocks/profilliste/index.js:225
+msgid "Detailseite"
+msgstr ""
+
+#: blocks/profilliste/index.js:226
+msgid "Seite mit einem Block „Entra-Profil“, bei dem „Benutzer aus der Adresse“ an ist. Der Button öffnet sie mit ?profil=<ID>."
+msgstr ""
+
+#: blocks/profilliste/index.js:228
+msgid "Keine (kein Button)"
+msgstr ""
+
+#: blocks/profilliste/index.js:236
+msgid "Text des Buttons"
 msgstr ""
 
 #: blocks/profil/block.json
@@ -769,16 +938,19 @@ msgid "Profil eines Benutzers aus Microsoft Entra ID. Die angezeigten Angaben w�
 msgstr ""
 
 #: blocks/profil/block.json
+#: blocks/profilliste/block.json
 msgctxt "block keyword"
 msgid "entra"
 msgstr ""
 
 #: blocks/profil/block.json
+#: blocks/profilliste/block.json
 msgctxt "block keyword"
 msgid "azure"
 msgstr ""
 
 #: blocks/profil/block.json
+#: blocks/profilliste/block.json
 msgctxt "block keyword"
 msgid "profil"
 msgstr ""
@@ -801,4 +973,34 @@ msgstr ""
 #: blocks/profilfeld/block.json
 msgctxt "block description"
 msgid "Eine Angabe aus dem Entra-Profil (Name, Foto, Position, Abteilung, Telefon, Mobiltelefon, Adresse oder Manager)."
+msgstr ""
+
+#: blocks/profilliste/block.json
+msgctxt "block title"
+msgid "Entra-Profilliste"
+msgstr ""
+
+#: blocks/profilliste/block.json
+msgctxt "block description"
+msgid "Tabelle oder Karten der Profile aus Microsoft Entra ID mit festen Filtern, Suche und Auswahl für Besucher und Link zur Detailseite."
+msgstr ""
+
+#: blocks/profilliste/block.json
+msgctxt "block keyword"
+msgid "team"
+msgstr ""
+
+#: blocks/profilliste/block.json
+msgctxt "block keyword"
+msgid "mitarbeiter"
+msgstr ""
+
+#: blocks/profilliste/block.json
+msgctxt "block keyword"
+msgid "telefonliste"
+msgstr ""
+
+#: blocks/profilliste/block.json
+msgctxt "block keyword"
+msgid "verzeichnis"
 msgstr ""

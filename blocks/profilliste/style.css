@@ -1,0 +1,62 @@
+/* Block „Entra-Profilliste“: zurückhaltende Grundgestaltung, Farben und Schrift kommen aus dem Theme. */
+
+.wp-block-hbaes-azuresync-profilliste .hbaes-azuresync-profilliste-filter {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5em;
+	margin-bottom: 1em;
+}
+
+.wp-block-hbaes-azuresync-profilliste .hbaes-azuresync-profilliste-suche {
+	flex: 1 1 14em;
+}
+
+.wp-block-hbaes-azuresync-profilliste .hbaes-azuresync-profilliste-tabelle {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.wp-block-hbaes-azuresync-profilliste .hbaes-azuresync-profilliste-tabelle th,
+.wp-block-hbaes-azuresync-profilliste .hbaes-azuresync-profilliste-tabelle td {
+	padding: 0.4em 0.6em;
+	text-align: left;
+	vertical-align: middle;
+	border-bottom: 1px solid rgba(127, 127, 127, 0.3);
+}
+
+.wp-block-hbaes-azuresync-profilliste .hbaes-azuresync-feld-foto img {
+	display: block;
+	border-radius: 50%;
+	object-fit: cover;
+}
+
+.wp-block-hbaes-azuresync-profilliste .hbaes-azuresync-profilliste-karten {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(14em, 1fr));
+	gap: 1em;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wp-block-hbaes-azuresync-profilliste .hbaes-azuresync-profilliste-karten > li {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25em;
+	padding: 1em;
+	border: 1px solid rgba(127, 127, 127, 0.3);
+	border-radius: 0.5em;
+}
+
+.wp-block-hbaes-azuresync-profilliste .hbaes-azuresync-profilliste-karten .hbaes-azuresync-feld-name {
+	font-weight: 600;
+}
+
+.wp-block-hbaes-azuresync-profilliste .hbaes-azuresync-profilliste-karten .hbaes-azuresync-profilliste-details {
+	align-self: flex-start;
+	margin-top: auto;
+}
+
+.wp-block-hbaes-azuresync-profilliste [hidden] {
+	display: none !important;
+}

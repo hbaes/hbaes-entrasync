@@ -25,6 +25,9 @@ final class Profilblock {
 	/** Namensraum der REST-Route für die Vorschau im Editor. */
 	public const REST_NAMENSRAUM = 'hbaes-azuresync/v1';
 
+	/** Parameter der Detailseite (?profil=<Benutzer-ID>), gesetzt vom Block „Entra-Profilliste“. */
+	public const PARAMETER = 'profil';
+
 	/** Grenzen für die Fotogröße in Pixeln. */
 	private const FOTO_MIN = 16;
 	private const FOTO_MAX = 512;
@@ -140,14 +143,18 @@ final class Profilblock {
 	}
 
 	/**
-	 * Benutzer, dessen Profil angezeigt wird: der gewählte, sonst der Autor des Beitrags. Null bei deaktivierten oder
-	 * unbekannten Benutzern.
+	 * Benutzer, dessen Profil angezeigt wird: mit „Benutzer aus der Adresse“ der aus ?profil= (nur verknüpfte
+	 * Benutzer), sonst der gewählte, sonst der Autor des Beitrags. Null bei deaktivierten oder unbekannten Benutzern.
 	 *
 	 * @param int                  $benutzer_id Gewählter Benutzer (0 = Autor des Beitrags).
-	 * @param array<string, mixed> $kontext     Blockkontext (postId).
+	 * @param array<string, mixed> $kontext     Blockkontext (postId, hbaes-azuresync/ausAdresse).
 	 * @return \WP_User|null
 	 */
 	public static function benutzer( int $benutzer_id, array $kontext ): ?\WP_User {
+		$adresse = self::adress_benutzer( ! empty( $kontext['hbaes-azuresync/ausAdresse'] ) );
+		if ( null !== $adresse ) {
+			return $adresse ? $adresse : null;
+		}
 		if ( $benutzer_id <= 0 ) {
 			$beitrag     = (int) ( $kontext['postId'] ?? get_the_ID() );
 			$benutzer_id = $beitrag > 0 ? (int) get_post_field( 'post_author', $beitrag ) : 0;
@@ -160,6 +167,36 @@ final class Profilblock {
 	}
 
 	/**
+	 * Benutzer aus ?profil= (Detailseite der Profilliste). Nur verknüpfte, aktive Benutzer, damit über die Adresse keine
+	 * anderen WordPress-Konten angezeigt werden.
+	 *
+	 * @param bool $aktiv Option „Benutzer aus der Adresse“ des Blocks.
+	 * @return \WP_User|false|null Benutzer, false bei ungültigem Parameter, null ohne Parameter bzw. Option.
+	 */
+	private static function adress_benutzer( bool $aktiv ): \WP_User|false|null {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nur lesend, öffentliche Detailseite.
+		if ( ! $aktiv || ! isset( $_GET[ self::PARAMETER ] ) ) {
+			return null;
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nur lesend, öffentliche Detailseite.
+		$benutzer = get_userdata( absint( wp_unslash( $_GET[ self::PARAMETER ] ) ) );
+		if ( ! $benutzer || '' === (string) get_user_meta( $benutzer->ID, Synchronisierung::META_OBJEKT_ID, true ) || Synchronisierung::ist_deaktiviert( $benutzer->ID ) ) {
+			return false;
+		}
+		return $benutzer;
+	}
+
+	/**
+	 * Ob ein Block mit der Sichtbarkeit „nur angemeldete Besucher“ für den aktuellen Besucher ausgegeben wird.
+	 *
+	 * @param array<string, mixed> $attribute Attribute (sichtbarkeit).
+	 * @return bool
+	 */
+	public static function sichtbar( array $attribute ): bool {
+		return 'angemeldet' !== ( $attribute['sichtbarkeit'] ?? 'alle' ) || is_user_logged_in();
+	}
+
+	/**
 	 * Ausgabe des Elternblocks (render.php).
 	 *
 	 * @param array<string, mixed> $attribute Attribute (benutzerId).
@@ -168,7 +205,8 @@ final class Profilblock {
 	 * @return string
 	 */
 	public static function profil_html( array $attribute, string $inhalt, \WP_Block $block ): string {
-		if ( ! self::benutzer( (int) ( $attribute['benutzerId'] ?? 0 ), $block->context ) || '' === trim( $inhalt ) ) {
+		$kontext = array_merge( $block->context, array( 'hbaes-azuresync/ausAdresse' => ! empty( $attribute['ausAdresse'] ) ) );
+		if ( ! self::sichtbar( $attribute ) || ! self::benutzer( (int) ( $attribute['benutzerId'] ?? 0 ), $kontext ) || '' === trim( $inhalt ) ) {
 			return '';
 		}
 		return sprintf( '<div %s>%s</div>', get_block_wrapper_attributes(), $inhalt );
@@ -203,14 +241,14 @@ final class Profilblock {
 	}
 
 	/**
-	 * Wert eines Felds als escaptes HTML ('' wenn leer).
+	 * Wert eines Felds als escaptes HTML ('' wenn leer). Auch für den Block „Entra-Profilliste“.
 	 *
 	 * @param \WP_User             $benutzer  Benutzer.
 	 * @param string               $feld      Feld aus FELDER.
 	 * @param array<string, mixed> $attribute Attribute des Unterblocks.
 	 * @return string
 	 */
-	private static function wert_html( \WP_User $benutzer, string $feld, array $attribute ): string {
+	public static function wert_html( \WP_User $benutzer, string $feld, array $attribute ): string {
 		$w = static fn( string $f ): string => Profilfelder::wert( $benutzer->ID, $f );
 		switch ( $feld ) {
 			case 'name':

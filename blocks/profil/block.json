@@ -2,7 +2,7 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "hbaes-azuresync/profil",
-	"version": "1.6.0",
+	"version": "1.7.0",
 	"title": "Entra-Profil",
 	"category": "widgets",
 	"icon": "id",
@@ -13,10 +13,20 @@
 		"benutzerId": {
 			"type": "integer",
 			"default": 0
+		},
+		"ausAdresse": {
+			"type": "boolean",
+			"default": false
+		},
+		"sichtbarkeit": {
+			"type": "string",
+			"enum": [ "alle", "angemeldet" ],
+			"default": "alle"
 		}
 	},
 	"providesContext": {
-		"hbaes-azuresync/benutzerId": "benutzerId"
+		"hbaes-azuresync/benutzerId": "benutzerId",
+		"hbaes-azuresync/ausAdresse": "ausAdresse"
 	},
 	"usesContext": [ "postId", "postType" ],
 	"supports": {

@@ -162,10 +162,55 @@ az_pruefen( array( 'author' ) === $v['zuordnung'], 'Fritz: author per Zuordnung,
 ob_start();
 $profilfelder->anzeigen( az_wp_benutzer( 'fritz' ) );
 $profil = (string) ob_get_clean();
-az_pruefen( str_contains( $profil, 'Verwaltete Rollen' ) && str_contains( $profil, 'Änderungen von Hand werden beim nächsten Abgleich überschrieben' ), 'Profil: Hinweis auf verwaltete Rollen' );
+az_pruefen( str_contains( $profil, 'Verwaltete Rollen' ) && str_contains( $profil, 'in der Rollenauswahl sind sie deshalb gesperrt' ), 'Profil: Hinweis auf verwaltete Rollen' );
 $spalte = $profilfelder->spalte_inhalt( '', Profilfelder::SPALTE, az_wp_benutzer( 'fritz' )->ID );
 az_pruefen( str_contains( $spalte, 'verknüpft' ) && str_contains( $spalte, 'Rollen per Zuordnung' ), 'Benutzerliste: verknüpft, Rollen per Zuordnung' );
 az_pruefen( isset( $profilfelder->spalte_anmelden( array() )[ Profilfelder::SPALTE ] ) && 'x' === $profilfelder->spalte_inhalt( 'x', 'andere', 1 ), 'Spalte angemeldet, fremde Spalten unverändert' );
+
+// Verwaltete Rollen sind im Profil gesperrt: Anzeige (Skript für Members) und Schutz beim Speichern.
+$fritz = az_wp_benutzer( 'fritz' );
+az_pruefen( array( 'editor', 'author', 'subscriber' ) === $profilfelder->gesperrte_rollen( $fritz ), 'Gesperrt: zugeordnete Rollen und Standardrolle' );
+az_pruefen( str_contains( $profil, 'members_user_roles[]' ) && str_contains( $profil, '["editor","author","subscriber"]' ), 'Profil: Skript sperrt die Checkboxen' );
+
+/**
+ * Simuliert das Speichern eines Profils, bei dem Members bzw. der Kern die Rollen setzt.
+ *
+ * @param WP_User  $benutzer Benutzer.
+ * @param string[] $rollen   Rollen nach dem Formular.
+ * @return string[] Rollen nach dem Speichern.
+ */
+function az_profil_speichern( WP_User $benutzer, array $rollen ): array {
+	do_action( 'edit_user_profile_update', $benutzer->ID );
+	$alt = get_userdata( $benutzer->ID );
+	$benutzer->set_role( '' );
+	foreach ( $rollen as $rolle ) {
+		$benutzer->add_role( $rolle );
+	}
+	do_action( 'profile_update', $benutzer->ID, $alt, array() );
+	clean_user_cache( $benutzer->ID );
+	$rollen = get_userdata( $benutzer->ID )->roles;
+	sort( $rollen );
+	return $rollen;
+}
+// Die Profil-Hooks registriert das Plugin nur im Backend (is_admin()), unter WP-CLI also hier.
+$profilfelder->registrieren();
+$vorher = $fritz->roles;
+sort( $vorher );
+az_pruefen( array( 'author', 'contributor' ) === $vorher, 'Fritz vorher: author (Zuordnung) und contributor (von Hand)' );
+az_pruefen( array( 'author', 'contributor' ) === az_profil_speichern( $fritz, array( 'contributor', 'editor' ) ), 'Speichern: author bleibt, editor wird nicht vergeben' );
+az_pruefen( array( 'author' ) === az_profil_speichern( get_userdata( $fritz->ID ), array( 'author' ) ), 'Nicht verwaltete Rolle (contributor) lässt sich entziehen' );
+az_pruefen( array( 'author', 'contributor' ) === az_profil_speichern( get_userdata( $fritz->ID ), array( 'author', 'contributor' ) ), 'Nicht verwaltete Rolle lässt sich vergeben' );
+// Ohne vorheriges Merken (z. B. Abgleich, Massenaktion) greift der Schutz nicht.
+$fritz = get_userdata( $fritz->ID );
+$fritz->remove_role( 'author' );
+do_action( 'profile_update', $fritz->ID, $fritz, array() );
+clean_user_cache( $fritz->ID );
+az_pruefen( ! in_array( 'author', get_userdata( $fritz->ID )->roles, true ), 'Schutz nur beim Speichern des Profils' );
+get_userdata( $fritz->ID )->add_role( 'author' );
+$admin_test = az_wp_benutzer( 'fritz' );
+$admin_test->add_role( 'administrator' );
+az_pruefen( array() === $profilfelder->gesperrte_rollen( get_userdata( $admin_test->ID ) ), 'Administratoren: keine gesperrten Rollen' );
+get_userdata( $admin_test->ID )->remove_role( 'administrator' );
 
 // Austritte.
 $GLOBALS['az_gruppen']['aztest-g-vorstand']['mitglieder'] = array( 'aztest-dora' );

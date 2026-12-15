@@ -14,7 +14,7 @@
 	const el = element.createElement;
 	const __ = i18n.__;
 	const { InnerBlocks, InspectorControls, useBlockProps, useInnerBlocksProps } = blockEditor;
-	const { PanelBody, ComboboxControl, ToggleControl, RangeControl } = components;
+	const { PanelBody, ComboboxControl, ToggleControl, RangeControl, SelectControl } = components;
 
 	const FELDER = [
 		{ name: 'name', title: __( 'Name', 'hbaes-azuresync' ), icon: 'admin-users' },
@@ -127,6 +127,24 @@
 						options: optionen,
 						onChange: ( wert ) => setAttributes( { benutzerId: wert ? parseInt( wert, 10 ) : 0 } ),
 						onFilterValueChange: setSuche,
+						__next40pxDefaultSize: true,
+						__nextHasNoMarginBottom: true,
+					} ),
+					el( ToggleControl, {
+						label: __( 'Benutzer aus der Adresse (?profil=)', 'hbaes-azuresync' ),
+						help: __( 'Für die Detailseite der Entra-Profilliste: zeigt den Benutzer, dessen Details-Button geklickt wurde. Ohne Parameter gilt die Auswahl oben.', 'hbaes-azuresync' ),
+						checked: attributes.ausAdresse,
+						onChange: ( wert ) => setAttributes( { ausAdresse: wert } ),
+						__nextHasNoMarginBottom: true,
+					} ),
+					el( SelectControl, {
+						label: __( 'Sichtbar für', 'hbaes-azuresync' ),
+						value: attributes.sichtbarkeit,
+						options: [
+							{ value: 'alle', label: __( 'Alle Besucher', 'hbaes-azuresync' ) },
+							{ value: 'angemeldet', label: __( 'Nur angemeldete Besucher', 'hbaes-azuresync' ) },
+						],
+						onChange: ( wert ) => setAttributes( { sichtbarkeit: wert } ),
 						__next40pxDefaultSize: true,
 						__nextHasNoMarginBottom: true,
 					} )

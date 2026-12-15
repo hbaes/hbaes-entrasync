@@ -51,6 +51,8 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   wird im `finally` gelöst. Gelöscht werden Benutzer nur mit der Option `deaktivierte_loeschen` und nur, wenn sie
   verknüpft und seit Ablauf der Löschfrist (`loeschfrist_tage`, 1–365) deaktiviert sind (`hbaes_azuresync_deaktiviert_seit`) und weder Rolle noch
   Beiträge (alle Typen und Status) noch Kommentare haben (`deaktivierte_loeschen()`, `hat_inhalte()`).
+  Die Metas `hbaes_azuresync_gesperrt_*` (Spur gesperrter Benutzer) löscht die Deinstallation **nicht**, sonst legt eine
+  Neuinstallation Duplikate an. `benutzer_finden()` stellt solche Benutzer über `wiederherstellen()` wieder her.
   Ohne Rollenzuordnung wird die Hauptrolle nur ergänzt, vorhandene Rollen werden nicht geändert. Bei der
   Deinstallation sperrt `deaktivierte_sperren()` übrige deaktivierte Benutzer, weil die Anmeldesperre wegfällt.
 - Neue Benutzer und Profiländerungen verschicken keine E-Mails.
@@ -66,11 +68,15 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   `administrator` und `azure_…` sind nicht zuordenbar, Administratoren und Deaktivierte werden übersprungen. Fehlen
   Mitgliederdaten (Graph-Fehler, `$gruppen` = `null`), wird nur ergänzt, **nie entzogen**. Das bleibt so. Tests nutzen
   Gruppen `aztest-g-…` und echte Rollen (`editor`, `author`) nur an `aztest_`-Benutzern. Es gibt bewusst kein
-  Zurücksetzen beim Speichern eines Profils, nur den Hinweis „Verwaltete Rollen“ (Profil) und die Spalte *Entra ID*.
+  Zurücksetzen beim Speichern eines Profils, aber verwaltete Rollen und (bei `gruppen_als_rollen`) Azure-Rollen sind im
+  Profil gesperrt (`Profilfelder::gesperrte_rollen()`, Skript für Members, `rollen_merken()` bei
+  `personal_options_update`/`edit_user_profile_update`, `rollen_schuetzen()` bei `profile_update` 20). Der Schutz greift
+  nur nach dem Merken, also nie im Abgleich. Administratoren, Deaktivierte und Unverknüpfte sind ausgenommen.
 - Drosselung: Wiederholungen nur in `GraphClient::roh_anfrage()`. POST bei 504 nie wiederholen (doppelte Mails). Über
   30 s Retry-After oder 60 s Budget je Vorgang wird abgebrochen (`GraphFehler::wiederholen_nach()`), nie länger
   blockiert. Jeder neue Vorgang ruft zuerst `GraphClient::wartezeit_zuruecksetzen()`. Einen Nachlauf
-  (`Synchronisierung::nachlauf_planen()`) planen nur die Auslöser in `NACHLAUF_AUSLOESER`, nie `test` oder Probeläufe.
+  (`Synchronisierung::nachlauf_planen()`, beim Gruppenabgleich mit `$nur_gruppen` den Hook
+  `hbaes_azuresync_nachlauf_gruppen`) planen nur die Auslöser in `NACHLAUF_AUSLOESER`, nie `test` oder Probeläufe.
   Tests stellen die Wartezeit per Filter `hbaes_azuresync_drosselung_wartezeit` auf 0 (`bootstrap.php`, `az_drosseln`,
   `az_fehler` für Fehler je URL) und entfernen einen selbst geplanten Nachlauf wieder.
 - Block (`Profilblock`, `blocks/`): kein Build-Schritt, kein JSX. Neue Abhängigkeiten in `index.asset.php` eintragen. In
@@ -78,7 +84,10 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   `make-json` laufen lassen. Deaktivierte Benutzer werden nie gerendert, ein neues Profilfeld braucht zusätzlich einen
   Eintrag in `Profilblock::FELDER`, der Variation in `index.js` und dem `enum` in `blocks/profilfeld/block.json`. Die
   Editor-Vorschau holt die Werte über die REST-Route (`Profilblock::vorschau()`, gleiche Ausgabe wie `render.php`,
-  Berechtigung `edit_posts`, Beitragsautor nur mit `edit_post`).
+  Berechtigung `edit_posts`, Beitragsautor nur mit `edit_post`). Block *Entra-Profilliste* (`Profilliste`,
+  `blocks/profilliste/`, `view.js` filtert im Browser): nur verknüpfte, nicht deaktivierte Benutzer, Feldwerte über
+  `Profilblock::wert_html()` (escaped). Tests beschränken die Liste per Filter `hbaes_azuresync_profilliste_abfrage` auf
+  `aztest_`-Benutzer. Detailseite: Profilblock mit `ausAdresse` liest `?profil=<ID>`, ungültig = keine Ausgabe.
 - Zuordnung bestehender Konten (`Synchronisierung::kandidat()`): Kontenzuordnung → E-Mail → Benutzername (Option).
   Ein schon verknüpftes Konto wird nie umgehängt, ein mehrdeutiger Benutzername nie zugeordnet.
 - White-/Blacklists (`Muster`): Ausgeschlossene Benutzer gelten wie „nicht in Entra ID“. Schließen die Listen **alle**
@@ -100,7 +109,8 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   Tests: `sendMail` und gesendete Entwürfe landen im Mock in `$GLOBALS['az_mails']`, Entwürfe und Uploads in
   `az_entwuerfe`/`az_uploads`. Ohne aktiven `GraphMailer` blockiert `test_mail.php` jeden Versand, es gehen also keine
   echten Mails raus.
-- Übersetzungen: Quellsprache Deutsch, Englisch in `languages/hbaes-azuresync-en_US.po`. Nach Textänderungen die `.pot`
+- Übersetzungen: Quellsprache Deutsch, Englisch in `languages/hbaes-azuresync-en_US.po`, `en_GB` daraus abgeleitet (nur britische Schreibweise, danach
+  `make-mo` und `make-json` auch für `en_GB`). Nach Textänderungen die `.pot`
   neu erzeugen, die `.po` abgleichen und neue Texte übersetzen, dann die `.mo` kompilieren (Befehle im README unter
   „Entwicklung“). Protokollmeldungen bleiben deutsch (Daten, keine Oberfläche).
 - Profilfoto: Das Format der gespeicherten Datei ist nicht fest. Diese Site wandelt JPEG beim Speichern in AVIF um

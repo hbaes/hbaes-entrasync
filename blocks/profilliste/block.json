@@ -1,0 +1,100 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "hbaes-azuresync/profilliste",
+	"version": "1.7.0",
+	"title": "Entra-Profilliste",
+	"category": "widgets",
+	"icon": "list-view",
+	"description": "Tabelle oder Karten der Profile aus Microsoft Entra ID mit festen Filtern, Suche und Auswahl für Besucher und Link zur Detailseite.",
+	"keywords": [ "entra", "azure", "team", "mitarbeiter", "telefonliste", "verzeichnis", "profil" ],
+	"textdomain": "hbaes-azuresync",
+	"attributes": {
+		"darstellung": {
+			"type": "string",
+			"enum": [ "tabelle", "karten" ],
+			"default": "tabelle"
+		},
+		"spalten": {
+			"type": "array",
+			"items": { "type": "string" },
+			"default": [ "foto", "name", "position", "abteilung", "telefon" ]
+		},
+		"abteilungen": {
+			"type": "array",
+			"items": { "type": "string" },
+			"default": []
+		},
+		"orte": {
+			"type": "array",
+			"items": { "type": "string" },
+			"default": []
+		},
+		"rolle": {
+			"type": "string",
+			"default": ""
+		},
+		"gruppe": {
+			"type": "string",
+			"default": ""
+		},
+		"sortierung": {
+			"type": "string",
+			"enum": [ "nachname", "name", "abteilung", "position", "ort" ],
+			"default": "nachname"
+		},
+		"anzahl": {
+			"type": "integer",
+			"default": 0
+		},
+		"suche": {
+			"type": "boolean",
+			"default": true
+		},
+		"auswahl": {
+			"type": "array",
+			"items": { "type": "string" },
+			"default": []
+		},
+		"detailseite": {
+			"type": "integer",
+			"default": 0
+		},
+		"detailText": {
+			"type": "string",
+			"default": ""
+		},
+		"sichtbarkeit": {
+			"type": "string",
+			"enum": [ "alle", "angemeldet" ],
+			"default": "alle"
+		},
+		"fotoGroesse": {
+			"type": "integer",
+			"default": 48
+		},
+		"verlinken": {
+			"type": "boolean",
+			"default": true
+		}
+	},
+	"supports": {
+		"html": false,
+		"align": [ "wide", "full" ],
+		"color": {
+			"background": true,
+			"text": true
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"typography": {
+			"fontSize": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"viewScript": "file:./view.js",
+	"style": "file:./style.css",
+	"render": "file:./render.php"
+}

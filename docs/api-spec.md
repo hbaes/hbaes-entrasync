@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.6.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.7.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -20,8 +20,8 @@ Stand: Version 1.6.0. Das Datenbankschema steht in [architecture.md](architectur
 
 ## Überblick
 
-Das Plugin hat **keine AJAX-Endpunkte und keine Shortcodes** und nur eine REST-Route (Vorschau des Blocks im Editor,
-nur mit `edit_posts`). Öffentlich erreichbar sind nur der SSO-Rückruf und der Front-Channel-Logout auf `wp-login.php`.
+Das Plugin hat **keine AJAX-Endpunkte und keine Shortcodes** und zwei REST-Routen für den Editor (Vorschau des
+Profilblocks, Filterwerte der Profilliste, beide nur mit `edit_posts`). Öffentlich erreichbar sind nur der SSO-Rückruf und der Front-Channel-Logout auf `wp-login.php`.
 Für das Frontend gibt es den dynamischen Block *Entra-Profil*.
 
 | Art | Einstieg | Antwort |
@@ -37,9 +37,11 @@ Für das Frontend gibt es den dynamischen Block *Entra-Profil*.
 | Abmeldung | `wp-login.php?action=logout` (Filter `logout_redirect`, nur bei `sso_aktiv` und `sso_abmelden`) | Redirect zum Logout von Microsoft, zurück auf `wp-login.php?loggedout=true` |
 | Front-Channel-Logout | `wp-login.php?action=azuresync_abmelden&sid=…&iss=…` (GET, Aufruf durch Microsoft im iframe) | leere Seite (200) |
 | REST | `GET /wp-json/hbaes-azuresync/v1/profil?benutzer=<id>&beitrag=<id>` (`edit_posts`) | JSON `{ gefunden, felder, foto }` |
+| REST | `GET /wp-json/hbaes-azuresync/v1/filterwerte` (`edit_posts`) | JSON `{ abteilungen, orte, positionen, rollen, gruppen }` |
+| Detailseite | Seite mit Block *Entra-Profil* (`ausAdresse`) und `?profil=<Benutzer-ID>` | HTML |
 | E-Mail-Versand | `wp_mail()` über `pre_wp_mail` (nur bei `mail_aktiv`) | `true` bzw. `false` + `wp_mail_failed`, Eintrag im Mail-Protokoll |
 | Testmail | `wp-admin/admin-post.php` (POST, `action=hbaes_azuresync_testmail`) | Redirect (302) auf den Tab `mail` |
-| Block | `hbaes-azuresync/profil` mit Unterblöcken `hbaes-azuresync/profilfeld` (serverseitig gerendert) | HTML |
+| Block | `hbaes-azuresync/profil` mit Unterblöcken `hbaes-azuresync/profilfeld`, `hbaes-azuresync/profilliste` (serverseitig gerendert) | HTML |
 | Erweiterung | Action `hbaes_azuresync_abgeschlossen`, Filter `hbaes_azuresync_verknuepfte_benutzer` | – |
 
 Alle Backend-Zugriffe erfordern die Capability `manage_options` (die REST-Route `edit_posts`).
@@ -147,6 +149,14 @@ Gibt die letzten Einträge des Mail-Protokolls aus (Standard: 20, `table`). Form
 `id`, `zeitpunkt`, `ausloeser`, `status`, `verfahren`, `absender`, `empfaenger`, `betreff`, `anhaenge`, `groesse`,
 `dauer_ms`, `meldung`.
 
+### `studio wp azuresync gesperrte [<login>...] [--alle] [--format=<format>]`
+
+Benutzer, die bei einer früheren Deinstallation gesperrt wurden und noch nicht wieder verknüpft sind
+(`Synchronisierung::gesperrte()`). Ohne Argumente eine Liste (`login`, `email`, `objekt_id`, `seit`; Formate `table`,
+`csv`, `json`). Mit Logins bzw. `--alle` werden sie wiederhergestellt (`wiederherstellen()`): verknüpft, ursprüngliche
+E-Mail-Adresse, weiterhin deaktiviert. Der nächste Abgleich reaktiviert sie, wenn sie in Entra ID aktiv sind. Exit-Code 1,
+wenn ein Benutzer nicht wiederhergestellt werden konnte (z. B. Objekt-ID schon an einem anderen Konto).
+
 ### `studio wp azuresync protokoll [--anzahl=<n>] [--format=<format>]`
 
 Gibt die letzten Protokolleinträge aus (Standard: 20, `table`). Formate: `table`, `csv`, `json`. Spalten: `id`,
@@ -161,8 +171,19 @@ den Attributen, nie Profildaten.
 
 | Block | Attribute | Kontext | Ausgabe |
 |---|---|---|---|
-| `hbaes-azuresync/profil` („Entra-Profil“) | `benutzerId` (int, 0 = Autor des Beitrags) | stellt `hbaes-azuresync/benutzerId` bereit, nutzt `postId` | `<div class="wp-block-hbaes-azuresync-profil">` mit den Unterblöcken. Nichts, wenn es keinen Benutzer gibt, er deaktiviert ist oder alle Unterblöcke leer sind |
-| `hbaes-azuresync/profilfeld` („Entra-Profilfeld“, nur innerhalb von `profil`) | `feld` (`name`, `foto`, `position`, `abteilung`, `telefon`, `mobiltelefon`, `adresse`, `manager`), `beschriftung` (bool), `groesse` (Foto 16–512 px, Standard 96), `verlinken` (Telefon als `tel:`-Link, Standard an) | nutzt `hbaes-azuresync/benutzerId`, `postId` | `<div class="… hbaes-azuresync-feld-<feld>">`, optional mit `<span class="hbaes-azuresync-beschriftung">`. Nichts bei leerem Wert |
+| `hbaes-azuresync/profil` („Entra-Profil“) | `benutzerId` (int, 0 = Autor des Beitrags), `ausAdresse` (bool, Benutzer aus `?profil=<ID>`), `sichtbarkeit` (`alle`, `angemeldet`) | stellt `hbaes-azuresync/benutzerId` und `…/ausAdresse` bereit, nutzt `postId` | `<div class="wp-block-hbaes-azuresync-profil">` mit den Unterblöcken. Nichts, wenn es keinen Benutzer gibt, er deaktiviert ist oder alle Unterblöcke leer sind |
+| `hbaes-azuresync/profilfeld` („Entra-Profilfeld“, nur innerhalb von `profil`) | `feld` (`name`, `foto`, `position`, `abteilung`, `telefon`, `mobiltelefon`, `adresse`, `manager`), `beschriftung` (bool), `groesse` (Foto 16–512 px, Standard 96), `verlinken` (Telefon als `tel:`-Link, Standard an) | nutzt `hbaes-azuresync/benutzerId`, `…/ausAdresse`, `postId` | `<div class="… hbaes-azuresync-feld-<feld>">`, optional mit `<span class="hbaes-azuresync-beschriftung">`. Nichts bei leerem Wert |
+
+| `hbaes-azuresync/profilliste` („Entra-Profilliste“) | `darstellung` (`tabelle`, `karten`), `spalten` (Felder wie oben), `abteilungen`, `orte` (string[]), `rolle`, `gruppe` (Rollen-Slug bzw. `azure_…`), `sortierung` (`nachname`, `name`, `abteilung`, `position`, `ort`), `anzahl` (0 = alle, höchstens 1000), `suche` (bool), `auswahl` (`abteilung`, `ort`, `position`), `detailseite` (Seiten-ID), `detailText`, `sichtbarkeit`, `fotoGroesse` (16–256, Standard 48), `verlinken` | – | `<div class="wp-block-hbaes-azuresync-profilliste hbaes-azuresync-profilliste-<darstellung>">` mit Filterleiste, `<table>` bzw. `<ul>` und Einträgen `.hbaes-azuresync-profilliste-eintrag` (`data-suche`, `data-<feld>`), Hinweis „Keine Einträge gefunden.“ |
+
+**Benutzer aus der Adresse:** Mit `ausAdresse` zeigt der Profilblock den Benutzer aus `?profil=<ID>` (Parameter
+`Profilblock::PARAMETER`). Ist er unbekannt, nicht verknüpft oder deaktiviert, gibt der Block nichts aus. Ohne Parameter
+gilt `benutzerId` bzw. der Autor. Die Liste verlinkt Name und Button „Details“ auf `get_permalink( detailseite )` mit
+diesem Parameter (nur bei veröffentlichter Seite).
+
+**Profilliste:** Feste Filter laufen serverseitig (`WP_User_Query`: verknüpft, nicht deaktiviert, Metas `IN`, Rolle und
+Gruppe müssen beide passen), Suche und Auswahllisten im Browser (`view.js`, ohne Neuladen, Werte der Auswahllisten aus
+den ausgegebenen Einträgen). Gespeichert werden nur Attribute.
 
 **Vorschau im Editor:** `GET /wp-json/hbaes-azuresync/v1/profil` mit `benutzer` (ID) oder `beitrag` (ID, dann dessen
 Autor, nur wenn der Betrachter den Beitrag bearbeiten darf). Berechtigung `edit_posts`. Antwort
@@ -187,6 +208,8 @@ Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung
 | `hbaes_azuresync_drosselung_wartezeit` | Filter | `int $sekunden`, `int $code`, `int $versuch`, `string $url` | Vor jeder Wiederholung nach 429/503/504. Wartezeit (1–30 s), 0 = sofort wiederholen (Tests) |
 | `hbaes_azuresync_drosselung_budget` | Filter | `int $sekunden` (Standard 60) | Höchste Wartezeit je Vorgang (Abgleich, Einzelabgleich, Mail). Darüber Abbruch statt Warten |
 | `hbaes_azuresync_nachlauf` | Cron-Action (einmalig) | – | Nach einem durch Drosselung abgebrochenen Abgleich (Auslöser `cron`, `admin`, `cli`, `nachlauf`). Abgleich mit Auslöser `nachlauf` |
+| `hbaes_azuresync_nachlauf_gruppen` | Cron-Action (einmalig) | – | Wie oben nach einem abgebrochenen reinen Gruppenabgleich. Gruppenabgleich mit Auslöser `nachlauf` |
+| `hbaes_azuresync_profilliste_abfrage` | Filter | `array $abfrage` (`WP_User_Query`-Argumente), `array $attribute` | Vor der Abfrage der Profilliste |
 | `hbaes_azuresync_foto_intervall` | Filter | `int $sekunden` | Vor jeder Foto-Prüfung. Mindestabstand zwischen zwei Prüfungen (0 = immer) |
 | `hbaes_azuresync_verknuepfte_benutzer` | Filter | `array<int,string> $zuordnung` (Benutzer-ID → Objekt-ID) | Vor „fehlende deaktivieren“. Nur die zurückgegebenen Benutzer werden geprüft |
 | `hbaes_azuresync_cron` | Cron-Action | – | Je nach Intervall. Führt den Abgleich mit Auslöser `cron` aus |
@@ -202,13 +225,15 @@ Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung
 | `init` | 10 | Blöcke registrieren, Übersetzung des Editor-Skripts setzen |
 | `pre_get_avatar_data` | 10 | Profilfoto als Avatar, wenn `profilfoto_uebernehmen` aktiv ist |
 | `delete_user` | 10 | Profilfoto des gelöschten Benutzers entfernen |
-| `show_user_profile`, `edit_user_profile` | 10 | Abschnitt „Microsoft Entra ID“ im Profil (nur Backend) |
+| `show_user_profile`, `edit_user_profile` | 10 | Abschnitt „Microsoft Entra ID“ im Profil (nur Backend), Skript sperrt verwaltete Rollen in der Rollenauswahl |
+| `personal_options_update`, `edit_user_profile_update` | 1 | Rollen vor dem Speichern des Profils merken (nur Backend) |
+| `profile_update` | 20 | Gesperrte Rollen nach dem Speichern wiederherstellen bzw. entziehen (nach Members, nur nach dem Merken) |
 | `wp_login` | 10 | Einzelabgleich, wenn `bei_login_aktualisieren` aktiv ist und die Zugangsdaten vollständig sind |
 | `login_form`, `login_form_azuresync_sso`, `wp_login_errors` | 10 | SSO: Button, Start/Rückruf, Fehlermeldung (nur bei `sso_aktiv`) |
 | `attach_session_information` | 10 | SSO: `sid` von Microsoft in der neuen Sitzung merken |
 | `logout_redirect` | 100 | Nach der Abmeldung zum Logout von Microsoft (nur bei SSO-Sitzung und `sso_abmelden`) |
 | `login_form_azuresync_abmelden` | 10 | Front-Channel-Logout von Microsoft (nur bei `sso_abmelden`) |
-| `rest_api_init` | 10 | REST-Route `hbaes-azuresync/v1/profil` |
+| `rest_api_init` | 10 | REST-Routen `hbaes-azuresync/v1/profil` und `…/filterwerte` |
 | `manage_users_columns`, `manage_users_custom_column` | 10 | Spalte *Entra ID* in der Benutzerliste |
 | `init` | 10 | Textdomain `hbaes-azuresync` aus `languages/` laden |
 | `add_option_hbaes_azuresync_einstellungen`, `update_option_hbaes_azuresync_einstellungen` | 10 | Cron neu planen |
@@ -319,6 +344,13 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `Synchronisierung::ist_deaktiviert( int $benutzer_id )` | `bool` | Ob der Benutzer durch das Plugin deaktiviert ist |
 | `->synchronisierung->deaktivierte_loeschen( bool $probelauf )` | `string[]` | Seit mindestens `aktuelle_loeschfrist()` deaktivierte, verknüpfte Benutzer ohne Rolle und Inhalte löschen, Login-Namen zurück (unabhängig von der Option). Setzt fehlende Deaktivierungszeitpunkte |
 | `->synchronisierung->deaktivierte_sperren()` | `string[]` | Bei der Deinstallation: deaktivierte, verknüpfte Benutzer (keine Administratoren) sperren. Zufälliges Passwort, E-Mail `gesperrte_email()`, Sitzungen und Anwendungspasswörter löschen, ohne Benachrichtigungen. Login-Namen zurück |
+| `Synchronisierung::gesperrte( string $objekt_id = '' )` | `array<int,WP_User>` | Bei einer Deinstallation gesperrte, nicht wieder verknüpfte Benutzer (optional zu einer Objekt-ID) |
+| `->synchronisierung->wiederherstellen( WP_User $benutzer )` | `bool` | Gesperrten Benutzer wieder verknüpfen (E-Mail zurück, deaktiviert mit gemerkten Rollen). `false`, wenn keine Spur da ist oder die Objekt-ID schon verknüpft ist |
+| `->profilfelder->gesperrte_rollen( WP_User $benutzer )` | `string[]` | Im Profil gesperrte Rollen (verwaltete und Azure-Rollen), leer bei Administratoren, Deaktivierten und Unverknüpften |
+| `Profilliste::html( array $attribute )` / `::benutzer( array $attribute )` | `string` / `WP_User[]` | Ausgabe bzw. Benutzer der Liste (Attribute vorher mit `Profilliste::attribute()` bereinigen) |
+| `Profilliste::filterwerte()` | `array` | Auswahlwerte für den Editor |
+| `Profilliste::detail_url( int $seite, int $benutzer_id )` | `string` | Adresse der Detailseite mit `?profil=` |
+| `Profilblock::sichtbar( array $attribute )` | `bool` | Sichtbarkeit `alle` bzw. `angemeldet` |
 | `Synchronisierung::gesperrte_email( int $benutzer_id )` | `string` | `deaktiviert-<ID>@azuresync.invalid` (Top-Level-Domain `.invalid` nach RFC 2606, nie zustellbar) |
 | `->synchronisierung->aktuelle_loeschfrist()` | `int` | Löschfrist in Sekunden aus `loeschfrist_tage` (nach Filter) |
 | `Synchronisierung::loeschfrist( int $tage = 30 )` | `int` | Löschfrist in Sekunden zu `$tage`, Filter `hbaes_azuresync_loeschfrist` |
@@ -349,7 +381,7 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `->mailprotokoll->schreiben( array $eintrag )` / `->letzte( int $anzahl = 50 )` | `int` / `object[]` | Mail-Protokoll schreiben bzw. lesen (neueste zuerst) |
 | `->graph->wartezeit_zuruecksetzen()` | `void` | Wartezeit-Budget für einen neuen Vorgang zurücksetzen |
 | `GraphFehler::wiederholen_nach()` | `int` | Sekunden bis zu einem neuen Versuch (nur bei Abbruch wegen Drosselung, sonst 0) |
-| `Synchronisierung::nachlauf_planen( int $sekunden )` | `int` | Nachlauf planen (mindestens 60 s, nur einer zugleich), Zeitpunkt zurück |
+| `Synchronisierung::nachlauf_planen( int $sekunden, bool $nur_gruppen = false )` | `int` | Nachlauf planen (mindestens 60 s, nur einer zugleich, mit `$nur_gruppen` den Gruppen-Nachlauf, ein geplanter vollständiger deckt ihn ab), Zeitpunkt zurück |
 | `->graph->signaturschluessel( bool $neu = false )` | `array<string,string>` | Signaturschlüssel des Mandanten (kid → PEM), Cache 1 Tag. Wirft `GraphFehler` |
 | `GraphClient::rsa_pem( string $n, string $e )` | `string` | Öffentlicher RSA-Schlüssel als PEM aus Modulus und Exponent (Binärdaten) |
 | `->sso->abmelde_weiterleitung( string $ziel )` | `string` | Ziel nach der Abmeldung (Logout von Microsoft bei SSO-Sitzung) |

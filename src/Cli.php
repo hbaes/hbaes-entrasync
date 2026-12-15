@@ -134,7 +134,8 @@ final class Cli {
 		\WP_CLI::log( 'Intervall:     ' . $werte['intervall'] );
 		\WP_CLI::log( 'Nächster Lauf: ' . ( $naechst ? wp_date( 'Y-m-d H:i:s', $naechst ) : '–' ) );
 		$nachlauf = wp_next_scheduled( Plugin::NACHLAUF_HOOK );
-		\WP_CLI::log( 'Nachlauf:      ' . ( $nachlauf ? wp_date( 'Y-m-d H:i:s', $nachlauf ) . ' (nach Drosselung)' : '–' ) );
+		$gruppen  = wp_next_scheduled( Plugin::NACHLAUF_GRUPPEN_HOOK );
+		\WP_CLI::log( 'Nachlauf:      ' . ( $nachlauf ? wp_date( 'Y-m-d H:i:s', $nachlauf ) . ' (nach Drosselung)' : '–' ) . ( $gruppen ? ', nur Gruppen: ' . wp_date( 'Y-m-d H:i:s', $gruppen ) : '' ) );
 		\WP_CLI::log( 'SSO:           ' . ( $werte['sso_aktiv'] ? 'an' . ( $werte['sso_abmelden'] ? ', Abmeldung in beide Richtungen' : '' ) : 'aus' ) );
 		\WP_CLI::log( 'Letzter Lauf:  ' . ( $letzter ? $letzter->zeitpunkt . ' UTC, ' . $letzter->ausloeser . ', ' . $letzter->status : '–' ) );
 		\WP_CLI::log(
@@ -200,6 +201,82 @@ final class Cli {
 			$zeilen,
 			array( 'id', 'zeitpunkt', 'ausloeser', 'status', 'angelegt', 'aktualisiert', 'deaktiviert', 'reaktiviert', 'geloescht', 'unveraendert', 'probelauf', 'meldung' )
 		);
+	}
+
+	/**
+	 * Zeigt bei einer früheren Deinstallation gesperrte Benutzer und verknüpft sie auf Wunsch wieder.
+	 *
+	 * Wiederhergestellte Benutzer bekommen ihre Objekt-ID, die Original-E-Mail und die gemerkten Rollen zurück und
+	 * gelten als deaktiviert. Der nächste Abgleich reaktiviert sie, wenn sie in Entra ID aktiv sind. Das macht der
+	 * Abgleich auch von selbst, sobald er den Benutzer in Entra ID findet.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [<login>...]
+	 * : Nur diese Benutzer wiederherstellen.
+	 *
+	 * [--alle]
+	 * : Alle gesperrten Benutzer wiederherstellen.
+	 *
+	 * [--format=<format>]
+	 * : Ausgabeformat der Liste.
+	 * ---
+	 * default: table
+	 * options:
+	 *   - table
+	 *   - csv
+	 *   - json
+	 * ---
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     studio wp azuresync gesperrte
+	 *     studio wp azuresync gesperrte max.mustermann
+	 *     studio wp azuresync gesperrte --alle
+	 *
+	 * @param array<int, string>   $args  Logins.
+	 * @param array<string, mixed> $assoc Optionen.
+	 * @return void
+	 */
+	public function gesperrte( array $args, array $assoc ): void {
+		$gesperrt = Synchronisierung::gesperrte();
+		if ( ! $args && empty( $assoc['alle'] ) ) {
+			$zeilen = array();
+			foreach ( $gesperrt as $benutzer ) {
+				$seit     = (int) get_user_meta( $benutzer->ID, Synchronisierung::META_GESPERRT_SEIT, true );
+				$zeilen[] = array(
+					'login'     => $benutzer->user_login,
+					'email'     => (string) get_user_meta( $benutzer->ID, Synchronisierung::META_GESPERRT_EMAIL, true ),
+					'objekt_id' => (string) get_user_meta( $benutzer->ID, Synchronisierung::META_GESPERRT_OBJEKT_ID, true ),
+					'seit'      => $seit > 0 ? wp_date( 'Y-m-d', $seit ) : '',
+				);
+			}
+			if ( ! $zeilen ) {
+				\WP_CLI::success( 'Keine gesperrten Benutzer.' );
+				return;
+			}
+			\WP_CLI\Utils\format_items( (string) $assoc['format'], $zeilen, array( 'login', 'email', 'objekt_id', 'seit' ) );
+			return;
+		}
+		$fehler = 0;
+		foreach ( $args ? $args : wp_list_pluck( $gesperrt, 'user_login' ) as $login ) {
+			$benutzer = get_user_by( 'login', $login );
+			if ( ! $benutzer || ! isset( $gesperrt[ $benutzer->ID ] ) ) {
+				\WP_CLI::warning( $login . ': nicht gesperrt.' );
+				++$fehler;
+				continue;
+			}
+			if ( $this->synchronisierung->wiederherstellen( $benutzer ) ) {
+				\WP_CLI::log( $login . ': wiederhergestellt (deaktiviert bis zum nächsten Abgleich).' );
+			} else {
+				\WP_CLI::warning( $login . ': Objekt-ID ist schon mit einem anderen Konto verknüpft.' );
+				++$fehler;
+			}
+		}
+		if ( $fehler ) {
+			\WP_CLI::halt( 1 );
+		}
+		\WP_CLI::success( 'Fertig. Der nächste Abgleich reaktiviert Benutzer, die in Entra ID aktiv sind.' );
 	}
 
 	/**

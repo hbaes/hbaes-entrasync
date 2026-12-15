@@ -39,6 +39,13 @@ final class Profilfelder {
 	public const SPALTE = 'hbaes_azuresync';
 
 	/**
+	 * Rollen der gerade gespeicherten Profile vor dem Speichern (Benutzer-ID => Rollen).
+	 *
+	 * @var array<int, string[]>
+	 */
+	private array $rollen_vorher = array();
+
+	/**
 	 * Konstruktor.
 	 *
 	 * @param Einstellungen|null $einstellungen Einstellungen (für den Hinweis auf verwaltete Rollen).
@@ -77,6 +84,91 @@ final class Profilfelder {
 		add_action( 'edit_user_profile', array( $this, 'anzeigen' ) );
 		add_filter( 'manage_users_columns', array( $this, 'spalte_anmelden' ) );
 		add_filter( 'manage_users_custom_column', array( $this, 'spalte_inhalt' ), 10, 3 );
+		// Verwaltete Rollen beim Speichern des Profils schützen: vorher merken, nach Members (profile_update, 10)
+		// und dem Kern wiederherstellen.
+		add_action( 'personal_options_update', array( $this, 'rollen_merken' ), 1 );
+		add_action( 'edit_user_profile_update', array( $this, 'rollen_merken' ), 1 );
+		add_action( 'profile_update', array( $this, 'rollen_schuetzen' ), 20 );
+	}
+
+	/**
+	 * Rollen, die im Profil nicht von Hand geändert werden können, weil der Abgleich sie setzt: die von der
+	 * Rollenzuordnung verwalteten Rollen (zugeordnete und Standardrolle) und, wenn „Gruppen als Rollen“ an ist, alle
+	 * Azure-Rollen. Nur bei verknüpften, aktiven Benutzern ohne Administratorrechte (die überspringt der Abgleich).
+	 *
+	 * @param \WP_User $benutzer Benutzer.
+	 * @return string[] Rollen-Slugs.
+	 */
+	public function gesperrte_rollen( \WP_User $benutzer ): array {
+		if ( ! $this->einstellungen || ! self::abgeglichen( $benutzer ) ) {
+			return array();
+		}
+		$rollen = $this->einstellungen->verwaltete_rollen();
+		if ( $this->einstellungen->wert( 'gruppen_als_rollen' ) ) {
+			foreach ( array_keys( wp_roles()->get_names() ) as $rolle ) {
+				if ( str_starts_with( (string) $rolle, Gruppen::ROLLEN_PRAEFIX ) ) {
+					$rollen[] = (string) $rolle;
+				}
+			}
+		}
+		return array_values( array_unique( $rollen ) );
+	}
+
+	/**
+	 * Ob der Abgleich die Rollen dieses Benutzers anfasst: verknüpft, nicht deaktiviert, kein Administrator.
+	 *
+	 * @param \WP_User $benutzer Benutzer.
+	 * @return bool
+	 */
+	private static function abgeglichen( \WP_User $benutzer ): bool {
+		return '' !== (string) get_user_meta( $benutzer->ID, Synchronisierung::META_OBJEKT_ID, true )
+			&& ! Synchronisierung::ist_deaktiviert( $benutzer->ID )
+			&& ! in_array( 'administrator', $benutzer->roles, true )
+			&& ! is_super_admin( $benutzer->ID );
+	}
+
+	/**
+	 * Merkt sich die Rollen vor dem Speichern eines Profils (personal_options_update, edit_user_profile_update).
+	 *
+	 * @param int $benutzer_id Benutzer-ID.
+	 * @return void
+	 */
+	public function rollen_merken( $benutzer_id ): void {
+		$benutzer = get_userdata( (int) $benutzer_id );
+		if ( $benutzer ) {
+			$this->rollen_vorher[ $benutzer->ID ] = array_values( array_map( 'strval', $benutzer->roles ) );
+		}
+	}
+
+	/**
+	 * Stellt nach dem Speichern eines Profils die gesperrten Rollen wieder her (profile_update, nach Members): fehlt
+	 * eine, die vorher da war, kommt sie zurück, ist eine neu dazugekommen, wird sie wieder entzogen.
+	 *
+	 * @param int $benutzer_id Benutzer-ID.
+	 * @return void
+	 */
+	public function rollen_schuetzen( $benutzer_id ): void {
+		$benutzer_id = (int) $benutzer_id;
+		if ( ! isset( $this->rollen_vorher[ $benutzer_id ] ) ) {
+			return;
+		}
+		$vorher = $this->rollen_vorher[ $benutzer_id ];
+		unset( $this->rollen_vorher[ $benutzer_id ] );
+		clean_user_cache( $benutzer_id );
+		$benutzer = get_userdata( $benutzer_id );
+		if ( ! $benutzer ) {
+			return;
+		}
+		$jetzt = array_map( 'strval', $benutzer->roles );
+		foreach ( $this->gesperrte_rollen( $benutzer ) as $rolle ) {
+			$war = in_array( $rolle, $vorher, true );
+			$ist = in_array( $rolle, $jetzt, true );
+			if ( $war && ! $ist ) {
+				$benutzer->add_role( $rolle );
+			} elseif ( ! $war && $ist ) {
+				$benutzer->remove_role( $rolle );
+			}
+		}
 	}
 
 	/**
@@ -95,6 +187,11 @@ final class Profilfelder {
 			return $leer;
 		}
 		$rollen = array_map( 'strval', $benutzer->roles );
+		if ( ! self::abgeglichen( $benutzer ) ) {
+			// Administratoren und Deaktivierte überspringt die Rollenzuordnung.
+			$leer['azure'] = array_values( array_filter( $rollen, static fn( string $r ): bool => str_starts_with( $r, Gruppen::ROLLEN_PRAEFIX ) ) );
+			return $leer;
+		}
 		return array(
 			'zuordnung' => $this->einstellungen ? array_values( array_intersect( $rollen, $this->einstellungen->verwaltete_rollen() ) ) : array(),
 			'azure'     => array_values( array_filter( $rollen, static fn( string $r ): bool => str_starts_with( $r, Gruppen::ROLLEN_PRAEFIX ) ) ),
@@ -247,6 +344,27 @@ final class Profilfelder {
 			<?php endforeach; ?>
 		</table>
 		<?php
+		$this->rollenauswahl_sperren( $benutzer );
+	}
+
+	/**
+	 * Sperrt die gesperrten Rollen in der Rollenauswahl von Members (Checkboxen members_user_roles[]). Geschützt sind sie
+	 * zusätzlich beim Speichern (rollen_schuetzen()), das Skript ist nur die Anzeige.
+	 *
+	 * @param \WP_User $benutzer Benutzer.
+	 * @return void
+	 */
+	private function rollenauswahl_sperren( \WP_User $benutzer ): void {
+		$rollen = $this->gesperrte_rollen( $benutzer );
+		if ( ! $rollen ) {
+			return;
+		}
+		$skript = sprintf(
+			'document.addEventListener("DOMContentLoaded",function(){var r=%1$s,t=%2$s;document.querySelectorAll(\'input[name="members_user_roles[]"]\').forEach(function(c){if(r.indexOf(c.value)<0){return;}c.disabled=true;var s=document.createElement("span");s.className="description hbaes-azuresync-gesperrt";s.textContent=" "+t;c.parentNode.appendChild(s);});});',
+			(string) wp_json_encode( $rollen ),
+			(string) wp_json_encode( __( '(aus Entra ID)', 'hbaes-azuresync' ) )
+		);
+		wp_print_inline_script_tag( $skript );
 	}
 
 	/**
@@ -259,11 +377,11 @@ final class Profilfelder {
 		$verwaltet = $this->verwaltete_rollen( $benutzer );
 		$teile     = array();
 		$alle      = $this->einstellungen ? $this->einstellungen->verwaltete_rollen() : array();
-		if ( $alle ) {
+		if ( $alle && self::abgeglichen( $benutzer ) ) {
 			$teile[] = esc_html(
 				sprintf(
 					/* translators: 1: Rollen des Benutzers, 2: alle verwalteten Rollen */
-					__( 'Per Rollenzuordnung: %1$s. Verwaltet werden %2$s. Diese Rollen setzt der Abgleich nach den Gruppen in Entra ID, Änderungen von Hand werden beim nächsten Abgleich überschrieben.', 'hbaes-azuresync' ),
+					__( 'Per Rollenzuordnung: %1$s. Verwaltet werden %2$s. Diese Rollen setzt der Abgleich nach den Gruppen in Entra ID, in der Rollenauswahl sind sie deshalb gesperrt.', 'hbaes-azuresync' ),
 					$verwaltet['zuordnung'] ? implode( ', ', self::rollennamen( $verwaltet['zuordnung'] ) ) : __( 'keine', 'hbaes-azuresync' ),
 					implode( ', ', self::rollennamen( $alle ) )
 				)

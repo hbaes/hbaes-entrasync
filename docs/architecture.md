@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.6.0, Schema-Version 4. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 1.7.0, Schema-Version 4. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -56,11 +56,12 @@ PSR-4 unter `src/`, Namespace `Hbaes\AzureSync\`. Eigener Autoloader in `src/aut
 | `GraphFehler` | `RuntimeException` für Anmelde-, Verbindungs- und API-Fehler. Code = HTTP-Status (0 bei Verbindungsfehlern) |
 | `Synchronisierung` | Vollständiger Abgleich (`ausfuehren()`), Einzelabgleich (`benutzer_aktualisieren()`), Sperre |
 | `Protokoll` | Schema per `dbDelta()`, Einträge schreiben, lesen und aufräumen |
-| `Profilfelder` | Zusätzliche Felder (Telefon, Mobiltelefon, Position, Abteilung, Adresse, Manager) als Benutzer-Metas speichern. Schreibgeschützter Abschnitt „Microsoft Entra ID“ im Benutzerprofil (nur Backend) mit „Verwaltete Rollen“ (Rollenzuordnung, Azure-Rollen), Spalte *Entra ID* in der Benutzerliste |
+| `Profilfelder` | Zusätzliche Felder (Telefon, Mobiltelefon, Position, Abteilung, Adresse, Manager) als Benutzer-Metas speichern. Schreibgeschützter Abschnitt „Microsoft Entra ID“ im Benutzerprofil (nur Backend) mit „Verwaltete Rollen“ (Rollenzuordnung, Azure-Rollen), Spalte *Entra ID* in der Benutzerliste. Sperrt verwaltete Rollen in der Rollenauswahl (Members) und schützt sie beim Speichern des Profils |
 | `Profilfoto` | Profilfoto bei geändertem ETag laden, prüfen, auf 256×256 zuschneiden und speichern. Avatar über `pre_get_avatar_data`, Aufräumen bei `delete_user` |
 | `Gruppen` | Alle Entra-Gruppen als Rollen `azure_<Objekt-ID>` / „Azure: <Gruppenname>“ ohne Rechte. Zuweisung an verknüpfte Benutzer (transitiv) zusätzlich zur Hauptrolle, Rollen gelöschter Gruppen entfernen |
 | `Ereignisse` | Anmeldesperre (`authenticate`, Anwendungspasswörter über `wp_authenticate_application_password_errors`) und Abgleich nach `wp_login` |
-| `Profilblock` | Registriert die dynamischen Blöcke `hbaes-azuresync/profil` und `…/profilfeld` aus `blocks/` und rendert sie (Benutzer aus Attribut oder Beitragsautor, Feldwerte aus `Profilfelder`, Foto über `get_avatar()`). REST-Route `hbaes-azuresync/v1/profil` für die Vorschau im Editor |
+| `Profilblock` | Registriert die dynamischen Blöcke `hbaes-azuresync/profil` und `…/profilfeld` aus `blocks/` und rendert sie (Benutzer aus Attribut oder Beitragsautor, Feldwerte aus `Profilfelder`, Foto über `get_avatar()`). REST-Route `hbaes-azuresync/v1/profil` für die Vorschau im Editor. Benutzer aus `?profil=<ID>` (Detailseite), Sichtbarkeit |
+| `Profilliste` | Block `hbaes-azuresync/profilliste`: verknüpfte, aktive Benutzer als Tabelle oder Karten, feste Filter (`WP_User_Query`), Suche und Auswahl für Besucher (`view.js`), Details-Button. REST-Route `hbaes-azuresync/v1/filterwerte` für den Editor |
 | `Sso` | Anmeldung mit Microsoft (OpenID Connect, Authorization-Code-Flow mit PKCE): Button auf `wp-login.php`, Start, Rückruf, Prüfung des ID-Tokens (Claims und Signatur), Abmeldung in beide Richtungen |
 | `Cli` | WP-CLI-Befehl `azuresync` |
 | `Muster` | White-/Blacklists: Mustervergleich mit `*`/`%`, `zugelassen()`, Bereinigung der Listen |
@@ -110,7 +111,8 @@ bis zu dreimal und wartet dabei nach `Retry-After` (sonst 2, 4, 8 s).
 `teilweise` (Rollenzuordnung, Gruppen). Bei den Auslösern `cron`, `admin`, `cli` und `nachlauf` und nicht im Probelauf
 plant `Synchronisierung::nachlauf_planen()` einen einmaligen Cron `hbaes_azuresync_nachlauf` (frühestens nach einer
 Minute, nur einer zugleich), der den Abgleich mit Auslöser `nachlauf` wiederholt. Hinweis im Ergebnis: „Graph drosselt:
-Nachlauf geplant für … UTC.“
+Nachlauf geplant für … UTC.“ Der reine Gruppenabgleich plant entsprechend `hbaes_azuresync_nachlauf_gruppen`
+(Gruppenabgleich mit Auslöser `nachlauf`), außer ein vollständiger Nachlauf ist schon geplant, der die Gruppen abdeckt.
 
 Im **Probelauf** laufen alle Schritte, nur ohne Schreibzugriffe auf Benutzer. Die Zähler zeigen, was passieren würde.
 
@@ -233,6 +235,14 @@ werden die drei Metas gelöscht.
    passiert nichts (Warnung, Status `teilweise`).
 
 Kosten: eine Abfrage für die Gruppenliste plus eine je Gruppe (plus Paging).
+
+**Gesperrte Rollen im Profil:** Bei verknüpften, aktiven Benutzern (keine Administratoren) gelten als gesperrt die
+verwalteten Rollen der Rollenzuordnung (`Einstellungen::verwaltete_rollen()`) und, wenn `gruppen_als_rollen` an ist, alle
+Azure-Rollen (`Profilfelder::gesperrte_rollen()`). Ein Inline-Skript deaktiviert ihre Checkboxen in der Rollenauswahl von
+Members (`members_user_roles[]`) mit dem Zusatz „(aus Entra ID)“. Serverseitig merkt `personal_options_update` /
+`edit_user_profile_update` (Priorität 1) die Rollen vor dem Speichern, `profile_update` (Priorität 20, nach Members)
+stellt entzogene gesperrte Rollen wieder her und entzieht neu vergebene. Andere Rollen bleiben frei. Abgleich,
+Massenaktionen und `set_role()` aus Code sind davon nicht betroffen.
 
 **Nur Gruppenabgleich** (`Synchronisierung::gruppen_ausfuehren()`, Button bzw. `studio wp azuresync gruppen`): dieselben
 Schritte 1–5 für die vorhandenen, verknüpften Benutzer, ohne Benutzerabfrage. Es werden keine Benutzer angelegt,
@@ -455,6 +465,10 @@ tägliche Cron).
 | `hbaes_azuresync_foto_geprueft` | Unix-Zeit der letzten Foto-Prüfung | jede Foto-Prüfung (nicht im Probelauf) |
 | `hbaes_azuresync_sso_sid` | `sid` von Microsoft (mehrfach, höchstens 20) | SSO-Anmeldung mit `sid`, gelöscht beim Front-Channel-Logout |
 | `session_tokens` (Kern) | Schlüssel `hbaes_azuresync_sid` je Sitzung | SSO-Anmeldung (`attach_session_information`) |
+| `hbaes_azuresync_gesperrt_objekt_id` | Entra-Objekt-ID | Deinstallation (`deaktivierte_sperren()`), **bleibt nach der Deinstallation**, gelöscht beim Wiederherstellen |
+| `hbaes_azuresync_gesperrt_email` | Ursprüngliche E-Mail-Adresse | wie oben |
+| `hbaes_azuresync_gesperrt_rollen` | Gemerkte Rollen (Array) | wie oben |
+| `hbaes_azuresync_gesperrt_seit` | Unix-Zeit der Deaktivierung | wie oben |
 
 ### Profilfotos (Dateien)
 
@@ -480,6 +494,7 @@ tägliche Cron).
 | `hbaes_azuresync_sso_sitzung` | Cookie (Sitzung) | SSO: per Microsoft angemeldet, Abmeldung auch bei Microsoft |
 | `hbaes_azuresync_jwks_<md5(mandant)>` | Transient (1 Tag) | Signaturschlüssel des Mandanten (kid → PEM) |
 | `hbaes_azuresync_nachlauf` | Cron (einmalig) | Nachlauf nach Drosselung |
+| `hbaes_azuresync_nachlauf_gruppen` | Cron (einmalig) | Nachlauf nach Drosselung im reinen Gruppenabgleich |
 
 ### Schema-Versionen
 
@@ -505,5 +520,6 @@ bearbeitbar und vergibt Rechte an sie.
 | Aktivierung | Beide Tabellen anlegen, Option ohne Autoload anlegen, Cron je nach Intervall und täglichen Aufräum-Cron planen |
 | `plugins_loaded` | Schema-Version prüfen, ggf. `dbDelta()` |
 | Einstellungen gespeichert | `cron_planen()`: Cron mit neuem Intervall neu planen oder entfernen (`aus`) |
-| Deaktivierung | Alle Crons (Abgleich, Aufräumen, Nachlauf) entfernen, alle Daten bleiben |
-| Deinstallation (`uninstall.php`) | Alle Crons, Token- und JWKS-Transient, beide Tabellen, Optionen, alle Benutzer-Metas des Plugins, den Fotoordner und alle Azure-Rollen löschen. **Die WP-Benutzer bleiben bestehen**, außer mit der Option `deaktivierte_loeschen`: Dann werden seit Ablauf der Löschfrist deaktivierte Benutzer ohne Inhalte vorher gelöscht. Übrige deaktivierte Benutzer werden gesperrt (`deaktivierte_sperren()`: zufälliges Passwort, E-Mail `deaktiviert-<ID>@azuresync.invalid`, keine Sitzungen und Anwendungspasswörter), weil die Anmeldesperre des Plugins wegfällt |
+| Deaktivierung | Alle Crons (Abgleich, Aufräumen, beide Nachläufe) entfernen, alle Daten bleiben |
+| Deinstallation (`uninstall.php`) | Alle Crons, Token- und JWKS-Transient, beide Tabellen, Optionen, alle Benutzer-Metas des Plugins, den Fotoordner und alle Azure-Rollen löschen. **Die WP-Benutzer bleiben bestehen**, außer mit der Option `deaktivierte_loeschen`: Dann werden seit Ablauf der Löschfrist deaktivierte Benutzer ohne Inhalte vorher gelöscht. Übrige deaktivierte Benutzer werden gesperrt (`deaktivierte_sperren()`: zufälliges Passwort, E-Mail `deaktiviert-<ID>@azuresync.invalid`, keine Sitzungen und Anwendungspasswörter), weil die Anmeldesperre des Plugins wegfällt. Sie behalten die Metas `hbaes_azuresync_gesperrt_*` (Spur) |
+| Neuinstallation | Der Abgleich findet gesperrte Benutzer über `hbaes_azuresync_gesperrt_objekt_id` (`Synchronisierung::gesperrte()`) und stellt sie wieder her (`wiederherstellen()`): Objekt-ID, ursprüngliche E-Mail (nur wenn noch `deaktiviert-<ID>@azuresync.invalid` gesetzt und frei), Deaktivierung mit Zeitpunkt und gemerkten Rollen. Danach gilt die normale Entscheidung (reaktivieren, wenn aktiv). Detail „Wiederhergestellt“ |

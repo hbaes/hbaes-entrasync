@@ -147,7 +147,21 @@ if ( ! $vorher ) {
 	wp_clear_scheduled_hook( Plugin::NACHLAUF_HOOK );
 	$zeit = Synchronisierung::nachlauf_planen( 5 );
 	az_pruefen( $zeit >= time() + MINUTE_IN_SECONDS - 5, 'Nachlauf frühestens nach einer Minute' );
+	az_pruefen( Synchronisierung::nachlauf_planen( 300, true ) === $zeit && ! wp_next_scheduled( Plugin::NACHLAUF_GRUPPEN_HOOK ), 'Geplanter vollständiger Nachlauf deckt die Gruppen ab' );
 	wp_clear_scheduled_hook( Plugin::NACHLAUF_HOOK );
+	if ( ! wp_next_scheduled( Plugin::NACHLAUF_GRUPPEN_HOOK ) ) {
+		$zeit = Synchronisierung::nachlauf_planen( 300, true );
+		az_pruefen( wp_next_scheduled( Plugin::NACHLAUF_GRUPPEN_HOOK ) === $zeit && ! wp_next_scheduled( Plugin::NACHLAUF_HOOK ), 'Nachlauf nur für den Gruppenabgleich' );
+		wp_clear_scheduled_hook( Plugin::NACHLAUF_GRUPPEN_HOOK );
+	}
 } else {
 	az_pruefen( true, 'Nachlauf-Test übersprungen (echter Nachlauf geplant)' );
 }
+
+// Gruppenabgleich bricht bei langer Drosselung ab (Testlauf: kein Nachlauf).
+$GLOBALS['az_einstellungen']['gruppen_als_rollen'] = true;
+$vorher_gruppen                                    = wp_next_scheduled( Plugin::NACHLAUF_GRUPPEN_HOOK );
+az_drosseln( array( array( 429, '300' ) ) );
+$e = Plugin::instanz()->synchronisierung->gruppen_ausfuehren( 'test' );
+az_pruefen( 'fehler' === $e['status'] && str_contains( implode( ' ', $e['fehler'] ), 'drosselt' ), 'Gruppenabgleich mit Retry-After 300: Abbruch mit Meldung' );
+az_pruefen( wp_next_scheduled( Plugin::NACHLAUF_GRUPPEN_HOOK ) === $vorher_gruppen, 'Testlauf plant keinen Gruppen-Nachlauf' );

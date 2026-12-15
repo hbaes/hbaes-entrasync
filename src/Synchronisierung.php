@@ -27,6 +27,15 @@ final class Synchronisierung {
 	/** Unix-Zeit der Deaktivierung (Grundlage der Löschfrist). */
 	public const META_DEAKTIVIERT_SEIT = 'hbaes_azuresync_deaktiviert_seit';
 
+	/**
+	 * Spur gesperrter Benutzer: bleibt bei der Deinstallation stehen, damit eine Neuinstallation das Konto wieder
+	 * verknüpfen kann, statt ein zweites anzulegen.
+	 */
+	public const META_GESPERRT_OBJEKT_ID = 'hbaes_azuresync_gesperrt_objekt_id';
+	public const META_GESPERRT_EMAIL     = 'hbaes_azuresync_gesperrt_email';
+	public const META_GESPERRT_ROLLEN    = 'hbaes_azuresync_gesperrt_rollen';
+	public const META_GESPERRT_SEIT      = 'hbaes_azuresync_gesperrt_seit';
+
 	/** Deaktivierte Benutzer werden frühestens nach so vielen Tagen gelöscht (Filter hbaes_azuresync_loeschfrist). */
 	public const LOESCHFRIST_TAGE = 30;
 
@@ -43,7 +52,7 @@ final class Synchronisierung {
 	public const NACHLAUF_AUSLOESER = array( 'cron', 'admin', 'cli', 'nachlauf' );
 
 	/** Reihenfolge der Detailzeilen im Protokoll (weitere Arten, z. B. aus Gruppen, folgen danach). */
-	private const DETAIL_ARTEN = array( 'Angelegt', 'Reaktiviert', 'Aktualisiert', 'Deaktiviert', 'Standardrolle ergänzt', 'Rollen zugewiesen', 'Rollen entzogen' );
+	private const DETAIL_ARTEN = array( 'Angelegt', 'Wiederhergestellt', 'Reaktiviert', 'Aktualisiert', 'Deaktiviert', 'Standardrolle ergänzt', 'Rollen zugewiesen', 'Rollen entzogen' );
 
 	/**
 	 * Anzahl der Benutzer, denen im laufenden Abgleich die Standardrolle ergänzt wurde (für den Hinweis).
@@ -254,6 +263,10 @@ final class Synchronisierung {
 			$this->sperre_loesen();
 		}
 
+		if ( $this->nachlauf > 0 && in_array( $ausloeser, self::NACHLAUF_AUSLOESER, true ) && ! $probelauf ) {
+			$zeitpunkt              = self::nachlauf_planen( $this->nachlauf, true );
+			$ergebnis['hinweise'][] = sprintf( 'Graph drosselt: Nachlauf geplant für %s UTC.', gmdate( 'Y-m-d H:i', $zeitpunkt ) );
+		}
 		$ergebnis['details'] = $this->details_zeilen();
 		$this->protokoll->schreiben( $ausloeser, $ergebnis );
 		return $ergebnis;
@@ -342,19 +355,24 @@ final class Synchronisierung {
 	}
 
 	/**
-	 * Plant einen einmaligen Nachlauf (Plugin::NACHLAUF_HOOK), frühestens nach $sekunden, mindestens eine Minute.
-	 * Ist schon einer geplant, bleibt es bei diesem.
+	 * Plant einen einmaligen Nachlauf, frühestens nach $sekunden, mindestens eine Minute: Plugin::NACHLAUF_HOOK
+	 * (vollständiger Abgleich) bzw. Plugin::NACHLAUF_GRUPPEN_HOOK (nur Gruppen). Ist schon einer geplant, bleibt es bei
+	 * diesem. Ein geplanter vollständiger Nachlauf deckt auch die Gruppen ab.
 	 *
-	 * @param int $sekunden Wartezeit aus Retry-After.
+	 * @param int  $sekunden    Wartezeit aus Retry-After.
+	 * @param bool $nur_gruppen Nachlauf für den Gruppenabgleich.
 	 * @return int Unix-Zeit des (geplanten bzw. schon vorhandenen) Nachlaufs.
 	 */
-	public static function nachlauf_planen( int $sekunden ): int {
-		$geplant = wp_next_scheduled( Plugin::NACHLAUF_HOOK );
-		if ( $geplant ) {
-			return (int) $geplant;
+	public static function nachlauf_planen( int $sekunden, bool $nur_gruppen = false ): int {
+		$hooks = $nur_gruppen ? array( Plugin::NACHLAUF_HOOK, Plugin::NACHLAUF_GRUPPEN_HOOK ) : array( Plugin::NACHLAUF_HOOK );
+		foreach ( $hooks as $hook ) {
+			$geplant = wp_next_scheduled( $hook );
+			if ( $geplant ) {
+				return (int) $geplant;
+			}
 		}
 		$zeitpunkt = time() + max( MINUTE_IN_SECONDS, $sekunden );
-		wp_schedule_single_event( $zeitpunkt, Plugin::NACHLAUF_HOOK );
+		wp_schedule_single_event( $zeitpunkt, $nur_gruppen ? Plugin::NACHLAUF_GRUPPEN_HOOK : Plugin::NACHLAUF_HOOK );
 		return $zeitpunkt;
 	}
 
@@ -763,6 +781,17 @@ final class Synchronisierung {
 			return $treffer[0];
 		}
 
+		// Nach einer Neuinstallation: bei der Deinstallation gesperrtes Konto wieder verknüpfen.
+		$gesperrt = self::gesperrte( $eintrag['objekt_id'] );
+		if ( $gesperrt ) {
+			$benutzer = reset( $gesperrt );
+			$this->detail( 'Wiederhergestellt', $benutzer->user_login );
+			if ( ! $probelauf ) {
+				$this->wiederherstellen( $benutzer );
+			}
+			return $benutzer;
+		}
+
 		$benutzer = $this->kandidat( $eintrag );
 		if ( ! $benutzer || '' !== (string) get_user_meta( $benutzer->ID, self::META_OBJEKT_ID, true ) ) {
 			return null;
@@ -1075,6 +1104,7 @@ final class Synchronisierung {
 			if ( ! $benutzer || ! self::ist_deaktiviert( $benutzer->ID ) || $this->geschuetzt( $benutzer ) ) {
 				continue;
 			}
+			$email    = $benutzer->user_email;
 			$ergebnis = wp_update_user(
 				array(
 					'ID'         => $benutzer->ID,
@@ -1084,6 +1114,12 @@ final class Synchronisierung {
 			if ( is_wp_error( $ergebnis ) ) {
 				continue;
 			}
+			// Spur für eine Neuinstallation (wird bei der Deinstallation nicht gelöscht).
+			$rollen = get_user_meta( $benutzer->ID, self::META_ROLLEN, true );
+			update_user_meta( $benutzer->ID, self::META_GESPERRT_OBJEKT_ID, (string) get_user_meta( $benutzer->ID, self::META_OBJEKT_ID, true ) );
+			update_user_meta( $benutzer->ID, self::META_GESPERRT_EMAIL, $email );
+			update_user_meta( $benutzer->ID, self::META_GESPERRT_ROLLEN, is_array( $rollen ) ? $rollen : array() );
+			update_user_meta( $benutzer->ID, self::META_GESPERRT_SEIT, (int) get_user_meta( $benutzer->ID, self::META_DEAKTIVIERT_SEIT, true ) );
 			// wp_set_password() leert auch den Schlüssel für „Passwort vergessen“.
 			wp_set_password( wp_generate_password( 64, true, true ), $benutzer->ID );
 			\WP_Session_Tokens::get_instance( $benutzer->ID )->destroy_all();
@@ -1093,6 +1129,69 @@ final class Synchronisierung {
 		remove_filter( 'send_email_change_email', '__return_false' );
 		remove_filter( 'send_password_change_email', '__return_false' );
 		return $gesperrt;
+	}
+
+	/**
+	 * Bei einer Deinstallation gesperrte Benutzer (mit Spur), optional nur zu einer Objekt-ID.
+	 *
+	 * @param string $objekt_id Objekt-ID ('' = alle).
+	 * @return array<int, \WP_User> Benutzer-ID => Benutzer.
+	 */
+	public static function gesperrte( string $objekt_id = '' ): array {
+		$abfrage = array(
+			'meta_key' => self::META_GESPERRT_OBJEKT_ID, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			'orderby'  => 'login',
+		);
+		if ( '' !== $objekt_id ) {
+			$abfrage['meta_value'] = $objekt_id; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+		}
+		$treffer = array();
+		foreach ( get_users( $abfrage ) as $benutzer ) {
+			// Schon wieder verknüpfte Konten (Objekt-ID gesetzt) zählen nicht mehr.
+			if ( '' === (string) get_user_meta( $benutzer->ID, self::META_OBJEKT_ID, true ) ) {
+				$treffer[ $benutzer->ID ] = $benutzer;
+			}
+		}
+		return $treffer;
+	}
+
+	/**
+	 * Verknüpft einen bei der Deinstallation gesperrten Benutzer wieder: Objekt-ID, Original-E-Mail (wenn frei) und die
+	 * gemerkten Rollen. Er gilt danach als vom Plugin deaktiviert, der nächste Abgleich reaktiviert ihn, wenn er in
+	 * Entra ID aktiv ist. Das zufällige Passwort bleibt (Anmeldung per SSO oder „Passwort vergessen“).
+	 *
+	 * @param \WP_User $benutzer Benutzer mit Spur (gesperrte()).
+	 * @return bool Ob er wiederhergestellt wurde.
+	 */
+	public function wiederherstellen( \WP_User $benutzer ): bool {
+		$objekt_id = (string) get_user_meta( $benutzer->ID, self::META_GESPERRT_OBJEKT_ID, true );
+		if ( '' === $objekt_id || $this->benutzer_zu_objekt_id( $objekt_id ) ) {
+			return false;
+		}
+		$email = (string) get_user_meta( $benutzer->ID, self::META_GESPERRT_EMAIL, true );
+		if ( is_email( $email ) && ! email_exists( $email ) && self::gesperrte_email( $benutzer->ID ) === $benutzer->user_email ) {
+			add_filter( 'send_email_change_email', '__return_false' );
+			wp_update_user(
+				array(
+					'ID'         => $benutzer->ID,
+					'user_email' => $email,
+				)
+			);
+			remove_filter( 'send_email_change_email', '__return_false' );
+		}
+		$rollen = get_user_meta( $benutzer->ID, self::META_GESPERRT_ROLLEN, true );
+		$seit   = (int) get_user_meta( $benutzer->ID, self::META_GESPERRT_SEIT, true );
+		update_user_meta( $benutzer->ID, self::META_OBJEKT_ID, $objekt_id );
+		update_user_meta( $benutzer->ID, self::META_DEAKTIVIERT, 1 );
+		update_user_meta( $benutzer->ID, self::META_DEAKTIVIERT_SEIT, $seit > 0 ? $seit : time() );
+		if ( is_array( $rollen ) && $rollen ) {
+			update_user_meta( $benutzer->ID, self::META_ROLLEN, $rollen );
+		}
+		foreach ( array( self::META_GESPERRT_OBJEKT_ID, self::META_GESPERRT_EMAIL, self::META_GESPERRT_ROLLEN, self::META_GESPERRT_SEIT ) as $schluessel ) {
+			delete_user_meta( $benutzer->ID, $schluessel );
+		}
+		clean_user_cache( $benutzer->ID );
+		return true;
 	}
 
 	/**

@@ -26,6 +26,9 @@ final class Plugin {
 	/** Einmaliger Cron: Nachlauf eines Abgleichs, den Graph wegen Drosselung abgebrochen hat. */
 	public const NACHLAUF_HOOK = 'hbaes_azuresync_nachlauf';
 
+	/** Einmaliger Cron: Nachlauf eines Gruppenabgleichs, den Graph wegen Drosselung abgebrochen hat. */
+	public const NACHLAUF_GRUPPEN_HOOK = 'hbaes_azuresync_nachlauf_gruppen';
+
 	/**
 	 * Einzige Instanz.
 	 *
@@ -111,6 +114,13 @@ final class Plugin {
 	public readonly Profilblock $profilblock;
 
 	/**
+	 * Gutenberg-Block „Entra-Profilliste“.
+	 *
+	 * @var Profilliste
+	 */
+	public readonly Profilliste $profilliste;
+
+	/**
 	 * Erzeugt die Dienste (keine Hooks, keine Datenbankzugriffe).
 	 */
 	private function __construct() {
@@ -125,6 +135,7 @@ final class Plugin {
 		$this->sso              = new Sso( $this->einstellungen, $this->graph, $this->synchronisierung );
 		$this->mailversand      = new Mailversand( $this->einstellungen, $this->graph, $this->mailprotokoll );
 		$this->profilblock      = new Profilblock();
+		$this->profilliste      = new Profilliste();
 	}
 
 	/**
@@ -164,6 +175,12 @@ final class Plugin {
 				$this->synchronisierung->ausfuehren( 'nachlauf' );
 			}
 		);
+		add_action(
+			self::NACHLAUF_GRUPPEN_HOOK,
+			function (): void {
+				$this->synchronisierung->gruppen_ausfuehren( 'nachlauf' );
+			}
+		);
 		add_action( 'init', array( $this, 'aufraeumen_planen' ) );
 
 		// Intervall geändert → Cron neu planen.
@@ -175,6 +192,7 @@ final class Plugin {
 		$this->sso->registrieren();
 		$this->mailversand->registrieren();
 		$this->profilblock->registrieren();
+		$this->profilliste->registrieren();
 
 		// Übersetzungen aus languages/ (Quellsprache der Texte ist Deutsch).
 		add_action(
@@ -215,6 +233,7 @@ final class Plugin {
 		wp_clear_scheduled_hook( self::CRON_HOOK );
 		wp_clear_scheduled_hook( self::AUFRAEUMEN_HOOK );
 		wp_clear_scheduled_hook( self::NACHLAUF_HOOK );
+		wp_clear_scheduled_hook( self::NACHLAUF_GRUPPEN_HOOK );
 	}
 
 	/**
@@ -257,11 +276,13 @@ final class Plugin {
 		if ( $this->einstellungen->wert( 'deaktivierte_loeschen' ) ) {
 			$this->synchronisierung->deaktivierte_loeschen( false );
 		}
-		// Ohne Plugin gibt es keine Anmeldesperre mehr: übrige Deaktivierte dauerhaft sperren.
+		// Ohne Plugin gibt es keine Anmeldesperre mehr: übrige Deaktivierte dauerhaft sperren. Ihre Spur
+		// (META_GESPERRT_*) bleibt stehen, damit eine Neuinstallation sie wieder verknüpft statt doppelt anlegt.
 		$this->synchronisierung->deaktivierte_sperren();
 		wp_clear_scheduled_hook( self::CRON_HOOK );
 		wp_clear_scheduled_hook( self::AUFRAEUMEN_HOOK );
 		wp_clear_scheduled_hook( self::NACHLAUF_HOOK );
+		wp_clear_scheduled_hook( self::NACHLAUF_GRUPPEN_HOOK );
 		delete_transient( $this->graph->token_schluessel() );
 		delete_transient( $this->graph->signaturschluessel_transient() );
 		delete_transient( Admin\Einstellungsseite::TRANSIENT_GRUPPEN );

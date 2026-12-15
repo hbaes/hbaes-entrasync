@@ -6,14 +6,14 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.6.0 |
-| Schema-Version | 3 |
+| Version | 1.7.0 |
+| Schema-Version | 4 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
 | Benötigt | Plugin [Members](https://wordpress.org/plugins/members/) (mehrere Rollen je Benutzer, Rechte für die Azure-Rollen) |
 | Entra ID | App-Registrierung in Entra ID mit der Anwendungsberechtigung `User.Read.All` (für Gruppen zusätzlich `GroupMember.Read.All`), für den Mailversand `Mail.Send` und für Anhänge über 3 MB `Mail.ReadWrite`, beide als Exchange-Rolle auf das Absenderpostfach beschränkt (siehe [Installation](#installation), Schritt 7), für SSO die Redirect-URI und die delegierten Berechtigungen `openid`, `profile`, `email` |
 | Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
-| Sprache | Deutsch, Englisch (`en_US`) |
+| Sprache | Deutsch, Englisch (`en_US`, `en_GB`) |
 | Dokumentation | [Architektur und DB-Schema](docs/architecture.md), [Schnittstellen](docs/api-spec.md), [Roadmap](docs/roadmap.md) |
 | Quellcode | [github.com/hbaes/hbaes_azuresync](https://github.com/hbaes/hbaes_azuresync) |
 | Lizenz | [GPL-2.0-or-later](https://www.gnu.org/licenses/gpl-2.0.html) |
@@ -31,7 +31,8 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   die Rolle, beim Austritt wird sie entzogen. Wer keine zugeordnete Rolle hat, bekommt die Standardrolle. Von Hand
   vergebene andere Rollen, Azure-Rollen und Administratoren bleiben unverändert. Ohne Zuordnung werden vorhandene Rollen
   nicht angepasst. Im Benutzerprofil („Verwaltete Rollen“) und in der Spalte *Entra ID* der Benutzerliste steht, welche
-  Rollen der Abgleich setzt, damit niemand sie von Hand ändert und sich über den nächsten Abgleich wundert.
+  Rollen der Abgleich setzt. In der Rollenauswahl des Profils (Members) sind diese Rollen und die Azure-Rollen gesperrt
+  („aus Entra ID“), auch beim Speichern lassen sie sich nicht von Hand vergeben oder entziehen. Andere Rollen bleiben frei.
 - **Profilfelder:** Position, Abteilung, Telefon, Mobiltelefon, Adresse (Straße, PLZ, Ort, Bundesland, Land) und
   Manager werden übernommen. Sie stehen schreibgeschützt im Benutzerprofil unter „Microsoft Entra ID“, der Manager mit
   Link auf sein WordPress-Konto.
@@ -39,7 +40,12 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   eines gewählten Benutzers. Jede Angabe (Name, Foto, Position, Abteilung, Telefon, Mobiltelefon, Adresse, Manager) ist
   ein eigener Unterblock, den man einfügt, verschiebt oder entfernt, optional mit Beschriftung. Telefonnummern werden als
   `tel:`-Links ausgegeben. Deaktivierte Benutzer und leere Angaben erscheinen nicht. Der Editor zeigt die echten Werte
-  als Vorschau (REST-Route, nur für Benutzer mit `edit_posts`).
+  als Vorschau (REST-Route, nur für Benutzer mit `edit_posts`). Mit „Benutzer aus der Adresse“ dient er als
+  Detailseite der Profilliste (`?profil=<ID>`). Sichtbar für alle Besucher oder nur für angemeldete.
+- **Block „Entra-Profilliste“:** Tabelle oder Karten der verknüpften, aktiven Benutzer mit wählbaren Angaben. Feste
+  Filter im Editor (Abteilungen, Orte, WordPress-Rolle, Entra-Gruppe), Sortierung und Höchstzahl. Für Besucher ein
+  Suchfeld und Auswahllisten (Abteilung, Ort, Position), die ohne Neuladen filtern. Optional ein Button „Details“ zu einer
+  Seite mit dem Block *Entra-Profil*. Sichtbar für alle oder nur für angemeldete Besucher.
 - **Profilfoto als Profilbild** (Prüfung bei Graph höchstens alle 6 Stunden, einstellbar): Das Foto aus Entra ID wird als WordPress-Profilbild (Avatar) verwendet, also überall,
   wo WordPress Avatare zeigt (Kommentare, Autorenboxen, Backend). Es wird auf 256×256 zugeschnitten und nur neu geladen,
   wenn es sich in Entra ID geändert hat. Abschaltbar in den Einstellungen.
@@ -199,6 +205,12 @@ Benutzer, leer bedeutet „Autor des Beitrags“ (auch in Vorlagen wie *Einzelne
 Position und Telefon, weitere Angaben fügt man über den Block-Inserter im Profil hinzu. Der Editor zeigt die echten
 Werte, leere Angaben als Platzhalter.
 
+**Profilliste mit Detailseite:** Eine Seite (z. B. „Profil“) mit dem Block *Entra-Profil* anlegen, die gewünschten
+Angaben einfügen und in der Seitenleiste „Benutzer aus der Adresse (?profil=)“ einschalten. Auf einer zweiten Seite den
+Block *Entra-Profilliste* einfügen, Darstellung, Angaben und Filter wählen und unter „Detailseite und Sichtbarkeit“ die
+erste Seite auswählen. Name und Button „Details“ verlinken dann auf `…/profil/?profil=<ID>`. Ohne gültigen Parameter
+(unbekannt, nicht verknüpft, deaktiviert) zeigt die Detailseite nichts.
+
 **WP-CLI** (in WordPress Studio mit `studio wp`, auf einem Server mit `wp`):
 
 ```powershell
@@ -209,6 +221,8 @@ studio wp azuresync status                     # Konfiguration, nächster und le
 studio wp azuresync testmail ich@firma.de      # Testmail über Graph
 studio wp azuresync protokoll --anzahl=50 --format=csv
 studio wp azuresync mailprotokoll --anzahl=50  # gesendete und gescheiterte Mails (ohne Inhalt)
+studio wp azuresync gesperrte                  # nach einer Neuinstallation: gesperrte Benutzer auflisten
+studio wp azuresync gesperrte --alle           # … bzw. alle (oder einzelne Logins) wiederherstellen
 ```
 
 **Status eines Laufs:**
@@ -235,6 +249,13 @@ bekommen ein zufälliges Passwort und die E-Mail-Adresse `deaktiviert-<ID>@azure
 möglich), Sitzungen und Anwendungspasswörter werden gelöscht. Inhalte und Name bleiben erhalten. Ein reines Deaktivieren
 des Plugins stoppt nur den automatischen Abgleich, alle Daten bleiben erhalten.
 
+Damit eine spätere Neuinstallation diese Benutzer nicht doppelt anlegt, bleibt bei ihnen eine **Spur** erhalten
+(Metas `hbaes_azuresync_gesperrt_*`: Objekt-ID, ursprüngliche E-Mail-Adresse, Rollen, Deaktivierungszeitpunkt). Der
+erste Abgleich nach der Neuinstallation verknüpft sie wieder, setzt die E-Mail-Adresse zurück und reaktiviert sie, wenn
+sie in Entra ID aktiv sind (Protokoll „Wiederhergestellt“). Von Hand geht das mit `studio wp azuresync gesperrte`.
+Datenschutz: Die ursprüngliche E-Mail-Adresse bleibt dafür in der Benutzer-Meta gespeichert. Wer das nicht möchte,
+löscht diese Metas nach der Deinstallation (`wp user meta delete <ID> hbaes_azuresync_gesperrt_email`) oder die Benutzer.
+
 ## Entwicklung
 
 Entwickelt mit [WordPress Studio](https://wordpress.studio/) (lokal SQLite, PHP 8.2). Hinweise für Claude Code stehen in
@@ -258,7 +279,8 @@ composer lint:fix    # automatisch korrigierbare Befunde beheben
 ```
 
 **Übersetzungen:** Quellsprache Deutsch, Vorlage `languages/hbaes-azuresync.pot`, Englisch in
-`languages/hbaes-azuresync-en_US.po`. Nach Textänderungen die Vorlage neu erzeugen, die `.po` abgleichen, neue Texte
+`languages/hbaes-azuresync-en_US.po`. Die britische Fassung `en_GB` entsteht aus `en_US` (nur Schreibweise, z. B.
+*synchronise*, *colour*) und wird danach genauso mit `make-mo` und `make-json` übersetzt. Nach Textänderungen die Vorlage neu erzeugen, die `.po` abgleichen, neue Texte
 übersetzen und die `.mo` kompilieren (aus dem Site-Ordner):
 
 ```powershell
@@ -266,9 +288,13 @@ studio wp i18n make-pot wp-content\plugins\hbaes-azuresync wp-content\plugins\hb
 studio wp i18n update-po wp-content\plugins\hbaes-azuresync\languages\hbaes-azuresync.pot wp-content\plugins\hbaes-azuresync\languages
 studio wp i18n make-mo wp-content\plugins\hbaes-azuresync\languages
 studio wp i18n make-json wp-content\plugins\hbaes-azuresync\languages\hbaes-azuresync-en_US.po
+studio wp eval-file wp-content\plugins\hbaes-azuresync\tests\en_gb_erzeugen.php     # en_GB aus en_US
+studio wp i18n make-json wp-content\plugins\hbaes-azuresync\languages\hbaes-azuresync-en_GB.po
+studio wp eval-file wp-content\plugins\hbaes-azuresync\tests\en_gb_erzeugen.php     # .po wieder vollständig
+studio wp i18n make-mo wp-content\plugins\hbaes-azuresync\languages\hbaes-azuresync-en_GB.po
 ```
 
-Der letzte Befehl erzeugt die JSON-Übersetzung für das Editor-Skript des Blocks (`blocks/profil/index.js`). Er entfernt
+Die `make-json`-Befehle erzeugen die JSON-Übersetzung für die Editor-Skripte der Blöcke (`blocks/profil/index.js`, `blocks/profilliste/index.js`). Er entfernt
 die Texte, die nur im Skript vorkommen, aus der `.po`. Deshalb läuft er nach `make-mo`, `update-po` holt sie beim
 nächsten Mal wieder aus der Vorlage. Die
 Textdomain muss dort als String in jedem `__()` stehen, sonst findet `make-pot` die Texte nicht. Der Block braucht
@@ -278,6 +304,17 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.7.0
+
+- Rollenzuordnung: Verwaltete Rollen (zugeordnete und Standardrolle) und Azure-Rollen sind in der Rollenauswahl des
+  Profils gesperrt und werden beim Speichern geschützt. Administratoren und deaktivierte Benutzer sind ausgenommen.
+- Deinstallation: Gesperrte Benutzer behalten eine Spur. Eine Neuinstallation verknüpft sie wieder statt sie doppelt
+  anzulegen, setzt die E-Mail-Adresse zurück und reaktiviert sie bei Bedarf. WP-CLI `azuresync gesperrte`.
+- Drosselung: Nachlauf auch für den reinen Gruppenabgleich (Cron `hbaes_azuresync_nachlauf_gruppen`).
+- Neuer Block *Entra-Profilliste* (Tabelle oder Karten, feste Filter, Suche und Auswahl für Besucher, Details-Button).
+- Block *Entra-Profil*: Benutzer aus der Adresse (`?profil=<ID>`) und Sichtbarkeit (alle / nur angemeldete).
+- Britisches Englisch (`en_GB`).
 
 ### 1.6.0
 

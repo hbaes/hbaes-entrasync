@@ -77,6 +77,61 @@ az_pruefen( array() === WP_Application_Passwords::get_user_application_passwords
 az_pruefen( 'aztest_lena@example.test' === $lena->user_email && wp_check_password( 'AZTEST-Passwort-2', $lena->user_pass, $lena_id ), 'Lena (aktiv) bleibt unverändert' );
 az_pruefen( 1 === count( WP_Application_Passwords::get_user_application_passwords( $lena_id ) ), 'Lena behält ihr Anwendungspasswort' );
 az_pruefen( false === get_user_by( 'email', 'aztest_karl@example.test' ), '„Passwort vergessen“ findet Karl über die alte Adresse nicht mehr' );
+az_pruefen(
+	'aztest-karl' === get_user_meta( $karl_id, Synchronisierung::META_GESPERRT_OBJEKT_ID, true ) && 'aztest_karl@example.test' === get_user_meta( $karl_id, Synchronisierung::META_GESPERRT_EMAIL, true ),
+	'Karl: Spur (Objekt-ID, Original-E-Mail) für eine Neuinstallation'
+);
+az_pruefen( '' === get_user_meta( $lena_id, Synchronisierung::META_GESPERRT_OBJEKT_ID, true ), 'Lena: keine Spur' );
+
+// --- Neuinstallation: gesperrte Benutzer wiederherstellen ------------------------------------------------------
+
+/**
+ * Entfernt bei einem Testbenutzer die Metas, die die Deinstallation löscht (nur für diesen Benutzer).
+ *
+ * @param int $id Benutzer-ID.
+ * @return void
+ */
+function az_deinstallation_simulieren( int $id ): void {
+	foreach ( array( Synchronisierung::META_OBJEKT_ID, Synchronisierung::META_DEAKTIVIERT, Synchronisierung::META_DEAKTIVIERT_SEIT, Synchronisierung::META_ROLLEN ) as $schluessel ) {
+		delete_user_meta( $id, $schluessel );
+	}
+	clean_user_cache( $id );
+}
+
+az_deinstallation_simulieren( $karl_id );
+az_pruefen( isset( Synchronisierung::gesperrte()[ $karl_id ] ) && isset( Synchronisierung::gesperrte( 'aztest-karl' )[ $karl_id ] ), 'Karl steht in der Liste der Gesperrten' );
+
+// Karl ist in Entra ID weiterhin gesperrt: wieder verknüpft, aber deaktiviert, E-Mail zurück, kein Duplikat.
+$karl_entra                   = az_entra_benutzer( 'karl' );
+$karl_entra['accountEnabled'] = false;
+$GLOBALS['az_entra']          = array( $karl_entra, az_entra_benutzer( 'lena' ) );
+$e                            = az_sync( true );
+az_pruefen( str_contains( implode( ' ', $e['details'] ), 'Wiederhergestellt (1): aztest_karl' ) && '' === get_user_meta( $karl_id, Synchronisierung::META_OBJEKT_ID, true ), 'Probelauf: Wiederherstellung nur angekündigt' );
+$e    = az_sync();
+$karl = get_userdata( $karl_id );
+az_pruefen( 'aztest-karl' === get_user_meta( $karl_id, Synchronisierung::META_OBJEKT_ID, true ) && Synchronisierung::ist_deaktiviert( $karl_id ), 'In Entra ID gesperrt: wieder verknüpft, bleibt deaktiviert' );
+az_pruefen( 'aztest_karl@example.test' === $karl->user_email && 0 === $e['angelegt'], 'Original-E-Mail zurück, kein zweites Konto' );
+az_pruefen( array() === Synchronisierung::gesperrte() || ! isset( Synchronisierung::gesperrte()[ $karl_id ] ), 'Spur entfernt' );
+az_pruefen( str_contains( implode( ' ', $e['details'] ), 'Wiederhergestellt (1): aztest_karl' ), 'Protokoll: Wiederhergestellt' );
+$ergebnis = wp_authenticate( 'aztest_karl', 'AZTEST-Passwort-1' );
+az_pruefen( is_wp_error( $ergebnis ), 'Weiterhin keine Anmeldung möglich' );
+
+// Erneut gesperrt (Deinstallation), dann in Entra ID aktiv: Abgleich reaktiviert mit den gemerkten Rollen.
+update_user_meta( $karl_id, Synchronisierung::META_ROLLEN, array( 'author' ) );
+$sync->deaktivierte_sperren();
+az_deinstallation_simulieren( $karl_id );
+$GLOBALS['az_entra'] = array( az_entra_benutzer( 'karl' ), az_entra_benutzer( 'lena' ) );
+$e                   = az_sync();
+$karl                = get_userdata( $karl_id );
+az_pruefen( 1 === $e['reaktiviert'] && ! Synchronisierung::ist_deaktiviert( $karl_id ) && in_array( 'author', $karl->roles, true ), 'In Entra ID aktiv: reaktiviert mit gemerkter Rolle' );
+az_pruefen( 'aztest_karl@example.test' === $karl->user_email && 0 === $e['angelegt'], 'Reaktiviert: E-Mail zurück, kein Duplikat' );
+
+// Von Hand (WP-CLI azuresync gesperrte): wiederherstellen ohne Abgleich.
+update_user_meta( $karl_id, Synchronisierung::META_DEAKTIVIERT, 1 );
+$sync->deaktivierte_sperren();
+az_deinstallation_simulieren( $karl_id );
+az_pruefen( $sync->wiederherstellen( get_userdata( $karl_id ) ) && Synchronisierung::ist_deaktiviert( $karl_id ) && 'aztest-karl' === get_user_meta( $karl_id, Synchronisierung::META_OBJEKT_ID, true ), 'Von Hand wiederhergestellt: verknüpft und deaktiviert' );
+az_pruefen( ! $sync->wiederherstellen( get_userdata( $karl_id ) ), 'Zweites Wiederherstellen: nichts zu tun' );
 
 // --- Löschfrist aus der Einstellung -----------------------------------------------------------------------------
 
