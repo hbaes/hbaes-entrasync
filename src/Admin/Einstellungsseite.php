@@ -8,6 +8,9 @@
 namespace Hbaes\AzureSync\Admin;
 
 use Hbaes\AzureSync\Einstellungen;
+use Hbaes\AzureSync\GraphClient;
+use Hbaes\AzureSync\GraphFehler;
+use Hbaes\AzureSync\Gruppen;
 use Hbaes\AzureSync\Mailversand;
 use Hbaes\AzureSync\Plugin;
 use Hbaes\AzureSync\Protokoll;
@@ -29,6 +32,9 @@ final class Einstellungsseite {
 
 	private const AKTION_TESTMAIL = 'hbaes_azuresync_testmail';
 
+	/** Transient mit den Entra-Gruppen für die Auswahl in der Rollenzuordnung. */
+	public const TRANSIENT_GRUPPEN = 'hbaes_azuresync_gruppenliste';
+
 	/**
 	 * Konstruktor.
 	 *
@@ -36,12 +42,14 @@ final class Einstellungsseite {
 	 * @param Synchronisierung $synchronisierung Synchronisierung.
 	 * @param Protokoll        $protokoll        Protokoll.
 	 * @param Mailversand      $mailversand      E-Mail-Versand über Graph.
+	 * @param GraphClient      $graph            Graph-Client (Gruppenliste für die Rollenzuordnung).
 	 */
 	public function __construct(
 		private readonly Einstellungen $einstellungen,
 		private readonly Synchronisierung $synchronisierung,
 		private readonly Protokoll $protokoll,
-		private readonly Mailversand $mailversand
+		private readonly Mailversand $mailversand,
+		private readonly GraphClient $graph
 	) {
 	}
 
@@ -309,10 +317,10 @@ final class Einstellungsseite {
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::AKTION ); ?>">
 			<input type="hidden" name="nur_gruppen" value="1">
 			<?php wp_nonce_field( self::AKTION ); ?>
-			<?php $gruppen_aus = ! $this->einstellungen->vollstaendig() || ! $werte['gruppen_als_rollen']; ?>
+			<?php $gruppen_aus = ! $this->einstellungen->vollstaendig() || ( ! $werte['gruppen_als_rollen'] && ! $this->einstellungen->rollenzuordnung() ); ?>
 			<button type="submit" class="button" <?php disabled( $gruppen_aus ); ?>><?php esc_html_e( 'Nur Gruppen abgleichen', 'hbaes-azuresync' ); ?></button>
 			<button type="submit" class="button" name="probelauf" value="1" <?php disabled( $gruppen_aus ); ?>><?php esc_html_e( 'Probelauf (nur Gruppen)', 'hbaes-azuresync' ); ?></button>
-			<span class="description"><?php esc_html_e( 'Gleicht nur Azure-Rollen und Gruppenmitgliedschaften der vorhandenen Benutzer ab.', 'hbaes-azuresync' ); ?></span>
+			<span class="description"><?php esc_html_e( 'Gleicht nur Azure-Rollen, Gruppenmitgliedschaften und die Rollenzuordnung der vorhandenen Benutzer ab.', 'hbaes-azuresync' ); ?></span>
 		</form>
 
 		<?php $this->formular_beginn( 'synchronisierung' ); ?>
@@ -338,7 +346,7 @@ final class Einstellungsseite {
 								<option value="<?php echo esc_attr( $schluessel ); ?>" <?php selected( $werte['standardrolle'], $schluessel ); ?>><?php echo esc_html( translate_user_role( $bezeichnung ) ); ?></option>
 							<?php endforeach; ?>
 						</select>
-						<p class="description"><?php esc_html_e( 'Für neue Benutzer und für verknüpfte Benutzer, die keine Rolle außer Azure-Rollen haben. Vorhandene Rollen bleiben unverändert.', 'hbaes-azuresync' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Für neue Benutzer und für verknüpfte Benutzer ohne Rolle aus der Rollenzuordnung. Mit Rollenzuordnung wird sie entzogen, sobald eine zugeordnete Rolle gilt.', 'hbaes-azuresync' ); ?></p>
 					</td>
 				</tr>
 				<tr>
@@ -370,18 +378,37 @@ final class Einstellungsseite {
 						<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[fehlende_deaktivieren]" value="1" <?php checked( $werte['fehlende_deaktivieren'] ); ?>>
 							<?php esc_html_e( 'Verknüpfte Benutzer deaktivieren, die in Entra ID fehlen oder ausgeschlossen sind (Administratoren ausgenommen)', 'hbaes-azuresync' ); ?></label><br>
 						<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[deaktivierte_loeschen]" value="1" <?php checked( $werte['deaktivierte_loeschen'] ); ?>>
-							<?php
-							printf(
-								/* translators: %d: Anzahl Tage */
-								esc_html__( 'Benutzer löschen, die seit mindestens %d Tagen deaktiviert sind und keine Beiträge und keine Kommentare haben (bei jedem Abgleich und bei der Deinstallation)', 'hbaes-azuresync' ),
-								(int) intdiv( Synchronisierung::loeschfrist(), DAY_IN_SECONDS )
-							);
-							?>
-							</label><br>
+							<?php esc_html_e( 'Deaktivierte Benutzer nach Ablauf der Löschfrist löschen, wenn sie keine Beiträge und keine Kommentare haben (bei jedem Abgleich und bei der Deinstallation)', 'hbaes-azuresync' ); ?></label><br>
 						<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[bei_login_aktualisieren]" value="1" <?php checked( $werte['bei_login_aktualisieren'] ); ?>>
 							<?php esc_html_e( 'Benutzer bei der Anmeldung aus Entra ID aktualisieren', 'hbaes-azuresync' ); ?></label><br>
 						<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[profilfoto_uebernehmen]" value="1" <?php checked( $werte['profilfoto_uebernehmen'] ); ?>>
 							<?php esc_html_e( 'Profilfoto aus Entra ID als WordPress-Profilbild verwenden', 'hbaes-azuresync' ); ?></label>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="hbaes-azuresync-loeschfrist"><?php esc_html_e( 'Löschfrist', 'hbaes-azuresync' ); ?></label></th>
+					<td>
+						<?php
+						printf(
+							/* translators: %s: Eingabefeld für die Tage */
+							esc_html__( 'frühestens %s Tage nach der Deaktivierung', 'hbaes-azuresync' ),
+							'<input type="number" class="small-text" min="' . (int) Einstellungen::LOESCHFRIST_MIN . '" max="' . (int) Einstellungen::LOESCHFRIST_MAX . '" id="hbaes-azuresync-loeschfrist" name="' . esc_attr( $name ) . '[loeschfrist_tage]" value="' . (int) $werte['loeschfrist_tage'] . '">' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Alle Teile sind escaped bzw. Ganzzahlen.
+						);
+						?>
+						<p class="description">
+							<?php
+							$frist_tage = intdiv( $this->synchronisierung->aktuelle_loeschfrist(), DAY_IN_SECONDS );
+							echo esc_html(
+								(int) $werte['loeschfrist_tage'] === $frist_tage
+									? __( 'Gilt für „Deaktivierte Benutzer löschen“. Bis dahin können Benutzer durch Reaktivierung in Entra ID zurückkommen.', 'hbaes-azuresync' )
+									: sprintf(
+										/* translators: %d: Anzahl Tage */
+										__( 'Der Filter hbaes_azuresync_loeschfrist setzt die Frist auf %d Tage.', 'hbaes-azuresync' ),
+										$frist_tage
+									)
+							);
+							?>
+						</p>
 					</td>
 				</tr>
 				<tr>
@@ -398,6 +425,9 @@ final class Einstellungsseite {
 					</td>
 				</tr>
 			</table>
+
+			<h2><?php esc_html_e( 'Rollenzuordnung', 'hbaes-azuresync' ); ?></h2>
+			<?php $this->rollenzuordnung_feld(); ?>
 
 			<h2><?php esc_html_e( 'Gruppen als Rollen', 'hbaes-azuresync' ); ?></h2>
 			<table class="form-table" role="presentation">
@@ -481,6 +511,127 @@ final class Einstellungsseite {
 			<?php endif; ?>
 		</form>
 		<?php
+	}
+
+	/**
+	 * Tabelle der Rollenzuordnung: je Zeile Entra-Gruppe (Objekt-ID mit Vorschlägen aus den bekannten Gruppen) und Rolle.
+	 *
+	 * @return void
+	 */
+	private function rollenzuordnung_feld(): void {
+		$name    = Einstellungen::OPTION . '[rollenzuordnung]';
+		$gruppen = $this->bekannte_gruppen();
+		$rollen  = array();
+		foreach ( wp_roles()->get_names() as $slug => $bezeichnung ) {
+			if ( Einstellungen::zuordenbare_rolle( (string) $slug ) ) {
+				$rollen[ (string) $slug ] = translate_user_role( $bezeichnung );
+			}
+		}
+		$zeilen   = (array) $this->einstellungen->wert( 'rollenzuordnung' );
+		$zeilen[] = array(
+			'gruppe' => '',
+			'rolle'  => '',
+		);
+
+		$zeile = static function ( string $index, string $gruppe, string $rolle ) use ( $name, $gruppen, $rollen ): string {
+			$feld = $name . '[' . $index . ']';
+			$html = '<tr><td><input type="text" class="regular-text code" list="hbaes-azuresync-gruppen" aria-label="' . esc_attr__( 'Entra-Gruppe (Objekt-ID)', 'hbaes-azuresync' ) . '"'
+				. ' name="' . esc_attr( $feld . '[gruppe]' ) . '" value="' . esc_attr( $gruppe ) . '" placeholder="00000000-0000-0000-0000-000000000000">';
+			if ( '' !== $gruppe ) {
+				$html .= '<br><span class="description">' . esc_html( $gruppen[ $gruppe ] ?? __( '(Gruppe nicht in der Liste)', 'hbaes-azuresync' ) ) . '</span>';
+			}
+			$html .= '</td><td><select name="' . esc_attr( $feld . '[rolle]' ) . '" aria-label="' . esc_attr__( 'WordPress-Rolle', 'hbaes-azuresync' ) . '">';
+			$html .= '<option value="">' . esc_html__( '– Rolle wählen –', 'hbaes-azuresync' ) . '</option>';
+			foreach ( $rollen as $slug => $bezeichnung ) {
+				$html .= '<option value="' . esc_attr( $slug ) . '"' . selected( $rolle, $slug, false ) . '>' . esc_html( $bezeichnung ) . '</option>';
+			}
+			$html .= '</select></td><td><button type="button" class="button-link button-link-delete hbaes-azuresync-zeile-entfernen">' . esc_html__( 'Entfernen', 'hbaes-azuresync' ) . '</button></td></tr>';
+			return $html;
+		};
+		?>
+		<table class="form-table" role="presentation">
+			<tr>
+				<th scope="row"><?php esc_html_e( 'Entra-Gruppe → WordPress-Rolle', 'hbaes-azuresync' ); ?></th>
+				<td>
+					<table class="widefat striped" id="hbaes-azuresync-rollenzuordnung" style="max-width:820px">
+						<thead>
+							<tr>
+								<th><?php esc_html_e( 'Entra-Gruppe', 'hbaes-azuresync' ); ?></th>
+								<th><?php esc_html_e( 'WordPress-Rolle', 'hbaes-azuresync' ); ?></th>
+								<th><span class="screen-reader-text"><?php esc_html_e( 'Aktion', 'hbaes-azuresync' ); ?></span></th>
+							</tr>
+						</thead>
+						<tbody>
+							<?php
+							foreach ( array_values( $zeilen ) as $i => $eintrag ) {
+								echo $zeile( (string) $i, (string) ( $eintrag['gruppe'] ?? '' ), (string) ( $eintrag['rolle'] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- In $zeile escaped.
+							}
+							?>
+						</tbody>
+					</table>
+					<template id="hbaes-azuresync-zeile-vorlage"><?php echo $zeile( '__INDEX__', '', '' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- In $zeile escaped. ?></template>
+					<datalist id="hbaes-azuresync-gruppen">
+						<?php foreach ( $gruppen as $id => $gruppenname ) : ?>
+							<option value="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $gruppenname ); ?></option>
+						<?php endforeach; ?>
+					</datalist>
+					<p><button type="button" class="button" id="hbaes-azuresync-zeile-neu"><?php esc_html_e( 'Zeile hinzufügen', 'hbaes-azuresync' ); ?></button></p>
+					<p class="description">
+						<?php esc_html_e( 'Mitglieder einer Gruppe (auch über verschachtelte Gruppen) bekommen die zugeordnete Rolle, beim Austritt wird sie entzogen. Wer keine zugeordnete Rolle hat, bekommt die Standardrolle. Von Hand vergebene andere Rollen, Azure-Rollen und Administratoren bleiben unverändert. Vor dem ersten Abgleich einen Probelauf machen.', 'hbaes-azuresync' ); ?>
+					</p>
+					<?php if ( ! $gruppen ) : ?>
+						<p class="description"><?php esc_html_e( 'Die Gruppenliste aus Entra ID ist nicht verfügbar. Die Objekt-ID steht in Entra ID in der Übersicht der Gruppe.', 'hbaes-azuresync' ); ?></p>
+					<?php endif; ?>
+				</td>
+			</tr>
+		</table>
+		<?php
+		wp_print_inline_script_tag(
+			"document.addEventListener( 'click', function ( e ) {
+				var t = e.target;
+				if ( 'hbaes-azuresync-zeile-neu' === t.id ) {
+					var html = document.getElementById( 'hbaes-azuresync-zeile-vorlage' ).innerHTML.replace( /__INDEX__/g, 'n' + Date.now() );
+					document.querySelector( '#hbaes-azuresync-rollenzuordnung tbody' ).insertAdjacentHTML( 'beforeend', html );
+				} else if ( t.classList && t.classList.contains( 'hbaes-azuresync-zeile-entfernen' ) ) {
+					t.closest( 'tr' ).remove();
+				}
+			} );"
+		);
+	}
+
+	/**
+	 * Bekannte Entra-Gruppen für die Rollenzuordnung: aus Graph (eine Stunde zwischengespeichert), sonst aus den
+	 * vorhandenen Azure-Rollen (Objekt-ID aus dem Slug).
+	 *
+	 * @return array<string, string> Objekt-ID (klein) => Gruppenname, nach Namen sortiert.
+	 */
+	private function bekannte_gruppen(): array {
+		$gruppen = get_transient( self::TRANSIENT_GRUPPEN );
+		if ( ! is_array( $gruppen ) ) {
+			$gruppen = array();
+			if ( $this->einstellungen->vollstaendig() ) {
+				try {
+					foreach ( $this->graph->gruppen_abrufen() as $gruppe ) {
+						$gruppen[ strtolower( $gruppe['objekt_id'] ) ] = '' !== $gruppe['name'] ? $gruppe['name'] : $gruppe['objekt_id'];
+					}
+				} catch ( GraphFehler ) {
+					$gruppen = array();
+				}
+			}
+			// Fehler nur kurz merken, damit die Seite nicht bei jedem Aufruf auf Graph wartet.
+			set_transient( self::TRANSIENT_GRUPPEN, $gruppen, $gruppen ? HOUR_IN_SECONDS : 5 * MINUTE_IN_SECONDS );
+		}
+		if ( ! $gruppen ) {
+			foreach ( wp_roles()->get_names() as $slug => $bezeichnung ) {
+				$hex = substr( (string) $slug, strlen( Gruppen::ROLLEN_PRAEFIX ) );
+				if ( str_starts_with( (string) $slug, Gruppen::ROLLEN_PRAEFIX ) && preg_match( '/^[0-9a-f]{32}$/', $hex ) ) {
+					$id             = implode( '-', array( substr( $hex, 0, 8 ), substr( $hex, 8, 4 ), substr( $hex, 12, 4 ), substr( $hex, 16, 4 ), substr( $hex, 20 ) ) );
+					$gruppen[ $id ] = (string) preg_replace( '/^' . preg_quote( Gruppen::NAMEN_PRAEFIX, '/' ) . '/', '', (string) $bezeichnung );
+				}
+			}
+		}
+		natcasesort( $gruppen );
+		return $gruppen;
 	}
 
 	/**
@@ -599,6 +750,7 @@ final class Einstellungsseite {
 					<th><?php esc_html_e( 'Deaktiviert', 'hbaes-azuresync' ); ?></th>
 					<th><?php esc_html_e( 'Reaktiviert', 'hbaes-azuresync' ); ?></th>
 					<th><?php esc_html_e( 'Gelöscht', 'hbaes-azuresync' ); ?></th>
+					<th><?php esc_html_e( 'Unverändert', 'hbaes-azuresync' ); ?></th>
 					<th><?php esc_html_e( 'Meldung', 'hbaes-azuresync' ); ?></th>
 				</tr>
 			</thead>
@@ -613,6 +765,7 @@ final class Einstellungsseite {
 						<td><?php echo (int) $zeile->deaktiviert; ?></td>
 						<td><?php echo (int) $zeile->reaktiviert; ?></td>
 						<td><?php echo (int) ( $zeile->geloescht ?? 0 ); ?></td>
+						<td><?php echo (int) ( $zeile->unveraendert ?? 0 ); ?></td>
 						<td><?php echo nl2br( esc_html( (string) $zeile->meldung ) ); ?></td>
 					</tr>
 				<?php endforeach; ?>

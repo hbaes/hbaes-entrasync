@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.3.0.
+Stand: Version 1.4.0.
 
 ## Erledigt
 
@@ -90,6 +90,19 @@ Stand: Version 1.3.0.
 - [x] WordPress ab 6.8 (`WP_PHPMailer`)
 - [x] Tests (`tests/test_mail.php`)
 
+### 1.4.0 – Rollenzuordnung, Profilblock, Drosselung
+
+- [x] Rollenzuordnung Entra-Gruppe → WordPress-Rolle (Tabelle mit Gruppenauswahl auf dem Tab *Synchronisierung*)
+- [x] Vorhandene Rollen anpassen: zugeordnete Rollen vergeben und entziehen, sonst Standardrolle, von Hand vergebene
+      andere Rollen, Azure-Rollen und Administratoren bleiben
+- [x] Block *Entra-Profil* mit Unterblock je Profilfeld (Autor des Beitrags oder gewählter Benutzer)
+- [x] Wiederholung bei 429/503 (Abfragen auch 504) mit `Retry-After`, höchstens dreimal, höchstens 30 s Wartezeit
+- [x] Löschfrist als Feld auf der Einstellungsseite (1–365 Tage)
+- [x] Deaktivierte Benutzer: Anwendungspasswörter abweisen, bei der Deinstallation sperren (Passwort, E-Mail,
+      Sitzungen, Anwendungspasswörter)
+- [x] Protokollspalte `unveraendert` (Schema-Version 3)
+- [x] Tests (`tests/test_drosselung.php`, `test_rollenzuordnung.php`, `test_sperre.php`, `test_block.php`)
+
 ## Offen
 
 ### Inbetriebnahme E-Mail
@@ -113,16 +126,14 @@ Stand: Version 1.3.0.
 
 ### Bekannte Einschränkungen
 
-- [ ] Nur eine Standardrolle für alle neuen Benutzer, keine Zuordnung Entra-Gruppe → WordPress-Rolle
-- [ ] Bestehende Rollen werden beim Abgleich nicht angepasst, nur fehlende Hauptrollen ergänzt (seit 1.2.0)
+- [ ] Die Rollenzuordnung wird nur im Abgleich angewandt: Wer eine zugeordnete Rolle von Hand entzieht, bekommt sie
+      beim nächsten Abgleich zurück. Eine zugeordnete Rolle, die man von Hand vergibt, wird wieder entzogen
 - [ ] Nur Englisch (`en_US`) als Übersetzung, kein `en_GB`
-- [ ] Uninstall lässt deaktivierte Benutzer mit Inhalten oder innerhalb der 30-Tage-Frist (bzw. alle, wenn „Deaktivierte
-      Benutzer löschen“ aus ist) ohne Rolle und ohne Anmeldesperre zurück
-- [ ] Die Löschfrist ist nur per Filter einstellbar, nicht auf der Einstellungsseite
-- [ ] Die Anzahl unveränderter Benutzer wird nicht protokolliert
-- [ ] Profilfelder sind nur lesend im Profil sichtbar, es gibt keine Ausgabe im Frontend (Block/Shortcode)
-- [ ] Bei Drosselung durch Graph (429) gibt es keine Wiederholung mit `Retry-After` (Foto-Abfragen seit 1.1.0 nur
-      noch alle 6 Stunden je Benutzer)
+- [ ] Nach der Deinstallation sind übrige deaktivierte Benutzer gesperrt, aber nicht gelöscht. Entsperren geht nur von
+      Hand (E-Mail-Adresse und Passwort neu setzen)
+- [ ] Der Block zeigt im Editor Platzhalter statt der echten Werte (keine REST-Schnittstelle für die Profilfelder)
+- [ ] Wiederholungen bei Drosselung warten blockierend (`sleep`), ein Lauf kann dadurch bis zu 90 s je Anfrage länger
+      dauern
 - [ ] E-Mail über Graph: Anhänge zusammen höchstens 3 MB (kein Upload-Session-Verfahren), eigene Header nur mit
       Präfix `X-`, der Anzeigename des Absenders kann von Exchange durch den des Postfachs ersetzt werden
 - [ ] SSO prüft die Signatur des ID-Tokens nicht (zulässig, weil es direkt vom Token-Endpunkt kommt), kein

@@ -72,7 +72,7 @@ final class Cli {
 	}
 
 	/**
-	 * Gleicht nur die Gruppen als Rollen ab (Azure-Rollen und Zuweisungen der vorhandenen, verknüpften Benutzer).
+	 * Gleicht nur die Gruppen ab: Azure-Rollen, Zuweisungen und Rollenzuordnung der vorhandenen, verknüpften Benutzer.
 	 *
 	 * ## OPTIONS
 	 *
@@ -123,7 +123,12 @@ final class Cli {
 		foreach ( array( 'kontenzuordnung', 'benutzer_whitelist', 'benutzer_blacklist', 'gruppen_whitelist', 'gruppen_blacklist' ) as $liste ) {
 			\WP_CLI::log( str_pad( ucfirst( str_replace( '_', '-', $liste ) ) . ':', 20 ) . ( $werte[ $liste ] ? implode( ' | ', $werte[ $liste ] ) : '(leer)' ) );
 		}
-		\WP_CLI::log( 'Deaktivierte ohne Inhalte löschen: ' . ( $werte['deaktivierte_loeschen'] ? 'ja' : 'nein' ) );
+		$zuordnung = array();
+		foreach ( $this->einstellungen->rollenzuordnung() as $gruppe => $rollen ) {
+			$zuordnung[] = $gruppe . ' → ' . implode( ', ', $rollen );
+		}
+		\WP_CLI::log( 'Rollenzuordnung:    ' . ( $zuordnung ? implode( ' | ', $zuordnung ) : '(leer)' ) );
+		\WP_CLI::log( 'Deaktivierte ohne Inhalte löschen: ' . ( $werte['deaktivierte_loeschen'] ? 'ja, nach ' . (int) $werte['loeschfrist_tage'] . ' Tagen' : 'nein' ) );
 		\WP_CLI::log( 'Intervall:     ' . $werte['intervall'] );
 		\WP_CLI::log( 'Nächster Lauf: ' . ( $naechst ? wp_date( 'Y-m-d H:i:s', $naechst ) : '–' ) );
 		\WP_CLI::log( 'Letzter Lauf:  ' . ( $letzter ? $letzter->zeitpunkt . ' UTC, ' . $letzter->ausloeser . ', ' . $letzter->status : '–' ) );
@@ -188,7 +193,7 @@ final class Cli {
 		\WP_CLI\Utils\format_items(
 			(string) $assoc['format'],
 			$zeilen,
-			array( 'id', 'zeitpunkt', 'ausloeser', 'status', 'angelegt', 'aktualisiert', 'deaktiviert', 'reaktiviert', 'geloescht', 'probelauf', 'meldung' )
+			array( 'id', 'zeitpunkt', 'ausloeser', 'status', 'angelegt', 'aktualisiert', 'deaktiviert', 'reaktiviert', 'geloescht', 'unveraendert', 'probelauf', 'meldung' )
 		);
 	}
 }

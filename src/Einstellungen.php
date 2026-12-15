@@ -33,6 +33,8 @@ final class Einstellungen {
 		'intervall'                => 'aus',
 		'fehlende_deaktivieren'    => false,
 		'deaktivierte_loeschen'    => false,
+		'loeschfrist_tage'         => 30,
+		'rollenzuordnung'          => array(),
 		'bei_login_aktualisieren'  => true,
 		'profilfoto_uebernehmen'   => true,
 		'gruppen_als_rollen'       => true,
@@ -53,6 +55,13 @@ final class Einstellungen {
 	/** Höchstwert für foto_intervall_stunden (eine Woche). */
 	public const FOTO_INTERVALL_MAX = 168;
 
+	/** Grenzen für loeschfrist_tage. */
+	public const LOESCHFRIST_MIN = 1;
+	public const LOESCHFRIST_MAX = 365;
+
+	/** Höchstzahl der Zeilen in der Rollenzuordnung. */
+	public const ROLLENZUORDNUNG_MAX = 200;
+
 	/** Felder je Tab der Einstellungsseite (bereinigen() übernimmt nur die Felder des abgeschickten Tabs). */
 	public const TABS = array(
 		'konfiguration'    => array( 'mandant_id', 'client_id', 'client_secret', 'sso_aktiv' ),
@@ -67,6 +76,8 @@ final class Einstellungen {
 			'intervall',
 			'fehlende_deaktivieren',
 			'deaktivierte_loeschen',
+			'loeschfrist_tage',
+			'rollenzuordnung',
 			'bei_login_aktualisieren',
 			'profilfoto_uebernehmen',
 			'foto_intervall_stunden',
@@ -187,6 +198,10 @@ final class Einstellungen {
 			'intervall'                => in_array( $intervall, self::INTERVALLE, true ) ? $intervall : 'aus',
 			'fehlende_deaktivieren'    => ! empty( $eingabe['fehlende_deaktivieren'] ),
 			'deaktivierte_loeschen'    => ! empty( $eingabe['deaktivierte_loeschen'] ),
+			'loeschfrist_tage'         => isset( $eingabe['loeschfrist_tage'] ) && '' !== $eingabe['loeschfrist_tage']
+				? min( self::LOESCHFRIST_MAX, max( self::LOESCHFRIST_MIN, absint( $eingabe['loeschfrist_tage'] ) ) )
+				: self::STANDARD['loeschfrist_tage'],
+			'rollenzuordnung'          => in_array( 'rollenzuordnung', $felder, true ) ? self::rollenzuordnung_bereinigen( $eingabe['rollenzuordnung'] ?? array() ) : array(),
 			'bei_login_aktualisieren'  => ! empty( $eingabe['bei_login_aktualisieren'] ),
 			'profilfoto_uebernehmen'   => ! empty( $eingabe['profilfoto_uebernehmen'] ),
 			'gruppen_als_rollen'       => ! empty( $eingabe['gruppen_als_rollen'] ),
@@ -242,6 +257,85 @@ final class Einstellungen {
 			$teile = array_map( 'trim', explode( '=', (string) $zeile, 2 ) );
 			if ( 2 === count( $teile ) && '' !== $teile[0] && '' !== $teile[1] ) {
 				$zuordnung[ strtolower( $teile[1] ) ] = $teile[0];
+			}
+		}
+		return $zuordnung;
+	}
+
+	/**
+	 * Rollenzuordnung aus dem Formular: Zeilen mit Gruppe (Objekt-ID) und Rolle. Leere Zeilen werden still verworfen,
+	 * ungültige (keine GUID, unbekannte Rolle, Administrator, Azure-Rolle) mit einem Hinweis auf der Einstellungsseite.
+	 *
+	 * @param mixed $eingabe Array von Zeilen array( 'gruppe' => …, 'rolle' => … ).
+	 * @return array<int, array{gruppe: string, rolle: string}>
+	 */
+	public static function rollenzuordnung_bereinigen( mixed $eingabe ): array {
+		$zeilen    = array();
+		$ungueltig = 0;
+		$gesehen   = array();
+		$eingabe   = is_array( $eingabe ) ? $eingabe : array();
+		foreach ( $eingabe as $zeile ) {
+			$gruppe_roh = trim( (string) ( is_array( $zeile ) ? ( $zeile['gruppe'] ?? '' ) : '' ) );
+			$rolle      = sanitize_key( (string) ( is_array( $zeile ) ? ( $zeile['rolle'] ?? '' ) : '' ) );
+			if ( '' === $gruppe_roh && '' === $rolle ) {
+				continue;
+			}
+			$gruppe = self::guid( $gruppe_roh );
+			if ( '' === $gruppe || ! self::zuordenbare_rolle( $rolle ) ) {
+				++$ungueltig;
+				continue;
+			}
+			if ( isset( $gesehen[ $gruppe . '|' . $rolle ] ) || count( $zeilen ) >= self::ROLLENZUORDNUNG_MAX ) {
+				continue;
+			}
+			$gesehen[ $gruppe . '|' . $rolle ] = true;
+			$zeilen[]                          = array(
+				'gruppe' => $gruppe,
+				'rolle'  => $rolle,
+			);
+		}
+		if ( $ungueltig > 0 && function_exists( 'add_settings_error' ) ) {
+			add_settings_error(
+				self::OPTION,
+				'hbaes_azuresync_rollenzuordnung',
+				sprintf(
+					/* translators: %d: Anzahl Zeilen */
+					_n(
+						'Rollenzuordnung: %d ungültige Zeile verworfen (die Gruppe muss eine Objekt-ID sein, die Rolle muss existieren, Administrator ist nicht erlaubt).',
+						'Rollenzuordnung: %d ungültige Zeilen verworfen (die Gruppe muss eine Objekt-ID sein, die Rolle muss existieren, Administrator ist nicht erlaubt).',
+						$ungueltig,
+						'hbaes-azuresync'
+					),
+					$ungueltig
+				),
+				'warning'
+			);
+		}
+		return $zeilen;
+	}
+
+	/**
+	 * Ob eine Rolle in der Rollenzuordnung erlaubt ist: vorhanden, nicht Administrator, keine Azure-Rolle.
+	 *
+	 * @param string $rolle Rollen-Slug.
+	 * @return bool
+	 */
+	public static function zuordenbare_rolle( string $rolle ): bool {
+		return '' !== $rolle && 'administrator' !== $rolle && ! str_starts_with( $rolle, Gruppen::ROLLEN_PRAEFIX ) && null !== get_role( $rolle );
+	}
+
+	/**
+	 * Rollenzuordnung für den Abgleich: Gruppen-Objekt-ID (klein) => Rollen. Rollen, die es nicht (mehr) gibt, fehlen.
+	 *
+	 * @return array<string, string[]>
+	 */
+	public function rollenzuordnung(): array {
+		$zuordnung = array();
+		foreach ( (array) $this->wert( 'rollenzuordnung' ) as $zeile ) {
+			$gruppe = strtolower( trim( (string) ( $zeile['gruppe'] ?? '' ) ) );
+			$rolle  = (string) ( $zeile['rolle'] ?? '' );
+			if ( '' !== $gruppe && self::zuordenbare_rolle( $rolle ) && ! in_array( $rolle, $zuordnung[ $gruppe ] ?? array(), true ) ) {
+				$zuordnung[ $gruppe ][] = $rolle;
 			}
 		}
 		return $zuordnung;

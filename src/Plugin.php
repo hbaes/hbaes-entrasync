@@ -94,6 +94,13 @@ final class Plugin {
 	public readonly Mailversand $mailversand;
 
 	/**
+	 * Gutenberg-Block „Entra-Profil“.
+	 *
+	 * @var Profilblock
+	 */
+	public readonly Profilblock $profilblock;
+
+	/**
 	 * Erzeugt die Dienste (keine Hooks, keine Datenbankzugriffe).
 	 */
 	private function __construct() {
@@ -106,6 +113,7 @@ final class Plugin {
 		$this->synchronisierung = new Synchronisierung( $this->einstellungen, $this->graph, $this->protokoll, $this->profilfelder, $this->profilfoto, $this->gruppen );
 		$this->sso              = new Sso( $this->einstellungen, $this->graph, $this->synchronisierung );
 		$this->mailversand      = new Mailversand( $this->einstellungen, $this->graph, $this->protokoll );
+		$this->profilblock      = new Profilblock();
 	}
 
 	/**
@@ -146,6 +154,7 @@ final class Plugin {
 		$this->profilfoto->registrieren();
 		$this->sso->registrieren();
 		$this->mailversand->registrieren();
+		$this->profilblock->registrieren();
 
 		// Übersetzungen aus languages/ (Quellsprache der Texte ist Deutsch).
 		add_action(
@@ -156,7 +165,7 @@ final class Plugin {
 		);
 
 		if ( is_admin() ) {
-			( new Admin\Einstellungsseite( $this->einstellungen, $this->synchronisierung, $this->protokoll, $this->mailversand ) )->registrieren();
+			( new Admin\Einstellungsseite( $this->einstellungen, $this->synchronisierung, $this->protokoll, $this->mailversand, $this->graph ) )->registrieren();
 			$this->profilfelder->registrieren();
 		}
 
@@ -218,7 +227,8 @@ final class Plugin {
 	/**
 	 * Deinstallation: Cron, Tabelle, Optionen, Token und Benutzer-Metadaten entfernen.
 	 * Die angelegten WordPress-Benutzer bleiben bestehen. Ist „Deaktivierte Benutzer ohne Inhalte löschen“ an, werden
-	 * diese vorher gelöscht (danach wären sie nicht mehr als deaktiviert erkennbar).
+	 * diese vorher gelöscht (danach wären sie nicht mehr als deaktiviert erkennbar). Die übrigen deaktivierten Benutzer
+	 * werden gesperrt (zufälliges Passwort, unbrauchbare E-Mail-Adresse).
 	 *
 	 * @return void
 	 */
@@ -226,9 +236,12 @@ final class Plugin {
 		if ( $this->einstellungen->wert( 'deaktivierte_loeschen' ) ) {
 			$this->synchronisierung->deaktivierte_loeschen( false );
 		}
+		// Ohne Plugin gibt es keine Anmeldesperre mehr: übrige Deaktivierte dauerhaft sperren.
+		$this->synchronisierung->deaktivierte_sperren();
 		wp_clear_scheduled_hook( self::CRON_HOOK );
 		wp_clear_scheduled_hook( self::AUFRAEUMEN_HOOK );
 		delete_transient( $this->graph->token_schluessel() );
+		delete_transient( Admin\Einstellungsseite::TRANSIENT_GRUPPEN );
 		$this->protokoll->tabelle_loeschen();
 		delete_option( Einstellungen::OPTION );
 		delete_option( Protokoll::OPTION_SCHEMA );

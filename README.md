@@ -6,8 +6,8 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.3.0 |
-| Schema-Version | 2 |
+| Version | 1.4.0 |
+| Schema-Version | 3 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
 | Benötigt | Plugin [Members](https://wordpress.org/plugins/members/) (mehrere Rollen je Benutzer, Rechte für die Azure-Rollen) |
@@ -25,11 +25,19 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
     gehalten.
   - Bestehende Konten werden über die E-Mail-Adresse verknüpft statt doppelt angelegt.
   - Die Zuordnung läuft danach dauerhaft über die Entra-Objekt-ID. Sie übersteht also auch Namens- und E-Mail-Änderungen.
-  - Hat ein verknüpfter Benutzer keine Rolle außer Azure-Rollen, bekommt er die Standardrolle. Vorhandene Rollen bleiben
-    unverändert.
+  - Hat ein verknüpfter Benutzer keine Rolle außer Azure-Rollen, bekommt er die Standardrolle.
+- **Rollenzuordnung Entra-Gruppe → WordPress-Rolle:** Auf dem Tab *Synchronisierung* gibt es eine Tabelle mit je einer
+  Gruppe (Auswahl aus den Gruppen in Entra ID) und einer Rolle. Mitglieder (auch über verschachtelte Gruppen) bekommen
+  die Rolle, beim Austritt wird sie entzogen. Wer keine zugeordnete Rolle hat, bekommt die Standardrolle. Von Hand
+  vergebene andere Rollen, Azure-Rollen und Administratoren bleiben unverändert. Ohne Zuordnung werden vorhandene Rollen
+  nicht angepasst.
 - **Profilfelder:** Position, Abteilung, Telefon, Mobiltelefon, Adresse (Straße, PLZ, Ort, Bundesland, Land) und
   Manager werden übernommen. Sie stehen schreibgeschützt im Benutzerprofil unter „Microsoft Entra ID“, der Manager mit
   Link auf sein WordPress-Konto.
+- **Block „Entra-Profil“:** Zeigt das Profil eines Benutzers im Frontend, standardmäßig das des Beitragsautors oder das
+  eines gewählten Benutzers. Jede Angabe (Name, Foto, Position, Abteilung, Telefon, Mobiltelefon, Adresse, Manager) ist
+  ein eigener Unterblock, den man einfügt, verschiebt oder entfernt, optional mit Beschriftung. Telefonnummern werden als
+  `tel:`-Links ausgegeben. Deaktivierte Benutzer und leere Angaben erscheinen nicht.
 - **Profilfoto als Profilbild** (Prüfung bei Graph höchstens alle 6 Stunden, einstellbar): Das Foto aus Entra ID wird als WordPress-Profilbild (Avatar) verwendet, also überall,
   wo WordPress Avatare zeigt (Kommentare, Autorenboxen, Backend). Es wird auf 256×256 zugeschnitten und nur neu geladen,
   wenn es sich in Entra ID geändert hat. Abschaltbar in den Einstellungen.
@@ -47,10 +55,10 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   aus verschachtelten Gruppen.
 - **Deaktivieren und Reaktivieren:**
   - Ist ein Konto in Entra ID gesperrt (oder fehlt es, wenn die Option aktiv ist), verliert der WordPress-Benutzer seine
-    Rollen. Seine Anmeldung wird abgewiesen, und alle offenen Sitzungen werden beendet.
+    Rollen. Seine Anmeldung wird abgewiesen (auch über Anwendungspasswörter), und alle offenen Sitzungen werden beendet.
   - Wird das Konto in Entra ID wieder aktiv, bekommt er seine vorherigen Rollen zurück.
-  - Optional werden Benutzer gelöscht, die seit mindestens 30 Tagen deaktiviert sind und keine Beiträge (alle Typen und
-    Status) und keine Kommentare haben. Die Option ist standardmäßig aus.
+  - Optional werden Benutzer gelöscht, die seit Ablauf der *Löschfrist* (Standard 30 Tage, einstellbar 1–365) deaktiviert
+    sind und keine Beiträge (alle Typen und Status) und keine Kommentare haben. Die Option ist standardmäßig aus.
 - **Anmeldung mit Microsoft (SSO):** Button „Mit Microsoft anmelden“ auf der Anmeldeseite (OpenID Connect mit PKCE),
   die Passwortanmeldung bleibt bestehen. Fehlt das WordPress-Konto, wird es nach denselben Regeln wie beim Abgleich
   angelegt bzw. verknüpft.
@@ -65,8 +73,11 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   - über WP-CLI,
   - bei jeder Anmeldung (nur der angemeldete Benutzer).
 - **Probelauf:** Zeigt, was angelegt, geändert, deaktiviert oder gelöscht würde, ohne etwas zu ändern.
-- **Protokoll:** Jeder Lauf wird mit Auslöser, Status, Zählern und Meldungen festgehalten. Einträge werden nach 3 Monaten
-  automatisch gelöscht (täglicher Cron).
+- **Protokoll:** Jeder Lauf wird mit Auslöser, Status, Zählern (auch der Zahl unveränderter Benutzer) und Meldungen
+  festgehalten. Einträge werden nach 3 Monaten automatisch gelöscht (täglicher Cron).
+- **Drosselung:** Antwortet Graph mit 429 (zu viele Anfragen) oder 503, wartet das Plugin die verlangte Zeit
+  (`Retry-After`, höchstens 30 Sekunden, sonst 2, 4, 8 Sekunden) und versucht es bis zu dreimal erneut. Bei 504 nur für
+  Abfragen, nicht beim Mailversand.
 - **White-/Blacklists für Benutzer und Gruppen:** Mehrere Einträge mit Platzhaltern `*` oder `%`, z. B. `*#EXT#*`
   (Gäste), `raum-*` oder `*@firma.de`. Benutzer werden mit UPN, E-Mail und Anzeigename verglichen, Gruppen mit Name
   und Objekt-ID. Ist eine Whitelist gefüllt, kommen nur passende Einträge durch, die Blacklist hat immer Vorrang.
@@ -78,7 +89,8 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 **Datenschutz:** Profilfotos liegen unter `wp-content/uploads/hbaes-azuresync/fotos/` und sind wie alle Avatare
 öffentlich abrufbar (nicht erratbarer Dateiname). Wer Fotos von Beschäftigten auf einer öffentlichen Seite zeigt, braucht
-dafür eine Rechtsgrundlage. Telefon, Adresse und Manager erscheinen nur im Backend-Profil.
+dafür eine Rechtsgrundlage. Telefon, Adresse und Manager erscheinen nur im Backend-Profil und dort, wo du sie mit dem
+Block *Entra-Profil* selbst einfügst.
 
 **Passwörter:** Neue Benutzer erhalten ein zufälliges Passwort. Sie melden sich mit Microsoft (SSO) an oder setzen das
 Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der [Roadmap](docs/roadmap.md).
@@ -116,8 +128,8 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
 
 5. **Einstellungen → Azure-Sync** öffnen:
    - Tab *Konfiguration*: Mandanten-ID, Client-ID und das Secret, falls es nicht in `wp-config.php` steht.
-   - Tab *Synchronisierung*: optional Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall,
-     Optionen sowie Gruppen als Rollen mit Gruppen-White-/Blacklist.
+   - Tab *Synchronisierung*: optional Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall, Optionen,
+     Löschfrist, Rollenzuordnung sowie Gruppen als Rollen mit Gruppen-White-/Blacklist.
 
 6. **Optional SSO:** Auf dem Tab *Konfiguration* die angezeigte Redirect-URI kopieren und in der App-Registrierung unter
    *Authentifizierung → Plattform hinzufügen → Web* eintragen. Unter *API-Berechtigungen* die delegierten Berechtigungen
@@ -142,12 +154,17 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
 (Einstellungen, Listen, Buttons *Jetzt synchronisieren* und *Probelauf*), *E-Mail* (Versand über Graph, Testmail) und
 *Protokoll* (die letzten 50 Einträge). Zugriff haben nur Benutzer mit `manage_options`.
 
+**Block:** Im Editor *Entra-Profil* einfügen (Suche „Entra“ oder „Profil“). In der Seitenleiste wählt man den
+Benutzer, leer bedeutet „Autor des Beitrags“ (auch in Vorlagen wie *Einzelner Beitrag*). Vorbelegt sind Foto, Name,
+Position und Telefon, weitere Angaben fügt man über den Block-Inserter im Profil hinzu. Der Editor zeigt Platzhalter,
+die echten Werte erscheinen im Frontend.
+
 **WP-CLI** (in WordPress Studio mit `studio wp`, auf einem Server mit `wp`):
 
 ```powershell
 studio wp azuresync ausfuehren --probelauf     # was würde sich ändern?
 studio wp azuresync ausfuehren                 # Abgleich (Alias: run); Exit-Code 1 bei Fehler
-studio wp azuresync gruppen [--probelauf]      # nur Gruppenrollen der vorhandenen Benutzer abgleichen
+studio wp azuresync gruppen [--probelauf]      # nur Gruppenrollen und Rollenzuordnung der vorhandenen Benutzer
 studio wp azuresync status                     # Konfiguration, nächster und letzter Lauf, E-Mail-Versand
 studio wp azuresync testmail ich@firma.de      # Testmail über Graph
 studio wp azuresync protokoll --anzahl=50 --format=csv
@@ -171,9 +188,11 @@ Auslöser). Alle Hooks und PHP-Dienste stehen in [docs/api-spec.md](docs/api-spe
 
 Beim Löschen über das Backend entfernt das Plugin seine Tabelle, Optionen, das Token und die Verknüpfungsdaten an den
 Benutzern. **Die WordPress-Benutzer selbst bleiben bestehen.** Ausnahme: Ist *Deaktivierte Benutzer löschen* an, werden
-Benutzer, die seit mindestens 30 Tagen deaktiviert sind und weder Beiträge noch Kommentare haben, vorher gelöscht. Die
-übrigen deaktivierten Benutzer haben danach keine Rolle und keine Anmeldesperre mehr. Ein reines Deaktivieren des
-Plugins stoppt nur den automatischen Abgleich, alle Daten bleiben erhalten.
+Benutzer, die seit Ablauf der Löschfrist deaktiviert sind und weder Beiträge noch Kommentare haben, vorher gelöscht.
+Die übrigen deaktivierten Benutzer werden **gesperrt**, weil die Anmeldesperre des Plugins mit ihm verschwindet: Sie
+bekommen ein zufälliges Passwort und die E-Mail-Adresse `deaktiviert-<ID>@azuresync.invalid` (kein „Passwort vergessen“
+möglich), Sitzungen und Anwendungspasswörter werden gelöscht. Inhalte und Name bleiben erhalten. Ein reines Deaktivieren
+des Plugins stoppt nur den automatischen Abgleich, alle Daten bleiben erhalten.
 
 ## Entwicklung
 
@@ -205,12 +224,31 @@ composer lint:fix    # automatisch korrigierbare Befunde beheben
 studio wp i18n make-pot wp-content\plugins\hbaes-azuresync wp-content\plugins\hbaes-azuresync\languages\hbaes-azuresync.pot --exclude=tests,docs,vendor
 studio wp i18n update-po wp-content\plugins\hbaes-azuresync\languages\hbaes-azuresync.pot wp-content\plugins\hbaes-azuresync\languages
 studio wp i18n make-mo wp-content\plugins\hbaes-azuresync\languages
+studio wp i18n make-json wp-content\plugins\hbaes-azuresync\languages\hbaes-azuresync-en_US.po
 ```
+
+Der letzte Befehl erzeugt die JSON-Übersetzung für das Editor-Skript des Blocks (`blocks/profil/index.js`). Er entfernt
+die Texte, die nur im Skript vorkommen, aus der `.po`. Deshalb läuft er nach `make-mo`, `update-po` holt sie beim
+nächsten Mal wieder aus der Vorlage. Die
+Textdomain muss dort als String in jedem `__()` stehen, sonst findet `make-pot` die Texte nicht. Der Block braucht
+keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 
 **Aufbau:** PSR-4-Klassen unter `src/` (Namespace `Hbaes\AzureSync\`) mit eigenem Autoloader, Einstieg ist
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.4.0
+
+- Rollenzuordnung Entra-Gruppe → WordPress-Rolle (Tabelle auf dem Tab *Synchronisierung*): zugeordnete Rollen werden
+  vergeben und entzogen, ohne zugeordnete Rolle gilt die Standardrolle. Wirkt beim Abgleich, beim Gruppenabgleich und bei
+  der Anmeldung. Administratoren, Azure-Rollen und von Hand vergebene andere Rollen bleiben unverändert.
+- Block *Entra-Profil* mit Unterblöcken je Profilfeld (Autor des Beitrags oder gewählter Benutzer).
+- Wiederholung bei Drosselung durch Graph (429, 503, bei Abfragen auch 504) mit `Retry-After`, höchstens dreimal.
+- Löschfrist als Feld auf dem Tab *Synchronisierung* (1–365 Tage, Standard 30).
+- Deaktivierte Benutzer: Anwendungspasswörter werden abgewiesen. Bei der Deinstallation werden übrige deaktivierte
+  Benutzer gesperrt (zufälliges Passwort, unbrauchbare E-Mail, keine Sitzungen und Anwendungspasswörter).
+- Protokoll speichert die Zahl unveränderter Benutzer (Spalte `unveraendert`, Schema-Version 3).
 
 ### 1.3.0
 

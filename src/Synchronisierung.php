@@ -44,6 +44,16 @@ final class Synchronisierung {
 	private int $rollen_ergaenzt = 0;
 
 	/**
+	 * Durch die Rollenzuordnung im laufenden Abgleich zugewiesene bzw. entzogene Rollen (für den Hinweis).
+	 *
+	 * @var array{zugewiesen: int, entzogen: int}
+	 */
+	private array $rollen_zaehler = array(
+		'zugewiesen' => 0,
+		'entzogen'   => 0,
+	);
+
+	/**
 	 * Konstruktor.
 	 *
 	 * @param Einstellungen $einstellungen Einstellungen.
@@ -71,8 +81,8 @@ final class Synchronisierung {
 	 * @return array{status: string, angelegt: int, aktualisiert: int, deaktiviert: int, reaktiviert: int, geloescht: int, unveraendert: int, fehler: string[], hinweise: string[], gruppen: array<string, int>|null, probelauf: bool}
 	 */
 	public function ausfuehren( string $ausloeser, bool $probelauf = false ): array {
-		$ergebnis              = self::leeres_ergebnis( $probelauf );
-		$this->rollen_ergaenzt = 0;
+		$ergebnis = self::leeres_ergebnis( $probelauf );
+		$this->rollen_zaehler_zuruecksetzen();
 
 		if ( ! $this->sperre_setzen() ) {
 			$ergebnis['status']   = 'uebersprungen';
@@ -89,13 +99,14 @@ final class Synchronisierung {
 			}
 			$gesehen        = array();
 			$nicht_angelegt = 0;
+			$mitglieder     = $this->zuordnungs_mitglieder( $ergebnis );
 			foreach ( $entra as $eintrag ) {
 				if ( '' === $eintrag['objekt_id'] ) {
 					continue;
 				}
 				$gesehen[ $eintrag['objekt_id'] ] = true;
 				try {
-					$aktion = $this->abgleichen( $eintrag, $probelauf );
+					$aktion = $this->abgleichen( $eintrag, $probelauf, self::gruppen_von( $mitglieder, $eintrag['objekt_id'] ) );
 					if ( 'nicht_angelegt' === $aktion ) {
 						++$nicht_angelegt;
 						$aktion = 'unveraendert';
@@ -108,9 +119,7 @@ final class Synchronisierung {
 			if ( $nicht_angelegt > 0 ) {
 				$ergebnis['hinweise'][] = sprintf( 'Benutzer: %d ohne WordPress-Konto nicht angelegt (Option „Neue Benutzer anlegen“ ist aus).', $nicht_angelegt );
 			}
-			if ( $this->rollen_ergaenzt > 0 ) {
-				$ergebnis['hinweise'][] = sprintf( 'Benutzer: %d ohne Rolle bekamen die Standardrolle „%s“.', $this->rollen_ergaenzt, (string) $this->einstellungen->wert( 'standardrolle' ) );
-			}
+			$this->rollen_hinweise( $ergebnis );
 
 			if ( $this->einstellungen->wert( 'fehlende_deaktivieren' ) ) {
 				if ( array() === $entra ) {
@@ -133,7 +142,7 @@ final class Synchronisierung {
 				$geloescht             = $this->deaktivierte_loeschen( $probelauf );
 				$ergebnis['geloescht'] = count( $geloescht );
 				if ( $geloescht ) {
-					$ergebnis['hinweise'][] = sprintf( 'Gelöscht (seit mindestens %d Tagen deaktiviert, ohne Inhalte): ', intdiv( self::loeschfrist(), DAY_IN_SECONDS ) ) . implode( ', ', $geloescht );
+					$ergebnis['hinweise'][] = sprintf( 'Gelöscht (seit mindestens %d Tagen deaktiviert, ohne Inhalte): ', intdiv( $this->aktuelle_loeschfrist(), DAY_IN_SECONDS ) ) . implode( ', ', $geloescht );
 				}
 			}
 
@@ -166,8 +175,8 @@ final class Synchronisierung {
 	}
 
 	/**
-	 * Nur Gruppenabgleich: Azure-Rollen und Zuweisungen der vorhandenen, verknüpften Benutzer. Benutzer werden weder
-	 * angelegt noch aktualisiert oder deaktiviert.
+	 * Nur Gruppenabgleich: Azure-Rollen, Zuweisungen und Rollenzuordnung der vorhandenen, verknüpften Benutzer.
+	 * Benutzer werden weder angelegt noch aktualisiert oder deaktiviert.
 	 *
 	 * @param string $ausloeser Auslöser: 'admin', 'cli' oder 'test'.
 	 * @param bool   $probelauf Nur zählen, nichts ändern.
@@ -176,10 +185,13 @@ final class Synchronisierung {
 	public function gruppen_ausfuehren( string $ausloeser, bool $probelauf = false ): array {
 		$ergebnis                = self::leeres_ergebnis( $probelauf );
 		$ergebnis['nur_gruppen'] = true;
+		$this->rollen_zaehler_zuruecksetzen();
 
-		if ( ! $this->einstellungen->wert( 'gruppen_als_rollen' ) ) {
+		$als_rollen = (bool) $this->einstellungen->wert( 'gruppen_als_rollen' );
+		$zuordnung  = (bool) $this->einstellungen->rollenzuordnung();
+		if ( ! $als_rollen && ! $zuordnung ) {
 			$ergebnis['status']   = 'fehler';
-			$ergebnis['fehler'][] = 'Gruppen als Rollen ist ausgeschaltet.';
+			$ergebnis['fehler'][] = 'Gruppen als Rollen ist ausgeschaltet und die Rollenzuordnung ist leer.';
 			return $ergebnis;
 		}
 		if ( ! $this->sperre_setzen() ) {
@@ -191,8 +203,16 @@ final class Synchronisierung {
 
 		try {
 			$ergebnis['hinweise'][] = 'Nur Gruppenabgleich.';
-			$this->gruppen_schritt( $ergebnis, $probelauf );
-			if ( null === $ergebnis['gruppen'] ) {
+			$erfolg                 = false;
+			if ( $als_rollen ) {
+				$this->gruppen_schritt( $ergebnis, $probelauf );
+				$erfolg = null !== $ergebnis['gruppen'];
+			}
+			if ( $zuordnung ) {
+				$erfolg = $this->rollen_schritt( $ergebnis, $probelauf ) || $erfolg;
+				$this->rollen_hinweise( $ergebnis );
+			}
+			if ( ! $erfolg ) {
 				$ergebnis['status'] = 'fehler';
 			} elseif ( $ergebnis['fehler'] ) {
 				$ergebnis['status'] = 'teilweise';
@@ -203,6 +223,90 @@ final class Synchronisierung {
 
 		$this->protokoll->schreiben( $ausloeser, $ergebnis );
 		return $ergebnis;
+	}
+
+	/**
+	 * Rollenzuordnung für alle verknüpften Benutzer (nur Gruppenabgleich).
+	 *
+	 * @param array<string, mixed> $ergebnis  Ergebnis (wird ergänzt).
+	 * @param bool                 $probelauf Nichts ändern.
+	 * @return bool Ob die Mitgliedschaften gelesen werden konnten.
+	 */
+	private function rollen_schritt( array &$ergebnis, bool $probelauf ): bool {
+		$mitglieder = $this->zuordnungs_mitglieder( $ergebnis );
+		if ( null === $mitglieder ) {
+			return false;
+		}
+		foreach ( $this->verknuepfte_benutzer() as $benutzer_id => $objekt_id ) {
+			$benutzer = get_userdata( $benutzer_id );
+			if ( $benutzer ) {
+				$this->rollen_anpassen( $benutzer, self::gruppen_von( $mitglieder, $objekt_id ), $probelauf );
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Mitglieder der Gruppen aus der Rollenzuordnung (transitiv, eine Graph-Abfrage je Gruppe).
+	 *
+	 * @param array<string, mixed> $ergebnis Ergebnis (bekommt bei Fehlern eine Meldung).
+	 * @return array<string, array<string, true>>|null Gruppe => Objekt-IDs der Mitglieder (als Schlüssel), array() ohne
+	 *                                                 Zuordnung, null wenn eine Gruppe nicht gelesen werden konnte.
+	 */
+	private function zuordnungs_mitglieder( array &$ergebnis ): ?array {
+		$mitglieder = array();
+		try {
+			foreach ( array_keys( $this->einstellungen->rollenzuordnung() ) as $gruppe ) {
+				$mitglieder[ $gruppe ] = array_fill_keys( $this->graph->gruppenmitglieder( $gruppe ), true );
+			}
+		} catch ( GraphFehler $fehler ) {
+			// Ohne vollständige Mitgliedschaften würde der Abgleich Rollen fälschlich entziehen.
+			$ergebnis['fehler'][] = 'Rollenzuordnung: ' . $fehler->getMessage() . ' – Rollen werden in diesem Lauf nur ergänzt, nicht angepasst.';
+			return null;
+		}
+		return $mitglieder;
+	}
+
+	/**
+	 * Gruppen aus der Rollenzuordnung, in denen ein Benutzer Mitglied ist.
+	 *
+	 * @param array<string, array<string, true>>|null $mitglieder Ergebnis von zuordnungs_mitglieder().
+	 * @param string                                  $objekt_id  Objekt-ID des Benutzers.
+	 * @return string[]|null null, wenn die Mitgliedschaften unbekannt sind.
+	 */
+	private static function gruppen_von( ?array $mitglieder, string $objekt_id ): ?array {
+		if ( null === $mitglieder ) {
+			return null;
+		}
+		return array_keys( array_filter( $mitglieder, static fn( array $ids ): bool => isset( $ids[ $objekt_id ] ) ) );
+	}
+
+	/**
+	 * Setzt die Rollenzähler für einen neuen Lauf zurück.
+	 *
+	 * @return void
+	 */
+	private function rollen_zaehler_zuruecksetzen(): void {
+		$this->rollen_ergaenzt = 0;
+		$this->rollen_zaehler  = array(
+			'zugewiesen' => 0,
+			'entzogen'   => 0,
+		);
+	}
+
+	/**
+	 * Hinweise zu ergänzten bzw. per Rollenzuordnung angepassten Rollen.
+	 *
+	 * @param array<string, mixed> $ergebnis Ergebnis (wird ergänzt).
+	 * @return void
+	 */
+	private function rollen_hinweise( array &$ergebnis ): void {
+		if ( $this->rollen_ergaenzt > 0 ) {
+			$ergebnis['hinweise'][] = sprintf( 'Benutzer: %d ohne Rolle bekamen die Standardrolle „%s“.', $this->rollen_ergaenzt, (string) $this->einstellungen->wert( 'standardrolle' ) );
+		}
+		if ( $this->rollen_zaehler['zugewiesen'] + $this->rollen_zaehler['entzogen'] > 0 ) {
+			$ergebnis['hinweise'][] = sprintf( 'Rollenzuordnung: %d Rollen zugewiesen, %d entzogen.', $this->rollen_zaehler['zugewiesen'], $this->rollen_zaehler['entzogen'] );
+		}
 	}
 
 	/**
@@ -287,18 +391,25 @@ final class Synchronisierung {
 				? 'deaktiviert'
 				: 'unveraendert';
 		} else {
-			$aktion = $this->abgleichen( $eintrag, false );
-
-			// Azure-Rollen dieses Benutzers (Gruppen per transitiveMemberOf). Fehler dürfen die Anmeldung nicht stören.
-			if ( $this->einstellungen->wert( 'gruppen_als_rollen' ) && 'deaktiviert' !== $aktion ) {
+			// Gruppen dieses Benutzers (transitiveMemberOf), einmal für Azure-Rollen und Rollenzuordnung. Fehler dürfen die
+			// Anmeldung nicht stören: Rollen werden dann nur ergänzt, der nächste vollständige Abgleich holt den Rest nach.
+			$als_rollen = (bool) $this->einstellungen->wert( 'gruppen_als_rollen' );
+			$gruppen    = null;
+			if ( $als_rollen || $this->einstellungen->rollenzuordnung() ) {
 				try {
-					$z = $this->gruppen->benutzer_abgleichen( get_userdata( $benutzer->ID ), $objekt_id, false );
-					if ( $z['angelegt'] + $z['zugewiesen'] + $z['entzogen'] > 0 ) {
-						$hinweise[] = sprintf( 'Gruppen: Azure-Rollen %d angelegt; %d zugewiesen, %d entzogen.', $z['angelegt'], $z['zugewiesen'], $z['entzogen'] );
-						$aktion     = 'unveraendert' === $aktion ? 'aktualisiert' : $aktion;
-					}
-				} catch ( GraphFehler ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
-					// Anmeldung nicht von Graph abhängig machen, der nächste vollständige Abgleich holt es nach.
+					$gruppen = $this->graph->benutzer_gruppen( $objekt_id );
+				} catch ( GraphFehler ) {
+					$gruppen = null;
+				}
+			}
+			$ids    = null === $gruppen ? null : array_map( static fn( array $g ): string => strtolower( $g['objekt_id'] ), $gruppen );
+			$aktion = $this->abgleichen( $eintrag, false, $ids );
+
+			if ( $als_rollen && null !== $gruppen && 'deaktiviert' !== $aktion ) {
+				$z = $this->gruppen->benutzer_abgleichen( get_userdata( $benutzer->ID ), $objekt_id, false, $gruppen );
+				if ( $z['angelegt'] + $z['zugewiesen'] + $z['entzogen'] > 0 ) {
+					$hinweise[] = sprintf( 'Gruppen: Azure-Rollen %d angelegt; %d zugewiesen, %d entzogen.', $z['angelegt'], $z['zugewiesen'], $z['entzogen'] );
+					$aktion     = 'unveraendert' === $aktion ? 'aktualisiert' : $aktion;
 				}
 			}
 		}
@@ -415,10 +526,12 @@ final class Synchronisierung {
 	 *
 	 * @param array<string, mixed> $eintrag   Normalisierter Eintrag (GraphClient::normalisieren()).
 	 * @param bool                 $probelauf Nichts ändern.
+	 * @param string[]|null        $gruppen   Gruppen des Benutzers (Objekt-IDs, klein) für die Rollenzuordnung, null wenn
+	 *                                        unbekannt (dann wird nur die Standardrolle ergänzt).
 	 * @return string Name des Zählers im Ergebnis.
 	 * @throws \RuntimeException Wenn der Benutzer nicht angelegt oder aktualisiert werden kann.
 	 */
-	private function abgleichen( array $eintrag, bool $probelauf ): string {
+	private function abgleichen( array $eintrag, bool $probelauf, ?array $gruppen = null ): string {
 		$benutzer = $this->benutzer_finden( $eintrag, $probelauf );
 
 		if ( ! $benutzer ) {
@@ -432,7 +545,9 @@ final class Synchronisierung {
 				throw new \RuntimeException( 'keine gültige E-Mail-Adresse' );
 			}
 			if ( ! $probelauf ) {
-				$this->zusatz_aktualisieren( $this->anlegen( $eintrag ), $eintrag, false );
+				$id = $this->anlegen( $eintrag );
+				$this->rollen_anpassen( get_userdata( $id ), $gruppen, false );
+				$this->zusatz_aktualisieren( $id, $eintrag, false );
 			}
 			return 'angelegt';
 		}
@@ -443,7 +558,7 @@ final class Synchronisierung {
 
 		$reaktiviert = $this->reaktivieren( $benutzer, $probelauf );
 		// Im Probelauf hat ein (noch) deaktivierter Benutzer keine Rollen, die Reaktivierung stellt sie erst her.
-		$rolle     = ! ( $reaktiviert && $probelauf ) && $this->hauptrolle_ergaenzen( $benutzer, $probelauf );
+		$rolle     = ! ( $reaktiviert && $probelauf ) && $this->rollen_anpassen( $benutzer, $gruppen, $probelauf );
 		$profil    = $this->profil_aktualisieren( $benutzer, $eintrag, $probelauf );
 		$zusatz    = $this->zusatz_aktualisieren( $benutzer->ID, $eintrag, $probelauf );
 		$geaendert = $rolle || $profil || $zusatz;
@@ -681,42 +796,145 @@ final class Synchronisierung {
 	}
 
 	/**
-	 * Ergänzt die Standardrolle, wenn ein aktiver, verknüpfter Benutzer keine Rolle außer Azure-Rollen hat.
-	 * Vorhandene Rollen bleiben unverändert.
+	 * Passt die Rollen eines aktiven, verknüpften Benutzers an. Administratoren und Super-Admins bleiben unberührt.
 	 *
-	 * @param \WP_User $benutzer  WordPress-Benutzer.
-	 * @param bool     $probelauf Nichts ändern.
-	 * @return bool Ob die Rolle ergänzt wurde (bzw. würde).
+	 * Verwaltet werden nur die Rollen aus der Rollenzuordnung und die Standardrolle: Wer Mitglied einer zugeordneten
+	 * Gruppe ist, bekommt deren Rollen, alle anderen verwalteten Rollen werden entzogen. Ohne zugeordnete Rolle gilt die
+	 * Standardrolle, außer der Benutzer hat eine andere, von Hand vergebene Rolle (dann bleibt die Standardrolle, wie sie
+	 * ist). Andere Rollen und Azure-Rollen werden nie verändert.
+	 *
+	 * Ohne Rollenzuordnung oder bei unbekannten Mitgliedschaften wird nur die Standardrolle ergänzt, wenn der Benutzer
+	 * keine Rolle außer Azure-Rollen hat.
+	 *
+	 * @param \WP_User|false $benutzer  WordPress-Benutzer.
+	 * @param string[]|null  $gruppen   Gruppen des Benutzers (Objekt-IDs, klein), null wenn unbekannt.
+	 * @param bool           $probelauf Nichts ändern.
+	 * @return bool Ob sich etwas geändert hat (bzw. ändern würde).
 	 */
-	private function hauptrolle_ergaenzen( \WP_User $benutzer, bool $probelauf ): bool {
-		$rolle = (string) $this->einstellungen->wert( 'standardrolle' );
-		if ( ! wp_roles()->is_role( $rolle ) || self::ist_deaktiviert( $benutzer->ID ) || is_super_admin( $benutzer->ID ) ) {
+	private function rollen_anpassen( \WP_User|false $benutzer, ?array $gruppen, bool $probelauf ): bool {
+		if ( ! $benutzer || self::ist_deaktiviert( $benutzer->ID ) || $this->geschuetzt( $benutzer ) ) {
 			return false;
 		}
-		foreach ( $benutzer->roles as $vorhanden ) {
-			if ( ! str_starts_with( (string) $vorhanden, Gruppen::ROLLEN_PRAEFIX ) ) {
+		$standard  = (string) $this->einstellungen->wert( 'standardrolle' );
+		$standard  = wp_roles()->is_role( $standard ) ? $standard : '';
+		$zuordnung = $this->einstellungen->rollenzuordnung();
+		$eigene    = array_values( array_filter( array_map( 'strval', $benutzer->roles ), static fn( string $r ): bool => ! str_starts_with( $r, Gruppen::ROLLEN_PRAEFIX ) ) );
+
+		if ( null === $gruppen || ! $zuordnung ) {
+			if ( $eigene || '' === $standard ) {
 				return false;
 			}
+			if ( ! $probelauf ) {
+				$benutzer->add_role( $standard );
+			}
+			++$this->rollen_ergaenzt;
+			return true;
+		}
+
+		$verwaltet = array_filter( array_unique( array_merge( array_merge( ...array_values( $zuordnung ) ), array( $standard ) ) ) );
+		$soll      = array();
+		foreach ( $gruppen as $gruppe ) {
+			foreach ( $zuordnung[ $gruppe ] ?? array() as $rolle ) {
+				$soll[ $rolle ] = true;
+			}
+		}
+		$soll = array_keys( $soll );
+		$ist  = array_values( array_intersect( $eigene, $verwaltet ) );
+		if ( ! $soll ) {
+			// Von Hand vergebene Rolle vorhanden: Standardrolle weder ergänzen noch entziehen.
+			$soll = array_diff( $eigene, $verwaltet ) ? array_values( array_intersect( $ist, array( $standard ) ) ) : array_filter( array( $standard ) );
+		}
+
+		$neu = array_values( array_diff( $soll, $ist ) );
+		$weg = array_values( array_diff( $ist, $soll ) );
+		if ( ! $neu && ! $weg ) {
+			return false;
 		}
 		if ( ! $probelauf ) {
-			$benutzer->add_role( $rolle );
+			foreach ( $neu as $rolle ) {
+				$benutzer->add_role( $rolle );
+			}
+			foreach ( $weg as $rolle ) {
+				$benutzer->remove_role( $rolle );
+			}
 		}
-		++$this->rollen_ergaenzt;
+		if ( ! $eigene && array( $standard ) === $neu ) {
+			++$this->rollen_ergaenzt;
+		} else {
+			$this->rollen_zaehler['zugewiesen'] += count( $neu );
+			$this->rollen_zaehler['entzogen']   += count( $weg );
+		}
 		return true;
 	}
 
 	/**
 	 * Löschfrist in Sekunden.
 	 *
+	 * @param int $tage Tage aus der Einstellung loeschfrist_tage (Standard LOESCHFRIST_TAGE).
 	 * @return int
 	 */
-	public static function loeschfrist(): int {
+	public static function loeschfrist( int $tage = self::LOESCHFRIST_TAGE ): int {
 		/**
 		 * Filtert, wie lange ein Benutzer mindestens deaktiviert sein muss, bevor er gelöscht wird.
 		 *
-		 * @param int $sekunden Standard: LOESCHFRIST_TAGE Tage.
+		 * @param int $sekunden Standard: Tage aus der Einstellung „Löschfrist“.
 		 */
-		return max( 0, (int) apply_filters( 'hbaes_azuresync_loeschfrist', self::LOESCHFRIST_TAGE * DAY_IN_SECONDS ) );
+		return max( 0, (int) apply_filters( 'hbaes_azuresync_loeschfrist', max( 0, $tage ) * DAY_IN_SECONDS ) );
+	}
+
+	/**
+	 * Löschfrist in Sekunden nach der Einstellung loeschfrist_tage.
+	 *
+	 * @return int
+	 */
+	public function aktuelle_loeschfrist(): int {
+		return self::loeschfrist( (int) $this->einstellungen->wert( 'loeschfrist_tage' ) );
+	}
+
+	/**
+	 * Sperrt deaktivierte, verknüpfte Benutzer dauerhaft (bei der Deinstallation, wenn die Anmeldesperre des Plugins
+	 * entfällt): zufälliges Passwort, unbrauchbare E-Mail-Adresse (kein „Passwort vergessen“), keine Sitzungen und keine
+	 * Anwendungspasswörter. Konto und Inhalte bleiben. Es werden keine E-Mails verschickt.
+	 *
+	 * @return string[] Login-Namen der gesperrten Benutzer.
+	 */
+	public function deaktivierte_sperren(): array {
+		$gesperrt = array();
+		add_filter( 'send_email_change_email', '__return_false' );
+		add_filter( 'send_password_change_email', '__return_false' );
+		foreach ( array_keys( $this->verknuepfte_benutzer() ) as $benutzer_id ) {
+			$benutzer = get_userdata( $benutzer_id );
+			if ( ! $benutzer || ! self::ist_deaktiviert( $benutzer->ID ) || $this->geschuetzt( $benutzer ) ) {
+				continue;
+			}
+			$ergebnis = wp_update_user(
+				array(
+					'ID'         => $benutzer->ID,
+					'user_email' => self::gesperrte_email( $benutzer->ID ),
+				)
+			);
+			if ( is_wp_error( $ergebnis ) ) {
+				continue;
+			}
+			// wp_set_password() leert auch den Schlüssel für „Passwort vergessen“.
+			wp_set_password( wp_generate_password( 64, true, true ), $benutzer->ID );
+			\WP_Session_Tokens::get_instance( $benutzer->ID )->destroy_all();
+			\WP_Application_Passwords::delete_all_application_passwords( $benutzer->ID );
+			$gesperrt[] = $benutzer->user_login;
+		}
+		remove_filter( 'send_email_change_email', '__return_false' );
+		remove_filter( 'send_password_change_email', '__return_false' );
+		return $gesperrt;
+	}
+
+	/**
+	 * Unbrauchbare, aber eindeutige E-Mail-Adresse für einen gesperrten Benutzer (.invalid ist reserviert, RFC 2606).
+	 *
+	 * @param int $benutzer_id Benutzer-ID.
+	 * @return string
+	 */
+	public static function gesperrte_email( int $benutzer_id ): string {
+		return sprintf( 'deaktiviert-%d@azuresync.invalid', $benutzer_id );
 	}
 
 	/**
@@ -744,7 +962,7 @@ final class Synchronisierung {
 				}
 				continue;
 			}
-			if ( time() - $seit < self::loeschfrist() || self::hat_inhalte( $benutzer->ID ) ) {
+			if ( time() - $seit < $this->aktuelle_loeschfrist() || self::hat_inhalte( $benutzer->ID ) ) {
 				continue;
 			}
 			// Ohne Inhalte gibt es nichts neu zuzuordnen. Das Profilfoto entfernt Profilfoto über delete_user.

@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Protokoll {
 
 	/** Bei jeder Schemaänderung erhöhen. */
-	public const SCHEMA_VERSION = 2;
+	public const SCHEMA_VERSION = 3;
 
 	public const OPTION_SCHEMA = 'hbaes_azuresync_schema_version';
 
@@ -65,6 +65,7 @@ final class Protokoll {
 			deaktiviert INT NOT NULL DEFAULT 0,
 			reaktiviert INT NOT NULL DEFAULT 0,
 			geloescht INT NOT NULL DEFAULT 0,
+			unveraendert INT NOT NULL DEFAULT 0,
 			probelauf TINYINT NOT NULL DEFAULT 0,
 			meldung TEXT NULL,
 			PRIMARY KEY  (id),
@@ -96,10 +97,11 @@ final class Protokoll {
 				'deaktiviert'  => (int) ( $ergebnis['deaktiviert'] ?? 0 ),
 				'reaktiviert'  => (int) ( $ergebnis['reaktiviert'] ?? 0 ),
 				'geloescht'    => (int) ( $ergebnis['geloescht'] ?? 0 ),
+				'unveraendert' => (int) ( $ergebnis['unveraendert'] ?? 0 ),
 				'probelauf'    => empty( $ergebnis['probelauf'] ) ? 0 : 1,
 				'meldung'      => mb_substr( implode( "\n", array_merge( (array) ( $ergebnis['fehler'] ?? array() ), (array) ( $ergebnis['hinweise'] ?? array() ) ) ), 0, 10000 ),
 			),
-			array( '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%d', '%s' )
+			array( '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%d', '%d', '%s' )
 		);
 		return $ok ? (int) $wpdb->insert_id : 0;
 	}

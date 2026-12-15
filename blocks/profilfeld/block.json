@@ -1,0 +1,48 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "hbaes-azuresync/profilfeld",
+	"version": "1.4.0",
+	"title": "Entra-Profilfeld",
+	"category": "widgets",
+	"icon": "id-alt",
+	"description": "Eine Angabe aus dem Entra-Profil (Name, Foto, Position, Abteilung, Telefon, Mobiltelefon, Adresse oder Manager).",
+	"parent": [ "hbaes-azuresync/profil" ],
+	"textdomain": "hbaes-azuresync",
+	"attributes": {
+		"feld": {
+			"type": "string",
+			"enum": [ "name", "foto", "position", "abteilung", "telefon", "mobiltelefon", "adresse", "manager" ],
+			"default": "name"
+		},
+		"beschriftung": {
+			"type": "boolean",
+			"default": false
+		},
+		"groesse": {
+			"type": "integer",
+			"default": 96
+		},
+		"verlinken": {
+			"type": "boolean",
+			"default": true
+		}
+	},
+	"usesContext": [ "hbaes-azuresync/benutzerId", "postId" ],
+	"supports": {
+		"html": false,
+		"color": {
+			"background": true,
+			"text": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		}
+	},
+	"render": "file:./render.php"
+}

@@ -150,13 +150,15 @@ final class Gruppen {
 	 * Fehlende Rollen werden angelegt, Rollen werden hier aber weder umbenannt noch gelöscht. Das bleibt dem
 	 * vollständigen Abgleich vorbehalten, weil nur er alle Gruppen kennt.
 	 *
-	 * @param \WP_User $benutzer  Verknüpfter WordPress-Benutzer.
-	 * @param string   $objekt_id Objekt-ID in Entra ID.
-	 * @param bool     $probelauf Nur zählen, nichts ändern.
+	 * @param \WP_User                                                $benutzer  Verknüpfter WordPress-Benutzer.
+	 * @param string                                                  $objekt_id Objekt-ID in Entra ID.
+	 * @param bool                                                    $probelauf Nur zählen, nichts ändern.
+	 * @param array<int, array{objekt_id: string, name: string}>|null $gruppen   Schon gelesene Gruppen des Benutzers
+	 *                                                                     (GraphClient::benutzer_gruppen()), null = lesen.
 	 * @return array{angelegt: int, zugewiesen: int, entzogen: int}
 	 * @throws GraphFehler Wenn die Gruppen nicht gelesen werden können.
 	 */
-	public function benutzer_abgleichen( \WP_User $benutzer, string $objekt_id, bool $probelauf ): array {
+	public function benutzer_abgleichen( \WP_User $benutzer, string $objekt_id, bool $probelauf, ?array $gruppen = null ): array {
 		$z = array(
 			'angelegt'   => 0,
 			'zugewiesen' => 0,
@@ -168,7 +170,7 @@ final class Gruppen {
 
 		$vorhanden = $this->verwaltete_rollen();
 		$soll      = array();
-		foreach ( $this->graph->benutzer_gruppen( $objekt_id ) as $gruppe ) {
+		foreach ( $gruppen ?? $this->graph->benutzer_gruppen( $objekt_id ) as $gruppe ) {
 			if ( ! $this->einstellungen->gruppe_zugelassen( $gruppe ) ) {
 				continue;
 			}

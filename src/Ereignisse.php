@@ -37,7 +37,22 @@ final class Ereignisse {
 	public function registrieren(): void {
 		// Spät, damit alle Anmeldeverfahren (Passwort, E-Mail, Anwendungspasswort) schon gelaufen sind.
 		add_filter( 'authenticate', array( $this, 'anmeldung_pruefen' ), 100 );
+		// Anwendungspasswörter (REST, XML-RPC) prüft WordPress ohne den Filter authenticate.
+		add_action( 'wp_authenticate_application_password_errors', array( $this, 'anwendungspasswort_pruefen' ), 10, 2 );
 		add_action( 'wp_login', array( $this, 'nach_anmeldung' ), 10, 2 );
+	}
+
+	/**
+	 * Verweigert deaktivierten Benutzern die Anmeldung mit einem Anwendungspasswort.
+	 *
+	 * @param \WP_Error $fehler   Fehlersammlung (wird ergänzt).
+	 * @param \WP_User  $benutzer Benutzer.
+	 * @return void
+	 */
+	public function anwendungspasswort_pruefen( \WP_Error $fehler, \WP_User $benutzer ): void {
+		if ( Synchronisierung::ist_deaktiviert( $benutzer->ID ) ) {
+			$fehler->add( 'hbaes_azuresync_deaktiviert', __( 'Dieses Konto ist in Microsoft Entra ID deaktiviert.', 'hbaes-azuresync' ) );
+		}
 	}
 
 	/**

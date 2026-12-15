@@ -49,9 +49,10 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
 - Schutzregeln in `Synchronisierung`, die nicht aufgeweicht werden dürfen: Administratoren werden **nie** deaktiviert.
   Liefert Graph eine leere Liste, werden fehlende Benutzer **nicht** deaktiviert. Die Sperre `hbaes_azuresync_sperre`
   wird im `finally` gelöst. Gelöscht werden Benutzer nur mit der Option `deaktivierte_loeschen` und nur, wenn sie
-  verknüpft und seit mindestens 30 Tagen deaktiviert sind (`hbaes_azuresync_deaktiviert_seit`) und weder Rolle noch
+  verknüpft und seit Ablauf der Löschfrist (`loeschfrist_tage`, 1–365) deaktiviert sind (`hbaes_azuresync_deaktiviert_seit`) und weder Rolle noch
   Beiträge (alle Typen und Status) noch Kommentare haben (`deaktivierte_loeschen()`, `hat_inhalte()`).
-  Die Hauptrolle wird nur ergänzt, vorhandene Rollen werden nie geändert.
+  Ohne Rollenzuordnung wird die Hauptrolle nur ergänzt, vorhandene Rollen werden nicht geändert. Bei der
+  Deinstallation sperrt `deaktivierte_sperren()` übrige deaktivierte Benutzer, weil die Anmeldesperre wegfällt.
 - Neue Benutzer und Profiländerungen verschicken keine E-Mails.
 - Profilfelder: Ein neues Feld braucht einen Eintrag in `GraphClient::FELDER` (`$select`), in `normalisieren()` und in
   `Profilfelder::FELDER`. Speichern, Löschen und Deinstallation laufen dann automatisch. Der Manager wird als
@@ -61,6 +62,17 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   `hbaes_azuresync_verwaltete_rollen` nur `azure_aztest…`, damit ein Testlauf keine echten Azure-Rollen löscht.
   Der Einzelabgleich (Anmeldung) legt fehlende Azure-Rollen an und weist zu/entzieht, **löscht und benennt aber nie
   um**. Das macht nur der vollständige bzw. der Gruppenabgleich, weil nur er alle Gruppen kennt.
+- Rollenzuordnung (`rollen_anpassen()`): Verwaltet werden nur die zugeordneten Rollen und die Standardrolle,
+  `administrator` und `azure_…` sind nicht zuordenbar, Administratoren und Deaktivierte werden übersprungen. Fehlen
+  Mitgliederdaten (Graph-Fehler, `$gruppen` = `null`), wird nur ergänzt, **nie entzogen**. Das bleibt so. Tests nutzen
+  Gruppen `aztest-g-…` und echte Rollen (`editor`, `author`) nur an `aztest_`-Benutzern.
+- Drosselung: Wiederholungen nur in `GraphClient::roh_anfrage()`. POST bei 504 nie wiederholen (doppelte Mails). Tests
+  stellen die Wartezeit per Filter `hbaes_azuresync_drosselung_wartezeit` auf 0 (`bootstrap.php`, `az_drosseln`,
+  `az_fehler` für Fehler je URL).
+- Block (`Profilblock`, `blocks/`): kein Build-Schritt, kein JSX. Neue Abhängigkeiten in `index.asset.php` eintragen. In
+  `index.js` die Textdomain in jedem `__()` als String schreiben (sonst findet `make-pot` die Texte nicht), danach
+  `make-json` laufen lassen. Deaktivierte Benutzer werden nie gerendert, ein neues Profilfeld braucht zusätzlich einen
+  Eintrag in `Profilblock::FELDER`, der Variation in `index.js` und dem `enum` in `blocks/profilfeld/block.json`.
 - Zuordnung bestehender Konten (`Synchronisierung::kandidat()`): Kontenzuordnung → E-Mail → Benutzername (Option).
   Ein schon verknüpftes Konto wird nie umgehängt, ein mehrdeutiger Benutzername nie zugeordnet.
 - White-/Blacklists (`Muster`): Ausgeschlossene Benutzer gelten wie „nicht in Entra ID“. Schließen die Listen **alle**

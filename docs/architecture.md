@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.3.0, Schema-Version 2. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 1.4.0, Schema-Version 3. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -9,6 +9,7 @@ Stand: Version 1.3.0, Schema-Version 2. Die Schnittstellen stehen in [api-spec.m
 2. [Klassen](#klassen)
 3. [Ablauf eines Abgleichs](#ablauf-eines-abgleichs)
 4. [Zuordnung und Zustände eines Benutzers](#zuordnung-und-zustände-eines-benutzers)
+   - [Rollenzuordnung](#rollenzuordnung)
 5. [Gruppen als Rollen](#gruppen-als-rollen)
 6. [Anmeldung mit Microsoft (SSO)](#anmeldung-mit-microsoft-sso)
 7. [E-Mail-Versand über Graph](#e-mail-versand-über-graph)
@@ -57,7 +58,8 @@ PSR-4 unter `src/`, Namespace `Hbaes\AzureSync\`. Eigener Autoloader in `src/aut
 | `Profilfelder` | Zusätzliche Felder (Telefon, Mobiltelefon, Position, Abteilung, Adresse, Manager) als Benutzer-Metas speichern. Schreibgeschützter Abschnitt „Microsoft Entra ID“ im Benutzerprofil (nur Backend) |
 | `Profilfoto` | Profilfoto bei geändertem ETag laden, prüfen, auf 256×256 zuschneiden und speichern. Avatar über `pre_get_avatar_data`, Aufräumen bei `delete_user` |
 | `Gruppen` | Alle Entra-Gruppen als Rollen `azure_<Objekt-ID>` / „Azure: <Gruppenname>“ ohne Rechte. Zuweisung an verknüpfte Benutzer (transitiv) zusätzlich zur Hauptrolle, Rollen gelöschter Gruppen entfernen |
-| `Ereignisse` | Anmeldesperre (`authenticate`) und Abgleich nach `wp_login` |
+| `Ereignisse` | Anmeldesperre (`authenticate`, Anwendungspasswörter über `wp_authenticate_application_password_errors`) und Abgleich nach `wp_login` |
+| `Profilblock` | Registriert die dynamischen Blöcke `hbaes-azuresync/profil` und `…/profilfeld` aus `blocks/` und rendert sie (Benutzer aus Attribut oder Beitragsautor, Feldwerte aus `Profilfelder`, Foto über `get_avatar()`) |
 | `Sso` | Anmeldung mit Microsoft (OpenID Connect, Authorization-Code-Flow mit PKCE): Button auf `wp-login.php`, Start, Rückruf, Prüfung des ID-Tokens |
 | `Cli` | WP-CLI-Befehl `azuresync` |
 | `Muster` | White-/Blacklists: Mustervergleich mit `*`/`%`, `zugelassen()`, Bereinigung der Listen |
@@ -81,8 +83,8 @@ PSR-4 unter `src/`, Namespace `Hbaes\AzureSync\`. Eigener Autoloader in `src/aut
    Objekt-ID in der gefilterten Antwort fehlt, werden deaktiviert. Ist die gefilterte Liste leer (Graph liefert nichts
    oder die Listen schließen alle aus), wird dieser Schritt übersprungen.
 6. **Deaktivierte löschen** (nur wenn die Option `deaktivierte_loeschen` aktiv ist,
-   `Synchronisierung::deaktivierte_loeschen()`): Verknüpfte Benutzer, die seit mindestens 30 Tagen deaktiviert sind
-   (`LOESCHFRIST_TAGE`, Meta `hbaes_azuresync_deaktiviert_seit`, Filter `hbaes_azuresync_loeschfrist`), keine Rolle haben
+   `Synchronisierung::deaktivierte_loeschen()`): Verknüpfte Benutzer, die seit Ablauf der Löschfrist deaktiviert sind
+   (`loeschfrist_tage`, Standard 30, Meta `hbaes_azuresync_deaktiviert_seit`, Filter `hbaes_azuresync_loeschfrist`), keine Rolle haben
    und keine Inhalte (`hat_inhalte()`: Beiträge aller Typen und Status oder Kommentare, Filter
    `hbaes_azuresync_hat_inhalte`), werden mit `wp_delete_user()` gelöscht. Administratoren und Super-Admins nie. Fehlt
    der Zeitpunkt (deaktiviert vor 1.2.0), wird er jetzt gesetzt, die Frist beginnt also erst mit diesem Lauf. Zähler
@@ -91,7 +93,12 @@ PSR-4 unter `src/`, Namespace `Hbaes\AzureSync\`. Eigener Autoloader in `src/aut
    Ein Graph-Fehler hier macht den Lauf nur `teilweise`, der Benutzerabgleich bleibt gültig.
 8. **Status bestimmen**: `erfolg`, `teilweise` (Fehler bei einzelnen Benutzern) oder `fehler` (`GraphFehler`, nichts
    geändert).
-9. **Sperre lösen** (`finally`), **Protokolleintrag schreiben** und die Action `hbaes_azuresync_abgeschlossen` auslösen.
+9. **Sperre lösen** (`finally`), **Protokolleintrag schreiben** (alle Zähler einschließlich `unveraendert`) und die
+   Action `hbaes_azuresync_abgeschlossen` auslösen.
+
+Vor Schritt 4 holt der Abgleich bei eingetragener [Rollenzuordnung](#rollenzuordnung) die Mitglieder jeder zugeordneten
+Gruppe (`transitiveMembers`). Jede Graph-Anfrage wiederholt `GraphClient` bei Drosselung (429, 503, bei `GET` auch 504)
+bis zu dreimal und wartet dabei nach `Retry-After` (höchstens 30 s, sonst 2, 4, 8 s).
 
 Im **Probelauf** laufen alle Schritte, nur ohne Schreibzugriffe auf Benutzer. Die Zähler zeigen, was passieren würde.
 
@@ -110,8 +117,8 @@ aktiv ist. Ein Protokolleintrag entsteht nur, wenn sich etwas geändert hat.
    zwei verschiedene Konten, wird keines zugeordnet.
 
 Verknüpft wird in 2–4 nur, wenn der WP-Benutzer noch keine Objekt-ID hat. Die Objekt-ID wird dann gespeichert (nicht im
-Probelauf). Ab dann gilt das Konto als verknüpft: Name, E-Mail, Profilfelder und Gruppenrollen kommen aus Entra ID, die
-vorhandenen Rollen bleiben.
+Probelauf). Ab dann gilt das Konto als verknüpft: Name, E-Mail, Profilfelder und Gruppenrollen kommen aus Entra ID.
+Vorhandene Rollen ändert nur die Rollenzuordnung.
 
 **Entscheidung** je Eintrag (Rückgabewert = Zähler im Ergebnis):
 
@@ -122,11 +129,31 @@ vorhandenen Rollen bleiben.
 | ja | `false` | nein | `deaktiviert` (Administratoren: `unveraendert`) |
 | ja | `false` | ja | `unveraendert` |
 | ja | `true` | ja | `reaktiviert` (Profil, Profilfelder und Foto werden zusätzlich aktualisiert) |
-| ja | `true` | nein | `aktualisiert`, wenn sich Name, E-Mail, ein Profilfeld oder das Foto unterscheidet oder die Hauptrolle ergänzt wird, sonst `unveraendert` |
+| ja | `true` | nein | `aktualisiert`, wenn sich Name, E-Mail, ein Profilfeld, das Foto oder eine Rolle (Hauptrolle, Rollenzuordnung) ändert, sonst `unveraendert` |
 
-**Hauptrolle**: Hat ein aktiver, verknüpfter Benutzer keine Rolle außer Azure-Rollen (`azure_…`), bekommt er die
-`standardrolle` (beim vollständigen Abgleich und beim Einzelabgleich). Vorhandene Rollen werden nie geändert oder
-entzogen. Die Zahl steht als Hinweis im Ergebnis.
+**Hauptrolle** (ohne Rollenzuordnung): Hat ein aktiver, verknüpfter Benutzer keine Rolle außer Azure-Rollen (`azure_…`),
+bekommt er die `standardrolle` (beim vollständigen Abgleich und beim Einzelabgleich). Vorhandene Rollen werden nicht
+geändert oder entzogen. Die Zahl steht als Hinweis im Ergebnis.
+
+### Rollenzuordnung
+
+Option `rollenzuordnung`: Zeilen Entra-Gruppe (Objekt-ID) → WordPress-Rolle. Sobald sie eine Zeile enthält, ersetzt sie
+die Regel „Hauptrolle“ (`Synchronisierung::rollen_anpassen()`):
+
+- **Verwaltete Rollen** sind alle zugeordneten Rollen und die `standardrolle`. Nur diese werden vergeben oder entzogen.
+  Andere Rollen (von Hand vergeben, z. B. `contributor`), Azure-Rollen und `administrator` bleiben unverändert.
+- **Soll** sind die zugeordneten Rollen aller Gruppen, in denen der Benutzer (transitiv) Mitglied ist.
+- Ist das Soll leer, bekommt der Benutzer die `standardrolle`, außer er hat schon eine nicht verwaltete Rolle. Dann
+  behält er nur die Standardrolle, falls er sie schon hat.
+- Administratoren, Super-Admins und deaktivierte Benutzer werden übersprungen. `administrator` und Azure-Rollen lassen
+  sich nicht zuordnen (`Einstellungen::zuordenbare_rolle()`).
+- **Sicherheitsnetz:** Kann Graph die Mitglieder einer zugeordneten Gruppe nicht liefern, gilt für diesen Lauf nur die
+  Regel „Hauptrolle“ (nichts wird entzogen), Status `teilweise`.
+
+Angewandt wird sie beim vollständigen Abgleich (Mitglieder je Gruppe), beim Gruppenabgleich (auch wenn
+`gruppen_als_rollen` aus ist) und beim Einzelabgleich nach der Anmeldung (Gruppen des Benutzers über
+`transitiveMemberOf`, eine Abfrage für Azure-Rollen und Zuordnung zusammen). Zähler als Hinweis „Rollenzuordnung: n
+Rollen zugewiesen, m entzogen.“.
 
 **Anlegen**: Login aus dem UPN (`sanitize_user( …, true )`, max. 55 Zeichen, bei Kollision `-2`, `-3` …), zufälliges
 Passwort mit 32 Zeichen, Rolle = `standardrolle`. Es wird keine E-Mail verschickt.
@@ -279,9 +306,12 @@ sie sind Daten und keine Oberfläche.
 | Parallele Läufe (Cron + Admin + CLI) | Sperre `hbaes_azuresync_sperre` über `add_option()` (atomar). Nach 15 Minuten gilt sie als verwaist und wird übernommen |
 | Duplikate bei bestehenden Konten | Kontenzuordnung, E-Mail und optional Benutzername verknüpfen bestehende Konten. Ein schon verknüpftes Konto wird nie umgehängt, ein mehrdeutiger Benutzername nie zugeordnet |
 | Anmeldung hängt von Graph ab | Der Einzelabgleich nach `wp_login` schluckt Graph-Fehler |
-| Deaktivierte melden sich trotzdem an | `authenticate` (Priorität 100) gibt `WP_Error`, bestehende Sitzungen sind beendet, ohne Rolle gibt es keine Rechte |
+| Deaktivierte melden sich trotzdem an | `authenticate` (Priorität 100) und `wp_authenticate_application_password_errors` geben `WP_Error`, bestehende Sitzungen sind beendet, ohne Rolle gibt es keine Rechte |
+| Deaktivierte melden sich nach der Deinstallation wieder an | `deaktivierte_sperren()`: zufälliges Passwort, E-Mail `deaktiviert-<ID>@azuresync.invalid` (kein „Passwort vergessen“), Sitzungen und Anwendungspasswörter gelöscht. Administratoren nie |
+| Rollenzuordnung entzieht Rechte falsch | Nur zugeordnete Rollen und die Standardrolle werden verwaltet, `administrator` ist nicht zuordenbar, Administratoren werden übersprungen. Fehlen Mitgliederdaten, wird nichts entzogen |
+| Drosselung durch Graph bricht den Lauf ab | Bis zu drei Wiederholungen mit `Retry-After` (höchstens 30 s). `sendMail` wird bei 504 nicht wiederholt (keine doppelten Mails) |
 | Secret in der Datenbank | Die Konstante `HBAES_AZURESYNC_CLIENT_SECRET` hat Vorrang, die Option hat Autoload aus, das Feld wird nie vorbelegt |
-| Benutzer mit Inhalten oder nur vorübergehend Gesperrte werden gelöscht | Gelöscht werden nur verknüpfte Benutzer, die seit mindestens 30 Tagen deaktiviert sind, ohne Rolle, ohne Beiträge (alle Typen und Status) und ohne Kommentare, nur mit der Option `deaktivierte_loeschen` (standardmäßig aus). Administratoren nie. Tests sehen per Filter nur Objekt-IDs `aztest-…` |
+| Benutzer mit Inhalten oder nur vorübergehend Gesperrte werden gelöscht | Gelöscht werden nur verknüpfte Benutzer, die seit Ablauf der Löschfrist (1–365 Tage, Standard 30) deaktiviert sind, ohne Rolle, ohne Beiträge (alle Typen und Status) und ohne Kommentare, nur mit der Option `deaktivierte_loeschen` (standardmäßig aus). Administratoren nie. Tests sehen per Filter nur Objekt-IDs `aztest-…` |
 | Abgleich löscht echte Rollen | Es werden nur Rollen mit dem Präfix `azure_` angefasst, leere Gruppenliste löscht nichts. Tests sehen per Filter nur `azure_aztest…` |
 | Azure-Rollen schalten Rechte frei | Azure-Rollen werden ohne Capabilities angelegt, Rechte gibt es nur, wenn man sie selbst vergibt |
 | Login-CSRF und Replay beim SSO | `state` im Cookie und in einem einmal verwendbaren Transient, `nonce` im ID-Token, PKCE (S256), Ziel nur über `wp_validate_redirect()` |
@@ -316,6 +346,7 @@ Ein Eintrag je Abgleich bzw. je geändertem Einzelabgleich.
 | `deaktiviert` | `INT NOT NULL DEFAULT 0` | Anzahl deaktivierter Benutzer |
 | `reaktiviert` | `INT NOT NULL DEFAULT 0` | Anzahl reaktivierter Benutzer |
 | `geloescht` | `INT NOT NULL DEFAULT 0` | Anzahl gelöschter Benutzer (deaktiviert, ohne Inhalte) |
+| `unveraendert` | `INT NOT NULL DEFAULT 0` | Anzahl unveränderter Benutzer |
 | `probelauf` | `TINYINT NOT NULL DEFAULT 0` | 1 = Probelauf, nichts geändert |
 | `meldung` | `TEXT NULL` | Fehler bzw. Hinweise, zeilenweise (max. 10 000 Zeichen) |
 
@@ -323,7 +354,7 @@ Indizes: `PRIMARY KEY (id)`, `KEY zeitpunkt (zeitpunkt)`.
 
 Aufbewahrung: Der tägliche Cron `hbaes_azuresync_protokoll_aufraeumen` löscht Einträge, die älter als 3 Monate sind
 (`Protokoll::AUFBEWAHRUNG_MONATE`). Er läuft unabhängig vom Sync-Intervall und wird bei `init` nachgeplant, falls er fehlt.
-Die Zahl der unveränderten Benutzer wird nicht gespeichert.
+Einträge vor Schema-Version 3 haben bei `unveraendert` den Wert 0.
 
 ### Benutzer-Metadaten
 
@@ -357,6 +388,7 @@ Die Zahl der unveränderten Benutzer wird nicht gespeichert.
 | `hbaes_azuresync_ergebnis_<user_id>` | Transient (60 s) | Ergebnis des letzten Button-Laufs für den Hinweis im Backend |
 | `hbaes_azuresync_sso_<state>` | Transient (10 min) | SSO: nonce, PKCE-Verifier und Ziel, beim Rückruf gelöscht |
 | `hbaes_azuresync_testmail_<user_id>` | Transient (60 s) | Ergebnis der Testmail für den Hinweis auf dem Tab *E-Mail* |
+| `hbaes_azuresync_gruppenliste` | Transient (1 h, leer 5 min) | Gruppen aus Entra ID (Objekt-ID → Name) für die Auswahl der Rollenzuordnung |
 | `hbaes_azuresync_sso` | Cookie (10 min) | SSO: state, bindet den Rückruf an den Browser |
 
 ### Schema-Versionen
@@ -365,6 +397,7 @@ Die Zahl der unveränderten Benutzer wird nicht gespeichert.
 |---|---|
 | 1 | Tabelle `hbaes_azuresync_protokoll` |
 | 2 | Spalte `geloescht` (Version 1.2.0) |
+| 3 | Spalte `unveraendert` (Version 1.4.0) |
 
 Bei jeder Schemaänderung muss `Protokoll::SCHEMA_VERSION` erhöht werden. Bei `plugins_loaded` wird sie mit der Option
 `hbaes_azuresync_schema_version` verglichen und `dbDelta()` nachgezogen, weil der Aktivierungs-Hook bei Updates nicht läuft.
@@ -382,4 +415,4 @@ bearbeitbar und vergibt Rechte an sie.
 | `plugins_loaded` | Schema-Version prüfen, ggf. `dbDelta()` |
 | Einstellungen gespeichert | `cron_planen()`: Cron mit neuem Intervall neu planen oder entfernen (`aus`) |
 | Deaktivierung | Beide Crons entfernen, alle Daten bleiben |
-| Deinstallation (`uninstall.php`) | Beide Crons, Token-Transient, Tabelle, Optionen, alle Benutzer-Metas des Plugins, den Fotoordner und alle Azure-Rollen löschen. **Die WP-Benutzer bleiben bestehen**, außer mit der Option `deaktivierte_loeschen`: Dann werden seit mindestens 30 Tagen deaktivierte Benutzer ohne Inhalte vorher gelöscht. Übrige deaktivierte Benutzer haben danach keine Rolle und keine Anmeldesperre mehr |
+| Deinstallation (`uninstall.php`) | Beide Crons, Token-Transient, Tabelle, Optionen, alle Benutzer-Metas des Plugins, den Fotoordner und alle Azure-Rollen löschen. **Die WP-Benutzer bleiben bestehen**, außer mit der Option `deaktivierte_loeschen`: Dann werden seit Ablauf der Löschfrist deaktivierte Benutzer ohne Inhalte vorher gelöscht. Übrige deaktivierte Benutzer werden gesperrt (`deaktivierte_sperren()`: zufälliges Passwort, E-Mail `deaktiviert-<ID>@azuresync.invalid`, keine Sitzungen und Anwendungspasswörter), weil die Anmeldesperre des Plugins wegfällt |

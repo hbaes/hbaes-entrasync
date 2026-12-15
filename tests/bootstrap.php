@@ -80,6 +80,18 @@ $GLOBALS['az_entra']     = array();  // Rohdaten wie von Graph (id, displayName,
 $GLOBALS['az_http_code'] = 200;      // Für Fehlertests auf z. B. 500 setzen.
 $GLOBALS['az_anfragen']  = array();  // Protokoll der gemockten URLs.
 $GLOBALS['az_mails']     = array();  // Über den Graph-Mock gesendete Mails (postfach, methode, daten).
+$GLOBALS['az_drosseln']  = array();  // Vorgeschaltete Antworten: je Eintrag array( code, Retry-After oder '' ), dann normal.
+$GLOBALS['az_warten']    = array();  // Wartezeiten, die das Plugin vor Wiederholungen verlangt hat (Sekunden).
+$GLOBALS['az_fehler']    = array();  // Regulärer Ausdruck => HTTP-Status für einzelne Graph-Adressen.
+
+// Vor Wiederholungen nie wirklich warten, nur merken.
+add_filter(
+	'hbaes_azuresync_drosselung_wartezeit',
+	static function ( int $sekunden ): int {
+		$GLOBALS['az_warten'][] = $sekunden;
+		return 0;
+	}
+);
 
 // Testeinstellungen statt der echten Option.
 $GLOBALS['az_einstellungen'] = array(
@@ -156,6 +168,19 @@ add_filter(
 		}
 
 		$GLOBALS['az_anfragen'][] = $url;
+		if ( $GLOBALS['az_drosseln'] ) {
+			list( $code, $retry_after ) = array_shift( $GLOBALS['az_drosseln'] );
+			$gedrosselt                 = $antwort( $code, array( 'error' => array( 'message' => 'AZTEST-Drosselung' ) ) );
+			if ( '' !== $retry_after ) {
+				$gedrosselt['headers'] = array( 'retry-after' => $retry_after );
+			}
+			return $gedrosselt;
+		}
+		foreach ( $GLOBALS['az_fehler'] as $muster => $code ) {
+			if ( preg_match( $muster, $url ) ) {
+				return $antwort( $code, array( 'error' => array( 'message' => 'AZTEST-Fehler' ) ) );
+			}
+		}
 		if ( 200 !== $GLOBALS['az_http_code'] ) {
 			return $antwort( $GLOBALS['az_http_code'], array( 'error' => array( 'message' => 'AZTEST-Fehler' ) ) );
 		}

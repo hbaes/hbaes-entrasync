@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.3.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.4.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -9,18 +9,19 @@ Stand: Version 1.3.0. Das Datenbankschema steht in [architecture.md](architectur
 2. [Seite im Backend](#seite-im-backend)
 3. [Aktionen über admin-post.php](#aktionen-über-admin-postphp)
 4. [WP-CLI](#wp-cli)
-5. [WordPress-Hooks](#wordpress-hooks)
-6. [Optionen](#optionen)
-7. [Konstanten](#konstanten)
-8. [Ergebnis eines Abgleichs](#ergebnis-eines-abgleichs)
-9. [PHP-Dienste](#php-dienste)
-10. [Microsoft Graph](#microsoft-graph)
-11. [Fehlermeldungen](#fehlermeldungen)
+5. [Blöcke](#blöcke)
+6. [WordPress-Hooks](#wordpress-hooks)
+7. [Optionen](#optionen)
+8. [Konstanten](#konstanten)
+9. [Ergebnis eines Abgleichs](#ergebnis-eines-abgleichs)
+10. [PHP-Dienste](#php-dienste)
+11. [Microsoft Graph](#microsoft-graph)
+12. [Fehlermeldungen](#fehlermeldungen)
 
 ## Überblick
 
-Das Plugin hat **keine REST-API, keine AJAX-Endpunkte, keine Shortcodes und keine Blöcke**. Die einzige öffentliche
-Adresse ist der SSO-Rückruf auf `wp-login.php`.
+Das Plugin hat **keine eigene REST-API, keine AJAX-Endpunkte und keine Shortcodes**. Die einzige öffentliche Adresse
+ist der SSO-Rückruf auf `wp-login.php`. Für das Frontend gibt es den dynamischen Block *Entra-Profil*.
 
 | Art | Einstieg | Antwort |
 |---|---|---|
@@ -34,6 +35,7 @@ Adresse ist der SSO-Rückruf auf `wp-login.php`.
 | Avatar | `get_avatar()` / `get_avatar_url()` über `pre_get_avatar_data` | URL unter `uploads/hbaes-azuresync/fotos/` |
 | E-Mail-Versand | `wp_mail()` über `pre_wp_mail` (nur bei `mail_aktiv`) | `true` bzw. `false` + `wp_mail_failed` |
 | Testmail | `wp-admin/admin-post.php` (POST, `action=hbaes_azuresync_testmail`) | Redirect (302) auf den Tab `mail` |
+| Block | `hbaes-azuresync/profil` mit Unterblöcken `hbaes-azuresync/profilfeld` (serverseitig gerendert) | HTML |
 | Erweiterung | Action `hbaes_azuresync_abgeschlossen`, Filter `hbaes_azuresync_verknuepfte_benutzer` | – |
 
 Alle Backend-Zugriffe erfordern die Capability `manage_options`.
@@ -45,7 +47,7 @@ Alle Backend-Zugriffe erfordern die Capability `manage_options`.
 | Tab | Inhalt |
 |---|---|
 | `konfiguration` | Mandanten-ID, Client-ID, Client-Secret, SSO. Standard-Tab, solange die Zugangsdaten unvollständig sind |
-| `synchronisierung` | Buttons „Jetzt synchronisieren“ und „Probelauf“ (deaktiviert bei unvollständigen Zugangsdaten), Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall, Optionen, Gruppen als Rollen mit Gruppen-White-/Blacklist |
+| `synchronisierung` | Buttons „Jetzt synchronisieren“ und „Probelauf“ (deaktiviert bei unvollständigen Zugangsdaten), Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall, Optionen, Löschfrist, Rollenzuordnung (Tabelle), Gruppen als Rollen mit Gruppen-White-/Blacklist |
 | `mail` | Versand über Graph an/aus, Absenderpostfach, Gesendete Elemente, Button „Testmail senden“ (deaktiviert, solange `Mailversand::aktiv()` falsch ist) |
 | `protokoll` | Die letzten 50 Protokolleinträge und der nächste Aufräumtermin |
 
@@ -55,6 +57,12 @@ gespeichert. Nach dem Button-Lauf geht es zurück auf den Tab `synchronisierung`
 Ergebnis (Transient `hbaes_azuresync_ergebnis_<user_id>`).
 
 Das Secret-Feld wird nie vorbelegt. Kommt das Secret aus der Konstante, wird statt des Felds ein Hinweis angezeigt.
+
+**Rollenzuordnung:** Je Zeile ein Textfeld `rollenzuordnung[<i>][gruppe]` (Objekt-ID, Vorschläge per `<datalist>`) und
+eine Auswahl `rollenzuordnung[<i>][rolle]` (alle Rollen außer `administrator` und `azure_…`). Neue Zeilen kommen aus
+einem `<template>` (kleines Inline-Skript). Die Gruppenliste stammt aus `GET /groups` und wird eine Stunde im Transient
+`hbaes_azuresync_gruppenliste` gehalten (bei Fehlern 5 Minuten leer). Ohne Graph werden die Gruppen aus den vorhandenen
+Azure-Rollen abgeleitet.
 
 **Benutzerprofil:** Bei verknüpften Benutzern zeigt das Profil (eigenes und fremdes) einen schreibgeschützten Abschnitt
 „Microsoft Entra ID“ mit Position, Abteilung, Telefon, Mobiltelefon, Adresse und Manager. Der Manager ist auf sein Profil
@@ -108,15 +116,15 @@ Success: Synchronisierung: erfolg
 
 ### `studio wp azuresync gruppen [--probelauf]`
 
-Nur Gruppenabgleich mit dem Auslöser `cli`: Azure-Rollen und Zuweisungen der vorhandenen, verknüpften Benutzer.
-Ausgabe: Hinweise, Fehler als `Warning:`. Exit-Code 1 bei `fehler` (z. B. Option `gruppen_als_rollen` aus) oder
-`uebersprungen`.
+Nur Gruppenabgleich mit dem Auslöser `cli`: Azure-Rollen, Zuweisungen und Rollenzuordnung der vorhandenen,
+verknüpften Benutzer. Ausgabe: Hinweise, Fehler als `Warning:`. Exit-Code 1 bei `fehler` (z. B. `gruppen_als_rollen`
+aus und Rollenzuordnung leer) oder `uebersprungen`.
 
 ### `studio wp azuresync status`
 
 Zeigt, ob die Zugangsdaten vollständig sind, die Herkunft des Secrets (`wp-config.php` oder Option), Gruppe,
-Standardrolle, Intervall, den nächsten Cron-Lauf (Ortszeit), den letzten Protokolleintrag (UTC) und den Stand des
-E-Mail-Versands.
+Standardrolle, Listen, Rollenzuordnung, Löschen samt Löschfrist, Intervall, den nächsten Cron-Lauf (Ortszeit), den
+letzten Protokolleintrag (UTC) und den Stand des E-Mail-Versands.
 
 ### `studio wp azuresync testmail <an>`
 
@@ -126,8 +134,23 @@ Adresse ungültig ist oder Graph den Versand ablehnt (mit der Fehlermeldung).
 ### `studio wp azuresync protokoll [--anzahl=<n>] [--format=<format>]`
 
 Gibt die letzten Protokolleinträge aus (Standard: 20, `table`). Formate: `table`, `csv`, `json`. Spalten: `id`,
-`zeitpunkt`, `ausloeser`, `status`, `angelegt`, `aktualisiert`, `deaktiviert`, `reaktiviert`, `geloescht`, `probelauf`,
-`meldung`.
+`zeitpunkt`, `ausloeser`, `status`, `angelegt`, `aktualisiert`, `deaktiviert`, `reaktiviert`, `geloescht`,
+`unveraendert`, `probelauf`, `meldung`.
+
+## Blöcke
+
+Dynamische Blöcke ohne Build-Schritt (`blocks/`, registriert über `block.json` bei `init` durch `Profilblock`). Der
+Editor zeigt Platzhalter, die Ausgabe entsteht serverseitig in `render.php`. Gespeichert wird nur das Block-Markup mit
+den Attributen, nie Profildaten.
+
+| Block | Attribute | Kontext | Ausgabe |
+|---|---|---|---|
+| `hbaes-azuresync/profil` („Entra-Profil“) | `benutzerId` (int, 0 = Autor des Beitrags) | stellt `hbaes-azuresync/benutzerId` bereit, nutzt `postId` | `<div class="wp-block-hbaes-azuresync-profil">` mit den Unterblöcken. Nichts, wenn es keinen Benutzer gibt, er deaktiviert ist oder alle Unterblöcke leer sind |
+| `hbaes-azuresync/profilfeld` („Entra-Profilfeld“, nur innerhalb von `profil`) | `feld` (`name`, `foto`, `position`, `abteilung`, `telefon`, `mobiltelefon`, `adresse`, `manager`), `beschriftung` (bool), `groesse` (Foto 16–512 px, Standard 96), `verlinken` (Telefon als `tel:`-Link, Standard an) | nutzt `hbaes-azuresync/benutzerId`, `postId` | `<div class="… hbaes-azuresync-feld-<feld>">`, optional mit `<span class="hbaes-azuresync-beschriftung">`. Nichts bei leerem Wert |
+
+Jedes Feld ist als Variation eingetragen und erscheint im Inserter einzeln. Unterstützt werden Farben, Abstände,
+Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung des Editor-Skripts liegt als
+`languages/hbaes-azuresync-<locale>-<md5>.json` vor.
 
 ## WordPress-Hooks
 
@@ -138,7 +161,8 @@ Gibt die letzten Protokolleinträge aus (Standard: 20, `table`). Formate: `table
 | `hbaes_azuresync_abgeschlossen` | Action | `array $ergebnis`, `string $ausloeser` | Nach jedem vollständigen Abgleich (auch bei `fehler`, nicht bei `uebersprungen`) |
 | `hbaes_azuresync_verwaltete_rollen` | Filter | `array<string,string> $rollen` (Slug → Name) | Vor dem Gruppenabgleich. Nur die zurückgegebenen Azure-Rollen werden umbenannt, entzogen oder gelöscht |
 | `hbaes_azuresync_hat_inhalte` | Filter | `bool $inhalte`, `int $benutzer_id` | Vor dem Löschen eines deaktivierten Benutzers (`deaktivierte_loeschen`). `true` = hat Inhalte, wird nicht gelöscht |
-| `hbaes_azuresync_loeschfrist` | Filter | `int $sekunden` (Standard 30 Tage) | Vor dem Löschen deaktivierter Benutzer. Mindestdauer seit der Deaktivierung |
+| `hbaes_azuresync_loeschfrist` | Filter | `int $sekunden` (aus `loeschfrist_tage`, Standard 30 Tage) | Vor dem Löschen deaktivierter Benutzer. Mindestdauer seit der Deaktivierung |
+| `hbaes_azuresync_drosselung_wartezeit` | Filter | `int $sekunden`, `int $code`, `int $versuch`, `string $url` | Vor jeder Wiederholung nach 429/503/504. Wartezeit (1–30 s), 0 = sofort wiederholen (Tests) |
 | `hbaes_azuresync_foto_intervall` | Filter | `int $sekunden` | Vor jeder Foto-Prüfung. Mindestabstand zwischen zwei Prüfungen (0 = immer) |
 | `hbaes_azuresync_verknuepfte_benutzer` | Filter | `array<int,string> $zuordnung` (Benutzer-ID → Objekt-ID) | Vor „fehlende deaktivieren“. Nur die zurückgegebenen Benutzer werden geprüft |
 | `hbaes_azuresync_cron` | Cron-Action | – | Je nach Intervall. Führt den Abgleich mit Auslöser `cron` aus |
@@ -150,6 +174,8 @@ Gibt die letzten Protokolleinträge aus (Standard: 20, `table`). Formate: `table
 |---|---|---|
 | `plugins_loaded` | 10 | Schema-Version prüfen |
 | `authenticate` | 100 | Deaktivierte Benutzer abweisen (`WP_Error` mit Code `hbaes_azuresync_deaktiviert`) |
+| `wp_authenticate_application_password_errors` | 10 | Dasselbe für Anwendungspasswörter (REST, XML-RPC), die `authenticate` umgehen |
+| `init` | 10 | Blöcke registrieren, Übersetzung des Editor-Skripts setzen |
 | `pre_get_avatar_data` | 10 | Profilfoto als Avatar, wenn `profilfoto_uebernehmen` aktiv ist |
 | `delete_user` | 10 | Profilfoto des gelöschten Benutzers entfernen |
 | `show_user_profile`, `edit_user_profile` | 10 | Abschnitt „Microsoft Entra ID“ im Profil (nur Backend) |
@@ -171,10 +197,12 @@ Option `hbaes_azuresync_einstellungen` (Array, Autoload aus), bereinigt durch `E
 | `client_id` | string | `''` | GUID der App-Registrierung, sonst `''` |
 | `client_secret` | string | `''` | Ein leeres Feld behält den gespeicherten Wert. Die Konstante hat Vorrang |
 | `gruppe_id` | string | `''` | GUID einer Gruppe oder `''` (= alle Benutzer) |
-| `standardrolle` | string | `subscriber` | Vorhandene Rolle außer `administrator`, sonst `subscriber`. Für neue Benutzer und verknüpfte Benutzer ohne Rolle außer Azure-Rollen |
+| `standardrolle` | string | `subscriber` | Vorhandene Rolle außer `administrator`, sonst `subscriber`. Für neue Benutzer und verknüpfte Benutzer ohne Rolle außer Azure-Rollen bzw. (mit Rollenzuordnung) ohne zugeordnete Rolle |
+| `rollenzuordnung` | array[] | `[]` | Zeilen `array( 'gruppe' => GUID klein, 'rolle' => Slug )`, höchstens 200. Rolle muss existieren, nicht `administrator`, nicht `azure_…`. Ungültige Zeilen werden verworfen (Hinweis), leere übersprungen, doppelte entfernt. Mehrere Rollen je Gruppe und mehrere Gruppen je Rolle sind erlaubt |
 | `intervall` | string | `aus` | `aus`, `hourly`, `twicedaily`, `daily` |
 | `fehlende_deaktivieren` | bool | `false` | Checkbox |
-| `deaktivierte_loeschen` | bool | `false` | Checkbox. Benutzer, die seit mindestens 30 Tagen deaktiviert sind und weder Rolle noch Beiträge noch Kommentare haben, beim vollständigen Abgleich und bei der Deinstallation löschen |
+| `deaktivierte_loeschen` | bool | `false` | Checkbox. Benutzer, die seit Ablauf der Löschfrist deaktiviert sind und weder Rolle noch Beiträge noch Kommentare haben, beim vollständigen Abgleich und bei der Deinstallation löschen |
+| `loeschfrist_tage` | int | `30` | 1–365, leer = 30. Mindestdauer der Deaktivierung vor dem Löschen (Filter `hbaes_azuresync_loeschfrist` kann sie ändern) |
 | `bei_login_aktualisieren` | bool | `true` | Checkbox |
 | `gruppen_als_rollen` | bool | `true` | Checkbox. Aus: keine Gruppenabfragen, vorhandene Azure-Rollen bleiben unverändert |
 | `benutzer_anlegen` | bool | `true` | Checkbox. Aus: Entra-Benutzer ohne WP-Konto werden nicht angelegt |
@@ -250,13 +278,19 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `Sso::ziel( string $ziel, ?WP_User $benutzer )` | `string` | Ziel nach der SSO-Anmeldung, nie leer (Backend, Profil bzw. Startseite wie `wp-login.php`) |
 | `->graph->code_einloesen( string $code, string $verifier, string $redirect_uri )` | `string` | ID-Token zu einem Autorisierungscode. Wirft `GraphFehler` |
 | `->synchronisierung->gruppen_ausfuehren( string $ausloeser, bool $probelauf = false )` | `array` | Nur Gruppenabgleich, Ergebnis mit `nur_gruppen` = `true` |
-| `->gruppen->benutzer_abgleichen( WP_User $benutzer, string $objekt_id, bool $probelauf )` | `array` | Azure-Rollen eines Benutzers (`angelegt`, `zugewiesen`, `entzogen`). Wirft `GraphFehler` |
+| `->gruppen->benutzer_abgleichen( WP_User $benutzer, string $objekt_id, bool $probelauf, ?array $gruppen = null )` | `array` | Azure-Rollen eines Benutzers (`angelegt`, `zugewiesen`, `entzogen`). `$gruppen`: schon abgefragte Gruppen (sonst eigene Abfrage). Wirft `GraphFehler` |
 | `->graph->benutzer_gruppen( string $objekt_id )` | `array` | Gruppen eines Benutzers (transitiv) |
 | `->einstellungen->kontenzuordnung()` | `array` | Kontenzuordnung: Ziel (klein) → WP-Benutzername |
-| `->synchronisierung->benutzer_aktualisieren( WP_User $benutzer, string $ausloeser = 'login' )` | `string` | Einzelabgleich inkl. Gruppenrollen (`aktualisiert`, wenn sich nur Rollen ändern). Liefert `aktualisiert`, `deaktiviert`, `reaktiviert`, `unveraendert` oder `''` (nicht verknüpft bzw. Graph-Fehler) |
+| `->einstellungen->rollenzuordnung()` | `array<string,string[]>` | Rollenzuordnung: Gruppen-ID (klein) → Rollen-Slugs |
+| `Einstellungen::rollenzuordnung_bereinigen( mixed $wert )` / `::zuordenbare_rolle( string $rolle )` | `array` / `bool` | Bereinigung der Zuordnungszeilen bzw. ob eine Rolle zugeordnet werden darf |
+| `->synchronisierung->benutzer_aktualisieren( WP_User $benutzer, string $ausloeser = 'login' )` | `string` | Einzelabgleich inkl. Gruppenrollen und Rollenzuordnung (`aktualisiert`, wenn sich nur Rollen ändern). Liefert `aktualisiert`, `deaktiviert`, `reaktiviert`, `unveraendert` oder `''` (nicht verknüpft bzw. Graph-Fehler) |
 | `Synchronisierung::ist_deaktiviert( int $benutzer_id )` | `bool` | Ob der Benutzer durch das Plugin deaktiviert ist |
-| `->synchronisierung->deaktivierte_loeschen( bool $probelauf )` | `string[]` | Seit mindestens `loeschfrist()` deaktivierte, verknüpfte Benutzer ohne Rolle und Inhalte löschen, Login-Namen zurück (unabhängig von der Option). Setzt fehlende Deaktivierungszeitpunkte |
-| `Synchronisierung::loeschfrist()` | `int` | Löschfrist in Sekunden (`LOESCHFRIST_TAGE` = 30, Filter `hbaes_azuresync_loeschfrist`) |
+| `->synchronisierung->deaktivierte_loeschen( bool $probelauf )` | `string[]` | Seit mindestens `aktuelle_loeschfrist()` deaktivierte, verknüpfte Benutzer ohne Rolle und Inhalte löschen, Login-Namen zurück (unabhängig von der Option). Setzt fehlende Deaktivierungszeitpunkte |
+| `->synchronisierung->deaktivierte_sperren()` | `string[]` | Bei der Deinstallation: deaktivierte, verknüpfte Benutzer (keine Administratoren) sperren. Zufälliges Passwort, E-Mail `gesperrte_email()`, Sitzungen und Anwendungspasswörter löschen, ohne Benachrichtigungen. Login-Namen zurück |
+| `Synchronisierung::gesperrte_email( int $benutzer_id )` | `string` | `deaktiviert-<ID>@azuresync.invalid` (Top-Level-Domain `.invalid` nach RFC 2606, nie zustellbar) |
+| `->synchronisierung->aktuelle_loeschfrist()` | `int` | Löschfrist in Sekunden aus `loeschfrist_tage` (nach Filter) |
+| `Synchronisierung::loeschfrist( int $tage = 30 )` | `int` | Löschfrist in Sekunden zu `$tage`, Filter `hbaes_azuresync_loeschfrist` |
+| `Profilblock::benutzer( int $benutzer_id, array $kontext )` | `?WP_User` | Benutzer für den Block: gewählter Benutzer, sonst Autor aus `postId`, `null` bei deaktivierten |
 | `Synchronisierung::hat_inhalte( int $benutzer_id )` | `bool` | Beiträge (alle Typen und Status) oder Kommentare vorhanden, Filter `hbaes_azuresync_hat_inhalte` |
 | `->graph->benutzer_abrufen()` | `array[]` | Alle Benutzer bzw. Gruppenmitglieder, normalisiert. Wirft `GraphFehler` |
 | `->graph->benutzer_holen( string $objekt_id )` | `?array` | Ein Benutzer, `null` bei 404. Wirft `GraphFehler` |
@@ -337,12 +371,21 @@ POST https://login.microsoftonline.com/{mandant_id}/oauth2/v2.0/token
 Mit `$expand` liefert Graph höchstens 100 Benutzer je Seite (`$top=999` wird gekürzt). Weitere Seiten werden über
 `@odata.nextLink` geholt.
 
+**Drosselung und vorübergehende Fehler:** Bei 429 und 503 (bei `GET` auch 504) wiederholt `GraphClient` die Anfrage
+bis zu dreimal (`MAX_WIEDERHOLUNGEN`). Gewartet wird so lange, wie der Header `Retry-After` verlangt (Sekunden oder
+HTTP-Datum), sonst 2, 4 und 8 Sekunden, jeweils 1–30 s (`MAX_WARTEZEIT`, Filter
+`hbaes_azuresync_drosselung_wartezeit`). `sendMail` wird bei 504 nicht wiederholt, weil die Mail dann schon verschickt
+sein kann. Bleibt der Fehler, wirft der Client `GraphFehler` mit dem Zusatz „(nach 3 Wiederholungen)“.
+
+Die Rollenzuordnung braucht beim vollständigen Abgleich eine Abfrage `transitiveMembers` je zugeordneter Gruppe, bei
+der Anmeldung keine zusätzliche (die Gruppen des Benutzers werden einmal geholt und für beides verwendet).
+
 **Benötigte Anwendungsberechtigungen** (App-Registrierung, mit Administratorzustimmung):
 
 | Berechtigung | Wann |
 |---|---|
 | `User.Read.All` | immer (Benutzer, Manager, Profilfotos) |
-| `GroupMember.Read.All` | wenn `gruppe_id` gesetzt oder `gruppen_als_rollen` aktiv ist |
+| `GroupMember.Read.All` | wenn `gruppe_id` gesetzt, `gruppen_als_rollen` aktiv oder eine Rollenzuordnung eingetragen ist |
 | `openid`, `profile`, `email` (delegiert) | nur für SSO. Dazu die Redirect-URI unter *Authentifizierung → Web* eintragen |
 | `ProfilePhoto.Read.All` | nur falls der Mandant Profilfotos mit `User.Read.All` nicht freigibt (Fehler 403 bei „Profilfoto: …“) |
 | `Mail.Send` | nur bei `mail_aktiv`. Erlaubt das Senden als jedes Postfach, in Exchange Online auf das Absenderpostfach beschränken (RBAC for Applications bzw. Application Access Policy) |
@@ -355,6 +398,10 @@ Mit `$expand` liefert Graph höchstens 100 Benutzer je Seite (`$top=999` wird ge
 | `Anmeldung an Entra ID fehlgeschlagen (<code>): <error_description>` | Falsche Mandanten-ID, Client-ID oder falsches Secret, abgelaufenes Secret |
 | `Graph-Fehler 403: … – Der App fehlt die Anwendungsberechtigung …` | Das Token enthält keine passende Rolle (Claim `roles`): Die Berechtigung wurde als „delegiert“ statt als „Anwendung“ angelegt, oder die Administratorzustimmung fehlt. Das Token wird verworfen, der nächste Lauf holt ein neues |
 | `Graph-Fehler <code>: <message>` | Andere API-Fehler, z. B. 404 bei falscher Gruppen-ID |
+| `Graph-Fehler 429: … (nach 3 Wiederholungen)` | Graph drosselt auch nach drei Wiederholungen noch. Später erneut versuchen, ggf. das Intervall verlängern |
+| `Rollenzuordnung: Graph-Fehler …: … – Rollen werden in diesem Lauf nur ergänzt, nicht angepasst.` | Mitglieder einer zugeordneten Gruppe nicht lesbar (Gruppe gelöscht, `GroupMember.Read.All` fehlt). Status `teilweise`, es wird keine Rolle entzogen |
+| `Gruppen als Rollen ist ausgeschaltet und die Rollenzuordnung ist leer.` | Nur Gruppenabgleich ohne etwas zu tun (Status `fehler`) |
+| `Rollenzuordnung: <n> ungültige Zeile(n) verworfen …` (Hinweis beim Speichern) | Gruppe keine Objekt-ID, Rolle unbekannt, `administrator` oder Azure-Rolle |
 | `E-Mail an <Empfänger> („<Betreff>“): Graph-Fehler 403: … Mail.Send …` (Auslöser `mail`) | `Mail.Send` fehlt, keine Administratorzustimmung, oder eine Exchange-Zugriffsrichtlinie erlaubt das Postfach nicht |
 | `E-Mail an … : Graph-Fehler 404: …` | Absenderpostfach gibt es nicht bzw. es hat keine Exchange-Online-Lizenz |
 | `E-Mail an … : Anhänge sind größer als 3 MB (Grenze von Graph).` | Anhänge zu groß, die Mail wird nicht gesendet |

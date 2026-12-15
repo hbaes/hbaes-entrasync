@@ -35,6 +35,12 @@ final class GraphClient {
 	/** Größtes Profilfoto, das heruntergeladen wird (Graph liefert bis 648×648 bzw. das Original). */
 	private const MAX_FOTO_BYTES = 5 * MB_IN_BYTES;
 
+	/** Wiederholungen nach Drosselung (429) oder vorübergehendem Ausfall (503, 504). */
+	public const MAX_WIEDERHOLUNGEN = 3;
+
+	/** Längste Wartezeit je Wiederholung in Sekunden (auch wenn Retry-After mehr verlangt). */
+	public const MAX_WARTEZEIT = 30;
+
 	/**
 	 * Konstruktor.
 	 *
@@ -301,11 +307,19 @@ final class GraphClient {
 			$argumente['headers']['Content-Type'] = 'application/json';
 			$argumente['body']                    = (string) wp_json_encode( $json );
 		}
-		$antwort = wp_remote_request( $url, $argumente );
-		if ( is_wp_error( $antwort ) ) {
-			throw new GraphFehler( esc_html( $antwort->get_error_message() ), 0 );
+		$versuch = 0;
+		while ( true ) {
+			$antwort = wp_remote_request( $url, $argumente );
+			if ( is_wp_error( $antwort ) ) {
+				throw new GraphFehler( esc_html( $antwort->get_error_message() ), 0 );
+			}
+			$code = (int) wp_remote_retrieve_response_code( $antwort );
+			if ( $versuch >= self::MAX_WIEDERHOLUNGEN || ! self::wiederholbar( $code, $methode ) ) {
+				break;
+			}
+			++$versuch;
+			$this->warten( $antwort, $code, $versuch, $url );
 		}
-		$code    = (int) wp_remote_retrieve_response_code( $antwort );
 		$koerper = (string) wp_remote_retrieve_body( $antwort );
 		if ( $code < 200 || $code >= 300 ) {
 			$daten = json_decode( $koerper, true );
@@ -316,6 +330,9 @@ final class GraphClient {
 			}
 			$meldung = is_array( $daten ) ? (string) ( $daten['error']['message'] ?? '' ) : '';
 			$meldung = sprintf( 'Graph-Fehler %d: %s', $code, '' !== $meldung ? $meldung : 'unbekannt' );
+			if ( $versuch > 0 ) {
+				$meldung .= sprintf( ' (nach %d Wiederholungen)', $versuch );
+			}
 			if ( 403 === $code ) {
 				if ( '' === $berechtigung ) {
 					$berechtigung = 'User.Read.All' . ( '' !== $this->einstellungen->wert( 'gruppe_id' ) ? ' bzw. GroupMember.Read.All' : '' );
@@ -325,6 +342,54 @@ final class GraphClient {
 			throw new GraphFehler( esc_html( $meldung ), (int) $code );
 		}
 		return $koerper;
+	}
+
+	/**
+	 * Ob eine Antwort wiederholt werden darf: 429 (Drosselung) und 503 immer, 504 nur bei GET. Ein POST mit 504 kann
+	 * schon ausgeführt worden sein (z. B. eine gesendete Mail), eine Wiederholung würde ihn verdoppeln.
+	 *
+	 * @param int    $code    HTTP-Status.
+	 * @param string $methode HTTP-Methode.
+	 * @return bool
+	 */
+	private static function wiederholbar( int $code, string $methode ): bool {
+		return 429 === $code || 503 === $code || ( 504 === $code && 'GET' === $methode );
+	}
+
+	/**
+	 * Wartet vor einer Wiederholung: so lange, wie Retry-After verlangt (Sekunden oder HTTP-Datum), sonst 2, 4, 8 …
+	 * Sekunden, höchstens MAX_WARTEZEIT.
+	 *
+	 * @param array<string, mixed> $antwort Antwort von wp_remote_request().
+	 * @param int                  $code    HTTP-Status.
+	 * @param int                  $versuch Nummer der Wiederholung (ab 1).
+	 * @param string               $url     Angefragte URL.
+	 * @return void
+	 */
+	private function warten( array $antwort, int $code, int $versuch, string $url ): void {
+		$kopf = wp_remote_retrieve_header( $antwort, 'retry-after' );
+		$kopf = trim( (string) ( is_array( $kopf ) ? reset( $kopf ) : $kopf ) );
+		if ( is_numeric( $kopf ) ) {
+			$sekunden = (int) ceil( (float) $kopf );
+		} elseif ( '' !== $kopf && false !== strtotime( $kopf ) ) {
+			$sekunden = (int) strtotime( $kopf ) - time();
+		} else {
+			$sekunden = 2 ** $versuch;
+		}
+		$sekunden = min( self::MAX_WARTEZEIT, max( 1, $sekunden ) );
+
+		/**
+		 * Filtert die Wartezeit vor einer Wiederholung nach 429, 503 oder 504 (Tests setzen sie auf 0).
+		 *
+		 * @param int    $sekunden Wartezeit (1 bis MAX_WARTEZEIT).
+		 * @param int    $code     HTTP-Status.
+		 * @param int    $versuch  Nummer der Wiederholung (ab 1).
+		 * @param string $url      Angefragte URL.
+		 */
+		$sekunden = (int) apply_filters( 'hbaes_azuresync_drosselung_wartezeit', $sekunden, $code, $versuch, $url );
+		if ( $sekunden > 0 ) {
+			sleep( $sekunden );
+		}
 	}
 
 	/**
