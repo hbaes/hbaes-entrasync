@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.8.0.
+Stand: Version 1.8.1.
 
 ## Erledigt
 
@@ -138,6 +138,11 @@ Stand: Version 1.8.0.
 - [x] Profilliste: Suche und Auswahl serverseitig über alle Einträge (GET-Parameter je Block, ohne JavaScript als
       Formular), Seiten mit Seitenlinks (`proSeite`), Nachladen ohne Neuladen in `view.js`
 - [x] Tests (`test_rollenzuordnung.php`, `test_profilliste.php`)
+
+### 1.8.1 – Korrektur Profilliste
+
+- [x] PHP-Warnung bei der Auswahlliste *Ort* behoben, im Browser (Edge headless) getestet: Blättern, Suche, Auswahl,
+      Neuladen, ohne JavaScript
 
 ## Offen
 

@@ -163,6 +163,22 @@ $html = az_liste(
 );
 az_pruefen( str_contains( $html, '<ul class="hbaes-azuresync-profilliste-karten">' ) && 3 === substr_count( $html, '<li class="hbaes-azuresync-profilliste-eintrag"' ), 'Karten mit drei Einträgen' );
 az_pruefen( ! str_contains( $html, 'profilliste-suche' ) && str_contains( $html, 'data-filter="abteilung"' ) && str_contains( $html, 'data-filter="ort"' ), 'Auswahllisten statt Suchfeld' );
+az_pruefen( str_contains( $html, 'data-filter="ort" aria-label="Ort"' ), 'Auswahlliste Ort mit Bezeichnung' );
+$warnungen = array();
+set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+	static function ( int $nummer, string $text ) use ( &$warnungen ): bool {
+		$warnungen[] = $text;
+		return true;
+	}
+);
+az_liste(
+	array(
+		'auswahl'  => array( 'abteilung', 'ort', 'position' ),
+		'proSeite' => 1,
+	)
+);
+restore_error_handler();
+az_pruefen( array() === $warnungen, 'Rendern mit allen Auswahllisten und Seiten ohne PHP-Warnung' . ( $warnungen ? ': ' . implode( '; ', $warnungen ) : '' ) );
 az_pruefen( 1 === substr_count( $html, '<option value="AZTEST-Vorstand">' ) && str_contains( $html, '<option value="AZTEST-Jugend">' ), 'Auswahl enthält jeden Wert einmal' );
 az_pruefen( str_contains( $html, '<span class="hbaes-azuresync-beschriftung">Abteilung: </span>' ), 'Karten mit Beschriftung' );
 

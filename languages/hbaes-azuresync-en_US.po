@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-15T09:40:32+00:00\n"
+"PO-Revision-Date: 2026-12-15T10:04:25+00:00\n"
 "POT-Creation-Date: 2026-12-15T07:09:09+00:00\n"
 "Project-Id-Version: Azure-Sync 1.7.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-azuresync\n"
@@ -741,30 +741,36 @@ msgid "Suchen …"
 msgstr "Search …"
 
 #: src/Profilliste.php:487
+#: blocks/profilliste/index.js:33
+#: blocks/profilliste/index.js:184
+msgid "Ort"
+msgstr "City"
+
+#: src/Profilliste.php:489
 msgid "Alle Abteilungen"
 msgstr "All departments"
 
-#: src/Profilliste.php:488
+#: src/Profilliste.php:490
 msgid "Alle Orte"
 msgstr "All cities"
 
-#: src/Profilliste.php:489
+#: src/Profilliste.php:491
 msgid "Alle Positionen"
 msgstr "All job titles"
 
-#: src/Profilliste.php:511
+#: src/Profilliste.php:513
 msgid "Suchen"
 msgstr "Search"
 
-#: src/Profilliste.php:539
+#: src/Profilliste.php:541
 msgid "« Zurück"
 msgstr "« Previous"
 
-#: src/Profilliste.php:556
+#: src/Profilliste.php:558
 msgid "Weiter »"
 msgstr "Next »"
 
-#: src/Profilliste.php:560
+#: src/Profilliste.php:562
 msgid "Seiten"
 msgstr "Pages"
 
@@ -846,11 +852,6 @@ msgstr "Show label"
 #: blocks/profil/index.js:263
 msgid "Als Telefon-Link (tel:)"
 msgstr "As phone link (tel:)"
-
-#: blocks/profilliste/index.js:33
-#: blocks/profilliste/index.js:184
-msgid "Ort"
-msgstr "City"
 
 #: blocks/profilliste/index.js:103
 #: blocks/profilliste/index.js:105

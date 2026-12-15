@@ -6,7 +6,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.8.0 |
+| Version | 1.8.1 |
 | Schema-Version | 4 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
@@ -307,6 +307,11 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.8.1
+
+- Profilliste: PHP-Warnung „Undefined array key ort“ bei der Auswahlliste *Ort* behoben (fehlende Bezeichnung,
+  seit 1.7.0). Test prüft das Rendern jetzt auf PHP-Warnungen.
 
 ### 1.8.0
 

@@ -483,7 +483,9 @@ final class Profilliste {
 				esc_attr__( 'Suchen …', 'hbaes-azuresync' )
 			);
 		}
-		$alle = array(
+		// Ort ist kein Feld des Profilblocks und hat deshalb dort keine Bezeichnung.
+		$bezeichnung = Profilblock::bezeichnungen() + array( 'ort' => __( 'Ort', 'hbaes-azuresync' ) );
+		$alle        = array(
 			'abteilung' => __( 'Alle Abteilungen', 'hbaes-azuresync' ),
 			'ort'       => __( 'Alle Orte', 'hbaes-azuresync' ),
 			'position'  => __( 'Alle Positionen', 'hbaes-azuresync' ),
@@ -495,7 +497,7 @@ final class Profilliste {
 				'<select class="hbaes-azuresync-profilliste-auswahl" name="%s" data-filter="%s" aria-label="%s"><option value="">%s</option>',
 				esc_attr( self::parameter( $nummer, $feld ) ),
 				esc_attr( $feld ),
-				esc_attr( Profilblock::bezeichnungen()[ $feld ] ),
+				esc_attr( $bezeichnung[ $feld ] ),
 				esc_html( $alle[ $feld ] )
 			);
 			foreach ( $werte as $wert ) {
