@@ -75,6 +75,93 @@ $html                                     = az_anmeldung( array( 'passwort' => '
 az_pruefen( ! str_contains( $html, 'hbaes-azuresync-sso-button' ) && ! str_contains( $html, '<details' ) && str_contains( $html, 'name="pwd"' ), 'Ohne SSO: nur Benutzername und Passwort' );
 $GLOBALS['az_einstellungen']['sso_aktiv'] = true;
 
+// Fehlermeldung im Block (feste Texte, nur im Block mit der passenden Nummer).
+Anmeldeblock::nummer_zuruecksetzen();
+$_GET[ Anmeldeblock::PARAMETER_FEHLER ] = 'falsch';
+$_GET[ Anmeldeblock::PARAMETER_BLOCK ]  = '2';
+$erster                                 = az_anmeldung();
+$zweiter                                = az_anmeldung();
+az_pruefen( ! str_contains( $erster, 'hbaes-azuresync-anmeldung-fehler' ) && str_contains( $zweiter, 'role="alert"' ) && str_contains( $zweiter, 'Benutzername oder Passwort ist falsch.' ), 'Meldung nur im Block mit der passenden Nummer' );
+az_pruefen( str_contains( $zweiter, '<details class="hbaes-azuresync-anmeldung-passwort" open>' ), 'Bei Fehler ist die Passwortanmeldung aufgeklappt' );
+Anmeldeblock::nummer_zuruecksetzen();
+$_GET[ Anmeldeblock::PARAMETER_FEHLER ] = '<script>';
+$_GET[ Anmeldeblock::PARAMETER_BLOCK ]  = '1';
+az_pruefen( ! str_contains( az_anmeldung(), 'hbaes-azuresync-anmeldung-fehler' ), 'Unbekannter Code: keine Meldung, kein Text aus der Adresse' );
+$_SERVER['REQUEST_URI'] = '/aztest-seite/?x=1&' . Anmeldeblock::PARAMETER_FEHLER . '=falsch&' . Anmeldeblock::PARAMETER_BLOCK . '=1';
+az_pruefen( home_url( '/aztest-seite/?x=1' ) === Anmeldeblock::ziel( '' ), 'Ziel ohne alten Fehlercode' );
+unset( $_GET[ Anmeldeblock::PARAMETER_FEHLER ], $_GET[ Anmeldeblock::PARAMETER_BLOCK ] );
+Anmeldeblock::nummer_zuruecksetzen();
+$html = az_anmeldung();
+az_pruefen( str_contains( $html, 'name="' . Anmeldeblock::FELD_BLOCK . '" value="1"' ) && str_contains( $html, 'name="' . Anmeldeblock::FELD_ZURUECK . '"' ), 'Formular mit Markierung und Rücksprung' );
+
+// Anmeldung aus dem Block verarbeiten (ohne Cookies zu senden).
+add_filter( 'send_auth_cookies', '__return_false' );
+$seite = home_url( '/aztest-seite/' );
+$basis = array(
+	Anmeldeblock::FELD_BLOCK   => '3',
+	Anmeldeblock::FELD_ZURUECK => add_query_arg( Anmeldeblock::PARAMETER_FEHLER, 'leer', $seite ),
+	'redirect_to'              => home_url( '/aztest-ziel/' ),
+);
+$url   = Anmeldeblock::verarbeiten(
+	$basis + array(
+		'log' => '',
+		'pwd' => '',
+	)
+);
+az_pruefen( str_starts_with( $url, $seite . '?' ) && str_contains( $url, Anmeldeblock::PARAMETER_FEHLER . '=leer' ) && str_contains( $url, Anmeldeblock::PARAMETER_BLOCK . '=3' ) && str_ends_with( $url, '#hbaes-azuresync-fehler-3' ), 'Leere Felder: zurück mit „leer“ (alter Code entfernt)' );
+$url  = Anmeldeblock::verarbeiten(
+	$basis + array(
+		'log' => 'aztest_gibtsnicht',
+		'pwd' => 'x',
+	)
+);
+$url2 = Anmeldeblock::verarbeiten(
+	$basis + array(
+		'log' => 'aztest_anmeldeblock_pw',
+		'pwd' => 'falsch',
+	)
+);
+az_pruefen( str_contains( $url, '=falsch' ) && str_contains( $url2, '=falsch' ), 'Unbekannter Benutzer und falsches Passwort: dieselbe Meldung' );
+$pw    = wp_generate_password( 20 );
+$pw_id = wp_insert_user(
+	array(
+		'user_login' => 'aztest_anmeldeblock_pw',
+		'user_pass'  => $pw,
+		'user_email' => 'aztest_anmeldeblock_pw@example.test',
+		'role'       => 'subscriber',
+	)
+);
+$url   = Anmeldeblock::verarbeiten(
+	$basis + array(
+		'log' => 'aztest_anmeldeblock_pw',
+		'pwd' => $pw,
+	)
+);
+az_pruefen( home_url( '/aztest-ziel/' ) === $url, 'Richtiges Passwort: weiter zum Ziel' );
+$url = Anmeldeblock::verarbeiten(
+	array_merge(
+		$basis,
+		array(
+			'redirect_to'              => 'https://example.org/',
+			Anmeldeblock::FELD_ZURUECK => 'https://example.org/x',
+		)
+	) + array(
+		'log' => 'aztest_anmeldeblock_pw',
+		'pwd' => $pw,
+	)
+);
+az_pruefen( home_url( '/' ) === $url, 'Fremde Ziele und Rücksprünge werden verworfen' );
+update_user_meta( $pw_id, 'hbaes_azuresync_deaktiviert', 1 );
+$url = Anmeldeblock::verarbeiten(
+	$basis + array(
+		'log' => 'aztest_anmeldeblock_pw',
+		'pwd' => $pw,
+	)
+);
+az_pruefen( str_contains( $url, '=deaktiviert' ), 'Deaktivierter Benutzer: eigene Meldung' );
+az_pruefen( '' !== Anmeldeblock::meldung( 'deaktiviert' ) && '' === Anmeldeblock::meldung( 'quatsch' ), 'meldung(): nur feste Codes' );
+wp_set_current_user( 0 );
+
 // Angemeldet.
 $benutzer = wp_insert_user(
 	array(

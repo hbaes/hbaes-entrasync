@@ -92,7 +92,8 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
 - Block (`Profilblock`, `blocks/`): kein Build-Schritt, kein JSX. Jeder Block steht in der Kategorie `hbaes-azuresync`
   (`Plugin::BLOCKKATEGORIE`) in seiner `block.json`. Block *Entra-Anmeldung* (`Anmeldeblock`, `blocks/anmeldung/`):
   zeigt in der Editor-Vorschau (REST, `context=edit`) immer die Besucheransicht, Ziele nur über
-  `wp_validate_redirect()`. Neue Abhängigkeiten in `index.asset.php` eintragen. In
+  `wp_validate_redirect()`. Anmeldungen aus dem Block (Feld `hbaes_azuresync_block`) verarbeitet
+  `Anmeldeblock::anmelden()` bei `login_form_login` über `wp_signon()`, Fehlermeldungen nur als feste Codes in der Adresse. Neue Abhängigkeiten in `index.asset.php` eintragen. In
   `index.js` die Textdomain in jedem `__()` als String schreiben (sonst findet `make-pot` die Texte nicht), danach
   `make-json` laufen lassen. Deaktivierte Benutzer werden nie gerendert, ein neues Profilfeld braucht zusätzlich einen
   Eintrag in `Profilblock::FELDER`, der Variation in `index.js` und dem `enum` in `blocks/profilfeld/block.json`. Die

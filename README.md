@@ -6,7 +6,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.16.0 |
+| Version | 1.17.0 |
 | Schema-Version | 4 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
@@ -56,7 +56,8 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   angemeldete Besucher.
 - **Block „Entra-Anmeldung“:** Anmeldung auf einer beliebigen Seite: Button „Mit Microsoft anmelden“ (bei aktivem SSO)
   und Benutzername/Passwort (aufklappbar, immer sichtbar oder gar nicht), wahlweise mit „Angemeldet bleiben“ und
-  eigenem Ziel nach der Anmeldung (sonst dieselbe Seite). Angemeldete sehen ihren Namen und „Abmelden“ (oder nichts).
+  eigenem Ziel nach der Anmeldung (sonst dieselbe Seite). Bei falschem Passwort bleibt man auf der Seite, der Block zeigt
+  die Fehlermeldung. Angemeldete sehen ihren Namen und „Abmelden“ (oder nichts).
 - **Blockkategorie „Azure-Sync“:** Alle Blöcke des Plugins stehen im Inserter in einer eigenen Gruppe.
 - **Profilfoto als Profilbild** (Prüfung bei Graph höchstens alle 6 Stunden, einstellbar): Das Foto aus Entra ID wird als WordPress-Profilbild (Avatar) verwendet, also überall,
   wo WordPress Avatare zeigt (Kommentare, Autorenboxen, Backend). Es wird auf 256×256 zugeschnitten und nur neu geladen,
@@ -322,6 +323,12 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.17.0
+
+- Block *Entra-Anmeldung*: Fehlgeschlagene Anmeldungen (leere Felder, falscher Benutzername oder falsches Passwort,
+  deaktiviertes Konto) führen zurück auf die Seite mit dem Block, der eine feste Fehlermeldung zeigt und die
+  Passwortanmeldung aufklappt. Die Anmeldung läuft weiter über `wp-login.php` und `wp_signon()`.
 
 ### 1.16.0
 

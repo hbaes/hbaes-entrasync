@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-15T15:26:38+00:00\n"
-"Project-Id-Version: Azure-Sync 1.15.0\n"
+"POT-Creation-Date: 2026-12-15T15:36:50+00:00\n"
+"Project-Id-Version: Azure-Sync 1.16.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-azuresync\n"
 "X-Domain: hbaes-azuresync\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -165,7 +165,7 @@ msgid "In der App-Registrierung unter „Authentifizierung“ → Plattform „W
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:376
-#: src/Anmeldeblock.php:115
+#: src/Anmeldeblock.php:217
 msgid "Abmelden"
 msgstr ""
 
@@ -738,31 +738,50 @@ msgstr ""
 msgid "(Probelauf)"
 msgstr ""
 
+#: src/Anmeldeblock.php:130
+msgid "Bitte Benutzername und Passwort eingeben."
+msgstr ""
+
+#: src/Anmeldeblock.php:131
+msgid "Benutzername oder Passwort ist falsch."
+msgstr ""
+
+#: src/Anmeldeblock.php:132
+#: src/Ereignisse.php:54
+#: src/Ereignisse.php:68
+#: src/Sso.php:575
+msgid "Dieses Konto ist in Microsoft Entra ID deaktiviert."
+msgstr ""
+
+#: src/Anmeldeblock.php:133
+msgid "Die Anmeldung ist fehlgeschlagen. Bitte erneut versuchen."
+msgstr ""
+
 #. translators: %s: Anzeigename
-#: src/Anmeldeblock.php:111
+#: src/Anmeldeblock.php:213
 #, php-format
 msgid "Angemeldet als %s."
 msgstr ""
 
-#: src/Anmeldeblock.php:127
+#: src/Anmeldeblock.php:239
 #: src/Sso.php:285
 msgid "Mit Microsoft anmelden"
 msgstr ""
 
-#: src/Anmeldeblock.php:144
+#: src/Anmeldeblock.php:256
 msgid "Benutzername oder E-Mail-Adresse"
 msgstr ""
 
-#: src/Anmeldeblock.php:150
+#: src/Anmeldeblock.php:269
 msgid "Passwort vergessen?"
 msgstr ""
 
-#: src/Anmeldeblock.php:153
+#: src/Anmeldeblock.php:272
 #: src/Sso.php:287
 msgid "oder"
 msgstr ""
 
-#: src/Anmeldeblock.php:156
+#: src/Anmeldeblock.php:275
 #: src/Sso.php:288
 msgid "Mit Benutzername und Passwort anmelden"
 msgstr ""
@@ -784,12 +803,6 @@ msgid "Rollenzuordnung: %d ungültige Zeile verworfen (die Gruppe muss eine Obje
 msgid_plural "Rollenzuordnung: %d ungültige Zeilen verworfen (die Gruppe muss eine Objekt-ID sein, die Rolle muss existieren, Administrator ist nicht erlaubt)."
 msgstr[0] ""
 msgstr[1] ""
-
-#: src/Ereignisse.php:54
-#: src/Ereignisse.php:68
-#: src/Sso.php:575
-msgid "Dieses Konto ist in Microsoft Entra ID deaktiviert."
-msgstr ""
 
 #: src/Mailversand.php:356
 msgid "Der Versand über Microsoft Graph ist nicht eingeschaltet oder das Absenderpostfach fehlt."

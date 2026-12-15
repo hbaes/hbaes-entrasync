@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.16.0.
+Stand: Version 1.17.0.
 
 ## Erledigt
 
@@ -193,6 +193,11 @@ Stand: Version 1.16.0.
 - [x] Tests (`test_anmeldeblock.php`), im Browser (Edge headless) geprüft: Besucheransicht, Aufklappen, Rücksprung,
       Kategorie und Vorschau im Editor
 
+### 1.17.0 – Fehlermeldung im Anmeldeblock
+
+- [x] Fehlversuche (leer, falsch, deaktiviert) zurück auf die Seite mit dem Block, feste Meldung im Block
+- [x] Tests (`test_anmeldeblock.php`), im Browser (Edge headless) geprüft: falsches Passwort, leere Felder, Erfolg
+
 ## Offen
 
 - [ ] Auto-Retry im Mailversand. Solle die Graph API temporäre Fehler liefern, wiederhole den Versand bis zu 5 (Konfigurierbar) mal im Abstand von 1 bis 60 minuten (Konfigurierbar). Frei konfigurierbarer SMTP Fallback wen ndie Graph API nicht senden kann.
@@ -231,8 +236,6 @@ stored login, zugangsdaten encrypted gespeichert.
 
 ### Bekannte Einschränkungen
 
-- [ ] Block *Entra-Anmeldung*: Ein falsches Passwort führt wie bei `wp_login_form()` auf `wp-login.php` mit der
-      Fehlermeldung, nicht zurück auf die Seite mit dem Block
 
 - [ ] Erinnerungsmail nach Ablauf des Secrets: Läuft der Versand über Graph, scheitert er, weil auch er das Secret
       braucht (steht im Mail-Protokoll). Die Mails vor dem Ablauf sind deshalb die wichtigen
