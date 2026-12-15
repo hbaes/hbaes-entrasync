@@ -39,6 +39,9 @@ final class Synchronisierung {
 	/** Höchstens so viele Einträge je Detailzeile im Protokoll, der Rest wird nur gezählt. */
 	public const MAX_DETAILS = 100;
 
+	/** Auslöser, nach deren Abbruch wegen Drosselung ein Nachlauf geplant wird (nicht bei Tests und Anmeldung). */
+	public const NACHLAUF_AUSLOESER = array( 'cron', 'admin', 'cli', 'nachlauf' );
+
 	/** Reihenfolge der Detailzeilen im Protokoll (weitere Arten, z. B. aus Gruppen, folgen danach). */
 	private const DETAIL_ARTEN = array( 'Angelegt', 'Reaktiviert', 'Aktualisiert', 'Deaktiviert', 'Standardrolle ergänzt', 'Rollen zugewiesen', 'Rollen entzogen' );
 
@@ -65,6 +68,13 @@ final class Synchronisierung {
 	 * @var array<string, string[]>
 	 */
 	private array $details = array();
+
+	/**
+	 * Sekunden bis zu einem neuen Versuch, wenn Graph im laufenden Abgleich wegen Drosselung abgebrochen hat (0 = nein).
+	 *
+	 * @var int
+	 */
+	private int $nachlauf = 0;
 
 	/**
 	 * Konstruktor.
@@ -96,6 +106,7 @@ final class Synchronisierung {
 	public function ausfuehren( string $ausloeser, bool $probelauf = false ): array {
 		$ergebnis = self::leeres_ergebnis( $probelauf );
 		$this->rollen_zaehler_zuruecksetzen();
+		$this->graph->wartezeit_zuruecksetzen();
 
 		if ( ! $this->sperre_setzen() ) {
 			$ergebnis['status']   = 'uebersprungen';
@@ -172,10 +183,15 @@ final class Synchronisierung {
 		} catch ( GraphFehler $fehler ) {
 			$ergebnis['status']   = 'fehler';
 			$ergebnis['fehler'][] = $fehler->getMessage();
+			$this->drosselung_merken( $fehler );
 		} finally {
 			$this->sperre_loesen();
 		}
 
+		if ( $this->nachlauf > 0 && in_array( $ausloeser, self::NACHLAUF_AUSLOESER, true ) && ! $probelauf ) {
+			$zeitpunkt              = self::nachlauf_planen( $this->nachlauf );
+			$ergebnis['hinweise'][] = sprintf( 'Graph drosselt: Nachlauf geplant für %s UTC.', gmdate( 'Y-m-d H:i', $zeitpunkt ) );
+		}
 		$ergebnis['details'] = $this->details_zeilen();
 		$this->protokoll->schreiben( $ausloeser, $ergebnis );
 
@@ -202,6 +218,7 @@ final class Synchronisierung {
 		$ergebnis                = self::leeres_ergebnis( $probelauf );
 		$ergebnis['nur_gruppen'] = true;
 		$this->rollen_zaehler_zuruecksetzen();
+		$this->graph->wartezeit_zuruecksetzen();
 
 		$als_rollen = (bool) $this->einstellungen->wert( 'gruppen_als_rollen' );
 		$zuordnung  = (bool) $this->einstellungen->rollenzuordnung();
@@ -278,6 +295,7 @@ final class Synchronisierung {
 			}
 		} catch ( GraphFehler $fehler ) {
 			// Ohne vollständige Mitgliedschaften würde der Abgleich Rollen fälschlich entziehen.
+			$this->drosselung_merken( $fehler );
 			$ergebnis['fehler'][] = 'Rollenzuordnung: ' . $fehler->getMessage() . ' – Rollen werden in diesem Lauf nur ergänzt, nicht angepasst.';
 			return null;
 		}
@@ -310,6 +328,34 @@ final class Synchronisierung {
 			'entzogen'   => 0,
 		);
 		$this->details         = array();
+		$this->nachlauf        = 0;
+	}
+
+	/**
+	 * Merkt sich einen Abbruch wegen Drosselung (für den Nachlauf).
+	 *
+	 * @param GraphFehler $fehler Fehler.
+	 * @return void
+	 */
+	private function drosselung_merken( GraphFehler $fehler ): void {
+		$this->nachlauf = max( $this->nachlauf, $fehler->wiederholen_nach() );
+	}
+
+	/**
+	 * Plant einen einmaligen Nachlauf (Plugin::NACHLAUF_HOOK), frühestens nach $sekunden, mindestens eine Minute.
+	 * Ist schon einer geplant, bleibt es bei diesem.
+	 *
+	 * @param int $sekunden Wartezeit aus Retry-After.
+	 * @return int Unix-Zeit des (geplanten bzw. schon vorhandenen) Nachlaufs.
+	 */
+	public static function nachlauf_planen( int $sekunden ): int {
+		$geplant = wp_next_scheduled( Plugin::NACHLAUF_HOOK );
+		if ( $geplant ) {
+			return (int) $geplant;
+		}
+		$zeitpunkt = time() + max( MINUTE_IN_SECONDS, $sekunden );
+		wp_schedule_single_event( $zeitpunkt, Plugin::NACHLAUF_HOOK );
+		return $zeitpunkt;
 	}
 
 	/**
@@ -441,6 +487,7 @@ final class Synchronisierung {
 				$gruppen['entzogen']
 			);
 		} catch ( GraphFehler $fehler ) {
+			$this->drosselung_merken( $fehler );
 			$ergebnis['fehler'][] = 'Gruppen: ' . $fehler->getMessage();
 		}
 	}
@@ -458,6 +505,7 @@ final class Synchronisierung {
 		if ( '' === $objekt_id ) {
 			return '';
 		}
+		$this->graph->wartezeit_zuruecksetzen();
 		try {
 			$eintrag = $this->graph->benutzer_holen( $objekt_id );
 		} catch ( GraphFehler ) {

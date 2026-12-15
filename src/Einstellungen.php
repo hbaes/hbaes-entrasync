@@ -46,6 +46,7 @@ final class Einstellungen {
 		'login_zuordnen'           => false,
 		'kontenzuordnung'          => array(),
 		'sso_aktiv'                => false,
+		'sso_abmelden'             => true,
 		'foto_intervall_stunden'   => 6,
 		'mail_aktiv'               => false,
 		'mail_absender'            => '',
@@ -64,7 +65,7 @@ final class Einstellungen {
 
 	/** Felder je Tab der Einstellungsseite (bereinigen() übernimmt nur die Felder des abgeschickten Tabs). */
 	public const TABS = array(
-		'konfiguration'    => array( 'mandant_id', 'client_id', 'client_secret', 'sso_aktiv' ),
+		'konfiguration'    => array( 'mandant_id', 'client_id', 'client_secret', 'sso_aktiv', 'sso_abmelden' ),
 		'synchronisierung' => array(
 			'gruppe_id',
 			'benutzer_whitelist',
@@ -213,6 +214,7 @@ final class Einstellungen {
 			'login_zuordnen'           => ! empty( $eingabe['login_zuordnen'] ),
 			'kontenzuordnung'          => self::zuordnung_bereinigen( $eingabe['kontenzuordnung'] ?? '' ),
 			'sso_aktiv'                => ! empty( $eingabe['sso_aktiv'] ),
+			'sso_abmelden'             => ! empty( $eingabe['sso_abmelden'] ),
 			'foto_intervall_stunden'   => isset( $eingabe['foto_intervall_stunden'] ) && '' !== $eingabe['foto_intervall_stunden']
 				? min( self::FOTO_INTERVALL_MAX, absint( $eingabe['foto_intervall_stunden'] ) )
 				: self::STANDARD['foto_intervall_stunden'],
@@ -339,6 +341,22 @@ final class Einstellungen {
 			}
 		}
 		return $zuordnung;
+	}
+
+	/**
+	 * Rollen, die die Rollenzuordnung verwaltet (vergibt und entzieht): alle zugeordneten Rollen und die Standardrolle.
+	 * Leer, solange die Rollenzuordnung leer ist.
+	 *
+	 * @return string[]
+	 */
+	public function verwaltete_rollen(): array {
+		$zuordnung = $this->rollenzuordnung();
+		if ( ! $zuordnung ) {
+			return array();
+		}
+		$rollen   = array_merge( ...array_values( $zuordnung ) );
+		$rollen[] = (string) $this->wert( 'standardrolle' );
+		return array_values( array_unique( array_filter( $rollen, static fn( string $r ): bool => wp_roles()->is_role( $r ) ) ) );
 	}
 
 	/**

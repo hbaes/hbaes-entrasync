@@ -65,14 +65,20 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
 - Rollenzuordnung (`rollen_anpassen()`): Verwaltet werden nur die zugeordneten Rollen und die Standardrolle,
   `administrator` und `azure_…` sind nicht zuordenbar, Administratoren und Deaktivierte werden übersprungen. Fehlen
   Mitgliederdaten (Graph-Fehler, `$gruppen` = `null`), wird nur ergänzt, **nie entzogen**. Das bleibt so. Tests nutzen
-  Gruppen `aztest-g-…` und echte Rollen (`editor`, `author`) nur an `aztest_`-Benutzern.
-- Drosselung: Wiederholungen nur in `GraphClient::roh_anfrage()`. POST bei 504 nie wiederholen (doppelte Mails). Tests
-  stellen die Wartezeit per Filter `hbaes_azuresync_drosselung_wartezeit` auf 0 (`bootstrap.php`, `az_drosseln`,
-  `az_fehler` für Fehler je URL).
+  Gruppen `aztest-g-…` und echte Rollen (`editor`, `author`) nur an `aztest_`-Benutzern. Es gibt bewusst kein
+  Zurücksetzen beim Speichern eines Profils, nur den Hinweis „Verwaltete Rollen“ (Profil) und die Spalte *Entra ID*.
+- Drosselung: Wiederholungen nur in `GraphClient::roh_anfrage()`. POST bei 504 nie wiederholen (doppelte Mails). Über
+  30 s Retry-After oder 60 s Budget je Vorgang wird abgebrochen (`GraphFehler::wiederholen_nach()`), nie länger
+  blockiert. Jeder neue Vorgang ruft zuerst `GraphClient::wartezeit_zuruecksetzen()`. Einen Nachlauf
+  (`Synchronisierung::nachlauf_planen()`) planen nur die Auslöser in `NACHLAUF_AUSLOESER`, nie `test` oder Probeläufe.
+  Tests stellen die Wartezeit per Filter `hbaes_azuresync_drosselung_wartezeit` auf 0 (`bootstrap.php`, `az_drosseln`,
+  `az_fehler` für Fehler je URL) und entfernen einen selbst geplanten Nachlauf wieder.
 - Block (`Profilblock`, `blocks/`): kein Build-Schritt, kein JSX. Neue Abhängigkeiten in `index.asset.php` eintragen. In
   `index.js` die Textdomain in jedem `__()` als String schreiben (sonst findet `make-pot` die Texte nicht), danach
   `make-json` laufen lassen. Deaktivierte Benutzer werden nie gerendert, ein neues Profilfeld braucht zusätzlich einen
-  Eintrag in `Profilblock::FELDER`, der Variation in `index.js` und dem `enum` in `blocks/profilfeld/block.json`.
+  Eintrag in `Profilblock::FELDER`, der Variation in `index.js` und dem `enum` in `blocks/profilfeld/block.json`. Die
+  Editor-Vorschau holt die Werte über die REST-Route (`Profilblock::vorschau()`, gleiche Ausgabe wie `render.php`,
+  Berechtigung `edit_posts`, Beitragsautor nur mit `edit_post`).
 - Zuordnung bestehender Konten (`Synchronisierung::kandidat()`): Kontenzuordnung → E-Mail → Benutzername (Option).
   Ein schon verknüpftes Konto wird nie umgehängt, ein mehrdeutiger Benutzername nie zugeordnet.
 - White-/Blacklists (`Muster`): Ausgeschlossene Benutzer gelten wie „nicht in Entra ID“. Schließen die Listen **alle**
@@ -82,12 +88,18 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
 - SSO (`Sso`): state (Cookie + einmaliger Transient), nonce und PKCE dürfen nicht wegfallen. Neue Konten per SSO
   entstehen nur über `Synchronisierung::sso_benutzer()`, also mit denselben Regeln wie beim Abgleich. Fehlertexte auf
   `wp-login.php` sind feste Texte zu Codes (`Sso::meldung()`), nie Text aus der URL. Testbar ohne Weiterleitungen über
-  `start()`/`rueckruf()`, ID-Tokens baut `az_id_token()` in `tests/bootstrap.php`.
+  `start()`/`rueckruf()`, ID-Tokens baut `az_id_token()` in `tests/bootstrap.php`, signiert mit einem je Lauf erzeugten
+  RSA-Schlüssel (`az_testschluessel()`, JWKS-Mock `az_jwks()`, kein privater Schlüssel im Repository). Die
+  Signaturprüfung (nur `RS256`, Schlüssel aus JWKS) darf nicht wegfallen. Front-Channel-Logout beendet nur Sitzungen mit
+  passender `sid` (`session_tokens`), nie alle Sitzungen eines Benutzers.
 - Mailversand (`Mailversand`, `GraphMailer`): `pre_wp_mail` tauscht nur die globale `$phpmailer` aus und gibt den Wert
   unverändert zurück, damit `wp_mail()` und `phpmailer_init` normal laufen. Absender ist immer `mail_absender`, eine
-  fremde From-Adresse wird nur Reply-To. Fehler führen zu `false` und einem Protokolleintrag (Auslöser `mail`) **ohne
-  Mailinhalt**, nie zum Rückfall auf `mail()`. Tests: `sendMail` landet im Mock in `$GLOBALS['az_mails']`. Ohne aktiven
-  `GraphMailer` blockiert `test_mail.php` jeden Versand, es gehen also keine echten Mails raus.
+  fremde From-Adresse wird nur Reply-To. Jede Mail (gesendet oder Fehler) kommt ins Mail-Protokoll (`MailProtokoll`,
+  eigene Tabelle) **ohne Mailinhalt**, nie ins Abgleichsprotokoll. Fehler führen zu `false`, nie zum Rückfall auf
+  `mail()`. Über 3 MB Anhänge: Entwurf + Upload-Session (`mail_mit_upload_senden()`), bei Fehlern den Entwurf löschen.
+  Tests: `sendMail` und gesendete Entwürfe landen im Mock in `$GLOBALS['az_mails']`, Entwürfe und Uploads in
+  `az_entwuerfe`/`az_uploads`. Ohne aktiven `GraphMailer` blockiert `test_mail.php` jeden Versand, es gehen also keine
+  echten Mails raus.
 - Übersetzungen: Quellsprache Deutsch, Englisch in `languages/hbaes-azuresync-en_US.po`. Nach Textänderungen die `.pot`
   neu erzeugen, die `.po` abgleichen und neue Texte übersetzen, dann die `.mo` kompilieren (Befehle im README unter
   „Entwicklung“). Protokollmeldungen bleiben deutsch (Daten, keine Oberfläche).

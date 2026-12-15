@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Protokoll {
 
 	/** Bei jeder Schemaänderung erhöhen. */
-	public const SCHEMA_VERSION = 3;
+	public const SCHEMA_VERSION = 4;
 
 	public const OPTION_SCHEMA = 'hbaes_azuresync_schema_version';
 
@@ -50,7 +50,8 @@ final class Protokoll {
 	}
 
 	/**
-	 * Legt die Tabelle per dbDelta() an (INT, kein UNSIGNED; Zeitpunkt in UTC).
+	 * Legt die Tabellen per dbDelta() an (INT, kein UNSIGNED; Zeitpunkt in UTC): Sync-Protokoll und Mail-Protokoll
+	 * (MailProtokoll::sql(), ab Schema-Version 4).
 	 *
 	 * @return void
 	 */
@@ -75,7 +76,7 @@ final class Protokoll {
 			KEY zeitpunkt (zeitpunkt)
 		) {$wpdb->get_charset_collate()};";
 
-		dbDelta( $sql );
+		dbDelta( array( $sql, MailProtokoll::sql() ) );
 		update_option( self::OPTION_SCHEMA, self::SCHEMA_VERSION, false );
 	}
 

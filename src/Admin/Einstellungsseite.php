@@ -11,9 +11,11 @@ use Hbaes\AzureSync\Einstellungen;
 use Hbaes\AzureSync\GraphClient;
 use Hbaes\AzureSync\GraphFehler;
 use Hbaes\AzureSync\Gruppen;
+use Hbaes\AzureSync\MailProtokoll;
 use Hbaes\AzureSync\Mailversand;
 use Hbaes\AzureSync\Plugin;
 use Hbaes\AzureSync\Protokoll;
+use Hbaes\AzureSync\Sso;
 use Hbaes\AzureSync\Synchronisierung;
 
 // Direkten Aufruf der Datei verhindern.
@@ -43,13 +45,15 @@ final class Einstellungsseite {
 	 * @param Protokoll        $protokoll        Protokoll.
 	 * @param Mailversand      $mailversand      E-Mail-Versand über Graph.
 	 * @param GraphClient      $graph            Graph-Client (Gruppenliste für die Rollenzuordnung).
+	 * @param MailProtokoll    $mailprotokoll    Mail-Protokoll.
 	 */
 	public function __construct(
 		private readonly Einstellungen $einstellungen,
 		private readonly Synchronisierung $synchronisierung,
 		private readonly Protokoll $protokoll,
 		private readonly Mailversand $mailversand,
-		private readonly GraphClient $graph
+		private readonly GraphClient $graph,
+		private readonly MailProtokoll $mailprotokoll
 	) {
 	}
 
@@ -163,6 +167,7 @@ final class Einstellungsseite {
 			'synchronisierung' => __( 'Synchronisierung', 'hbaes-azuresync' ),
 			'mail'             => __( 'E-Mail', 'hbaes-azuresync' ),
 			'protokoll'        => __( 'Protokoll', 'hbaes-azuresync' ),
+			'mailprotokoll'    => __( 'Mail-Protokoll', 'hbaes-azuresync' ),
 		);
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nur Anzeige.
 		$tab = sanitize_key( wp_unslash( $_GET['tab'] ?? '' ) );
@@ -186,6 +191,7 @@ final class Einstellungsseite {
 				'konfiguration'    => $this->tab_konfiguration(),
 				'synchronisierung' => $this->tab_synchronisierung(),
 				'mail'             => $this->tab_mail(),
+				'mailprotokoll'    => $this->tab_mailprotokoll(),
 				default            => $this->tab_protokoll(),
 			};
 		?>
@@ -272,6 +278,28 @@ final class Einstellungsseite {
 					<td>
 						<input type="text" class="large-text code" id="hbaes-azuresync-redirect" readonly value="<?php echo esc_attr( \Hbaes\AzureSync\Sso::redirect_uri() ); ?>" onclick="this.select()">
 						<p class="description"><?php esc_html_e( 'In der App-Registrierung unter „Authentifizierung“ → Plattform „Web“ eintragen. Benötigte delegierte Berechtigungen: openid, profile, email.', 'hbaes-azuresync' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Abmelden', 'hbaes-azuresync' ); ?></th>
+					<td>
+						<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[sso_abmelden]" value="1" <?php checked( $werte['sso_abmelden'] ); ?>>
+							<?php esc_html_e( 'Abmeldung in beide Richtungen (Single-Logout)', 'hbaes-azuresync' ); ?></label>
+						<p class="description"><?php esc_html_e( 'Wer sich mit Microsoft angemeldet hat und sich in WordPress abmeldet, wird auch bei Microsoft abgemeldet (auch in Outlook, Teams usw. im selben Browser). Meldet man sich bei Microsoft ab, endet auch die WordPress-Sitzung.', 'hbaes-azuresync' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="hbaes-azuresync-abmelde-ziel"><?php esc_html_e( 'Redirect-URI nach Abmeldung', 'hbaes-azuresync' ); ?></label></th>
+					<td>
+						<input type="text" class="large-text code" id="hbaes-azuresync-abmelde-ziel" readonly value="<?php echo esc_attr( Sso::abmelde_ziel() ); ?>" onclick="this.select()">
+						<p class="description"><?php esc_html_e( 'Zusätzlich als Redirect-URI (Plattform „Web“) eintragen, dorthin führt Microsoft nach der Abmeldung zurück.', 'hbaes-azuresync' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="hbaes-azuresync-abmelde-uri"><?php esc_html_e( 'Front-Channel-Logout-URL', 'hbaes-azuresync' ); ?></label></th>
+					<td>
+						<input type="text" class="large-text code" id="hbaes-azuresync-abmelde-uri" readonly value="<?php echo esc_attr( Sso::abmelde_uri() ); ?>" onclick="this.select()">
+						<p class="description"><?php esc_html_e( 'In der App-Registrierung unter „Authentifizierung“ als „URL für Front-Channel-Abmeldung“ eintragen (nur HTTPS).', 'hbaes-azuresync' ); ?></p>
 					</td>
 				</tr>
 			</table>
@@ -471,6 +499,9 @@ final class Einstellungsseite {
 		<p class="description">
 			<?php esc_html_e( 'Mail.Send erlaubt der App, als jedes Postfach des Mandanten zu senden. Beschränke das in Exchange Online auf das Absenderpostfach (RBAC for Applications bzw. Application Access Policy).', 'hbaes-azuresync' ); ?>
 		</p>
+		<p class="description">
+			<?php esc_html_e( 'Anhänge über 3 MB (bis 150 MB) gehen als Entwurf mit Upload-Session raus. Dafür braucht die App zusätzlich Mail.ReadWrite, wie Mail.Send per RBAC for Applications nur für dieses Postfach und nicht in Entra ID. Diese Mails liegen immer in „Gesendete Elemente“.', 'hbaes-azuresync' ); ?>
+		</p>
 		<?php $this->formular_beginn( 'mail' ); ?>
 			<table class="form-table" role="presentation">
 				<tr>
@@ -478,7 +509,7 @@ final class Einstellungsseite {
 					<td>
 						<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[mail_aktiv]" value="1" <?php checked( $werte['mail_aktiv'] ); ?>>
 							<?php esc_html_e( 'E-Mails über Microsoft Graph senden', 'hbaes-azuresync' ); ?></label>
-						<p class="description"><?php esc_html_e( 'Scheitert der Versand, gibt es keinen Rückfall auf den Server. Der Fehler steht im Protokoll.', 'hbaes-azuresync' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Scheitert der Versand, gibt es keinen Rückfall auf den Server. Jede Mail steht im Mail-Protokoll.', 'hbaes-azuresync' ); ?></p>
 					</td>
 				</tr>
 				<tr>
@@ -679,6 +710,56 @@ final class Einstellungsseite {
 		</p>
 		<?php
 		$this->protokoll_anzeigen();
+	}
+
+	/**
+	 * Tab „Mail-Protokoll“: die letzten 50 Mails (Empfänger, Betreff, Anhänge, Verfahren, Fehler, kein Inhalt).
+	 *
+	 * @return void
+	 */
+	private function tab_mailprotokoll(): void {
+		echo '<p>' . esc_html(
+			sprintf(
+				/* translators: %d: Anzahl Monate */
+				__( 'Jede über Microsoft Graph gesendete oder gescheiterte Mail, ohne Inhalt. Einträge werden nach %d Monaten automatisch gelöscht.', 'hbaes-azuresync' ),
+				Protokoll::AUFBEWAHRUNG_MONATE
+			)
+		) . '</p>';
+		$zeilen = $this->mailprotokoll->letzte( 50 );
+		if ( ! $zeilen ) {
+			echo '<p>' . esc_html__( 'Noch keine Einträge.', 'hbaes-azuresync' ) . '</p>';
+			return;
+		}
+		?>
+		<table class="widefat striped">
+			<thead>
+				<tr>
+					<th><?php esc_html_e( 'Zeitpunkt', 'hbaes-azuresync' ); ?></th>
+					<th><?php esc_html_e( 'Status', 'hbaes-azuresync' ); ?></th>
+					<th><?php esc_html_e( 'Empfänger', 'hbaes-azuresync' ); ?></th>
+					<th><?php esc_html_e( 'Betreff', 'hbaes-azuresync' ); ?></th>
+					<th><?php esc_html_e( 'Anhänge', 'hbaes-azuresync' ); ?></th>
+					<th><?php esc_html_e( 'Verfahren', 'hbaes-azuresync' ); ?></th>
+					<th><?php esc_html_e( 'Dauer', 'hbaes-azuresync' ); ?></th>
+					<th><?php esc_html_e( 'Meldung', 'hbaes-azuresync' ); ?></th>
+				</tr>
+			</thead>
+			<tbody>
+				<?php foreach ( $zeilen as $zeile ) : ?>
+					<tr>
+						<td><?php echo esc_html( get_date_from_gmt( $zeile->zeitpunkt, 'd.m.Y H:i:s' ) ); ?></td>
+						<td><?php echo esc_html( $zeile->status . ( 'test' === $zeile->ausloeser ? ' ' . __( '(Testmail)', 'hbaes-azuresync' ) : '' ) ); ?></td>
+						<td><?php echo esc_html( (string) $zeile->empfaenger ); ?></td>
+						<td><?php echo esc_html( (string) $zeile->betreff ); ?></td>
+						<td><?php echo (int) $zeile->anhaenge ? esc_html( (int) $zeile->anhaenge . ' (' . size_format( (int) $zeile->groesse ) . ')' ) : '0'; ?></td>
+						<td><?php echo esc_html( (string) $zeile->verfahren ); ?></td>
+						<td><?php echo esc_html( number_format_i18n( (int) $zeile->dauer_ms ) . ' ms' ); ?></td>
+						<td><?php echo nl2br( esc_html( (string) $zeile->meldung ) ); ?></td>
+					</tr>
+				<?php endforeach; ?>
+			</tbody>
+		</table>
+		<?php
 	}
 
 	/**

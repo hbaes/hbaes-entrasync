@@ -24,12 +24,14 @@ final class Cli {
 	 * @param Synchronisierung $synchronisierung Synchronisierung.
 	 * @param Protokoll        $protokoll        Protokoll.
 	 * @param Mailversand      $mailversand      E-Mail-Versand über Graph.
+	 * @param MailProtokoll    $mailprotokoll    Mail-Protokoll.
 	 */
 	public function __construct(
 		private readonly Einstellungen $einstellungen,
 		private readonly Synchronisierung $synchronisierung,
 		private readonly Protokoll $protokoll,
-		private readonly Mailversand $mailversand
+		private readonly Mailversand $mailversand,
+		private readonly MailProtokoll $mailprotokoll
 	) {
 	}
 
@@ -131,6 +133,9 @@ final class Cli {
 		\WP_CLI::log( 'Deaktivierte ohne Inhalte löschen: ' . ( $werte['deaktivierte_loeschen'] ? 'ja, nach ' . (int) $werte['loeschfrist_tage'] . ' Tagen' : 'nein' ) );
 		\WP_CLI::log( 'Intervall:     ' . $werte['intervall'] );
 		\WP_CLI::log( 'Nächster Lauf: ' . ( $naechst ? wp_date( 'Y-m-d H:i:s', $naechst ) : '–' ) );
+		$nachlauf = wp_next_scheduled( Plugin::NACHLAUF_HOOK );
+		\WP_CLI::log( 'Nachlauf:      ' . ( $nachlauf ? wp_date( 'Y-m-d H:i:s', $nachlauf ) . ' (nach Drosselung)' : '–' ) );
+		\WP_CLI::log( 'SSO:           ' . ( $werte['sso_aktiv'] ? 'an' . ( $werte['sso_abmelden'] ? ', Abmeldung in beide Richtungen' : '' ) : 'aus' ) );
 		\WP_CLI::log( 'Letzter Lauf:  ' . ( $letzter ? $letzter->zeitpunkt . ' UTC, ' . $letzter->ausloeser . ', ' . $letzter->status : '–' ) );
 		\WP_CLI::log(
 			'E-Mail über Graph: ' . ( $this->mailversand->aktiv()
@@ -194,6 +199,44 @@ final class Cli {
 			(string) $assoc['format'],
 			$zeilen,
 			array( 'id', 'zeitpunkt', 'ausloeser', 'status', 'angelegt', 'aktualisiert', 'deaktiviert', 'reaktiviert', 'geloescht', 'unveraendert', 'probelauf', 'meldung' )
+		);
+	}
+
+	/**
+	 * Zeigt die letzten Einträge des Mail-Protokolls (ohne Inhalt).
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--anzahl=<anzahl>]
+	 * : Anzahl der Einträge.
+	 * ---
+	 * default: 20
+	 * ---
+	 *
+	 * [--format=<format>]
+	 * : Ausgabeformat.
+	 * ---
+	 * default: table
+	 * options:
+	 *   - table
+	 *   - csv
+	 *   - json
+	 * ---
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     studio wp azuresync mailprotokoll --anzahl=50
+	 *
+	 * @param array<int, string>   $args  Positionsargumente.
+	 * @param array<string, mixed> $assoc Optionen.
+	 * @return void
+	 */
+	public function mailprotokoll( array $args, array $assoc ): void {
+		$zeilen = array_map( static fn( $zeile ) => (array) $zeile, $this->mailprotokoll->letzte( (int) $assoc['anzahl'] ) );
+		\WP_CLI\Utils\format_items(
+			(string) $assoc['format'],
+			$zeilen,
+			array( 'id', 'zeitpunkt', 'ausloeser', 'status', 'verfahren', 'absender', 'empfaenger', 'betreff', 'anhaenge', 'groesse', 'dauer_ms', 'meldung' )
 		);
 	}
 }

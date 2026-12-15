@@ -8,16 +8,16 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-14T20:48:24+00:00\n"
-"Project-Id-Version: Azure-Sync 1.5.0\n"
+"POT-Creation-Date: 2026-12-15T06:44:26+00:00\n"
+"Project-Id-Version: Azure-Sync 1.6.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-azuresync\n"
 "X-Domain: hbaes-azuresync\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
 #: hbaes-azuresync.php:3
-#: src/Admin/Einstellungsseite.php:106
-#: src/Admin/Einstellungsseite.php:107
+#: src/Admin/Einstellungsseite.php:110
+#: src/Admin/Einstellungsseite.php:111
 msgid "Azure-Sync"
 msgstr ""
 
@@ -36,477 +36,544 @@ msgstr ""
 msgid "https://cdata.de"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:75
-#: src/Admin/Einstellungsseite.php:138
+#: src/Admin/Einstellungsseite.php:79
+#: src/Admin/Einstellungsseite.php:142
 msgid "Keine Berechtigung."
 msgstr ""
 
 #. translators: %s: E-Mail-Adresse
-#: src/Admin/Einstellungsseite.php:86
+#: src/Admin/Einstellungsseite.php:90
 #, php-format
 msgid "Testmail an %s gesendet."
 msgstr ""
 
 #. translators: %s: Fehlermeldung
-#: src/Admin/Einstellungsseite.php:90
+#: src/Admin/Einstellungsseite.php:94
 #, php-format
 msgid "Testmail fehlgeschlagen: %s"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:162
+#: src/Admin/Einstellungsseite.php:166
 msgid "Konfiguration"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:163
+#: src/Admin/Einstellungsseite.php:167
 msgid "Synchronisierung"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:164
+#: src/Admin/Einstellungsseite.php:168
 msgid "E-Mail"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:165
+#: src/Admin/Einstellungsseite.php:169
 msgid "Protokoll"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:174
+#: src/Admin/Einstellungsseite.php:170
+msgid "Mail-Protokoll"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:179
 msgid "Azure-Sync (Microsoft Entra ID)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:234
+#: src/Admin/Einstellungsseite.php:240
 msgid "App-Registrierung in Entra ID mit den Anwendungsberechtigungen User.Read.All, GroupMember.Read.All (für Gruppen) und Mail.Send (für den E-Mail-Versand) und Administratorzustimmung."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:239
+#: src/Admin/Einstellungsseite.php:245
 msgid "Mandanten-ID (Tenant)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:243
+#: src/Admin/Einstellungsseite.php:249
 msgid "Client-ID (Anwendungs-ID)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:247
+#: src/Admin/Einstellungsseite.php:253
 msgid "Client-Secret"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:250
+#: src/Admin/Einstellungsseite.php:256
 msgid "Wird aus HBAES_AZURESYNC_CLIENT_SECRET in wp-config.php gelesen."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:253
+#: src/Admin/Einstellungsseite.php:259
 msgid "gespeichert – leer lassen, um es zu behalten"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:254
+#: src/Admin/Einstellungsseite.php:260
 msgid "Sicherer: in wp-config.php als HBAES_AZURESYNC_CLIENT_SECRET definieren."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:260
+#: src/Admin/Einstellungsseite.php:266
 msgid "Anmeldung mit Microsoft (SSO)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:263
+#: src/Admin/Einstellungsseite.php:269
 msgid "SSO"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:266
+#: src/Admin/Einstellungsseite.php:272
 msgid "Button „Mit Microsoft anmelden“ auf der Anmeldeseite anzeigen (Passwortanmeldung bleibt möglich)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:267
+#: src/Admin/Einstellungsseite.php:273
 msgid "Fehlt das WordPress-Konto, wird es wie beim Abgleich angelegt bzw. verknüpft (Gruppe, White-/Blacklist und „Neue Benutzer anlegen“ gelten)."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:271
+#: src/Admin/Einstellungsseite.php:277
 msgid "Redirect-URI"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:274
+#: src/Admin/Einstellungsseite.php:280
 msgid "In der App-Registrierung unter „Authentifizierung“ → Plattform „Web“ eintragen. Benötigte delegierte Berechtigungen: openid, profile, email."
 msgstr ""
 
+#: src/Admin/Einstellungsseite.php:284
+msgid "Abmelden"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:287
+msgid "Abmeldung in beide Richtungen (Single-Logout)"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:288
+msgid "Wer sich mit Microsoft angemeldet hat und sich in WordPress abmeldet, wird auch bei Microsoft abgemeldet (auch in Outlook, Teams usw. im selben Browser). Meldet man sich bei Microsoft ab, endet auch die WordPress-Sitzung."
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:292
+msgid "Redirect-URI nach Abmeldung"
+msgstr ""
+
 #: src/Admin/Einstellungsseite.php:295
-msgid "Aus (nur manuell)"
+msgid "Zusätzlich als Redirect-URI (Plattform „Web“) eintragen, dorthin führt Microsoft nach der Abmeldung zurück."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:296
-msgid "Stündlich"
+#: src/Admin/Einstellungsseite.php:299
+msgid "Front-Channel-Logout-URL"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:297
-msgid "Zweimal täglich"
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:298
-msgid "Täglich"
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:300
-msgid "Ein Eintrag je Zeile. * oder % steht für beliebig viele Zeichen, Groß-/Kleinschreibung egal."
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:304
-msgid "Die Zugangsdaten sind unvollständig."
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:305
-msgid "Zur Konfiguration"
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:309
-msgid "Jetzt ausführen"
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:313
-msgid "Jetzt synchronisieren"
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:314
-msgid "Probelauf"
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:321
-msgid "Nur Gruppen abgleichen"
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:322
-msgid "Probelauf (nur Gruppen)"
+#: src/Admin/Einstellungsseite.php:302
+msgid "In der App-Registrierung unter „Authentifizierung“ als „URL für Front-Channel-Abmeldung“ eintragen (nur HTTPS)."
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:323
-msgid "Gleicht nur Azure-Rollen, Gruppenmitgliedschaften und die Rollenzuordnung der vorhandenen Benutzer ab."
+msgid "Aus (nur manuell)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:327
-#: blocks/profil/index.js:82
-msgid "Benutzer"
+#: src/Admin/Einstellungsseite.php:324
+msgid "Stündlich"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:330
-msgid "Gruppen-ID (optional)"
+#: src/Admin/Einstellungsseite.php:325
+msgid "Zweimal täglich"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:326
+msgid "Täglich"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:328
+msgid "Ein Eintrag je Zeile. * oder % steht für beliebig viele Zeichen, Groß-/Kleinschreibung egal."
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:332
+msgid "Die Zugangsdaten sind unvollständig."
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:333
-msgid "Leer = alle Benutzer des Mandanten, sonst nur (auch verschachtelte) Mitglieder dieser Gruppe."
+msgid "Zur Konfiguration"
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:337
-msgid "Benutzer-Whitelist"
+msgid "Jetzt ausführen"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:337
-msgid "Leer = alle. Sonst nur Benutzer, deren UPN, E-Mail oder Anzeigename passt."
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:338
-msgid "Kontenzuordnung"
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:338
-msgid "Vorhandene WordPress-Konten fest einem Entra-Konto zuordnen: eine Zeile je Konto „wp-benutzername = UPN, E-Mail oder Objekt-ID“. Hat Vorrang vor der Zuordnung über die E-Mail."
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:339
-msgid "Benutzer-Blacklist"
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:339
-msgid "Passende Benutzer werden ausgeschlossen, auch wenn sie in der Whitelist stehen. Bestehende Konten gelten dann als „fehlend“."
+#: src/Admin/Einstellungsseite.php:341
+msgid "Jetzt synchronisieren"
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:342
-msgid "Standardrolle"
+msgid "Probelauf"
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:349
+msgid "Nur Gruppen abgleichen"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:350
+msgid "Probelauf (nur Gruppen)"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:351
+msgid "Gleicht nur Azure-Rollen, Gruppenmitgliedschaften und die Rollenzuordnung der vorhandenen Benutzer ab."
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:355
+#: blocks/profil/index.js:122
+msgid "Benutzer"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:358
+msgid "Gruppen-ID (optional)"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:361
+msgid "Leer = alle Benutzer des Mandanten, sonst nur (auch verschachtelte) Mitglieder dieser Gruppe."
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:365
+msgid "Benutzer-Whitelist"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:365
+msgid "Leer = alle. Sonst nur Benutzer, deren UPN, E-Mail oder Anzeigename passt."
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:366
+msgid "Kontenzuordnung"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:366
+msgid "Vorhandene WordPress-Konten fest einem Entra-Konto zuordnen: eine Zeile je Konto „wp-benutzername = UPN, E-Mail oder Objekt-ID“. Hat Vorrang vor der Zuordnung über die E-Mail."
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:367
+msgid "Benutzer-Blacklist"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:367
+msgid "Passende Benutzer werden ausgeschlossen, auch wenn sie in der Whitelist stehen. Bestehende Konten gelten dann als „fehlend“."
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:370
+msgid "Standardrolle"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:377
 msgid "Für neue Benutzer und für verknüpfte Benutzer ohne Rolle aus der Rollenzuordnung. Mit Rollenzuordnung wird sie entzogen, sobald eine zugeordnete Rolle gilt."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:353
+#: src/Admin/Einstellungsseite.php:381
 msgid "Automatischer Abgleich"
 msgstr ""
 
 #. translators: %s: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:364
+#: src/Admin/Einstellungsseite.php:392
 #, php-format
 msgid "Nächster Lauf: %s"
 msgstr ""
 
 #. translators: %s: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:365
+#: src/Admin/Einstellungsseite.php:393
 msgid "Kein Lauf geplant."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:372
+#: src/Admin/Einstellungsseite.php:400
 msgid "Optionen"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:375
+#: src/Admin/Einstellungsseite.php:403
 msgid "Neue Benutzer anlegen (aus: nur vorhandene bzw. zugeordnete WordPress-Konten abgleichen)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:377
+#: src/Admin/Einstellungsseite.php:405
 msgid "Vorhandene Konten auch über den Benutzernamen zuordnen (Benutzername = UPN oder Teil vor dem @)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:379
+#: src/Admin/Einstellungsseite.php:407
 msgid "Verknüpfte Benutzer deaktivieren, die in Entra ID fehlen oder ausgeschlossen sind (Administratoren ausgenommen)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:381
+#: src/Admin/Einstellungsseite.php:409
 msgid "Deaktivierte Benutzer nach Ablauf der Löschfrist löschen, wenn sie keine Beiträge und keine Kommentare haben (bei jedem Abgleich und bei der Deinstallation)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:383
+#: src/Admin/Einstellungsseite.php:411
 msgid "Benutzer bei der Anmeldung aus Entra ID aktualisieren"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:385
+#: src/Admin/Einstellungsseite.php:413
 msgid "Profilfoto aus Entra ID als WordPress-Profilbild verwenden"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:389
+#: src/Admin/Einstellungsseite.php:417
 msgid "Löschfrist"
 msgstr ""
 
 #. translators: %s: Eingabefeld für die Tage
-#: src/Admin/Einstellungsseite.php:394
+#: src/Admin/Einstellungsseite.php:422
 #, php-format
 msgid "frühestens %s Tage nach der Deaktivierung"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:403
+#: src/Admin/Einstellungsseite.php:431
 msgid "Gilt für „Deaktivierte Benutzer löschen“. Bis dahin können Benutzer durch Reaktivierung in Entra ID zurückkommen."
 msgstr ""
 
 #. translators: %d: Anzahl Tage
-#: src/Admin/Einstellungsseite.php:406
+#: src/Admin/Einstellungsseite.php:434
 #, php-format
 msgid "Der Filter hbaes_azuresync_loeschfrist setzt die Frist auf %d Tage."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:415
+#: src/Admin/Einstellungsseite.php:443
 msgid "Profilfotos prüfen"
 msgstr ""
 
 #. translators: %s: Eingabefeld für die Stunden
-#: src/Admin/Einstellungsseite.php:420
+#: src/Admin/Einstellungsseite.php:448
 #, php-format
 msgid "alle %s Stunden"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:424
+#: src/Admin/Einstellungsseite.php:452
 msgid "0 = bei jedem Lauf. Spart je Benutzer und Lauf eine Graph-Abfrage, ein neues Foto erscheint dafür erst nach Ablauf des Intervalls."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:429
+#: src/Admin/Einstellungsseite.php:457
 msgid "Rollenzuordnung"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:432
-#: src/Admin/Einstellungsseite.php:435
+#: src/Admin/Einstellungsseite.php:460
+#: src/Admin/Einstellungsseite.php:463
 msgid "Gruppen als Rollen"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:438
+#: src/Admin/Einstellungsseite.php:466
 msgid "Entra-Gruppen als Rollen „Azure: …“ (ohne Rechte) anlegen und den Mitgliedern zusätzlich zuweisen"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:442
+#: src/Admin/Einstellungsseite.php:470
 msgid "Gruppen-Whitelist"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:442
+#: src/Admin/Einstellungsseite.php:470
 msgid "Leer = alle Gruppen. Sonst nur Gruppen, deren Name oder Objekt-ID passt."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:443
+#: src/Admin/Einstellungsseite.php:471
 msgid "Gruppen-Blacklist"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:443
+#: src/Admin/Einstellungsseite.php:471
 msgid "Passende Gruppen werden ausgeschlossen, ihre Azure-Rollen werden entfernt."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:469
+#: src/Admin/Einstellungsseite.php:497
 msgid "Alle E-Mails von WordPress (wp_mail) werden über Microsoft Graph aus einem Exchange-Online-Postfach gesendet statt über den Server. Benötigt die Anwendungsberechtigung Mail.Send mit Administratorzustimmung."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:472
+#: src/Admin/Einstellungsseite.php:500
 msgid "Mail.Send erlaubt der App, als jedes Postfach des Mandanten zu senden. Beschränke das in Exchange Online auf das Absenderpostfach (RBAC for Applications bzw. Application Access Policy)."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:477
-msgid "Versand über Graph"
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:480
-msgid "E-Mails über Microsoft Graph senden"
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:481
-msgid "Scheitert der Versand, gibt es keinen Rückfall auf den Server. Der Fehler steht im Protokoll."
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:485
-msgid "Absenderpostfach"
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:488
-msgid "Postfach oder freigegebenes Postfach in Exchange Online. Absender ist immer diese Adresse, eine abweichende Absenderadresse (z. B. aus einem Kontaktformular) wird zur Antwortadresse."
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:492
-msgid "Gesendete Elemente"
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:495
-msgid "Gesendete E-Mails im Ordner „Gesendete Elemente“ des Postfachs ablegen"
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:502
-msgid "Testmail"
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:506
-msgid "Empfänger"
+#: src/Admin/Einstellungsseite.php:503
+msgid "Anhänge über 3 MB (bis 150 MB) gehen als Entwurf mit Upload-Session raus. Dafür braucht die App zusätzlich Mail.ReadWrite, wie Mail.Send per RBAC for Applications nur für dieses Postfach und nicht in Entra ID. Diese Mails liegen immer in „Gesendete Elemente“."
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:508
+msgid "Versand über Graph"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:511
+msgid "E-Mails über Microsoft Graph senden"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:512
+msgid "Scheitert der Versand, gibt es keinen Rückfall auf den Server. Jede Mail steht im Mail-Protokoll."
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:516
+msgid "Absenderpostfach"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:519
+msgid "Postfach oder freigegebenes Postfach in Exchange Online. Absender ist immer diese Adresse, eine abweichende Absenderadresse (z. B. aus einem Kontaktformular) wird zur Antwortadresse."
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:523
+msgid "Gesendete Elemente"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:526
+msgid "Gesendete E-Mails im Ordner „Gesendete Elemente“ des Postfachs ablegen"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:533
+msgid "Testmail"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:537
+#: src/Admin/Einstellungsseite.php:739
+msgid "Empfänger"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:539
 msgid "Testmail senden"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:510
+#: src/Admin/Einstellungsseite.php:541
 msgid "Erst den Versand einschalten, ein Absenderpostfach eintragen und speichern."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:538
+#: src/Admin/Einstellungsseite.php:569
 msgid "Entra-Gruppe (Objekt-ID)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:541
+#: src/Admin/Einstellungsseite.php:572
 msgid "(Gruppe nicht in der Liste)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:543
-#: src/Admin/Einstellungsseite.php:560
+#: src/Admin/Einstellungsseite.php:574
+#: src/Admin/Einstellungsseite.php:591
 msgid "WordPress-Rolle"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:544
+#: src/Admin/Einstellungsseite.php:575
 msgid "– Rolle wählen –"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:548
+#: src/Admin/Einstellungsseite.php:579
 msgid "Entfernen"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:554
+#: src/Admin/Einstellungsseite.php:585
 msgid "Entra-Gruppe → WordPress-Rolle"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:559
+#: src/Admin/Einstellungsseite.php:590
 msgid "Entra-Gruppe"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:561
+#: src/Admin/Einstellungsseite.php:592
 msgid "Aktion"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:578
+#: src/Admin/Einstellungsseite.php:609
 msgid "Zeile hinzufügen"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:580
+#: src/Admin/Einstellungsseite.php:611
 msgid "Mitglieder einer Gruppe (auch über verschachtelte Gruppen) bekommen die zugeordnete Rolle, beim Austritt wird sie entzogen. Wer keine zugeordnete Rolle hat, bekommt die Standardrolle. Von Hand vergebene andere Rollen, Azure-Rollen und Administratoren bleiben unverändert. Vor dem ersten Abgleich einen Probelauf machen."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:583
+#: src/Admin/Einstellungsseite.php:614
 msgid "Die Gruppenliste aus Entra ID ist nicht verfügbar. Die Objekt-ID steht in Entra ID in der Übersicht der Gruppe."
 msgstr ""
 
 #. translators: 1: Anzahl Monate, 2: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:673
+#: src/Admin/Einstellungsseite.php:704
 #, php-format
 msgid "Einträge werden nach %1$d Monaten automatisch gelöscht. Nächstes Aufräumen: %2$s"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:675
+#: src/Admin/Einstellungsseite.php:706
 msgid "nicht geplant"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:708
+#. translators: %d: Anzahl Monate
+#: src/Admin/Einstellungsseite.php:724
+#, php-format
+msgid "Jede über Microsoft Graph gesendete oder gescheiterte Mail, ohne Inhalt. Einträge werden nach %d Monaten automatisch gelöscht."
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:730
+#: src/Admin/Einstellungsseite.php:819
+msgid "Noch keine Einträge."
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:737
+#: src/Admin/Einstellungsseite.php:826
+msgid "Zeitpunkt"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:738
+#: src/Admin/Einstellungsseite.php:828
+msgid "Status"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:740
+msgid "Betreff"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:741
+msgid "Anhänge"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:742
+msgid "Verfahren"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:743
+msgid "Dauer"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:744
+#: src/Admin/Einstellungsseite.php:835
+msgid "Meldung"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:751
+msgid "(Testmail)"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:789
 msgid "Probelauf (nur Gruppen):"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:708
+#: src/Admin/Einstellungsseite.php:789
 msgid "Gruppenabgleich:"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:709
+#: src/Admin/Einstellungsseite.php:790
 msgid "Probelauf:"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:709
+#: src/Admin/Einstellungsseite.php:790
 msgid "Synchronisierung:"
 msgstr ""
 
 #. translators: 1: angelegt, 2: aktualisiert, 3: deaktiviert, 4: reaktiviert, 5: gelöscht, 6: unverändert
-#: src/Admin/Einstellungsseite.php:714
+#: src/Admin/Einstellungsseite.php:795
 #, php-format
 msgid "%1$d angelegt, %2$d aktualisiert, %3$d deaktiviert, %4$d reaktiviert, %5$d gelöscht, %6$d unverändert."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:738
-msgid "Noch keine Einträge."
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:745
-msgid "Zeitpunkt"
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:746
+#: src/Admin/Einstellungsseite.php:827
 msgid "Auslöser"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:747
-msgid "Status"
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:748
+#: src/Admin/Einstellungsseite.php:829
 msgid "Angelegt"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:749
+#: src/Admin/Einstellungsseite.php:830
 msgid "Aktualisiert"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:750
+#: src/Admin/Einstellungsseite.php:831
 msgid "Deaktiviert"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:751
+#: src/Admin/Einstellungsseite.php:832
 msgid "Reaktiviert"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:752
+#: src/Admin/Einstellungsseite.php:833
 msgid "Gelöscht"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:753
+#: src/Admin/Einstellungsseite.php:834
 msgid "Unverändert"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:754
-msgid "Meldung"
-msgstr ""
-
-#: src/Admin/Einstellungsseite.php:762
+#: src/Admin/Einstellungsseite.php:843
 msgid "(Probelauf)"
 msgstr ""
 
 #. translators: %d: Anzahl Zeilen
-#: src/Einstellungen.php:303
+#: src/Einstellungen.php:305
 #, php-format
 msgid "Rollenzuordnung: %d ungültige Zeile verworfen (die Gruppe muss eine Objekt-ID sein, die Rolle muss existieren, Administrator ist nicht erlaubt)."
 msgid_plural "Rollenzuordnung: %d ungültige Zeilen verworfen (die Gruppe muss eine Objekt-ID sein, die Rolle muss existieren, Administrator ist nicht erlaubt)."
@@ -515,131 +582,179 @@ msgstr[1] ""
 
 #: src/Ereignisse.php:54
 #: src/Ereignisse.php:68
-#: src/Sso.php:307
+#: src/Sso.php:524
 msgid "Dieses Konto ist in Microsoft Entra ID deaktiviert."
 msgstr ""
 
-#: src/Mailversand.php:219
+#: src/Mailversand.php:339
 msgid "Der Versand über Microsoft Graph ist nicht eingeschaltet oder das Absenderpostfach fehlt."
 msgstr ""
 
-#: src/Mailversand.php:222
+#: src/Mailversand.php:342
 msgid "Ungültige Empfängeradresse."
 msgstr ""
 
-#: src/Mailversand.php:231
+#: src/Mailversand.php:352
 msgid "Azure-Sync: Testmail"
 msgstr ""
 
 #. translators: 1: Website-Name, 2: Absenderpostfach
-#: src/Mailversand.php:234
+#: src/Mailversand.php:355
 #, php-format
 msgid "Diese Testmail von %1$s wurde über Microsoft Graph als %2$s gesendet."
 msgstr ""
 
-#: src/Mailversand.php:243
+#: src/Mailversand.php:365
 msgid "Unbekannter Fehler."
 msgstr ""
 
-#: src/Profilblock.php:57
-#: blocks/profil/index.js:19
+#: src/Profilblock.php:131
+#: blocks/profil/index.js:20
 msgid "Name"
 msgstr ""
 
-#: src/Profilblock.php:58
-#: blocks/profil/index.js:20
+#: src/Profilblock.php:132
+#: blocks/profil/index.js:21
 msgid "Foto"
 msgstr ""
 
-#: src/Profilblock.php:59
-#: src/Profilfelder.php:143
-#: blocks/profil/index.js:21
+#: src/Profilblock.php:133
+#: src/Profilfelder.php:231
+#: blocks/profil/index.js:22
 msgid "Position"
 msgstr ""
 
-#: src/Profilblock.php:60
-#: src/Profilfelder.php:144
-#: blocks/profil/index.js:22
+#: src/Profilblock.php:134
+#: src/Profilfelder.php:232
+#: blocks/profil/index.js:23
 msgid "Abteilung"
 msgstr ""
 
-#: src/Profilblock.php:61
-#: src/Profilfelder.php:145
-#: blocks/profil/index.js:23
+#: src/Profilblock.php:135
+#: src/Profilfelder.php:233
+#: blocks/profil/index.js:24
 msgid "Telefon"
 msgstr ""
 
-#: src/Profilblock.php:62
-#: src/Profilfelder.php:146
-#: blocks/profil/index.js:24
+#: src/Profilblock.php:136
+#: src/Profilfelder.php:234
+#: blocks/profil/index.js:25
 msgid "Mobiltelefon"
 msgstr ""
 
-#: src/Profilblock.php:63
-#: src/Profilfelder.php:147
-#: blocks/profil/index.js:25
+#: src/Profilblock.php:137
+#: src/Profilfelder.php:235
+#: blocks/profil/index.js:26
 msgid "Adresse"
 msgstr ""
 
-#: src/Profilblock.php:64
-#: src/Profilfelder.php:148
-#: blocks/profil/index.js:26
+#: src/Profilblock.php:138
+#: src/Profilfelder.php:236
+#: blocks/profil/index.js:27
 msgid "Manager"
 msgstr ""
 
-#: src/Profilfelder.php:151
+#: src/Profilfelder.php:122
+msgid "Entra ID"
+msgstr ""
+
+#: src/Profilfelder.php:142
+msgid "deaktiviert"
+msgstr ""
+
+#: src/Profilfelder.php:142
+msgid "verknüpft"
+msgstr ""
+
+#. translators: %s: Rollen
+#: src/Profilfelder.php:148
+#, php-format
+msgid "Rollen per Zuordnung: %s"
+msgstr ""
+
+#: src/Profilfelder.php:230
+msgid "Verwaltete Rollen"
+msgstr ""
+
+#: src/Profilfelder.php:239
 msgid "Microsoft Entra ID"
 msgstr ""
 
-#: src/Profilfelder.php:152
+#: src/Profilfelder.php:240
 msgid "Diese Angaben werden aus Microsoft Entra ID übernommen und beim nächsten Abgleich überschrieben."
 msgstr ""
 
-#: src/Sso.php:100
+#. translators: 1: Rollen des Benutzers, 2: alle verwalteten Rollen
+#: src/Profilfelder.php:266
+#, php-format
+msgid "Per Rollenzuordnung: %1$s. Verwaltet werden %2$s. Diese Rollen setzt der Abgleich nach den Gruppen in Entra ID, Änderungen von Hand werden beim nächsten Abgleich überschrieben."
+msgstr ""
+
+#: src/Profilfelder.php:267
+msgid "keine"
+msgstr ""
+
+#. translators: %d: Anzahl Azure-Rollen
+#: src/Profilfelder.php:276
+#, php-format
+msgid "%d Azure-Rolle aus den Gruppen, wird ebenfalls beim Abgleich gesetzt."
+msgid_plural "%d Azure-Rollen aus den Gruppen, werden ebenfalls beim Abgleich gesetzt."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Sso.php:283
 msgid "Mit Microsoft anmelden"
 msgstr ""
 
-#: src/Sso.php:103
+#: src/Sso.php:286
 msgid "oder mit Benutzername und Passwort:"
 msgstr ""
 
-#: src/Sso.php:303
+#: src/Sso.php:520
 msgid "Die Anmeldung mit Microsoft ist abgelaufen oder ungültig. Bitte erneut versuchen."
 msgstr ""
 
-#: src/Sso.php:304
+#: src/Sso.php:521
 msgid "Die Anmeldung bei Microsoft wurde abgebrochen oder abgelehnt."
 msgstr ""
 
-#: src/Sso.php:305
+#: src/Sso.php:522
 msgid "Die Antwort von Microsoft konnte nicht bestätigt werden."
 msgstr ""
 
-#: src/Sso.php:306
+#: src/Sso.php:523
 msgid "Für dieses Microsoft-Konto gibt es kein WordPress-Konto."
 msgstr ""
 
-#: src/Sso.php:308
+#: src/Sso.php:525
 msgid "Microsoft Entra ID ist gerade nicht erreichbar. Bitte später erneut versuchen."
 msgstr ""
 
-#: blocks/profil/index.js:84
+#: blocks/profil/index.js:124
 msgid "Profil von"
 msgstr ""
 
-#: blocks/profil/index.js:85
+#: blocks/profil/index.js:125
 msgid "Leer = Autor des Beitrags. Deaktivierte Benutzer werden nie angezeigt."
 msgstr ""
 
-#: blocks/profil/index.js:141
+#: blocks/profil/index.js:170
+msgid "leer"
+msgstr ""
+
+#: blocks/profil/index.js:170
+msgid "kein Benutzer"
+msgstr ""
+
+#: blocks/profil/index.js:221
 msgid "Größe (Pixel)"
 msgstr ""
 
-#: blocks/profil/index.js:154
+#: blocks/profil/index.js:234
 msgid "Beschriftung anzeigen"
 msgstr ""
 
-#: blocks/profil/index.js:165
+#: blocks/profil/index.js:245
 msgid "Als Telefon-Link (tel:)"
 msgstr ""
 

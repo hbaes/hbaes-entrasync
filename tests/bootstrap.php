@@ -14,6 +14,7 @@
  * @package HbaesAzureSync
  */
 
+use Hbaes\AzureSync\MailProtokoll;
 use Hbaes\AzureSync\Plugin;
 use Hbaes\AzureSync\Synchronisierung;
 
@@ -63,6 +64,10 @@ function az_testdaten_entfernen( int $ab_id ): void {
 	$wpdb->query(
 		$wpdb->prepare( 'DELETE FROM %i WHERE ausloeser = %s AND meldung LIKE %s', Plugin::instanz()->protokoll->tabelle(), 'mail', 'E-Mail an ' . $wpdb->esc_like( 'aztest_' ) . '%' )
 	);
+	// Mail-Protokoll: nur Einträge mit dem Testpostfach bzw. aztest-Empfängern.
+	$wpdb->query(
+		$wpdb->prepare( 'DELETE FROM %i WHERE absender = %s OR empfaenger LIKE %s', MailProtokoll::tabelle(), 'aztest-postfach@example.test', '%' . $wpdb->esc_like( 'aztest_' ) . '%' )
+	);
 	// SSO-Tests schreiben mit Auslöser sso, betroffen sind nur aztest-Benutzer.
 	$wpdb->query(
 		$wpdb->prepare( 'DELETE FROM %i WHERE ausloeser = %s AND meldung LIKE %s', Plugin::instanz()->protokoll->tabelle(), 'sso', $wpdb->esc_like( 'aztest_' ) . '%' )
@@ -83,6 +88,52 @@ $GLOBALS['az_mails']     = array();  // Über den Graph-Mock gesendete Mails (po
 $GLOBALS['az_drosseln']  = array();  // Vorgeschaltete Antworten: je Eintrag array( code, Retry-After oder '' ), dann normal.
 $GLOBALS['az_warten']    = array();  // Wartezeiten, die das Plugin vor Wiederholungen verlangt hat (Sekunden).
 $GLOBALS['az_fehler']    = array();  // Regulärer Ausdruck => HTTP-Status für einzelne Graph-Adressen.
+$GLOBALS['az_entwuerfe'] = array();  // Entwürfe im Mock-Postfach (Upload-Session): id => postfach, nachricht, anhaenge, gesendet, geloescht.
+$GLOBALS['az_uploads']   = array();  // Upload-Sessions: URL => array( entwurf, name, size, empfangen, teile, token ).
+
+/**
+ * Test-Schlüsselpaar (RSA 2048) für signierte ID-Tokens, je Lauf neu erzeugt. Studio hat keine openssl.cnf, deshalb
+ * eine minimale Konfiguration im Temp-Ordner.
+ *
+ * @return OpenSSLAsymmetricKey
+ */
+function az_testschluessel(): OpenSSLAsymmetricKey {
+	static $schluessel = null;
+	if ( null === $schluessel ) {
+		$cnf = trailingslashit( get_temp_dir() ) . 'aztest-openssl.cnf';
+		file_put_contents( $cnf, "[req]\ndistinguished_name=dn\n[dn]\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		$schluessel = openssl_pkey_new(
+			array(
+				'private_key_bits' => 2048,
+				'private_key_type' => OPENSSL_KEYTYPE_RSA,
+				'config'           => $cnf,
+			)
+		);
+		wp_delete_file( $cnf );
+	}
+	return $schluessel;
+}
+
+/**
+ * JWKS mit dem öffentlichen Testschlüssel (kid aztest-kid) wie von login.microsoftonline.com.
+ *
+ * @return array<string, mixed>
+ */
+function az_jwks(): array {
+	$b64     = static fn( string $s ): string => rtrim( strtr( base64_encode( $s ), '+/', '-_' ), '=' );
+	$details = openssl_pkey_get_details( az_testschluessel() );
+	return array(
+		'keys' => array(
+			array(
+				'kty' => 'RSA',
+				'use' => 'sig',
+				'kid' => 'aztest-kid',
+				'n'   => $b64( $details['rsa']['n'] ),
+				'e'   => $b64( $details['rsa']['e'] ),
+			),
+		),
+	);
+}
 
 // Vor Wiederholungen nie wirklich warten, nur merken.
 add_filter(
@@ -146,6 +197,35 @@ add_filter(
 			'filename' => null,
 		);
 
+		if ( str_starts_with( $url, 'https://login.microsoftonline.com/' ) && str_contains( $url, '/discovery/v2.0/keys' ) ) {
+			$GLOBALS['az_anfragen'][] = 'jwks';
+			return $antwort( 200, az_jwks() );
+		}
+		// Upload-Session (vorab berechtigte URL, ohne Token): Teile mit Content-Range.
+		if ( str_starts_with( $url, 'https://aztest-upload.example.test/' ) ) {
+			if ( ! isset( $GLOBALS['az_uploads'][ $url ] ) || 'PUT' !== ( $argumente['method'] ?? '' ) ) {
+				return $antwort( 404, array( 'error' => array( 'message' => 'Upload unbekannt' ) ) );
+			}
+			$sitzung = &$GLOBALS['az_uploads'][ $url ];
+			$bereich = (string) ( $argumente['headers']['Content-Range'] ?? '' );
+			$teil    = (string) ( $argumente['body'] ?? '' );
+			// phpcs:ignore WordPress.PHP.YodaConditions.NotYoda -- Vergleich zweier berechneter Werte.
+			if ( ! preg_match( '/^bytes (\d+)-(\d+)\/(\d+)$/', $bereich, $b ) || (int) $b[1] !== $sitzung['empfangen'] || (int) $b[2] - (int) $b[1] + 1 !== strlen( $teil ) || (int) $b[3] !== $sitzung['size'] ) {
+				return $antwort( 416, array( 'error' => array( 'message' => 'Content-Range passt nicht' ) ) );
+			}
+			$sitzung['empfangen'] += strlen( $teil );
+			++$sitzung['teile'];
+			$sitzung['token'] = $sitzung['token'] || isset( $argumente['headers']['Authorization'] );
+			if ( $sitzung['empfangen'] < $sitzung['size'] ) {
+				return $antwort( 200, array( 'nextExpectedRanges' => array( $sitzung['empfangen'] . '-' ) ) );
+			}
+			$GLOBALS['az_entwuerfe'][ $sitzung['entwurf'] ]['anhaenge'][] = array(
+				'name'      => $sitzung['name'],
+				'groesse'   => $sitzung['size'],
+				'verfahren' => 'upload',
+			);
+			return $antwort( 201, '' );
+		}
 		if ( str_starts_with( $url, 'https://login.microsoftonline.com/' ) ) {
 			$GLOBALS['az_token_body'] = (array) ( $argumente['body'] ?? array() );
 			if ( 'authorization_code' === ( $argumente['body']['grant_type'] ?? '' ) ) {
@@ -191,6 +271,60 @@ add_filter(
 				'daten'    => json_decode( (string) ( $argumente['body'] ?? '' ), true ),
 			);
 			return $antwort( 202, '' );
+		}
+		// Entwurf mit Upload-Session: anlegen, Anhänge, Upload-Session, senden, löschen.
+		if ( preg_match( '#/v1\.0/users/([^/?]+)/messages(?:/([^/?]+))?(/attachments/createUploadSession|/attachments|/send)?$#', $url, $treffer ) ) {
+			$methode = (string) ( $argumente['method'] ?? '' );
+			$daten   = json_decode( (string) ( $argumente['body'] ?? '' ), true );
+			$id      = rawurldecode( $treffer[2] ?? '' );
+			$teil    = $treffer[3] ?? '';
+			if ( '' === $id && 'POST' === $methode ) {
+				$id                             = 'aztest-entwurf-' . ( count( $GLOBALS['az_entwuerfe'] ) + 1 );
+				$GLOBALS['az_entwuerfe'][ $id ] = array(
+					'postfach'  => rawurldecode( $treffer[1] ),
+					'nachricht' => $daten,
+					'anhaenge'  => array(),
+					'gesendet'  => false,
+					'geloescht' => false,
+				);
+				return $antwort( 201, array( 'id' => $id ) );
+			}
+			if ( ! isset( $GLOBALS['az_entwuerfe'][ $id ] ) ) {
+				return $antwort( 404, array( 'error' => array( 'message' => 'Entwurf unbekannt' ) ) );
+			}
+			if ( 'DELETE' === $methode && '' === $teil ) {
+				$GLOBALS['az_entwuerfe'][ $id ]['geloescht'] = true;
+				return $antwort( 204, '' );
+			}
+			if ( '/attachments' === $teil ) {
+				$GLOBALS['az_entwuerfe'][ $id ]['anhaenge'][] = array(
+					'name'      => (string) ( $daten['name'] ?? '' ),
+					'groesse'   => strlen( (string) base64_decode( (string) ( $daten['contentBytes'] ?? '' ) ) ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Format von Graph.
+					'verfahren' => 'direkt',
+				);
+				return $antwort( 201, array( 'id' => 'aztest-anhang' ) );
+			}
+			if ( '/attachments/createUploadSession' === $teil ) {
+				$ziel                           = 'https://aztest-upload.example.test/' . rawurlencode( $id ) . '/' . ( count( $GLOBALS['az_uploads'] ) + 1 );
+				$GLOBALS['az_uploads'][ $ziel ] = array(
+					'entwurf'   => $id,
+					'name'      => (string) ( $daten['AttachmentItem']['name'] ?? '' ),
+					'size'      => (int) ( $daten['AttachmentItem']['size'] ?? 0 ),
+					'empfangen' => 0,
+					'teile'     => 0,
+					'token'     => false,
+				);
+				return $antwort( 201, array( 'uploadUrl' => $ziel ) );
+			}
+			if ( '/send' === $teil ) {
+				$GLOBALS['az_entwuerfe'][ $id ]['gesendet'] = true;
+				$GLOBALS['az_mails'][]                      = array(
+					'postfach' => $GLOBALS['az_entwuerfe'][ $id ]['postfach'],
+					'methode'  => 'entwurf',
+					'daten'    => array( 'message' => $GLOBALS['az_entwuerfe'][ $id ]['nachricht'] ),
+				);
+				return $antwort( 202, '' );
+			}
 		}
 		if ( preg_match( '#/v1\.0/groups\?#', $url ) ) {
 			$liste = array();
@@ -261,6 +395,7 @@ register_shutdown_function(
 	static function (): void {
 		az_testdaten_entfernen( $GLOBALS['az_start_log'] );
 		delete_transient( Plugin::instanz()->graph->token_schluessel() );
+		delete_transient( Plugin::instanz()->graph->signaturschluessel_transient() );
 		if ( ! empty( $GLOBALS['az_sperre_gesetzt'] ) ) {
 			delete_option( Synchronisierung::SPERRE );
 		}
@@ -268,12 +403,14 @@ register_shutdown_function(
 );
 
 /**
- * Baut ein (unsigniertes) ID-Token wie vom Token-Endpunkt. Standard-Claims passen zu den Testeinstellungen.
+ * Baut ein ID-Token wie vom Token-Endpunkt, signiert (RS256) mit dem Testschlüssel (kid aztest-kid). Standard-Claims
+ * passen zu den Testeinstellungen.
  *
  * @param array<string, mixed> $claims Abweichende Claims (null-Werte entfernen den Claim).
+ * @param array<string, mixed> $kopf   Abweichender Kopf (z. B. alg, kid).
  * @return string
  */
-function az_id_token( array $claims ): string {
+function az_id_token( array $claims, array $kopf = array() ): string {
 	$b64    = static fn( string $s ): string => rtrim( strtr( base64_encode( $s ), '+/', '-_' ), '=' );
 	$claims = array_filter(
 		array_merge(
@@ -289,7 +426,17 @@ function az_id_token( array $claims ): string {
 		),
 		static fn( $wert ) => null !== $wert
 	);
-	return $b64( '{"alg":"RS256","typ":"JWT"}' ) . '.' . $b64( (string) wp_json_encode( $claims ) ) . '.AZTEST-SIGNATUR';
+	$kopf   = array_merge(
+		array(
+			'alg' => 'RS256',
+			'typ' => 'JWT',
+			'kid' => 'aztest-kid',
+		),
+		$kopf
+	);
+	$daten  = $b64( (string) wp_json_encode( $kopf ) ) . '.' . $b64( (string) wp_json_encode( $claims ) );
+	openssl_sign( $daten, $signatur, az_testschluessel(), OPENSSL_ALGO_SHA256 );
+	return $daten . '.' . $b64( $signatur );
 }
 
 /**

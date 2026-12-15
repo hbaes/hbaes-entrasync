@@ -7,7 +7,9 @@
 
 // phpcs:disable WordPress.WP.AlternativeFunctions, WordPress.PHP.DiscouragedPHPFunctions -- Testdateien und Anhänge prüfen.
 
+use Hbaes\AzureSync\GraphClient;
 use Hbaes\AzureSync\GraphMailer;
+use Hbaes\AzureSync\MailProtokoll;
 use Hbaes\AzureSync\Plugin;
 
 require __DIR__ . '/bootstrap.php';
@@ -38,6 +40,15 @@ add_action(
 
 $versand = Plugin::instanz()->mailversand;
 $an      = 'aztest_empfaenger@example.test';
+
+/**
+ * Letzter Eintrag im Mail-Protokoll.
+ *
+ * @return object|null
+ */
+function az_mailprotokoll(): ?object {
+	return Plugin::instanz()->mailprotokoll->letzte( 1 )[0] ?? null;
+}
 
 // Ausgeschaltet: kein Graph.
 $GLOBALS['az_einstellungen']['mail_aktiv']    = false;
@@ -86,6 +97,13 @@ az_pruefen(
 	'Anhang mit Inhalt'
 );
 az_pruefen( true === ( $mail['daten']['saveToSentItems'] ?? null ), 'In Gesendete Elemente (Standard)' );
+$zeile = az_mailprotokoll();
+az_pruefen(
+	$zeile && MailProtokoll::GESENDET === $zeile->status && 'sendMail' === $zeile->verfahren && 'wp_mail' === $zeile->ausloeser && 'Betreff mit Ümlaut' === $zeile->betreff,
+	'Mail-Protokoll: gesendet, sendMail, Betreff'
+);
+az_pruefen( $zeile && str_contains( $zeile->empfaenger, $an ) && str_contains( $zeile->empfaenger, 'Cc: aztest_cc@example.test' ) && str_contains( $zeile->empfaenger, 'Bcc: aztest_bcc@example.test' ), 'Mail-Protokoll: Empfänger mit Cc und Bcc' );
+az_pruefen( $zeile && 1 === (int) $zeile->anhaenge && 18 === (int) $zeile->groesse && 'aztest-postfach@example.test' === $zeile->absender, 'Mail-Protokoll: Anhang, Größe, Absender' );
 
 // Standardabsender von WordPress: kein Reply-To, Name = Seitentitel. Gesendete Elemente aus.
 $GLOBALS['az_einstellungen']['mail_gesendete_speichern'] = false;
@@ -103,27 +121,72 @@ wp_mail( $an, 'Reply', 'Text', array( 'From: aztest_besucher@example.test', 'Rep
 $m = $GLOBALS['az_mails'][0]['daten']['message'] ?? array();
 az_pruefen( 1 === count( $m['replyTo'] ?? array() ) && 'aztest_antwort@example.test' === $m['replyTo'][0]['emailAddress']['address'], 'Vorhandenes Reply-To bleibt' );
 
-// Zu große Anhänge.
+// Große Anhänge (über 3 MB): Entwurf, kleiner Anhang direkt, großer per Upload-Session in Teilen, dann senden.
 $gross = trailingslashit( get_temp_dir() ) . 'aztest-gross.bin';
-file_put_contents( $gross, str_repeat( 'x', 3 * MB_IN_BYTES + 1 ) );
+file_put_contents( $gross, str_repeat( 'x', 7 * MB_IN_BYTES ) );
 $GLOBALS['az_mails'] = array();
-$ok                  = wp_mail( $an, 'Groß', 'Text', '', array( $gross ) );
-az_pruefen( ! $ok && array() === $GLOBALS['az_mails'] && str_contains( implode( ' ', $GLOBALS['az_fehler_mail'] ), '3 MB' ), 'Anhänge über 3 MB werden abgelehnt' );
+$ok                  = wp_mail( $an, 'Groß', 'Text', '', array( $datei, $gross ) );
+$mail                = $GLOBALS['az_mails'][0] ?? array();
+$entwurf             = reset( $GLOBALS['az_entwuerfe'] );
+$upload              = reset( $GLOBALS['az_uploads'] );
+az_pruefen( $ok && 1 === count( $GLOBALS['az_mails'] ) && 'entwurf' === ( $mail['methode'] ?? '' ) && $entwurf && $entwurf['gesendet'] && ! $entwurf['geloescht'], 'Über 3 MB: Entwurf angelegt und gesendet' );
+az_pruefen( $entwurf && 'aztest-postfach@example.test' === $entwurf['postfach'] && ! isset( $entwurf['nachricht']['attachments'] ) && 'Groß' === ( $entwurf['nachricht']['subject'] ?? '' ), 'Entwurf im Postfach, ohne eingebettete Anhänge' );
+az_pruefen(
+	$entwurf && array(
+		array(
+			'name'      => 'aztest-anhang.txt',
+			'groesse'   => 18,
+			'verfahren' => 'direkt',
+		),
+		array(
+			'name'      => 'aztest-gross.bin',
+			'groesse'   => 7 * MB_IN_BYTES,
+			'verfahren' => 'upload',
+		),
+	) === $entwurf['anhaenge'],
+	'Kleiner Anhang direkt, großer per Upload-Session'
+);
+az_pruefen( $upload && (int) ceil( 7 * MB_IN_BYTES / GraphClient::UPLOAD_TEIL ) === $upload['teile'] && ! $upload['token'], 'Upload in ' . ( $upload['teile'] ?? 0 ) . ' Teilen mit Content-Range, ohne Token' );
+$zeile = az_mailprotokoll();
+az_pruefen( $zeile && MailProtokoll::GESENDET === $zeile->status && 'upload' === $zeile->verfahren && 2 === (int) $zeile->anhaenge && 7 * MB_IN_BYTES + 18 === (int) $zeile->groesse, 'Mail-Protokoll: Verfahren upload, 2 Anhänge, Größe' );
 
-// Graph-Fehler: wp_mail() liefert false, wp_mail_failed, Protokolleintrag ohne Inhalt.
+// Upload scheitert (z. B. ohne Mail.ReadWrite): Entwurf wird gelöscht, wp_mail() liefert false.
+$GLOBALS['az_entwuerfe']   = array();
+$GLOBALS['az_mails']       = array();
+$GLOBALS['az_fehler_mail'] = array();
+$GLOBALS['az_fehler']      = array( '#/createUploadSession$#' => 403 );
+$ok                        = wp_mail( $an, 'Groß Fehler', 'Text', '', array( $gross ) );
+$GLOBALS['az_fehler']      = array();
+$entwurf                   = reset( $GLOBALS['az_entwuerfe'] );
+az_pruefen( ! $ok && array() === $GLOBALS['az_mails'] && $entwurf && $entwurf['geloescht'] && ! $entwurf['gesendet'], 'Upload-Fehler: nicht gesendet, Entwurf gelöscht' );
+az_pruefen( str_contains( implode( ' ', $GLOBALS['az_fehler_mail'] ), 'Mail.ReadWrite' ), 'Upload-Fehler nennt Mail.ReadWrite' );
+$zeile = az_mailprotokoll();
+az_pruefen( $zeile && MailProtokoll::FEHLER === $zeile->status && 'upload' === $zeile->verfahren && 'Groß Fehler' === $zeile->betreff, 'Mail-Protokoll: Upload-Fehler' );
+delete_transient( Plugin::instanz()->graph->token_schluessel() ); // 403 hat das Token verworfen.
+
+// Graph-Fehler: wp_mail() liefert false, wp_mail_failed, Eintrag im Mail-Protokoll ohne Inhalt.
+$sync_vorher               = Plugin::instanz()->protokoll->letzte( 1 )[0]->id ?? 0;
 $GLOBALS['az_http_code']   = 403;
 $GLOBALS['az_fehler_mail'] = array();
 $ok                        = wp_mail( $an, 'Fehler', 'Geheimer Inhalt' );
 $GLOBALS['az_http_code']   = 200;
-$zeile                     = Plugin::instanz()->protokoll->letzte( 1 )[0] ?? null;
+$zeile                     = az_mailprotokoll();
 az_pruefen( ! $ok && str_contains( implode( ' ', $GLOBALS['az_fehler_mail'] ), 'Mail.Send' ), 'Graph-Fehler: wp_mail() false, wp_mail_failed nennt Mail.Send' );
-az_pruefen( $zeile && 'mail' === $zeile->ausloeser && 'fehler' === $zeile->status && str_contains( (string) $zeile->meldung, $an ) && str_contains( (string) $zeile->meldung, '„Fehler“' ), 'Protokoll mit Empfänger und Betreff' );
-az_pruefen( $zeile && ! str_contains( (string) $zeile->meldung, 'Geheimer Inhalt' ), 'Protokoll enthält keinen Inhalt' );
+az_pruefen( $zeile && MailProtokoll::FEHLER === $zeile->status && str_contains( (string) $zeile->empfaenger, $an ) && 'Fehler' === $zeile->betreff && str_contains( (string) $zeile->meldung, 'Mail.Send' ), 'Mail-Protokoll mit Empfänger, Betreff und Fehler' );
+az_pruefen( $zeile && ! str_contains( wp_json_encode( $zeile ), 'Geheimer Inhalt' ), 'Mail-Protokoll enthält keinen Inhalt' );
+az_pruefen( ( Plugin::instanz()->protokoll->letzte( 1 )[0]->id ?? 0 ) === $sync_vorher, 'Sync-Protokoll bekommt keine Mail-Einträge mehr' );
+delete_transient( Plugin::instanz()->graph->token_schluessel() );
+
+// Fehler vor dem Versand (keine gültige Adresse): steht ebenfalls im Mail-Protokoll.
+$ok    = wp_mail( 'aztest_ungueltig', 'Ungültig', 'Text' );
+$zeile = az_mailprotokoll();
+az_pruefen( ! $ok && $zeile && MailProtokoll::FEHLER === $zeile->status && 'Ungültig' === $zeile->betreff && str_starts_with( (string) $zeile->meldung, 'Vor dem Versand:' ), 'Fehler vor dem Versand im Mail-Protokoll' );
 
 // Testmail.
 $GLOBALS['az_mails'] = array();
 $ergebnis            = $versand->testmail( $an );
 az_pruefen( true === $ergebnis && 'Azure-Sync: Testmail' === ( $GLOBALS['az_mails'][0]['daten']['message']['subject'] ?? '' ), 'Testmail über Graph' );
+az_pruefen( 'test' === ( az_mailprotokoll()->ausloeser ?? '' ), 'Mail-Protokoll: Testmail mit Auslöser test' );
 az_pruefen( true !== $versand->testmail( 'keine-adresse' ), 'Testmail an ungültige Adresse abgelehnt' );
 
 // Wieder ausschalten: normaler PHPMailer.

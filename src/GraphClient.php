@@ -1,11 +1,12 @@
 <?php
 /**
  * Minimaler Client für Microsoft Graph (Client-Credentials-Flow). Liest Benutzer und Gruppen, schreibt nie nach Entra ID.
- * Einzige schreibende Aktion ist der Mailversand (sendMail).
+ * Einzige schreibende Aktion ist der Mailversand (sendMail bzw. Entwurf mit Upload-Session im Absenderpostfach).
  *
  * Benötigte Anwendungsberechtigungen (mit Administratorzustimmung):
  * User.Read.All (Benutzer, Manager, Profilfotos), bei Einschränkung auf eine Gruppe zusätzlich GroupMember.Read.All.
- * Lässt ein Mandant die Profilfotos damit nicht zu, hilft ProfilePhoto.Read.All. Für den Mailversand Mail.Send.
+ * Lässt ein Mandant die Profilfotos damit nicht zu, hilft ProfilePhoto.Read.All. Für den Mailversand Mail.Send, für
+ * Anhänge über 3 MB zusätzlich Mail.ReadWrite.
  *
  * @package HbaesAzureSync
  */
@@ -38,8 +39,30 @@ final class GraphClient {
 	/** Wiederholungen nach Drosselung (429) oder vorübergehendem Ausfall (503, 504). */
 	public const MAX_WIEDERHOLUNGEN = 3;
 
-	/** Längste Wartezeit je Wiederholung in Sekunden (auch wenn Retry-After mehr verlangt). */
+	/** Längste Wartezeit je Wiederholung in Sekunden. Verlangt Retry-After mehr, bricht die Anfrage ab. */
 	public const MAX_WARTEZEIT = 30;
+
+	/** Längste Wartezeit je Vorgang (Abgleich, Anmeldung, Mail) in Sekunden, danach Abbruch statt Warten. */
+	public const MAX_WARTEZEIT_GESAMT = 60;
+
+	/** Anhänge ab dieser Größe gehen per Upload-Session (eine Anfrage an Graph darf höchstens 4 MB groß sein). */
+	public const UPLOAD_AB = 3 * MB_IN_BYTES;
+
+	/** Größe eines Teils beim Hochladen (Vielfaches von 320 KiB, wie Graph es verlangt). */
+	public const UPLOAD_TEIL = 10 * 320 * 1024;
+
+	/** Größter Anhang, den eine Upload-Session annimmt. */
+	public const MAX_ANHANG_BYTES = 150 * MB_IN_BYTES;
+
+	/** Präfix des Transients mit den Signaturschlüsseln (JWKS) des Mandanten. */
+	private const JWKS_TRANSIENT = 'hbaes_azuresync_jwks_';
+
+	/**
+	 * Im laufenden Vorgang schon gewartete Sekunden (vor dem Filter, siehe warten()).
+	 *
+	 * @var int
+	 */
+	private int $gewartet = 0;
 
 	/**
 	 * Konstruktor.
@@ -47,6 +70,15 @@ final class GraphClient {
 	 * @param Einstellungen $einstellungen Einstellungen.
 	 */
 	public function __construct( private readonly Einstellungen $einstellungen ) {
+	}
+
+	/**
+	 * Beginnt einen neuen Vorgang (Abgleich, Anmeldung, Mail): Die Wartezeit bei Drosselung zählt wieder ab 0.
+	 *
+	 * @return void
+	 */
+	public function wartezeit_zuruecksetzen(): void {
+		$this->gewartet = 0;
 	}
 
 	/**
@@ -285,29 +317,228 @@ final class GraphClient {
 	}
 
 	/**
+	 * Sendet eine E-Mail mit großen Anhängen: Entwurf im Absenderpostfach anlegen (POST /messages), Anhänge unter
+	 * UPLOAD_AB direkt anhängen, größere per Upload-Session in Teilen hochladen, dann senden (POST /messages/{id}/send).
+	 * Braucht Mail.ReadWrite (Entwurf) und Mail.Send. Die Mail landet immer in „Gesendete Elemente“. Scheitert ein
+	 * Schritt, wird der Entwurf wieder gelöscht.
+	 *
+	 * @param string                           $postfach  Absenderpostfach.
+	 * @param array<string, mixed>             $nachricht Graph-Ressource message ohne attachments.
+	 * @param array<int, array<string, mixed>> $anhaenge  Je Anhang: name, typ, daten, inline (bool), cid.
+	 * @return void
+	 * @throws GraphFehler Bei Fehlern.
+	 */
+	public function mail_mit_upload_senden( string $postfach, array $nachricht, array $anhaenge ): void {
+		$recht   = 'Mail.ReadWrite (für Anhänge über 3 MB) und Mail.Send (oder eine Exchange-Zugriffsrichtlinie sperrt das Postfach)';
+		$basis   = self::GRAPH . '/users/' . rawurlencode( $postfach ) . '/messages';
+		$entwurf = json_decode( $this->roh_anfrage( $basis, 'POST', $nachricht, $recht ), true );
+		$id      = is_array( $entwurf ) ? (string) ( $entwurf['id'] ?? '' ) : '';
+		if ( '' === $id ) {
+			throw new GraphFehler( 'Graph-Fehler: Entwurf ohne ID angelegt.', 0 );
+		}
+		$url = $basis . '/' . rawurlencode( $id );
+		try {
+			foreach ( $anhaenge as $anhang ) {
+				$daten = (string) $anhang['daten'];
+				if ( strlen( $daten ) > self::MAX_ANHANG_BYTES ) {
+					throw new GraphFehler( esc_html( sprintf( 'Anhang %s ist größer als 150 MB.', (string) $anhang['name'] ) ), 0 );
+				}
+				$kopf = array(
+					'name'        => (string) $anhang['name'],
+					'contentType' => (string) $anhang['typ'],
+					'isInline'    => ! empty( $anhang['inline'] ),
+				);
+				if ( '' !== (string) ( $anhang['cid'] ?? '' ) ) {
+					$kopf['contentId'] = (string) $anhang['cid'];
+				}
+				if ( strlen( $daten ) < self::UPLOAD_AB ) {
+					$this->roh_anfrage(
+						$url . '/attachments',
+						'POST',
+						array(
+							'@odata.type'  => '#microsoft.graph.fileAttachment',
+							'contentBytes' => base64_encode( $daten ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Format von Graph.
+						) + $kopf,
+						$recht
+					);
+					continue;
+				}
+				$sitzung = json_decode(
+					$this->roh_anfrage(
+						$url . '/attachments/createUploadSession',
+						'POST',
+						array(
+							'AttachmentItem' => array(
+								'attachmentType' => 'file',
+								'size'           => strlen( $daten ),
+							) + $kopf,
+						),
+						$recht
+					),
+					true
+				);
+				$ziel    = is_array( $sitzung ) ? (string) ( $sitzung['uploadUrl'] ?? '' ) : '';
+				if ( '' === $ziel ) {
+					throw new GraphFehler( 'Graph-Fehler: Upload-Session ohne uploadUrl.', 0 );
+				}
+				$this->hochladen( $ziel, $daten );
+			}
+			$this->roh_anfrage( $url . '/send', 'POST', null, $recht, array( 'koerper' => '' ) );
+		} catch ( GraphFehler $fehler ) {
+			try {
+				$this->roh_anfrage( $url, 'DELETE', null, $recht );
+			} catch ( GraphFehler ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
+				// Entwurf bleibt liegen, der eigentliche Fehler ist wichtiger.
+			}
+			throw $fehler;
+		}
+	}
+
+	/**
+	 * Lädt Daten in Teilen von UPLOAD_TEIL Bytes an eine Upload-Session (PUT mit Content-Range, die URL ist schon
+	 * vorab berechtigt und bekommt kein Token).
+	 *
+	 * @param string $url   uploadUrl der Sitzung.
+	 * @param string $daten Daten.
+	 * @return void
+	 * @throws GraphFehler Bei Fehlern.
+	 */
+	private function hochladen( string $url, string $daten ): void {
+		$gesamt = strlen( $daten );
+		for ( $start = 0; $start < $gesamt; $start += self::UPLOAD_TEIL ) {
+			$teil = substr( $daten, $start, self::UPLOAD_TEIL );
+			$this->roh_anfrage(
+				$url,
+				'PUT',
+				null,
+				'Mail.ReadWrite',
+				array(
+					'koerper'    => $teil,
+					'ohne_token' => true,
+					'timeout'    => 60,
+					'header'     => array(
+						'Content-Type'  => 'application/octet-stream',
+						'Content-Range' => sprintf( 'bytes %d-%d/%d', $start, $start + strlen( $teil ) - 1, $gesamt ),
+					),
+				)
+			);
+		}
+	}
+
+	/**
+	 * Öffentliche Signaturschlüssel des Mandanten für ID-Tokens (JWKS), als PEM je Schlüssel-ID. Gecacht für einen Tag.
+	 *
+	 * @param bool $neu Cache ignorieren (z. B. wenn eine Schlüssel-ID fehlt, Microsoft wechselt die Schlüssel).
+	 * @return array<string, string> kid => PEM.
+	 * @throws GraphFehler Wenn die Schlüssel nicht geladen werden können.
+	 */
+	public function signaturschluessel( bool $neu = false ): array {
+		$schluessel = self::JWKS_TRANSIENT . md5( (string) $this->einstellungen->wert( 'mandant_id' ) );
+		$cache      = $neu ? false : get_transient( $schluessel );
+		if ( is_array( $cache ) && $cache ) {
+			return $cache;
+		}
+		$antwort = wp_remote_get(
+			'https://login.microsoftonline.com/' . rawurlencode( (string) $this->einstellungen->wert( 'mandant_id' ) ) . '/discovery/v2.0/keys',
+			array( 'timeout' => 20 )
+		);
+		if ( is_wp_error( $antwort ) ) {
+			throw new GraphFehler( esc_html( $antwort->get_error_message() ), 0 );
+		}
+		$code  = (int) wp_remote_retrieve_response_code( $antwort );
+		$daten = json_decode( (string) wp_remote_retrieve_body( $antwort ), true );
+		$pem   = array();
+		foreach ( (array) ( is_array( $daten ) ? ( $daten['keys'] ?? array() ) : array() ) as $jwk ) {
+			if ( ! is_array( $jwk ) || 'RSA' !== ( $jwk['kty'] ?? '' ) || '' === (string) ( $jwk['kid'] ?? '' ) ) {
+				continue;
+			}
+			$n = self::base64url_dekodieren( (string) ( $jwk['n'] ?? '' ) );
+			$e = self::base64url_dekodieren( (string) ( $jwk['e'] ?? '' ) );
+			if ( '' !== $n && '' !== $e ) {
+				$pem[ (string) $jwk['kid'] ] = self::rsa_pem( $n, $e );
+			}
+		}
+		if ( 200 !== $code || ! $pem ) {
+			throw new GraphFehler( esc_html( sprintf( 'Signaturschlüssel nicht abrufbar (%d).', $code ) ), $code ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Code ist eine Zahl.
+		}
+		set_transient( $schluessel, $pem, DAY_IN_SECONDS );
+		return $pem;
+	}
+
+	/**
+	 * Transient-Schlüssel der Signaturschlüssel (für Tests und Deinstallation).
+	 *
+	 * @return string
+	 */
+	public function signaturschluessel_transient(): string {
+		return self::JWKS_TRANSIENT . md5( (string) $this->einstellungen->wert( 'mandant_id' ) );
+	}
+
+	/**
+	 * Öffentlicher RSA-Schlüssel als PEM (SubjectPublicKeyInfo in DER) aus Modulus und Exponent.
+	 *
+	 * @param string $n Modulus (Binär).
+	 * @param string $e Exponent (Binär).
+	 * @return string
+	 */
+	public static function rsa_pem( string $n, string $e ): string {
+		$laenge = static function ( int $l ): string {
+			if ( $l < 0x80 ) {
+				return chr( $l );
+			}
+			$bytes = ltrim( pack( 'N', $l ), "\0" );
+			return chr( 0x80 | strlen( $bytes ) ) . $bytes;
+		};
+		$der    = static fn( int $tag, string $inhalt ): string => chr( $tag ) . $laenge( strlen( $inhalt ) ) . $inhalt;
+		// Positive Ganzzahl: führendes Nullbyte, wenn das höchste Bit gesetzt ist.
+		$zahl = static fn( string $b ): string => $der( 0x02, ord( $b[0] ) > 0x7f ? "\0" . $b : $b );
+		$rsa  = $der( 0x30, $zahl( $n ) . $zahl( $e ) );
+		// AlgorithmIdentifier rsaEncryption (1.2.840.113549.1.1.1) mit NULL.
+		$spki = $der( 0x30, $der( 0x30, "\x06\x09\x2a\x86\x48\x86\xf7\x0d\x01\x01\x01\x05\x00" ) . $der( 0x03, "\0" . $rsa ) );
+		return "-----BEGIN PUBLIC KEY-----\n" . chunk_split( base64_encode( $spki ), 64, "\n" ) . "-----END PUBLIC KEY-----\n"; // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- PEM.
+	}
+
+	/**
+	 * Dekodiert Base64url ('' bei ungültigen Daten).
+	 *
+	 * @param string $text Base64url-Text.
+	 * @return string
+	 */
+	public static function base64url_dekodieren( string $text ): string {
+		return (string) base64_decode( strtr( $text, '-_', '+/' ) . str_repeat( '=', ( 4 - strlen( $text ) % 4 ) % 4 ), true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
+	}
+
+	/**
 	 * Anfrage an Graph, Rückgabe des unveränderten Antwortkörpers.
 	 *
 	 * @param string                    $url          Vollständige URL.
 	 * @param string                    $methode      HTTP-Methode.
 	 * @param array<string, mixed>|null $json         Körper als JSON (nur bei POST).
 	 * @param string                    $berechtigung Benötigte Berechtigung für den Hinweis bei 403 ('' = Benutzer/Gruppen).
+	 * @param array<string, mixed>      $extra        Optional: koerper (Rohdaten statt JSON), header (zusätzlich),
+	 *                                                ohne_token (bool, z. B. Upload-URL), timeout (Sekunden).
 	 * @return string
 	 * @throws GraphFehler Bei Fehlern.
 	 */
-	private function roh_anfrage( string $url, string $methode = 'GET', ?array $json = null, string $berechtigung = '' ): string {
+	private function roh_anfrage( string $url, string $methode = 'GET', ?array $json = null, string $berechtigung = '', array $extra = array() ): string {
 		$argumente = array(
 			'method'  => $methode,
-			'timeout' => 20,
-			'headers' => array(
-				'Authorization'    => 'Bearer ' . $this->token(),
-				'ConsistencyLevel' => 'eventual',
-			),
+			'timeout' => (int) ( $extra['timeout'] ?? 20 ),
+			'headers' => empty( $extra['ohne_token'] )
+				? array(
+					'Authorization'    => 'Bearer ' . $this->token(),
+					'ConsistencyLevel' => 'eventual',
+				)
+				: array(),
 		);
 		if ( null !== $json ) {
 			$argumente['headers']['Content-Type'] = 'application/json';
 			$argumente['body']                    = (string) wp_json_encode( $json );
+		} elseif ( isset( $extra['koerper'] ) ) {
+			$argumente['body'] = (string) $extra['koerper'];
 		}
-		$versuch = 0;
+		$argumente['headers'] = array_merge( $argumente['headers'], (array) ( $extra['header'] ?? array() ) );
+		$versuch              = 0;
 		while ( true ) {
 			$antwort = wp_remote_request( $url, $argumente );
 			if ( is_wp_error( $antwort ) ) {
@@ -358,13 +589,16 @@ final class GraphClient {
 
 	/**
 	 * Wartet vor einer Wiederholung: so lange, wie Retry-After verlangt (Sekunden oder HTTP-Datum), sonst 2, 4, 8 …
-	 * Sekunden, höchstens MAX_WARTEZEIT.
+	 * Sekunden. Verlangt Graph mehr als MAX_WARTEZEIT oder wäre das Budget des Vorgangs (MAX_WARTEZEIT_GESAMT, Filter
+	 * hbaes_azuresync_drosselung_budget) erschöpft, wird nicht gewartet, sondern abgebrochen. Der GraphFehler nennt
+	 * dann in wiederholen_nach(), wann ein neuer Versuch sinnvoll ist (der Abgleich plant damit einen Nachlauf).
 	 *
 	 * @param array<string, mixed> $antwort Antwort von wp_remote_request().
 	 * @param int                  $code    HTTP-Status.
 	 * @param int                  $versuch Nummer der Wiederholung (ab 1).
 	 * @param string               $url     Angefragte URL.
 	 * @return void
+	 * @throws GraphFehler Wenn statt zu warten abgebrochen wird.
 	 */
 	private function warten( array $antwort, int $code, int $versuch, string $url ): void {
 		$kopf = wp_remote_retrieve_header( $antwort, 'retry-after' );
@@ -376,12 +610,28 @@ final class GraphClient {
 		} else {
 			$sekunden = 2 ** $versuch;
 		}
-		$sekunden = min( self::MAX_WARTEZEIT, max( 1, $sekunden ) );
+		$sekunden = max( 1, $sekunden );
+
+		/**
+		 * Filtert die längste Wartezeit eines Vorgangs (Abgleich, Anmeldung, Mail) bei Drosselung in Sekunden.
+		 *
+		 * @param int $budget Sekunden (Standard MAX_WARTEZEIT_GESAMT).
+		 */
+		$budget = (int) apply_filters( 'hbaes_azuresync_drosselung_budget', self::MAX_WARTEZEIT_GESAMT );
+		if ( $sekunden > self::MAX_WARTEZEIT || $this->gewartet + $sekunden > $budget ) {
+			throw new GraphFehler(
+				esc_html( sprintf( 'Graph-Fehler %d: Microsoft Graph drosselt die Anfragen (Retry-After %d s, schon %d s gewartet) – abgebrochen statt zu warten.', $code, $sekunden, $this->gewartet ) ),
+				(int) $code,
+				null,
+				max( $sekunden, 60 ) // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Zahl.
+			);
+		}
+		$this->gewartet += $sekunden;
 
 		/**
 		 * Filtert die Wartezeit vor einer Wiederholung nach 429, 503 oder 504 (Tests setzen sie auf 0).
 		 *
-		 * @param int    $sekunden Wartezeit (1 bis MAX_WARTEZEIT).
+		 * @param int    $sekunden Wartezeit (1 bis MAX_WARTEZEIT, zählt vor dem Filter für das Budget).
 		 * @param int    $code     HTTP-Status.
 		 * @param int    $versuch  Nummer der Wiederholung (ab 1).
 		 * @param string $url      Angefragte URL.

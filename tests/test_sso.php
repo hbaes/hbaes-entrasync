@@ -150,6 +150,7 @@ az_pruefen( is_wp_error( $e ) && 'sso_token' === $e->get_error_code(), 'Code-Ein
 
 // Mandant als GUID: tid muss passen.
 $GLOBALS['az_einstellungen']['mandant_id'] = '11111111-2222-3333-4444-555555555555';
+delete_transient( Plugin::instanz()->graph->signaturschluessel_transient() ); // Schlüssel eines früheren Testlaufs.
 az_pruefen( is_wp_error( $sso->id_token_pruefen( az_id_token( array( 'nonce' => 'n' ) ), 'n' ) ), 'GUID-Mandant: fremde tid abgelehnt' );
 az_pruefen(
 	is_array(
@@ -166,6 +167,7 @@ az_pruefen(
 	),
 	'GUID-Mandant: eigene tid akzeptiert'
 );
+delete_transient( Plugin::instanz()->graph->signaturschluessel_transient() );
 $GLOBALS['az_einstellungen']['mandant_id'] = 'aztest-mandant';
 
 // Neues Konto bei der Anmeldung.
@@ -241,3 +243,92 @@ $w = Plugin::instanz()->einstellungen->bereinigen(
 	)
 );
 az_pruefen( 168 === $w['foto_intervall_stunden'], 'Foto-Intervall auf 168 h begrenzt' );
+
+// --- Signatur des ID-Tokens (JWKS) ------------------------------------------------------------------------------
+
+$graph = Plugin::instanz()->graph;
+delete_transient( $graph->signaturschluessel_transient() );
+$GLOBALS['az_anfragen'] = array();
+az_pruefen( is_array( $sso->id_token_pruefen( az_id_token( array( 'nonce' => 'n' ) ), 'n' ) ), 'Signiertes Token mit passendem Schlüssel akzeptiert' );
+az_pruefen( is_array( $sso->id_token_pruefen( az_id_token( array( 'nonce' => 'n' ) ), 'n' ) ), 'Zweites Token geprüft' );
+az_pruefen( 1 === count( array_keys( $GLOBALS['az_anfragen'], 'jwks', true ) ), 'Schlüssel nur einmal geladen (Cache)' );
+
+$teile    = explode( '.', az_id_token( array( 'nonce' => 'n' ) ) );
+$b64      = static fn( string $s ): string => rtrim( strtr( base64_encode( $s ), '+/', '-_' ), '=' );
+$teile[1] = $b64(
+	(string) wp_json_encode(
+		array(
+			'aud'   => 'aztest-client',
+			'iss'   => 'https://login.microsoftonline.com/aztest-tid/v2.0',
+			'tid'   => 'aztest-tid',
+			'exp'   => time() + 3600,
+			'nbf'   => time() - 60,
+			'oid'   => 'aztest-admin',
+			'nonce' => 'n',
+		)
+	)
+);
+az_pruefen( is_wp_error( $sso->id_token_pruefen( implode( '.', $teile ), 'n' ) ), 'Veränderte Claims (Signatur passt nicht) abgelehnt' );
+az_pruefen( is_wp_error( $sso->id_token_pruefen( az_id_token( array( 'nonce' => 'n' ), array( 'alg' => 'HS256' ) ), 'n' ) ), 'Anderer Algorithmus (HS256) abgelehnt' );
+az_pruefen( is_wp_error( $sso->id_token_pruefen( az_id_token( array( 'nonce' => 'n' ), array( 'kid' => null ) ), 'n' ) ), 'Token ohne Schlüssel-ID (kid) abgelehnt' );
+$GLOBALS['az_anfragen'] = array();
+az_pruefen( is_wp_error( $sso->id_token_pruefen( az_id_token( array( 'nonce' => 'n' ), array( 'kid' => 'unbekannt' ) ), 'n' ) ), 'Unbekannte Schlüssel-ID abgelehnt' );
+az_pruefen( 1 === count( array_keys( $GLOBALS['az_anfragen'], 'jwks', true ) ), 'Unbekannte Schlüssel-ID: Schlüssel einmal neu geladen (Schlüsselwechsel)' );
+$teile    = explode( '.', az_id_token( array( 'nonce' => 'n' ) ) );
+$teile[2] = '';
+az_pruefen( is_wp_error( $sso->id_token_pruefen( implode( '.', $teile ), 'n' ) ), 'Token ohne Signatur abgelehnt' );
+
+$pem  = $graph::rsa_pem( openssl_pkey_get_details( az_testschluessel() )['rsa']['n'], openssl_pkey_get_details( az_testschluessel() )['rsa']['e'] );
+$soll = openssl_pkey_get_details( az_testschluessel() )['key'];
+az_pruefen( openssl_pkey_get_details( openssl_pkey_get_public( $pem ) )['key'] === $soll, 'PEM aus Modulus und Exponent entspricht dem Schlüssel' ); // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+
+// --- Abmeldung in beide Richtungen ------------------------------------------------------------------------------
+
+$GLOBALS['az_einstellungen']['sso_abmelden'] = true;
+$s                      = az_sso_start();
+$GLOBALS['az_id_token'] = az_id_token(
+	array(
+		'nonce' => $s['nonce'],
+		'sid'   => 'aztest-sid-1',
+	)
+);
+$e                      = $sso->rueckruf(
+	array(
+		'code'  => 'X',
+		'state' => $s['state'],
+	),
+	$s['state']
+);
+az_pruefen( is_array( $e ) && 'aztest-sid-1' === $e['sid'], 'Rückruf liefert die sid aus dem ID-Token' );
+
+// WordPress → Microsoft.
+unset( $_COOKIE[ Sso::COOKIE_SITZUNG ] );
+az_pruefen( 'https://ziel.example.test/' === $sso->abmelde_weiterleitung( 'https://ziel.example.test/' ), 'Ohne SSO-Sitzung: Abmeldung wie gewohnt' );
+$_COOKIE[ Sso::COOKIE_SITZUNG ] = '1';
+$ziel                           = $sso->abmelde_weiterleitung( 'https://ziel.example.test/' );
+wp_parse_str( (string) wp_parse_url( $ziel, PHP_URL_QUERY ), $p );
+az_pruefen( str_starts_with( $ziel, 'https://login.microsoftonline.com/aztest-mandant/oauth2/v2.0/logout?' ) && Sso::abmelde_ziel() === ( $p['post_logout_redirect_uri'] ?? '' ), 'SSO-Sitzung: Weiterleitung zum Logout von Microsoft mit Rücksprung' );
+az_pruefen( 'https://login.microsoftonline.com/x' === wp_validate_redirect( 'https://login.microsoftonline.com/x', '' ) && ! isset( $_COOKIE[ Sso::COOKIE_SITZUNG ] ), 'Microsoft als Weiterleitungsziel erlaubt, Cookie entfernt' );
+
+// Microsoft → WordPress (Front-Channel): nur Sitzungen mit dieser sid enden.
+$anna_id = az_wp_benutzer( 'anna' )->ID;
+$mit_sid = static fn( array $info ): array => $info + array( Sso::SITZUNG_SID => 'aztest-sid-2' );
+add_filter( 'attach_session_information', $mit_sid );
+WP_Session_Tokens::get_instance( $anna_id )->create( time() + HOUR_IN_SECONDS );
+remove_filter( 'attach_session_information', $mit_sid );
+WP_Session_Tokens::get_instance( $anna_id )->create( time() + HOUR_IN_SECONDS );
+Sso::sid_merken( $anna_id, 'aztest-sid-2' );
+$vorher = count( WP_Session_Tokens::get_instance( $anna_id )->get_all() );
+az_pruefen( 0 === $sso->frontchannel_abmelden( 'aztest-sid-2', 'https://boese.example.test/' ), 'Fremder Aussteller: nichts beendet' );
+az_pruefen( 0 === $sso->frontchannel_abmelden( '' ), 'Ohne sid: nichts beendet' );
+az_pruefen( 1 === $sso->frontchannel_abmelden( 'aztest-sid-2', 'https://login.microsoftonline.com/aztest-tid/v2.0' ), 'Front-Channel-Logout beendet die Sitzung mit der sid' );
+$nachher = count( WP_Session_Tokens::get_instance( $anna_id )->get_all() );
+az_pruefen( $nachher + 1 === $vorher && ! in_array( 'aztest-sid-2', get_user_meta( $anna_id, Sso::META_SID, false ), true ), 'Andere Sitzungen bleiben, sid entfernt' ); // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+az_pruefen( 0 === $sso->frontchannel_abmelden( 'aztest-sid-2' ), 'Zweiter Aufruf: nichts mehr zu beenden' );
+
+for ( $i = 1; $i <= 25; $i++ ) {
+	Sso::sid_merken( $anna_id, 'aztest-sid-x' . $i );
+}
+$sids = get_user_meta( $anna_id, Sso::META_SID, false );
+az_pruefen( 20 === count( $sids ) && in_array( 'aztest-sid-x25', $sids, true ) && ! in_array( 'aztest-sid-x1', $sids, true ), 'Höchstens 20 sid je Benutzer, älteste fallen weg' );
+az_pruefen( str_contains( Sso::abmelde_uri(), 'wp-login.php?action=azuresync_abmelden' ) && str_contains( Sso::abmelde_ziel(), 'loggedout=true' ), 'Front-Channel-URL und Rücksprung auf wp-login.php' );

@@ -16,8 +16,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Button „Mit Microsoft anmelden“ auf wp-login.php, Rückruf über wp-login.php?action=azuresync_sso.
  *
  * Sicherheit: state (Cookie + einmaliger Transient) gegen Login-CSRF, nonce im ID-Token gegen Replay, PKCE (S256) gegen
- * abgefangene Codes. Das ID-Token kommt direkt vom Token-Endpunkt des Mandanten (TLS, Client-Secret). Nach OpenID
- * Connect Core 3.1.3.7 ersetzt das die Signaturprüfung. Geprüft werden aud, iss, tid, exp, nbf und nonce.
+ * abgefangene Codes. Das ID-Token wird mit den Schlüsseln des Mandanten (JWKS, RS256) geprüft, dazu aud, iss, tid, exp,
+ * nbf und nonce.
+ *
+ * Abmeldung in beide Richtungen (Option sso_abmelden): Wer sich per SSO angemeldet hat und sich in WordPress abmeldet,
+ * wird zu Microsoft weitergeleitet und dort abgemeldet. Meldet man sich bei Microsoft ab, ruft Microsoft die
+ * Front-Channel-Logout-URL mit der Sitzungs-ID (sid) auf, die WordPress-Sitzungen dieser sid werden beendet.
  */
 final class Sso {
 
@@ -38,6 +42,28 @@ final class Sso {
 
 	/** Query-Parameter für Fehlermeldungen auf wp-login.php. */
 	private const FEHLER_PARAMETER = 'azuresync_fehler';
+
+	/** Aktion auf wp-login.php für den Front-Channel-Logout von Microsoft. */
+	public const AKTION_ABMELDEN = 'azuresync_abmelden';
+
+	/** Cookie: diese Sitzung ist per SSO entstanden (für die Abmeldung bei Microsoft). */
+	public const COOKIE_SITZUNG = 'hbaes_azuresync_sso_sitzung';
+
+	/** Benutzer-Meta (mehrfach): Sitzungs-IDs (sid) von Microsoft, für den Front-Channel-Logout. */
+	public const META_SID = 'hbaes_azuresync_sso_sid';
+
+	/** Schlüssel der sid in den Sitzungsdaten von WordPress (WP_Session_Tokens). */
+	public const SITZUNG_SID = 'hbaes_azuresync_sid';
+
+	/** Höchstens so viele sid je Benutzer merken. */
+	private const MAX_SIDS = 20;
+
+	/**
+	 * Die sid der gerade entstehenden Sitzung (für attach_session_information).
+	 *
+	 * @var string
+	 */
+	private string $neue_sid = '';
 
 	/**
 	 * Konstruktor.
@@ -65,6 +91,163 @@ final class Sso {
 		add_action( 'login_form', array( $this, 'button' ) );
 		add_action( 'login_form_' . self::AKTION, array( $this, 'behandeln' ) );
 		add_filter( 'wp_login_errors', array( $this, 'fehler_anzeigen' ) );
+		add_filter( 'attach_session_information', array( $this, 'sitzung_ergaenzen' ) );
+		if ( $this->einstellungen->wert( 'sso_abmelden' ) ) {
+			add_filter( 'logout_redirect', array( $this, 'abmelde_weiterleitung' ), 100, 1 );
+			add_action( 'login_form_' . self::AKTION_ABMELDEN, array( $this, 'frontchannel_behandeln' ) );
+		}
+	}
+
+	/**
+	 * Abmelde-Ziel nach der Abmeldung bei Microsoft (post_logout_redirect_uri). Muss in der App-Registrierung als
+	 * Redirect-URI eingetragen sein.
+	 *
+	 * @return string
+	 */
+	public static function abmelde_ziel(): string {
+		return add_query_arg( 'loggedout', 'true', site_url( 'wp-login.php', 'login' ) );
+	}
+
+	/**
+	 * Front-Channel-Logout-URL, die in der App-Registrierung einzutragen ist.
+	 *
+	 * @return string
+	 */
+	public static function abmelde_uri(): string {
+		return add_query_arg( 'action', self::AKTION_ABMELDEN, site_url( 'wp-login.php', 'login' ) );
+	}
+
+	/**
+	 * Filter attach_session_information: merkt die sid der SSO-Anmeldung in der neuen WordPress-Sitzung.
+	 *
+	 * @param array<string, mixed> $info Sitzungsdaten.
+	 * @return array<string, mixed>
+	 */
+	public function sitzung_ergaenzen( $info ) {
+		if ( '' !== $this->neue_sid && is_array( $info ) ) {
+			$info[ self::SITZUNG_SID ] = $this->neue_sid;
+		}
+		return $info;
+	}
+
+	/**
+	 * Filter logout_redirect: Wer sich per SSO angemeldet hat, wird nach der Abmeldung in WordPress zu Microsoft
+	 * weitergeleitet und dort ebenfalls abgemeldet. Danach geht es zurück auf abmelde_ziel().
+	 *
+	 * @param string $ziel Ziel von WordPress.
+	 * @return string
+	 */
+	public function abmelde_weiterleitung( $ziel ) {
+		if ( empty( $_COOKIE[ self::COOKIE_SITZUNG ] ) ) {
+			return $ziel;
+		}
+		unset( $_COOKIE[ self::COOKIE_SITZUNG ] );
+		$this->sitzungscookie_setzen( false );
+		// wp-login.php leitet mit wp_safe_redirect() weiter, das braucht den Host von Microsoft als erlaubtes Ziel.
+		add_filter( 'allowed_redirect_hosts', static fn( $hosts ) => array_merge( (array) $hosts, array( 'login.microsoftonline.com' ) ) );
+		return add_query_arg(
+			'post_logout_redirect_uri',
+			rawurlencode( self::abmelde_ziel() ),
+			'https://login.microsoftonline.com/' . rawurlencode( (string) $this->einstellungen->wert( 'mandant_id' ) ) . '/oauth2/v2.0/logout'
+		);
+	}
+
+	/**
+	 * Behandelt wp-login.php?action=azuresync_abmelden (Front-Channel-Logout, Aufruf durch Microsoft im iframe).
+	 *
+	 * @return void
+	 */
+	public function frontchannel_behandeln(): void {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Aufruf durch Microsoft, die sid ist das Geheimnis.
+		$sid = isset( $_GET['sid'] ) ? sanitize_text_field( wp_unslash( $_GET['sid'] ) ) : '';
+		$iss = isset( $_GET['iss'] ) ? esc_url_raw( wp_unslash( $_GET['iss'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		$this->frontchannel_abmelden( $sid, $iss );
+		nocache_headers();
+		status_header( 200 );
+		exit;
+	}
+
+	/**
+	 * Beendet alle WordPress-Sitzungen mit einer sid von Microsoft.
+	 *
+	 * @param string $sid Sitzungs-ID aus dem Front-Channel-Logout.
+	 * @param string $iss Aussteller (wenn angegeben, muss er von login.microsoftonline.com stammen).
+	 * @return int Anzahl beendeter Sitzungen.
+	 */
+	public function frontchannel_abmelden( string $sid, string $iss = '' ): int {
+		if ( '' === $sid || ( '' !== $iss && ! str_starts_with( $iss, 'https://login.microsoftonline.com/' ) ) ) {
+			return 0;
+		}
+		$beendet  = 0;
+		$benutzer = get_users(
+			array(
+				'meta_key'   => self::META_SID, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value' => $sid, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+				'fields'     => 'ID',
+			)
+		);
+		foreach ( $benutzer as $id ) {
+			$id = (int) $id;
+			delete_user_meta( $id, self::META_SID, $sid );
+			$sitzungen = get_user_meta( $id, 'session_tokens', true );
+			if ( ! is_array( $sitzungen ) ) {
+				continue;
+			}
+			$rest = array_filter( $sitzungen, static fn( $sitzung ) => ! is_array( $sitzung ) || ( $sitzung[ self::SITZUNG_SID ] ?? '' ) !== $sid );
+			if ( count( $rest ) === count( $sitzungen ) ) {
+				continue;
+			}
+			$beendet += count( $sitzungen ) - count( $rest );
+			if ( $rest ) {
+				update_user_meta( $id, 'session_tokens', $rest );
+			} else {
+				delete_user_meta( $id, 'session_tokens' );
+			}
+		}
+		return $beendet;
+	}
+
+	/**
+	 * Merkt sich die sid einer SSO-Anmeldung am Benutzer (höchstens MAX_SIDS, älteste fallen weg).
+	 *
+	 * @param int    $benutzer_id Benutzer-ID.
+	 * @param string $sid         Sitzungs-ID.
+	 * @return void
+	 */
+	public static function sid_merken( int $benutzer_id, string $sid ): void {
+		if ( '' === $sid ) {
+			return;
+		}
+		$alle = array_values( array_diff( array_map( 'strval', (array) get_user_meta( $benutzer_id, self::META_SID, false ) ), array( $sid ) ) );
+		foreach ( array_slice( $alle, 0, max( 0, count( $alle ) - self::MAX_SIDS + 1 ) ) as $alt ) {
+			delete_user_meta( $benutzer_id, self::META_SID, $alt );
+		}
+		add_user_meta( $benutzer_id, self::META_SID, $sid );
+	}
+
+	/**
+	 * Setzt bzw. löscht das Cookie „per SSO angemeldet“ (Sitzungscookie, HttpOnly).
+	 *
+	 * @param bool $setzen Setzen oder löschen.
+	 * @return void
+	 */
+	private function sitzungscookie_setzen( bool $setzen ): void {
+		if ( headers_sent() ) {
+			return;
+		}
+		setcookie(
+			self::COOKIE_SITZUNG,
+			$setzen ? '1' : '',
+			array(
+				'expires'  => $setzen ? 0 : time() - HOUR_IN_SECONDS,
+				'path'     => COOKIEPATH,
+				'domain'   => COOKIE_DOMAIN ? COOKIE_DOMAIN : '',
+				'secure'   => is_ssl(),
+				'httponly' => true,
+				'samesite' => 'Lax',
+			)
+		);
 	}
 
 	/**
@@ -132,7 +315,11 @@ final class Sso {
 
 		$benutzer = $ergebnis['benutzer'];
 		wp_set_current_user( $benutzer->ID );
+		self::sid_merken( $benutzer->ID, $ergebnis['sid'] );
+		$this->neue_sid = $ergebnis['sid'];
 		wp_set_auth_cookie( $benutzer->ID, false, is_ssl() );
+		$this->neue_sid = '';
+		$this->sitzungscookie_setzen( true );
 		/** Dokumentiert in wp-includes/user.php (löst u. a. den Einzelabgleich aus). */
 		do_action( 'wp_login', $benutzer->user_login, $benutzer ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Kern-Hook.
 
@@ -210,7 +397,7 @@ final class Sso {
 	 *
 	 * @param array<string, string> $get    Query-Parameter (code, state oder error).
 	 * @param string                $cookie state aus dem Cookie.
-	 * @return array{benutzer: \WP_User, ziel: string}|\WP_Error
+	 * @return array{benutzer: \WP_User, ziel: string, sid: string}|\WP_Error
 	 */
 	public function rueckruf( array $get, string $cookie ): array|\WP_Error {
 		$state = (string) ( $get['state'] ?? '' );
@@ -242,11 +429,12 @@ final class Sso {
 		return array(
 			'benutzer' => $benutzer,
 			'ziel'     => (string) $daten['ziel'],
+			'sid'      => (string) ( $claims['sid'] ?? '' ),
 		);
 	}
 
 	/**
-	 * Prüft die Claims des ID-Tokens.
+	 * Prüft Signatur (RS256 mit den Schlüsseln des Mandanten) und Claims des ID-Tokens.
 	 *
 	 * @param string $jwt   ID-Token.
 	 * @param string $nonce Erwartete nonce.
@@ -255,7 +443,7 @@ final class Sso {
 	public function id_token_pruefen( string $jwt, string $nonce ): array|\WP_Error {
 		$teile  = explode( '.', $jwt );
 		$claims = 3 === count( $teile ) ? json_decode( (string) self::base64url_dekodieren( $teile[1] ), true ) : null;
-		if ( ! is_array( $claims ) ) {
+		if ( ! is_array( $claims ) || ! $this->signatur_gueltig( $teile ) ) {
 			return new \WP_Error( 'sso_token' );
 		}
 
@@ -274,6 +462,35 @@ final class Sso {
 			&& '' !== (string) ( $claims['oid'] ?? '' );
 
 		return $gueltig ? $claims : new \WP_Error( 'sso_token' );
+	}
+
+	/**
+	 * Prüft die Signatur eines JWT: Algorithmus RS256, Schlüssel-ID (kid) aus den JWKS des Mandanten. Fehlt die kid im
+	 * Cache, werden die Schlüssel einmal neu geladen (Schlüsselwechsel bei Microsoft).
+	 *
+	 * @param string[] $teile Kopf, Nutzdaten, Signatur (Base64url).
+	 * @return bool
+	 */
+	private function signatur_gueltig( array $teile ): bool {
+		$kopf     = json_decode( (string) self::base64url_dekodieren( $teile[0] ), true );
+		$signatur = self::base64url_dekodieren( $teile[2] );
+		$kid      = is_array( $kopf ) ? (string) ( $kopf['kid'] ?? '' ) : '';
+		if ( ! is_array( $kopf ) || 'RS256' !== ( $kopf['alg'] ?? '' ) || '' === $kid || false === $signatur || '' === $signatur ) {
+			return false;
+		}
+		try {
+			$schluessel = $this->graph->signaturschluessel();
+			if ( ! isset( $schluessel[ $kid ] ) ) {
+				$schluessel = $this->graph->signaturschluessel( true );
+			}
+		} catch ( GraphFehler ) {
+			return false;
+		}
+		if ( ! isset( $schluessel[ $kid ] ) ) {
+			return false;
+		}
+		$oeffentlich = openssl_pkey_get_public( $schluessel[ $kid ] );
+		return false !== $oeffentlich && 1 === openssl_verify( $teile[0] . '.' . $teile[1], $signatur, $oeffentlich, OPENSSL_ALGO_SHA256 );
 	}
 
 	/**

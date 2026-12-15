@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.5.0.
+Stand: Version 1.6.0.
 
 ## Erledigt
 
@@ -110,7 +110,23 @@ Stand: Version 1.5.0.
 - [x] Meldung bis 60 000 Bytes statt 10 000 Zeichen, je Detailzeile höchstens 100 Einträge
 - [x] Tests (`test_rollenzuordnung.php`, `test_gruppen.php`, `test_synchronisierung.php`)
 
+### 1.6.0 – Mail-Protokoll, große Anhänge, SSO-Signatur und Abmeldung
+
+- [x] Eigenes Mail-Protokoll (Tabelle, Tab, WP-CLI) für jede gesendete und gescheiterte Mail, ohne Inhalt (Schema-Version 4)
+- [x] Anhänge über 3 MB bis 150 MB per Entwurf und Upload-Session (`Mail.ReadWrite`)
+- [x] Drosselung: Abbruch statt langem Warten, Nachlauf per WP-Cron
+- [x] SSO: Signatur des ID-Tokens über JWKS prüfen, Abmeldung in beide Richtungen (RP-initiiert und Front-Channel)
+- [x] Rollenzuordnung: Hinweis im Benutzerprofil und Spalte in der Benutzerliste
+- [x] Block: Vorschau mit echten Werten im Editor (REST-Route)
+- [x] Tests (`test_mail.php`, `test_drosselung.php`, `test_sso.php`, `test_block.php`, `test_rollenzuordnung.php`)
+
 ## Offen
+
+### Inbetriebnahme 1.6.0
+
+- [ ] `Mail.ReadWrite` per RBAC for Applications nur für das Absenderpostfach zuweisen (Rolle `Application Mail.ReadWrite`
+      mit dem Bereich von `Mail.Send`), nicht in Entra ID erteilen
+- [ ] Redirect-URI nach Abmeldung und Front-Channel-Logout-URL in der App-Registrierung eintragen
 
 ### Inbetriebnahme E-Mail
 
@@ -134,14 +150,16 @@ Stand: Version 1.5.0.
 ### Bekannte Einschränkungen
 
 - [ ] Die Rollenzuordnung wird nur im Abgleich angewandt: Wer eine zugeordnete Rolle von Hand entzieht, bekommt sie
-      beim nächsten Abgleich zurück. Eine zugeordnete Rolle, die man von Hand vergibt, wird wieder entzogen
+      beim nächsten Abgleich zurück (Profil und Benutzerliste weisen darauf hin, ein Zurücksetzen beim Speichern gibt
+      es nicht)
 - [ ] Nur Englisch (`en_US`) als Übersetzung, kein `en_GB`
 - [ ] Nach der Deinstallation sind übrige deaktivierte Benutzer gesperrt, aber nicht gelöscht. Entsperren geht nur von
       Hand (E-Mail-Adresse und Passwort neu setzen)
-- [ ] Der Block zeigt im Editor Platzhalter statt der echten Werte (keine REST-Schnittstelle für die Profilfelder)
-- [ ] Wiederholungen bei Drosselung warten blockierend (`sleep`), ein Lauf kann dadurch bis zu 90 s je Anfrage länger
-      dauern
-- [ ] E-Mail über Graph: Anhänge zusammen höchstens 3 MB (kein Upload-Session-Verfahren), eigene Header nur mit
-      Präfix `X-`, der Anzeigename des Absenders kann von Exchange durch den des Postfachs ersetzt werden
-- [ ] SSO prüft die Signatur des ID-Tokens nicht (zulässig, weil es direkt vom Token-Endpunkt kommt), kein
-      Single-Logout bei Microsoft
+- [ ] Kurze Wartezeiten bei Drosselung (bis 30 s, zusammen höchstens 60 s je Vorgang) blockieren weiterhin (`sleep`).
+      Der Nachlauf gibt es nur für den vollständigen Abgleich, nicht für den Gruppenabgleich allein und den
+      Einzelabgleich
+- [ ] E-Mail über Graph: Anhänge zusammen höchstens 150 MB (über 3 MB nur mit `Mail.ReadWrite`, dann immer in
+      „Gesendete Elemente“), eigene Header nur mit Präfix `X-`, der Anzeigename des Absenders kann von Exchange durch
+      den des Postfachs ersetzt werden
+- [ ] Front-Channel-Logout ruft Microsoft nur über HTTPS auf, lokal (`http://localhost`) ist er nicht testbar. Er beendet
+      nur Sitzungen, die per SSO mit `sid` entstanden sind, Passwort-Sitzungen bleiben

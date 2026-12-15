@@ -7,6 +7,7 @@
 
 use Hbaes\AzureSync\Einstellungen;
 use Hbaes\AzureSync\Plugin;
+use Hbaes\AzureSync\Profilfelder;
 use Hbaes\AzureSync\Synchronisierung;
 
 require __DIR__ . '/bootstrap.php';
@@ -152,6 +153,19 @@ az_pruefen( $zeile && (int) $zeile->unveraendert === $e['unveraendert'] && $e['u
 
 $e = az_sync();
 az_pruefen( 0 === $e['aktualisiert'] && 6 === $e['unveraendert'], 'Zweiter Lauf ändert nichts' );
+
+// Hinweis auf verwaltete Rollen im Profil und in der Benutzerliste.
+$profilfelder = Plugin::instanz()->profilfelder;
+az_pruefen( array( 'editor', 'author', 'subscriber' ) === Plugin::instanz()->einstellungen->verwaltete_rollen(), 'Verwaltet: zugeordnete Rollen und Standardrolle' );
+$v = $profilfelder->verwaltete_rollen( az_wp_benutzer( 'fritz' ) );
+az_pruefen( array( 'author' ) === $v['zuordnung'], 'Fritz: author per Zuordnung, contributor nicht verwaltet' );
+ob_start();
+$profilfelder->anzeigen( az_wp_benutzer( 'fritz' ) );
+$profil = (string) ob_get_clean();
+az_pruefen( str_contains( $profil, 'Verwaltete Rollen' ) && str_contains( $profil, 'Änderungen von Hand werden beim nächsten Abgleich überschrieben' ), 'Profil: Hinweis auf verwaltete Rollen' );
+$spalte = $profilfelder->spalte_inhalt( '', Profilfelder::SPALTE, az_wp_benutzer( 'fritz' )->ID );
+az_pruefen( str_contains( $spalte, 'verknüpft' ) && str_contains( $spalte, 'Rollen per Zuordnung' ), 'Benutzerliste: verknüpft, Rollen per Zuordnung' );
+az_pruefen( isset( $profilfelder->spalte_anmelden( array() )[ Profilfelder::SPALTE ] ) && 'x' === $profilfelder->spalte_inhalt( 'x', 'andere', 1 ), 'Spalte angemeldet, fremde Spalten unverändert' );
 
 // Austritte.
 $GLOBALS['az_gruppen']['aztest-g-vorstand']['mitglieder'] = array( 'aztest-dora' );

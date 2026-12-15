@@ -23,6 +23,9 @@ final class Plugin {
 	/** Täglicher Cron zum Aufräumen des Protokolls (unabhängig vom Sync-Intervall). */
 	public const AUFRAEUMEN_HOOK = 'hbaes_azuresync_protokoll_aufraeumen';
 
+	/** Einmaliger Cron: Nachlauf eines Abgleichs, den Graph wegen Drosselung abgebrochen hat. */
+	public const NACHLAUF_HOOK = 'hbaes_azuresync_nachlauf';
+
 	/**
 	 * Einzige Instanz.
 	 *
@@ -43,6 +46,13 @@ final class Plugin {
 	 * @var Protokoll
 	 */
 	public readonly Protokoll $protokoll;
+
+	/**
+	 * Mail-Protokoll (eigene Tabelle).
+	 *
+	 * @var MailProtokoll
+	 */
+	public readonly MailProtokoll $mailprotokoll;
 
 	/**
 	 * Client für Microsoft Graph.
@@ -106,13 +116,14 @@ final class Plugin {
 	private function __construct() {
 		$this->einstellungen    = new Einstellungen();
 		$this->protokoll        = new Protokoll();
+		$this->mailprotokoll    = new MailProtokoll();
 		$this->graph            = new GraphClient( $this->einstellungen );
-		$this->profilfelder     = new Profilfelder();
+		$this->profilfelder     = new Profilfelder( $this->einstellungen );
 		$this->profilfoto       = new Profilfoto( $this->einstellungen, $this->graph );
 		$this->gruppen          = new Gruppen( $this->einstellungen, $this->graph );
 		$this->synchronisierung = new Synchronisierung( $this->einstellungen, $this->graph, $this->protokoll, $this->profilfelder, $this->profilfoto, $this->gruppen );
 		$this->sso              = new Sso( $this->einstellungen, $this->graph, $this->synchronisierung );
-		$this->mailversand      = new Mailversand( $this->einstellungen, $this->graph, $this->protokoll );
+		$this->mailversand      = new Mailversand( $this->einstellungen, $this->graph, $this->mailprotokoll );
 		$this->profilblock      = new Profilblock();
 	}
 
@@ -144,6 +155,15 @@ final class Plugin {
 		// Protokoll täglich aufräumen. Der Termin wird nachgeplant, falls er fehlt (z. B. nach einem Update ohne
 		// Reaktivierung).
 		add_action( self::AUFRAEUMEN_HOOK, array( $this->protokoll, 'aufraeumen' ) );
+		add_action( self::AUFRAEUMEN_HOOK, array( $this->mailprotokoll, 'aufraeumen' ) );
+
+		// Nachlauf nach Abbruch wegen Drosselung (geplant von Synchronisierung::nachlauf_planen()).
+		add_action(
+			self::NACHLAUF_HOOK,
+			function (): void {
+				$this->synchronisierung->ausfuehren( 'nachlauf' );
+			}
+		);
 		add_action( 'init', array( $this, 'aufraeumen_planen' ) );
 
 		// Intervall geändert → Cron neu planen.
@@ -165,12 +185,12 @@ final class Plugin {
 		);
 
 		if ( is_admin() ) {
-			( new Admin\Einstellungsseite( $this->einstellungen, $this->synchronisierung, $this->protokoll, $this->mailversand, $this->graph ) )->registrieren();
+			( new Admin\Einstellungsseite( $this->einstellungen, $this->synchronisierung, $this->protokoll, $this->mailversand, $this->graph, $this->mailprotokoll ) )->registrieren();
 			$this->profilfelder->registrieren();
 		}
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
-			\WP_CLI::add_command( 'azuresync', new Cli( $this->einstellungen, $this->synchronisierung, $this->protokoll, $this->mailversand ) );
+			\WP_CLI::add_command( 'azuresync', new Cli( $this->einstellungen, $this->synchronisierung, $this->protokoll, $this->mailversand, $this->mailprotokoll ) );
 		}
 	}
 
@@ -194,6 +214,7 @@ final class Plugin {
 	public function deaktivieren(): void {
 		wp_clear_scheduled_hook( self::CRON_HOOK );
 		wp_clear_scheduled_hook( self::AUFRAEUMEN_HOOK );
+		wp_clear_scheduled_hook( self::NACHLAUF_HOOK );
 	}
 
 	/**
@@ -240,9 +261,12 @@ final class Plugin {
 		$this->synchronisierung->deaktivierte_sperren();
 		wp_clear_scheduled_hook( self::CRON_HOOK );
 		wp_clear_scheduled_hook( self::AUFRAEUMEN_HOOK );
+		wp_clear_scheduled_hook( self::NACHLAUF_HOOK );
 		delete_transient( $this->graph->token_schluessel() );
+		delete_transient( $this->graph->signaturschluessel_transient() );
 		delete_transient( Admin\Einstellungsseite::TRANSIENT_GRUPPEN );
 		$this->protokoll->tabelle_loeschen();
+		$this->mailprotokoll->tabelle_loeschen();
 		delete_option( Einstellungen::OPTION );
 		delete_option( Protokoll::OPTION_SCHEMA );
 		delete_option( Synchronisierung::SPERRE );
@@ -256,6 +280,7 @@ final class Plugin {
 			Profilfoto::META_DATEI,
 			Profilfoto::META_ETAG,
 			Profilfoto::META_GEPRUEFT,
+			Sso::META_SID,
 		);
 		foreach ( array_keys( Profilfelder::FELDER ) as $feld ) {
 			$metas[] = Profilfelder::meta_schluessel( $feld );

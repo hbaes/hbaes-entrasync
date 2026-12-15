@@ -8,6 +8,7 @@
 use Hbaes\AzureSync\GraphClient;
 use Hbaes\AzureSync\GraphFehler;
 use Hbaes\AzureSync\Plugin;
+use Hbaes\AzureSync\Synchronisierung;
 
 require __DIR__ . '/bootstrap.php';
 
@@ -24,6 +25,7 @@ function az_drosseln( array $drosseln ): void {
 	$GLOBALS['az_drosseln'] = $drosseln;
 	$GLOBALS['az_warten']   = array();
 	$GLOBALS['az_anfragen'] = array();
+	Plugin::instanz()->graph->wartezeit_zuruecksetzen();
 }
 
 /**
@@ -46,10 +48,29 @@ az_drosseln( array( array( 429, '' ), array( 429, '' ), array( 429, '' ) ) );
 $benutzer = $graph->benutzer_abrufen();
 az_pruefen( 1 === count( $benutzer ) && array( 2, 4, 8 ) === $GLOBALS['az_warten'], 'Ohne Retry-After: Wartezeiten 2, 4, 8 Sekunden, dann Erfolg' );
 
-// Zu lange Wartezeit wird begrenzt.
+// Zu lange Wartezeit: abbrechen statt warten, der Fehler nennt den Zeitpunkt für einen neuen Versuch.
 az_drosseln( array( array( 429, '120' ) ) );
-$graph->benutzer_abrufen();
-az_pruefen( array( GraphClient::MAX_WARTEZEIT ) === $GLOBALS['az_warten'], 'Retry-After 120 wird auf ' . GraphClient::MAX_WARTEZEIT . ' Sekunden begrenzt' );
+$fehler = null;
+try {
+	$graph->benutzer_abrufen();
+} catch ( GraphFehler $e ) {
+	$fehler = $e;
+}
+az_pruefen( $fehler && 429 === $fehler->getCode() && 120 === $fehler->wiederholen_nach() && str_contains( $fehler->getMessage(), 'abgebrochen statt zu warten' ), 'Retry-After 120 (> ' . GraphClient::MAX_WARTEZEIT . ' s): Abbruch mit wiederholen_nach 120' );
+az_pruefen( array() === $GLOBALS['az_warten'] && 1 === az_graph_anfragen(), 'Kein Warten, keine Wiederholung' );
+
+// Budget je Vorgang: 7 s gewartet, die nächsten 7 s würden das Budget (10 s) sprengen.
+$budget = static fn(): int => 10;
+add_filter( 'hbaes_azuresync_drosselung_budget', $budget );
+az_drosseln( array( array( 429, '7' ), array( 429, '7' ) ) );
+$fehler = null;
+try {
+	$graph->benutzer_abrufen();
+} catch ( GraphFehler $e ) {
+	$fehler = $e;
+}
+az_pruefen( $fehler && array( 7 ) === $GLOBALS['az_warten'] && 60 === $fehler->wiederholen_nach(), 'Budget erschöpft: einmal gewartet, dann Abbruch (neuer Versuch frühestens nach 60 s)' );
+remove_filter( 'hbaes_azuresync_drosselung_budget', $budget );
 
 // Retry-After als HTTP-Datum.
 az_drosseln( array( array( 503, gmdate( 'D, d M Y H:i:s', time() + 5 ) . ' GMT' ) ) );
@@ -110,3 +131,23 @@ az_pruefen( 2 === az_graph_anfragen(), 'GET: 504 wird wiederholt' );
 az_drosseln( array( array( 429, '3' ) ) );
 $e = az_sync();
 az_pruefen( 'erfolg' === $e['status'] && 1 === $e['angelegt'], 'Abgleich mit Drosselung: Status erfolg, Anna angelegt' );
+
+// Abgleich bricht bei langer Drosselung ab. Bei Testläufen (Auslöser test) wird kein Nachlauf geplant.
+$vorher = wp_next_scheduled( Plugin::NACHLAUF_HOOK );
+az_drosseln( array( array( 429, '300' ) ) );
+$e = az_sync();
+az_pruefen( 'fehler' === $e['status'] && str_contains( implode( ' ', $e['fehler'] ), 'drosselt' ), 'Abgleich mit Retry-After 300: Status fehler mit Meldung' );
+az_pruefen( wp_next_scheduled( Plugin::NACHLAUF_HOOK ) === $vorher && ! in_array( 'test', Synchronisierung::NACHLAUF_AUSLOESER, true ), 'Testlauf plant keinen Nachlauf' );
+
+// Nachlauf planen (nur wenn noch keiner geplant ist, danach wieder entfernen).
+if ( ! $vorher ) {
+	$zeit = Synchronisierung::nachlauf_planen( 300 );
+	az_pruefen( abs( $zeit - ( time() + 300 ) ) < 5 && wp_next_scheduled( Plugin::NACHLAUF_HOOK ) === $zeit, 'Nachlauf nach Retry-After geplant' );
+	az_pruefen( Synchronisierung::nachlauf_planen( 30 ) === $zeit, 'Geplanter Nachlauf bleibt, kein zweiter' );
+	wp_clear_scheduled_hook( Plugin::NACHLAUF_HOOK );
+	$zeit = Synchronisierung::nachlauf_planen( 5 );
+	az_pruefen( $zeit >= time() + MINUTE_IN_SECONDS - 5, 'Nachlauf frühestens nach einer Minute' );
+	wp_clear_scheduled_hook( Plugin::NACHLAUF_HOOK );
+} else {
+	az_pruefen( true, 'Nachlauf-Test übersprungen (echter Nachlauf geplant)' );
+}

@@ -15,29 +15,48 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Leitet wp_mail() über POST /users/{postfach}/sendMail (Anwendungsberechtigung Mail.Send).
+ * Leitet wp_mail() über POST /users/{postfach}/sendMail (Anwendungsberechtigung Mail.Send). Sind die Anhänge zusammen
+ * größer als 3 MB, geht die Mail als Entwurf mit Upload-Session raus (zusätzlich Mail.ReadWrite).
  *
  * Absender ist immer das eingestellte Postfach. Eine abweichende From-Adresse (z. B. Besucher eines Kontaktformulars)
- * wird zum Reply-To, sofern keins gesetzt ist. Scheitert Graph, liefert wp_mail() false (wp_mail_failed), der Fehler
- * steht im Protokoll (Auslöser 'mail', Empfänger und Betreff, kein Inhalt). Es gibt keinen Rückfall auf mail().
+ * wird zum Reply-To, sofern keins gesetzt ist. Jede Mail steht im Mail-Protokoll (Empfänger, Betreff, Anhänge,
+ * Verfahren, Fehler, nie der Inhalt). Scheitert Graph, liefert wp_mail() false (wp_mail_failed). Es gibt keinen
+ * Rückfall auf mail().
  */
 final class Mailversand {
 	// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Eigenschaften von PHPMailer.
 
-	/** Graph lehnt sendMail-Anfragen über 4 MB ab, Base64 vergrößert die Anhänge um ein Drittel. */
+	/** Graph lehnt sendMail-Anfragen über 4 MB ab, Base64 vergrößert die Anhänge um ein Drittel. Darüber: Upload-Session. */
 	public const MAX_ANHAENGE_BYTES = 3 * MB_IN_BYTES;
+
+	/** Größte Summe aller Anhänge (Grenze von Exchange Online für eine Nachricht). */
+	public const MAX_GESAMT_BYTES = 150 * MB_IN_BYTES;
+
+	/**
+	 * Auslöser für das Mail-Protokoll ('wp_mail', bei der Testmail 'test').
+	 *
+	 * @var string
+	 */
+	private string $ausloeser = 'wp_mail';
+
+	/**
+	 * Ob die laufende Mail schon im Protokoll steht (senden() schreibt selbst, wp_mail_failed nur sonst).
+	 *
+	 * @var bool
+	 */
+	private bool $protokolliert = false;
 
 	/**
 	 * Konstruktor.
 	 *
 	 * @param Einstellungen $einstellungen Einstellungen.
 	 * @param GraphClient   $graph         Graph-Client.
-	 * @param Protokoll     $protokoll     Protokoll.
+	 * @param MailProtokoll $protokoll     Mail-Protokoll.
 	 */
 	public function __construct(
 		private readonly Einstellungen $einstellungen,
 		private readonly GraphClient $graph,
-		private readonly Protokoll $protokoll
+		private readonly MailProtokoll $protokoll
 	) {
 	}
 
@@ -48,6 +67,33 @@ final class Mailversand {
 	 */
 	public function registrieren(): void {
 		add_filter( 'pre_wp_mail', array( $this, 'installieren' ), 10, 1 );
+		add_action( 'wp_mail_failed', array( $this, 'fehlgeschlagen' ) );
+	}
+
+	/**
+	 * Action wp_mail_failed: protokolliert Fehler, die vor dem Versand über Graph auftreten (z. B. ungültige Adresse,
+	 * PHPMailer lehnt die Nachricht ab). Fehler aus senden() stehen schon im Protokoll.
+	 *
+	 * @param \WP_Error $fehler Fehler mit den Maildaten (to, subject …) als Daten.
+	 * @return void
+	 */
+	public function fehlgeschlagen( $fehler ): void {
+		if ( $this->protokolliert || ! $this->aktiv() || ! $fehler instanceof \WP_Error ) {
+			return;
+		}
+		$daten = (array) $fehler->get_error_data();
+		$this->protokoll->schreiben(
+			array(
+				'ausloeser'  => $this->ausloeser,
+				'status'     => MailProtokoll::FEHLER,
+				'verfahren'  => '',
+				'absender'   => strtolower( (string) $this->einstellungen->wert( 'mail_absender' ) ),
+				'empfaenger' => array_map( 'strval', (array) ( $daten['to'] ?? array() ) ),
+				'betreff'    => (string) ( $daten['subject'] ?? '' ),
+				'anhaenge'   => count( (array) ( $daten['attachments'] ?? array() ) ),
+				'meldung'    => 'Vor dem Versand: ' . $fehler->get_error_message(),
+			)
+		);
 	}
 
 	/**
@@ -70,6 +116,7 @@ final class Mailversand {
 	 */
 	public function installieren( mixed $vorher ): mixed {
 		global $phpmailer;
+		$this->protokolliert = false;
 		if ( ! $this->aktiv() ) {
 			if ( $phpmailer instanceof GraphMailer ) {
 				// wp_mail() legt dann wieder einen normalen WP_PHPMailer an.
@@ -93,33 +140,84 @@ final class Mailversand {
 	 * @param \PHPMailer\PHPMailer\PHPMailer $mailer Fertig befüllte Instanz.
 	 * @return void
 	 * @throws PhpMailerFehler Wenn der Versand scheitert.
+	 * @throws \RuntimeException Nur intern (Anhänge über 150 MB), wird abgefangen und als PhpMailerFehler weitergegeben.
 	 */
 	public function senden( \PHPMailer\PHPMailer\PHPMailer $mailer ): void {
 		$postfach = strtolower( (string) $this->einstellungen->wert( 'mail_absender' ) );
+		$start    = microtime( true );
+		// Ab hier schreibt senden() selbst ins Protokoll (Erfolg und Fehler).
+		$this->protokolliert = true;
+		$eintrag             = array(
+			'ausloeser'  => $this->ausloeser,
+			'verfahren'  => 'sendMail',
+			'absender'   => $postfach,
+			'empfaenger' => self::empfaenger_text( $mailer ),
+			'betreff'    => (string) $mailer->Subject,
+		);
+		$this->graph->wartezeit_zuruecksetzen();
 		try {
-			$this->graph->mail_senden( $postfach, $this->nachricht( $mailer, $postfach ), (bool) $this->einstellungen->wert( 'mail_gesendete_speichern' ) );
+			$anhaenge             = $this->anhaenge_lesen( $mailer );
+			$summe                = array_sum( array_map( static fn( array $a ): int => strlen( $a['daten'] ), $anhaenge ) );
+			$eintrag['anhaenge']  = count( $anhaenge );
+			$eintrag['groesse']   = $summe;
+			$eintrag['verfahren'] = $summe > self::MAX_ANHAENGE_BYTES ? 'upload' : 'sendMail';
+			if ( $summe > self::MAX_GESAMT_BYTES ) {
+				throw new \RuntimeException( 'Anhänge sind größer als 150 MB (Grenze von Exchange Online).' );
+			}
+			if ( 'upload' === $eintrag['verfahren'] ) {
+				$this->graph->mail_mit_upload_senden( $postfach, $this->nachricht( $mailer, $postfach, false ), $anhaenge );
+			} else {
+				$this->graph->mail_senden( $postfach, $this->nachricht( $mailer, $postfach ), (bool) $this->einstellungen->wert( 'mail_gesendete_speichern' ) );
+			}
 		} catch ( GraphFehler | \RuntimeException $fehler ) {
-			$empfaenger = implode( ', ', array_map( static fn( $a ) => $a[0], array_merge( $mailer->getToAddresses(), $mailer->getCcAddresses(), $mailer->getBccAddresses() ) ) );
 			$this->protokoll->schreiben(
-				'mail',
 				array(
-					'status' => 'fehler',
-					'fehler' => array( sprintf( 'E-Mail an %s („%s“): %s', $empfaenger, $mailer->Subject, $fehler->getMessage() ) ),
-				)
+					'status'   => MailProtokoll::FEHLER,
+					'dauer_ms' => (int) round( ( microtime( true ) - $start ) * 1000 ),
+					'meldung'  => $fehler->getMessage(),
+				) + $eintrag
 			);
 			throw new PhpMailerFehler( esc_html( $fehler->getMessage() ), (int) $fehler->getCode(), $fehler ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- $fehler ist nur die Ursache.
 		}
+		$this->protokoll->schreiben(
+			array(
+				'status'   => MailProtokoll::GESENDET,
+				'dauer_ms' => (int) round( ( microtime( true ) - $start ) * 1000 ),
+				'meldung'  => 'upload' === $eintrag['verfahren'] ? 'Entwurf mit Upload-Session, liegt in „Gesendete Elemente“.' : '',
+			) + $eintrag
+		);
+	}
+
+	/**
+	 * Empfänger (To, Cc, Bcc) für das Protokoll, Bcc gekennzeichnet.
+	 *
+	 * @param \PHPMailer\PHPMailer\PHPMailer $mailer Befüllte Instanz.
+	 * @return string[]
+	 */
+	private static function empfaenger_text( \PHPMailer\PHPMailer\PHPMailer $mailer ): array {
+		$liste = array();
+		foreach ( array(
+			''      => $mailer->getToAddresses(),
+			'Cc: '  => $mailer->getCcAddresses(),
+			'Bcc: ' => $mailer->getBccAddresses(),
+		) as $praefix => $adressen ) {
+			foreach ( $adressen as $a ) {
+				$liste[] = $praefix . (string) $a[0];
+			}
+		}
+		return $liste;
 	}
 
 	/**
 	 * Baut die Graph-Ressource message aus der PHPMailer-Instanz.
 	 *
-	 * @param \PHPMailer\PHPMailer\PHPMailer $mailer   Befüllte Instanz.
-	 * @param string                         $postfach Absenderpostfach.
+	 * @param \PHPMailer\PHPMailer\PHPMailer $mailer        Befüllte Instanz.
+	 * @param string                         $postfach      Absenderpostfach.
+	 * @param bool                           $mit_anhaengen Anhänge als attachments einbetten (nur bis MAX_ANHAENGE_BYTES).
 	 * @return array<string, mixed>
-	 * @throws \RuntimeException Bei zu großen oder unlesbaren Anhängen.
+	 * @throws \RuntimeException Bei unlesbaren Anhängen oder (mit $mit_anhaengen) Anhängen über 3 MB.
 	 */
-	public function nachricht( \PHPMailer\PHPMailer\PHPMailer $mailer, string $postfach ): array {
+	public function nachricht( \PHPMailer\PHPMailer\PHPMailer $mailer, string $postfach, bool $mit_anhaengen = true ): array {
 		$name = (string) $mailer->FromName;
 		if ( '' === $name || 'WordPress' === $name ) {
 			$name = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES );
@@ -165,7 +263,7 @@ final class Mailversand {
 			$nachricht['internetMessageHeaders'] = $header;
 		}
 
-		$anhaenge = $this->anhaenge( $mailer );
+		$anhaenge = $mit_anhaengen ? $this->anhaenge( $mailer ) : array();
 		if ( $anhaenge ) {
 			$nachricht['attachments'] = $anhaenge;
 		}
@@ -182,6 +280,35 @@ final class Mailversand {
 	private function anhaenge( \PHPMailer\PHPMailer\PHPMailer $mailer ): array {
 		$anhaenge = array();
 		$summe    = 0;
+		foreach ( $this->anhaenge_lesen( $mailer ) as $anhang ) {
+			$summe += strlen( $anhang['daten'] );
+			if ( $summe > self::MAX_ANHAENGE_BYTES ) {
+				throw new \RuntimeException( 'Anhänge sind größer als 3 MB (Grenze von sendMail).' );
+			}
+			$eintrag = array(
+				'@odata.type'  => '#microsoft.graph.fileAttachment',
+				'name'         => $anhang['name'],
+				'contentType'  => $anhang['typ'],
+				'contentBytes' => base64_encode( $anhang['daten'] ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Format von Graph.
+			);
+			if ( $anhang['inline'] ) {
+				$eintrag['isInline']  = true;
+				$eintrag['contentId'] = $anhang['cid'];
+			}
+			$anhaenge[] = $eintrag;
+		}
+		return $anhaenge;
+	}
+
+	/**
+	 * Liest alle Anhänge (auch eingebettete Bilder) der Instanz.
+	 *
+	 * @param \PHPMailer\PHPMailer\PHPMailer $mailer Befüllte Instanz.
+	 * @return array<int, array{name: string, typ: string, daten: string, inline: bool, cid: string}>
+	 * @throws \RuntimeException Bei unlesbaren Anhängen.
+	 */
+	private function anhaenge_lesen( \PHPMailer\PHPMailer\PHPMailer $mailer ): array {
+		$anhaenge = array();
 		// Aufbau je Eintrag (PHPMailer): 0 Pfad bzw. Daten, 1 Dateiname, 2 Name, 3 Kodierung, 4 MIME-Typ,
 		// 5 Daten statt Pfad, 6 Disposition, 7 Content-ID.
 		foreach ( $mailer->getAttachments() as $anhang ) {
@@ -189,21 +316,14 @@ final class Mailversand {
 			if ( false === $daten ) {
 				throw new \RuntimeException( esc_html( 'Anhang nicht lesbar: ' . $anhang[2] ) );
 			}
-			$summe += strlen( $daten );
-			if ( $summe > self::MAX_ANHAENGE_BYTES ) {
-				throw new \RuntimeException( 'Anhänge sind größer als 3 MB (Grenze von Graph).' );
-			}
-			$eintrag = array(
-				'@odata.type'  => '#microsoft.graph.fileAttachment',
-				'name'         => (string) $anhang[2],
-				'contentType'  => '' !== (string) $anhang[4] ? (string) $anhang[4] : 'application/octet-stream',
-				'contentBytes' => base64_encode( $daten ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Format von Graph.
+			$inline     = 'inline' === $anhang[6] && '' !== (string) $anhang[7];
+			$anhaenge[] = array(
+				'name'   => (string) $anhang[2],
+				'typ'    => '' !== (string) $anhang[4] ? (string) $anhang[4] : 'application/octet-stream',
+				'daten'  => $daten,
+				'inline' => $inline,
+				'cid'    => $inline ? (string) $anhang[7] : '',
 			);
-			if ( 'inline' === $anhang[6] && '' !== (string) $anhang[7] ) {
-				$eintrag['isInline']  = true;
-				$eintrag['contentId'] = (string) $anhang[7];
-			}
-			$anhaenge[] = $eintrag;
 		}
 		return $anhaenge;
 	}
@@ -226,7 +346,8 @@ final class Mailversand {
 			$fehler = $e->get_error_message();
 		};
 		add_action( 'wp_mail_failed', $merken );
-		$ok = wp_mail(
+		$this->ausloeser = 'test';
+		$ok              = wp_mail(
 			$an,
 			__( 'Azure-Sync: Testmail', 'hbaes-azuresync' ),
 			sprintf(
@@ -236,6 +357,7 @@ final class Mailversand {
 				(string) $this->einstellungen->wert( 'mail_absender' )
 			)
 		);
+		$this->ausloeser = 'wp_mail';
 		remove_action( 'wp_mail_failed', $merken );
 		if ( $ok ) {
 			return true;

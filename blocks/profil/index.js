@@ -2,12 +2,13 @@
  * Editor für die Blöcke „Entra-Profil“ und „Entra-Profilfeld“ (ohne Build-Schritt, daher ohne JSX).
  *
  * Beide Blöcke sind dynamisch (render.php). Der Elternblock speichert nur die Unterblöcke, die Unterblöcke speichern
- * nichts. Jedes Feld erscheint als eigene Variation im Block-Inserter.
+ * nichts. Jedes Feld erscheint als eigene Variation im Block-Inserter. Im Editor zeigen die Unterblöcke die echten
+ * Werte (REST-Route hbaes-azuresync/v1/profil, nur mit edit_posts), solange sie laden einen Platzhalter.
  *
  * @package HbaesAzureSync
  */
 
-( function ( blocks, element, blockEditor, components, data, i18n ) {
+( function ( blocks, element, blockEditor, components, data, i18n, apiFetch, url ) {
 	'use strict';
 
 	const el = element.createElement;
@@ -27,6 +28,45 @@
 	];
 
 	const titel = ( feld ) => ( FELDER.find( ( f ) => f.name === feld ) || FELDER[ 0 ] ).title;
+
+	// Vorschauwerte je Benutzer bzw. Beitrag, einmal je Editor-Sitzung geladen.
+	const cache = {};
+
+	/**
+	 * Lädt die Vorschauwerte (gefunden, felder, foto) über die REST-Route.
+	 *
+	 * @param {number} benutzer Benutzer-ID (0 = Autor des Beitrags).
+	 * @param {number} beitrag  Beitrags-ID für den Autor.
+	 * @return {Object|null} Werte oder null, solange sie laden bzw. bei Fehlern.
+	 */
+	function useVorschau( benutzer, beitrag ) {
+		const schluessel = benutzer + '-' + ( benutzer ? 0 : beitrag );
+		const [ werte, setWerte ] = element.useState( cache[ schluessel ] ? cache[ schluessel ].werte : null );
+		element.useEffect( () => {
+			let aktiv = true;
+			if ( ! cache[ schluessel ] ) {
+				const eintrag = { werte: null };
+				eintrag.anfrage = apiFetch( {
+					path: url.addQueryArgs( '/hbaes-azuresync/v1/profil', { benutzer, beitrag: benutzer ? 0 : beitrag } ),
+				} )
+					.then( ( antwort ) => {
+						eintrag.werte = antwort;
+						return antwort;
+					} )
+					.catch( () => null );
+				cache[ schluessel ] = eintrag;
+			}
+			cache[ schluessel ].anfrage.then( ( antwort ) => {
+				if ( aktiv ) {
+					setWerte( antwort );
+				}
+			} );
+			return () => {
+				aktiv = false;
+			};
+		}, [ schluessel ] );
+		return werte;
+	}
 
 	/**
 	 * Elternblock: Benutzer wählen, Unterblöcke anordnen.
@@ -103,12 +143,34 @@
 	 * @return {Element} Editor-Ansicht.
 	 */
 	function FeldEdit( props ) {
-		const { attributes, setAttributes } = props;
+		const { attributes, setAttributes, context } = props;
 		const feld = attributes.feld;
 		const t = titel( feld );
 		const blockProps = useBlockProps( { className: 'hbaes-azuresync-feld-' + feld } );
 
-		const inhalt =
+		// Ohne gewählten Benutzer gilt der Autor. Im gerade bearbeiteten Beitrag der (auch ungespeicherte) Autor aus dem
+		// Editor, sonst (z. B. in einer Abfrageschleife) der Autor des Beitrags aus dem Kontext.
+		const gewaehlt = context[ 'hbaes-azuresync/benutzerId' ] || 0;
+		const beitrag = context.postId || 0;
+		const autor = data.useSelect(
+			( select ) => {
+				const editor = select( 'core/editor' );
+				if ( gewaehlt || ! editor || ! editor.getCurrentPostId || editor.getCurrentPostId() !== beitrag ) {
+					return 0;
+				}
+				return editor.getEditedPostAttribute( 'author' ) || 0;
+			},
+			[ gewaehlt, beitrag ]
+		);
+		const werte = useVorschau( gewaehlt || autor, beitrag );
+		const html = werte && werte.gefunden ? werte.felder[ feld ] || '' : '';
+		const leer = el(
+			'em',
+			{ style: { opacity: 0.6 } },
+			'[' + t + ']' + ( werte ? ' – ' + ( werte.gefunden ? __( 'leer', 'hbaes-azuresync' ) : __( 'kein Benutzer', 'hbaes-azuresync' ) ) : '' )
+		);
+
+		const platzhalter =
 			'foto' === feld
 				? el(
 						'span',
@@ -130,8 +192,26 @@
 						element.Fragment,
 						null,
 						attributes.beschriftung ? el( 'span', { className: 'hbaes-azuresync-beschriftung' }, t + ': ' ) : null,
-						el( 'em', null, '[' + t + ']' )
+						leer
 				  );
+
+		let inhalt = platzhalter;
+		if ( 'foto' === feld && werte && werte.gefunden && werte.foto ) {
+			inhalt = el( 'img', {
+				src: werte.foto,
+				alt: '',
+				width: attributes.groesse,
+				height: attributes.groesse,
+				style: { borderRadius: '50%', objectFit: 'cover' },
+			} );
+		} else if ( 'foto' !== feld && '' !== html ) {
+			inhalt = el(
+				element.Fragment,
+				null,
+				attributes.beschriftung ? el( 'span', { className: 'hbaes-azuresync-beschriftung' }, t + ': ' ) : null,
+				el( element.RawHTML, null, html )
+			);
+		}
 
 		const einstellungen = [];
 		if ( 'foto' === feld ) {
@@ -196,4 +276,4 @@
 		edit: ProfilEdit,
 		save: () => el( InnerBlocks.Content ),
 	} );
-} )( window.wp.blocks, window.wp.element, window.wp.blockEditor, window.wp.components, window.wp.data, window.wp.i18n );
+} )( window.wp.blocks, window.wp.element, window.wp.blockEditor, window.wp.components, window.wp.data, window.wp.i18n, window.wp.apiFetch, window.wp.url );

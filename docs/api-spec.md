@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.5.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.6.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -20,8 +20,9 @@ Stand: Version 1.5.0. Das Datenbankschema steht in [architecture.md](architectur
 
 ## Überblick
 
-Das Plugin hat **keine eigene REST-API, keine AJAX-Endpunkte und keine Shortcodes**. Die einzige öffentliche Adresse
-ist der SSO-Rückruf auf `wp-login.php`. Für das Frontend gibt es den dynamischen Block *Entra-Profil*.
+Das Plugin hat **keine AJAX-Endpunkte und keine Shortcodes** und nur eine REST-Route (Vorschau des Blocks im Editor,
+nur mit `edit_posts`). Öffentlich erreichbar sind nur der SSO-Rückruf und der Front-Channel-Logout auf `wp-login.php`.
+Für das Frontend gibt es den dynamischen Block *Entra-Profil*.
 
 | Art | Einstieg | Antwort |
 |---|---|---|
@@ -33,23 +34,27 @@ ist der SSO-Rückruf auf `wp-login.php`. Für das Frontend gibt es den dynamisch
 | Benutzerprofil | `wp-admin/profile.php` bzw. `user-edit.php`: Abschnitt „Microsoft Entra ID“ (nur lesend) | HTML |
 | Anmeldung mit Microsoft | `wp-login.php?action=azuresync_sso` (GET): ohne `code` Start, mit `code`/`error` + `state` Rückruf | Redirect zu Microsoft bzw. ins Backend / zurück auf `wp-login.php?azuresync_fehler=<code>` |
 | Avatar | `get_avatar()` / `get_avatar_url()` über `pre_get_avatar_data` | URL unter `uploads/hbaes-azuresync/fotos/` |
-| E-Mail-Versand | `wp_mail()` über `pre_wp_mail` (nur bei `mail_aktiv`) | `true` bzw. `false` + `wp_mail_failed` |
+| Abmeldung | `wp-login.php?action=logout` (Filter `logout_redirect`, nur bei `sso_aktiv` und `sso_abmelden`) | Redirect zum Logout von Microsoft, zurück auf `wp-login.php?loggedout=true` |
+| Front-Channel-Logout | `wp-login.php?action=azuresync_abmelden&sid=…&iss=…` (GET, Aufruf durch Microsoft im iframe) | leere Seite (200) |
+| REST | `GET /wp-json/hbaes-azuresync/v1/profil?benutzer=<id>&beitrag=<id>` (`edit_posts`) | JSON `{ gefunden, felder, foto }` |
+| E-Mail-Versand | `wp_mail()` über `pre_wp_mail` (nur bei `mail_aktiv`) | `true` bzw. `false` + `wp_mail_failed`, Eintrag im Mail-Protokoll |
 | Testmail | `wp-admin/admin-post.php` (POST, `action=hbaes_azuresync_testmail`) | Redirect (302) auf den Tab `mail` |
 | Block | `hbaes-azuresync/profil` mit Unterblöcken `hbaes-azuresync/profilfeld` (serverseitig gerendert) | HTML |
 | Erweiterung | Action `hbaes_azuresync_abgeschlossen`, Filter `hbaes_azuresync_verknuepfte_benutzer` | – |
 
-Alle Backend-Zugriffe erfordern die Capability `manage_options`.
+Alle Backend-Zugriffe erfordern die Capability `manage_options` (die REST-Route `edit_posts`).
 
 ## Seite im Backend
 
-**Einstellungen → Azure-Sync** (`options-general.php?page=hbaes-azuresync&tab=<tab>`) mit vier Tabs:
+**Einstellungen → Azure-Sync** (`options-general.php?page=hbaes-azuresync&tab=<tab>`) mit fünf Tabs:
 
 | Tab | Inhalt |
 |---|---|
-| `konfiguration` | Mandanten-ID, Client-ID, Client-Secret, SSO. Standard-Tab, solange die Zugangsdaten unvollständig sind |
+| `konfiguration` | Mandanten-ID, Client-ID, Client-Secret, SSO, Abmeldung in beide Richtungen mit Redirect-URI nach Abmeldung und Front-Channel-Logout-URL. Standard-Tab, solange die Zugangsdaten unvollständig sind |
 | `synchronisierung` | Buttons „Jetzt synchronisieren“ und „Probelauf“ (deaktiviert bei unvollständigen Zugangsdaten), Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall, Optionen, Löschfrist, Rollenzuordnung (Tabelle), Gruppen als Rollen mit Gruppen-White-/Blacklist |
 | `mail` | Versand über Graph an/aus, Absenderpostfach, Gesendete Elemente, Button „Testmail senden“ (deaktiviert, solange `Mailversand::aktiv()` falsch ist) |
 | `protokoll` | Die letzten 50 Protokolleinträge und der nächste Aufräumtermin |
+| `mailprotokoll` | Die letzten 50 Mails: Zeitpunkt, Status (Testmail markiert), Empfänger, Betreff, Anhänge mit Größe, Verfahren, Dauer, Meldung |
 
 Jeder Tab ist ein eigenes Formular für dieselbe Option. Das versteckte Feld `_tab` sorgt dafür, dass
 `Einstellungen::bereinigen()` nur die Felder dieses Tabs übernimmt (`Einstellungen::TABS`), alle anderen bleiben
@@ -66,7 +71,12 @@ Azure-Rollen abgeleitet.
 
 **Benutzerprofil:** Bei verknüpften Benutzern zeigt das Profil (eigenes und fremdes) einen schreibgeschützten Abschnitt
 „Microsoft Entra ID“ mit Position, Abteilung, Telefon, Mobiltelefon, Adresse und Manager. Der Manager ist auf sein Profil
-verlinkt, wenn er ein WordPress-Konto hat und der Betrachter es bearbeiten darf (`edit_user`).
+verlinkt, wenn er ein WordPress-Konto hat und der Betrachter es bearbeiten darf (`edit_user`). Ist eine Rollenzuordnung
+eingetragen, nennt die Zeile „Verwaltete Rollen“ die Rollen, die der Abgleich bei diesem Benutzer setzt, und die Zahl
+seiner Azure-Rollen (Änderungen von Hand werden beim nächsten Abgleich überschrieben).
+
+**Benutzerliste:** Spalte *Entra ID* (`manage_users_columns`, Schlüssel `hbaes_azuresync`): „verknüpft“ bzw.
+„deaktiviert“, dazu „Rollen per Zuordnung: …“.
 
 ## Aktionen über admin-post.php
 
@@ -123,13 +133,19 @@ aus und Rollenzuordnung leer) oder `uebersprungen`.
 ### `studio wp azuresync status`
 
 Zeigt, ob die Zugangsdaten vollständig sind, die Herkunft des Secrets (`wp-config.php` oder Option), Gruppe,
-Standardrolle, Listen, Rollenzuordnung, Löschen samt Löschfrist, Intervall, den nächsten Cron-Lauf (Ortszeit), den
-letzten Protokolleintrag (UTC) und den Stand des E-Mail-Versands.
+Standardrolle, Listen, Rollenzuordnung, Löschen samt Löschfrist, Intervall, den nächsten Cron-Lauf und einen geplanten
+Nachlauf (Ortszeit), SSO samt Abmeldung, den letzten Protokolleintrag (UTC) und den Stand des E-Mail-Versands.
 
 ### `studio wp azuresync testmail <an>`
 
 Sendet eine Testmail über `wp_mail()` und Graph (`Mailversand::testmail()`). Exit-Code 1, wenn der Versand aus ist, die
 Adresse ungültig ist oder Graph den Versand ablehnt (mit der Fehlermeldung).
+
+### `studio wp azuresync mailprotokoll [--anzahl=<n>] [--format=<format>]`
+
+Gibt die letzten Einträge des Mail-Protokolls aus (Standard: 20, `table`). Formate: `table`, `csv`, `json`. Spalten:
+`id`, `zeitpunkt`, `ausloeser`, `status`, `verfahren`, `absender`, `empfaenger`, `betreff`, `anhaenge`, `groesse`,
+`dauer_ms`, `meldung`.
 
 ### `studio wp azuresync protokoll [--anzahl=<n>] [--format=<format>]`
 
@@ -148,6 +164,12 @@ den Attributen, nie Profildaten.
 | `hbaes-azuresync/profil` („Entra-Profil“) | `benutzerId` (int, 0 = Autor des Beitrags) | stellt `hbaes-azuresync/benutzerId` bereit, nutzt `postId` | `<div class="wp-block-hbaes-azuresync-profil">` mit den Unterblöcken. Nichts, wenn es keinen Benutzer gibt, er deaktiviert ist oder alle Unterblöcke leer sind |
 | `hbaes-azuresync/profilfeld` („Entra-Profilfeld“, nur innerhalb von `profil`) | `feld` (`name`, `foto`, `position`, `abteilung`, `telefon`, `mobiltelefon`, `adresse`, `manager`), `beschriftung` (bool), `groesse` (Foto 16–512 px, Standard 96), `verlinken` (Telefon als `tel:`-Link, Standard an) | nutzt `hbaes-azuresync/benutzerId`, `postId` | `<div class="… hbaes-azuresync-feld-<feld>">`, optional mit `<span class="hbaes-azuresync-beschriftung">`. Nichts bei leerem Wert |
 
+**Vorschau im Editor:** `GET /wp-json/hbaes-azuresync/v1/profil` mit `benutzer` (ID) oder `beitrag` (ID, dann dessen
+Autor, nur wenn der Betrachter den Beitrag bearbeiten darf). Berechtigung `edit_posts`. Antwort
+`{ "gefunden": bool, "felder": { name, position, …, manager: HTML wie im Frontend }, "foto": Avatar-URL }`.
+Deaktivierte Benutzer: `gefunden` = `false`. Das Skript nutzt `wp-api-fetch` und hält die Antworten je Benutzer im
+Speicher.
+
 Jedes Feld ist als Variation eingetragen und erscheint im Inserter einzeln. Unterstützt werden Farben, Abstände,
 Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung des Editor-Skripts liegt als
 `languages/hbaes-azuresync-<locale>-<md5>.json` vor.
@@ -163,6 +185,8 @@ Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung
 | `hbaes_azuresync_hat_inhalte` | Filter | `bool $inhalte`, `int $benutzer_id` | Vor dem Löschen eines deaktivierten Benutzers (`deaktivierte_loeschen`). `true` = hat Inhalte, wird nicht gelöscht |
 | `hbaes_azuresync_loeschfrist` | Filter | `int $sekunden` (aus `loeschfrist_tage`, Standard 30 Tage) | Vor dem Löschen deaktivierter Benutzer. Mindestdauer seit der Deaktivierung |
 | `hbaes_azuresync_drosselung_wartezeit` | Filter | `int $sekunden`, `int $code`, `int $versuch`, `string $url` | Vor jeder Wiederholung nach 429/503/504. Wartezeit (1–30 s), 0 = sofort wiederholen (Tests) |
+| `hbaes_azuresync_drosselung_budget` | Filter | `int $sekunden` (Standard 60) | Höchste Wartezeit je Vorgang (Abgleich, Einzelabgleich, Mail). Darüber Abbruch statt Warten |
+| `hbaes_azuresync_nachlauf` | Cron-Action (einmalig) | – | Nach einem durch Drosselung abgebrochenen Abgleich (Auslöser `cron`, `admin`, `cli`, `nachlauf`). Abgleich mit Auslöser `nachlauf` |
 | `hbaes_azuresync_foto_intervall` | Filter | `int $sekunden` | Vor jeder Foto-Prüfung. Mindestabstand zwischen zwei Prüfungen (0 = immer) |
 | `hbaes_azuresync_verknuepfte_benutzer` | Filter | `array<int,string> $zuordnung` (Benutzer-ID → Objekt-ID) | Vor „fehlende deaktivieren“. Nur die zurückgegebenen Benutzer werden geprüft |
 | `hbaes_azuresync_cron` | Cron-Action | – | Je nach Intervall. Führt den Abgleich mit Auslöser `cron` aus |
@@ -181,10 +205,16 @@ Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung
 | `show_user_profile`, `edit_user_profile` | 10 | Abschnitt „Microsoft Entra ID“ im Profil (nur Backend) |
 | `wp_login` | 10 | Einzelabgleich, wenn `bei_login_aktualisieren` aktiv ist und die Zugangsdaten vollständig sind |
 | `login_form`, `login_form_azuresync_sso`, `wp_login_errors` | 10 | SSO: Button, Start/Rückruf, Fehlermeldung (nur bei `sso_aktiv`) |
+| `attach_session_information` | 10 | SSO: `sid` von Microsoft in der neuen Sitzung merken |
+| `logout_redirect` | 100 | Nach der Abmeldung zum Logout von Microsoft (nur bei SSO-Sitzung und `sso_abmelden`) |
+| `login_form_azuresync_abmelden` | 10 | Front-Channel-Logout von Microsoft (nur bei `sso_abmelden`) |
+| `rest_api_init` | 10 | REST-Route `hbaes-azuresync/v1/profil` |
+| `manage_users_columns`, `manage_users_custom_column` | 10 | Spalte *Entra ID* in der Benutzerliste |
 | `init` | 10 | Textdomain `hbaes-azuresync` aus `languages/` laden |
 | `add_option_hbaes_azuresync_einstellungen`, `update_option_hbaes_azuresync_einstellungen` | 10 | Cron neu planen |
 | `admin_menu`, `admin_init`, `admin_post_hbaes_azuresync_ausfuehren`, `admin_post_hbaes_azuresync_testmail` | 10 | Seite, Settings API, Button-Aktionen |
 | `pre_wp_mail` | 10 | PHPMailer-Instanz durch `GraphMailer` ersetzen bzw. zurücksetzen (Rückgabewert unverändert) |
+| `wp_mail_failed` | 10 | Fehler vor dem Versand ins Mail-Protokoll (nur wenn noch nicht protokolliert) |
 | `send_email_change_email` | – | Während eines Profilabgleichs vorübergehend `false` |
 
 ## Optionen
@@ -215,6 +245,7 @@ Option `hbaes_azuresync_einstellungen` (Array, Autoload aus), bereinigt durch `E
 | `foto_intervall_stunden` | int | `6` | 0–168. Profilfoto höchstens so oft bei Graph prüfen, 0 = bei jedem Lauf |
 | `profilfoto_uebernehmen` | bool | `true` | Checkbox. Aus: keine Foto-Abfragen, gespeicherte Fotos werden nicht als Avatar verwendet |
 | `sso_aktiv` | bool | `false` | Checkbox (Tab *Konfiguration*). Button „Mit Microsoft anmelden“ auf `wp-login.php` |
+| `sso_abmelden` | bool | `true` | Checkbox (Tab *Konfiguration*). Abmeldung in beide Richtungen (WordPress → Microsoft, Front-Channel-Logout) |
 | `mail_aktiv` | bool | `false` | Checkbox (Tab *E-Mail*). `wp_mail()` über Graph senden |
 | `mail_absender` | string | `''` | Absenderpostfach (`sanitize_email()`, klein). Ohne gültige Adresse ist der Versand über Graph aus |
 | `mail_gesendete_speichern` | bool | `true` | Checkbox. `saveToSentItems` beim Versand |
@@ -262,7 +293,7 @@ array(
 |---|---|
 | `erfolg` | Ohne Fehler durchgelaufen |
 | `teilweise` | Durchgelaufen, aber einzelne Benutzer mit Fehler oder leere Graph-Antwort |
-| `fehler` | `GraphFehler` (Anmeldung, Verbindung, API). Es wurde nichts geändert |
+| `fehler` | `GraphFehler` (Anmeldung, Verbindung, API, Drosselung). Es wurde nichts geändert |
 | `uebersprungen` | Ein anderer Lauf hält die Sperre |
 
 ## PHP-Dienste
@@ -313,7 +344,20 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `->protokoll->schreiben( string $ausloeser, array $ergebnis )` | `int` | Eintrag schreiben, gibt die ID zurück (0 bei Fehler) |
 | `->mailversand->aktiv()` | `bool` | Versand über Graph an, Zugangsdaten vollständig und Absenderpostfach gültig |
 | `->mailversand->testmail( string $an )` | `true\|string` | Testmail über `wp_mail()`, sonst die Fehlermeldung |
-| `->mailversand->nachricht( PHPMailer $mailer, string $postfach )` | `array` | Graph-Ressource `message` aus einer befüllten PHPMailer-Instanz. Wirft `RuntimeException` bei Anhängen über 3 MB |
+| `->mailversand->nachricht( PHPMailer $mailer, string $postfach, bool $mit_anhaengen = true )` | `array` | Graph-Ressource `message` aus einer befüllten PHPMailer-Instanz. Wirft `RuntimeException` bei Anhängen über 3 MB (nur mit `$mit_anhaengen`) |
+| `->graph->mail_mit_upload_senden( string $postfach, array $nachricht, array $anhaenge )` | `void` | Entwurf, Anhänge (direkt bzw. Upload-Session), senden, bei Fehler Entwurf löschen. `$anhaenge`: `name`, `typ`, `daten`, `inline`, `cid`. Wirft `GraphFehler` |
+| `->mailprotokoll->schreiben( array $eintrag )` / `->letzte( int $anzahl = 50 )` | `int` / `object[]` | Mail-Protokoll schreiben bzw. lesen (neueste zuerst) |
+| `->graph->wartezeit_zuruecksetzen()` | `void` | Wartezeit-Budget für einen neuen Vorgang zurücksetzen |
+| `GraphFehler::wiederholen_nach()` | `int` | Sekunden bis zu einem neuen Versuch (nur bei Abbruch wegen Drosselung, sonst 0) |
+| `Synchronisierung::nachlauf_planen( int $sekunden )` | `int` | Nachlauf planen (mindestens 60 s, nur einer zugleich), Zeitpunkt zurück |
+| `->graph->signaturschluessel( bool $neu = false )` | `array<string,string>` | Signaturschlüssel des Mandanten (kid → PEM), Cache 1 Tag. Wirft `GraphFehler` |
+| `GraphClient::rsa_pem( string $n, string $e )` | `string` | Öffentlicher RSA-Schlüssel als PEM aus Modulus und Exponent (Binärdaten) |
+| `->sso->abmelde_weiterleitung( string $ziel )` | `string` | Ziel nach der Abmeldung (Logout von Microsoft bei SSO-Sitzung) |
+| `->sso->frontchannel_abmelden( string $sid, string $iss = '' )` | `int` | Sitzungen mit dieser `sid` beenden, Anzahl zurück |
+| `Sso::abmelde_uri()` / `Sso::abmelde_ziel()` | `string` | Front-Channel-Logout-URL bzw. Rücksprung nach der Abmeldung (beide in Entra ID eintragen) |
+| `Profilblock::vorschau( ?WP_User $benutzer )` | `array` | Daten für die Vorschau im Editor (`gefunden`, `felder`, `foto`) |
+| `->einstellungen->verwaltete_rollen()` | `string[]` | Von der Rollenzuordnung verwaltete Rollen (zugeordnete und Standardrolle), leer ohne Zuordnung |
+| `->profilfelder->verwaltete_rollen( WP_User $benutzer )` | `array` | `zuordnung` (Rollen per Zuordnung) und `azure` (Azure-Rollen) eines Benutzers |
 | `->graph->mail_senden( string $postfach, array $nachricht, bool $speichern )` | `void` | `POST /users/{postfach}/sendMail`. Wirft `GraphFehler` |
 
 Internes Benutzerformat (`normalisieren()`):
@@ -368,6 +412,12 @@ POST https://login.microsoftonline.com/{mandant_id}/oauth2/v2.0/token
 | ETag des Profilfotos | `GET /v1.0/users/{objekt_id}/photo` (404 `ImageNotFound` = kein Foto) |
 | Profilfoto | `GET /v1.0/users/{objekt_id}/photo/$value` (nur bei geändertem ETag) |
 | E-Mail senden | `POST /v1.0/users/{mail_absender}/sendMail` mit JSON `{ message, saveToSentItems }`, Antwort 202 |
+| Entwurf (Anhänge über 3 MB) | `POST /v1.0/users/{mail_absender}/messages` (Antwort mit `id`) |
+| Anhang bis 3 MB | `POST /v1.0/users/{mail_absender}/messages/{id}/attachments` (`fileAttachment`) |
+| Upload-Session | `POST …/messages/{id}/attachments/createUploadSession` mit `AttachmentItem` (`attachmentType`, `name`, `size`, `contentType`, `isInline`, `contentId`), dann `PUT {uploadUrl}` je Teil mit `Content-Range`, ohne `Authorization` |
+| Entwurf senden / löschen | `POST …/messages/{id}/send` (202) bzw. `DELETE …/messages/{id}` bei Fehlern |
+| Signaturschlüssel (SSO) | `GET https://login.microsoftonline.com/{mandant_id}/discovery/v2.0/keys` (ohne Token) |
+| Abmeldung (SSO) | Browser: `GET https://login.microsoftonline.com/{mandant_id}/oauth2/v2.0/logout?post_logout_redirect_uri=…` |
 
 `<Felder>` = `id,displayName,givenName,surname,mail,userPrincipalName,accountEnabled,businessPhones,mobilePhone,jobTitle,department,streetAddress,postalCode,city,state,country`.
 
@@ -376,9 +426,11 @@ Mit `$expand` liefert Graph höchstens 100 Benutzer je Seite (`$top=999` wird ge
 
 **Drosselung und vorübergehende Fehler:** Bei 429 und 503 (bei `GET` auch 504) wiederholt `GraphClient` die Anfrage
 bis zu dreimal (`MAX_WIEDERHOLUNGEN`). Gewartet wird so lange, wie der Header `Retry-After` verlangt (Sekunden oder
-HTTP-Datum), sonst 2, 4 und 8 Sekunden, jeweils 1–30 s (`MAX_WARTEZEIT`, Filter
-`hbaes_azuresync_drosselung_wartezeit`). `sendMail` wird bei 504 nicht wiederholt, weil die Mail dann schon verschickt
-sein kann. Bleibt der Fehler, wirft der Client `GraphFehler` mit dem Zusatz „(nach 3 Wiederholungen)“.
+HTTP-Datum), sonst 2, 4 und 8 Sekunden (Filter `hbaes_azuresync_drosselung_wartezeit`). Verlangt Graph mehr als 30 s
+(`MAX_WARTEZEIT`) oder würde die Wartezeit des Vorgangs 60 s überschreiten (`MAX_WARTEZEIT_GESAMT`, Filter
+`hbaes_azuresync_drosselung_budget`), bricht der Client sofort mit `GraphFehler` ab (`wiederholen_nach()`), der Abgleich
+plant dann einen Nachlauf. `sendMail` und andere `POST` werden bei 504 nicht wiederholt, weil die Mail dann schon
+verschickt sein kann. Bleibt der Fehler, wirft der Client `GraphFehler` mit dem Zusatz „(nach 3 Wiederholungen)“.
 
 Die Rollenzuordnung braucht beim vollständigen Abgleich eine Abfrage `transitiveMembers` je zugeordneter Gruppe, bei
 der Anmeldung keine zusätzliche (die Gruppen des Benutzers werden einmal geholt und für beides verwendet).
@@ -391,7 +443,8 @@ der Anmeldung keine zusätzliche (die Gruppen des Benutzers werden einmal geholt
 | `GroupMember.Read.All` | wenn `gruppe_id` gesetzt, `gruppen_als_rollen` aktiv oder eine Rollenzuordnung eingetragen ist |
 | `openid`, `profile`, `email` (delegiert) | nur für SSO. Dazu die Redirect-URI unter *Authentifizierung → Web* eintragen |
 | `ProfilePhoto.Read.All` | nur falls der Mandant Profilfotos mit `User.Read.All` nicht freigibt (Fehler 403 bei „Profilfoto: …“) |
-| `Mail.Send` | nur bei `mail_aktiv`. Erlaubt das Senden als jedes Postfach, in Exchange Online auf das Absenderpostfach beschränken (RBAC for Applications bzw. Application Access Policy) |
+| `Mail.Send` | nur bei `mail_aktiv`. Nicht in Entra ID erteilen (gilt dort für jedes Postfach), sondern per RBAC for Applications als Exchange-Rolle `Application Mail.Send` nur für das Absenderpostfach (Management Scope). Entra ID und Exchange addieren ihre Rechte |
+| `Mail.ReadWrite` | nur für Anhänge über 3 MB (Entwurf und Upload-Session). Ebenso nur als Exchange-Rolle `Application Mail.ReadWrite` mit demselben Scope, nicht in Entra ID. Fehlt sie, scheitern nur diese Mails. Befehle im README (Installation, Schritt 7) |
 
 ## Fehlermeldungen
 
@@ -405,9 +458,13 @@ der Anmeldung keine zusätzliche (die Gruppen des Benutzers werden einmal geholt
 | `Rollenzuordnung: Graph-Fehler …: … – Rollen werden in diesem Lauf nur ergänzt, nicht angepasst.` | Mitglieder einer zugeordneten Gruppe nicht lesbar (Gruppe gelöscht, `GroupMember.Read.All` fehlt). Status `teilweise`, es wird keine Rolle entzogen |
 | `Gruppen als Rollen ist ausgeschaltet und die Rollenzuordnung ist leer.` | Nur Gruppenabgleich ohne etwas zu tun (Status `fehler`) |
 | `Rollenzuordnung: <n> ungültige Zeile(n) verworfen …` (Hinweis beim Speichern) | Gruppe keine Objekt-ID, Rolle unbekannt, `administrator` oder Azure-Rolle |
-| `E-Mail an <Empfänger> („<Betreff>“): Graph-Fehler 403: … Mail.Send …` (Auslöser `mail`) | `Mail.Send` fehlt, keine Administratorzustimmung, oder eine Exchange-Zugriffsrichtlinie erlaubt das Postfach nicht |
-| `E-Mail an … : Graph-Fehler 404: …` | Absenderpostfach gibt es nicht bzw. es hat keine Exchange-Online-Lizenz |
-| `E-Mail an … : Anhänge sind größer als 3 MB (Grenze von Graph).` | Anhänge zu groß, die Mail wird nicht gesendet |
+| `Graph-Fehler 403: … Mail.Send …` (Mail-Protokoll, Status `fehler`) | `Mail.Send` fehlt, keine Administratorzustimmung, oder eine Exchange-Zugriffsrichtlinie erlaubt das Postfach nicht |
+| `Graph-Fehler 403: … Mail.ReadWrite …` (Mail-Protokoll, Verfahren `upload`) | Anhänge über 3 MB ohne `Mail.ReadWrite` bzw. ohne Freigabe für das Postfach. Der Entwurf wird gelöscht |
+| `Graph-Fehler 404: …` (Mail-Protokoll) | Absenderpostfach gibt es nicht bzw. es hat keine Exchange-Online-Lizenz |
+| `Anhänge sind größer als 150 MB (Grenze von Exchange Online).` (Mail-Protokoll) | Anhänge zu groß, die Mail wird nicht gesendet |
+| `Vor dem Versand: …` (Mail-Protokoll) | `wp_mail()` scheiterte vor Graph, z. B. an einer ungültigen Adresse |
+| `Graph-Fehler 429: Microsoft Graph drosselt die Anfragen (Retry-After <n> s, schon <m> s gewartet) – abgebrochen statt zu warten.` | Graph verlangt mehr als 30 s Pause oder das Budget von 60 s ist verbraucht. Bei Cron, Button und WP-CLI folgt ein Nachlauf |
+| `Graph drosselt: Nachlauf geplant für <Zeit> UTC.` (Hinweis) | Der Abgleich wird zu diesem Zeitpunkt per Cron wiederholt |
 | `Es läuft bereits eine Synchronisierung.` | Sperre gesetzt (Status `uebersprungen`) |
 | `Graph lieferte keine Benutzer – Deaktivierung fehlender Benutzer übersprungen.` | Leere Antwort bei aktivem `fehlende_deaktivieren` |
 | `<upn>: keine gültige E-Mail-Adresse` | Neuer Benutzer ohne verwertbare `mail` bzw. UPN |
@@ -421,7 +478,7 @@ der Anmeldung keine zusätzliche (die Gruppen des Benutzers werden einmal geholt
 | `White-/Blacklist schließt alle Gruppen aus – Azure-Rollen nicht verändert.` | Keine Gruppe passiert die Listen, es wird nichts gelöscht |
 | `Die Anmeldung mit Microsoft ist abgelaufen oder ungültig. …` (`sso_status`) | SSO-Rückruf ohne gültigen state (älter als 10 min, schon verwendet, anderer Browser) |
 | `Die Anmeldung bei Microsoft wurde abgebrochen oder abgelehnt.` (`sso_microsoft`) | Microsoft lieferte `error` (z. B. Abbruch, fehlende Zustimmung, falsche Redirect-URI) |
-| `Die Antwort von Microsoft konnte nicht bestätigt werden.` (`sso_token`) | Code-Einlösung gescheitert oder ID-Token passt nicht (aud, iss, tid, exp, nonce) |
+| `Die Antwort von Microsoft konnte nicht bestätigt werden.` (`sso_token`) | Code-Einlösung gescheitert oder ID-Token passt nicht (Signatur, Schlüssel nicht abrufbar, aud, iss, tid, exp, nonce) |
 | `Für dieses Microsoft-Konto gibt es kein WordPress-Konto.` (`sso_kein_konto`) | Kein Konto und Anlegen nicht erlaubt (Filter, „Neue Benutzer anlegen“ aus, inaktiv) |
 | `Microsoft Entra ID ist gerade nicht erreichbar. …` (`sso_nicht_verfuegbar`) | Graph-Fehler beim Anlegen per SSO |
 | `Dieses Konto ist in Microsoft Entra ID deaktiviert.` | Anmeldeversuch eines deaktivierten Benutzers (`WP_Error` `hbaes_azuresync_deaktiviert`) |

@@ -120,8 +120,36 @@ az_pruefen( (bool) preg_match( '#hbaes-azuresync-feld-foto[^>]*>\s*<img[^>]+(wid
 $html = az_block( array( array( 'feld' => 'name' ), array( 'feld' => 'position' ) ), $ben_id );
 az_pruefen( str_contains( $html, 'Ben Test' ) && str_contains( $html, 'Trainer' ) && ! str_contains( $html, 'Anna' ), 'Gewählter Benutzer Ben statt Autor' );
 
+// Vorschau im Editor über die REST-Route (nur mit edit_posts).
+$rest = static function ( array $parameter ): WP_REST_Response {
+	$anfrage = new WP_REST_Request( 'GET', '/hbaes-azuresync/v1/profil' );
+	$anfrage->set_query_params( $parameter );
+	return rest_do_request( $anfrage );
+};
+wp_set_current_user( 0 );
+az_pruefen( in_array( $rest( array( 'benutzer' => $anna_id ) )->get_status(), array( 401, 403 ), true ), 'REST-Vorschau ohne Anmeldung abgelehnt' );
+$abo_id = wp_insert_user(
+	array(
+		'user_login' => 'aztest_abo',
+		'user_pass'  => wp_generate_password(),
+		'user_email' => 'aztest_abo@example.test',
+		'role'       => 'subscriber',
+	)
+);
+wp_set_current_user( $abo_id );
+az_pruefen( 403 === $rest( array( 'benutzer' => $anna_id ) )->get_status(), 'REST-Vorschau ohne edit_posts abgelehnt' );
+wp_set_current_user( $ben_id ); // Autor (edit_posts), darf Annas Beitrag aber nicht bearbeiten.
+$daten = $rest( array( 'benutzer' => $anna_id ) )->get_data();
+az_pruefen( true === $daten['gefunden'] && 'Kassenwartin' === $daten['felder']['position'] && str_contains( $daten['felder']['telefon'], 'tel:+4989123' ), 'REST-Vorschau: Felder wie im Frontend' );
+az_pruefen( 'Bernd &lt;Boss&gt;' === $daten['felder']['manager'] && '' === $daten['felder']['abteilung'] && '' !== $daten['foto'], 'REST-Vorschau: escaped, leere Felder leer, Foto-URL' );
+az_pruefen( false === $rest( array( 'beitrag' => $beitrag_id ) )->get_data()['gefunden'], 'REST-Vorschau: Autor fremder Beiträge nur mit edit_post' );
+wp_set_current_user( $anna_id );
+az_pruefen( 'Anna Test' === $rest( array( 'beitrag' => $beitrag_id ) )->get_data()['felder']['name'], 'REST-Vorschau: ohne Benutzer der Autor des eigenen Beitrags' );
+wp_set_current_user( 0 );
+
 // Deaktivierte Benutzer werden nie angezeigt.
 update_user_meta( $anna_id, Synchronisierung::META_DEAKTIVIERT, 1 );
+az_pruefen( false === \Hbaes\AzureSync\Profilblock::vorschau( \Hbaes\AzureSync\Profilblock::benutzer( $anna_id, array() ) )['gefunden'], 'REST-Vorschau: deaktivierte Benutzer nicht gefunden' );
 $html = az_block( array( array( 'feld' => 'name' ), array( 'feld' => 'position' ) ) );
 az_pruefen( '' === trim( $html ), 'Deaktivierte Anna: keine Ausgabe' );
 

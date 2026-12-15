@@ -6,12 +6,12 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.5.0 |
+| Version | 1.6.0 |
 | Schema-Version | 3 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
 | Benötigt | Plugin [Members](https://wordpress.org/plugins/members/) (mehrere Rollen je Benutzer, Rechte für die Azure-Rollen) |
-| Entra ID | App-Registrierung in Entra ID mit der Anwendungsberechtigung `User.Read.All` (für Gruppen zusätzlich `GroupMember.Read.All`, für den Mailversand `Mail.Send`), für SSO die Redirect-URI und die delegierten Berechtigungen `openid`, `profile`, `email` |
+| Entra ID | App-Registrierung in Entra ID mit der Anwendungsberechtigung `User.Read.All` (für Gruppen zusätzlich `GroupMember.Read.All`), für den Mailversand `Mail.Send` und für Anhänge über 3 MB `Mail.ReadWrite`, beide als Exchange-Rolle auf das Absenderpostfach beschränkt (siehe [Installation](#installation), Schritt 7), für SSO die Redirect-URI und die delegierten Berechtigungen `openid`, `profile`, `email` |
 | Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
 | Sprache | Deutsch, Englisch (`en_US`) |
 | Dokumentation | [Architektur und DB-Schema](docs/architecture.md), [Schnittstellen](docs/api-spec.md), [Roadmap](docs/roadmap.md) |
@@ -30,14 +30,16 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   Gruppe (Auswahl aus den Gruppen in Entra ID) und einer Rolle. Mitglieder (auch über verschachtelte Gruppen) bekommen
   die Rolle, beim Austritt wird sie entzogen. Wer keine zugeordnete Rolle hat, bekommt die Standardrolle. Von Hand
   vergebene andere Rollen, Azure-Rollen und Administratoren bleiben unverändert. Ohne Zuordnung werden vorhandene Rollen
-  nicht angepasst.
+  nicht angepasst. Im Benutzerprofil („Verwaltete Rollen“) und in der Spalte *Entra ID* der Benutzerliste steht, welche
+  Rollen der Abgleich setzt, damit niemand sie von Hand ändert und sich über den nächsten Abgleich wundert.
 - **Profilfelder:** Position, Abteilung, Telefon, Mobiltelefon, Adresse (Straße, PLZ, Ort, Bundesland, Land) und
   Manager werden übernommen. Sie stehen schreibgeschützt im Benutzerprofil unter „Microsoft Entra ID“, der Manager mit
   Link auf sein WordPress-Konto.
 - **Block „Entra-Profil“:** Zeigt das Profil eines Benutzers im Frontend, standardmäßig das des Beitragsautors oder das
   eines gewählten Benutzers. Jede Angabe (Name, Foto, Position, Abteilung, Telefon, Mobiltelefon, Adresse, Manager) ist
   ein eigener Unterblock, den man einfügt, verschiebt oder entfernt, optional mit Beschriftung. Telefonnummern werden als
-  `tel:`-Links ausgegeben. Deaktivierte Benutzer und leere Angaben erscheinen nicht.
+  `tel:`-Links ausgegeben. Deaktivierte Benutzer und leere Angaben erscheinen nicht. Der Editor zeigt die echten Werte
+  als Vorschau (REST-Route, nur für Benutzer mit `edit_posts`).
 - **Profilfoto als Profilbild** (Prüfung bei Graph höchstens alle 6 Stunden, einstellbar): Das Foto aus Entra ID wird als WordPress-Profilbild (Avatar) verwendet, also überall,
   wo WordPress Avatare zeigt (Kommentare, Autorenboxen, Backend). Es wird auf 256×256 zugeschnitten und nur neu geladen,
   wenn es sich in Entra ID geändert hat. Abschaltbar in den Einstellungen.
@@ -61,12 +63,16 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
     sind und keine Beiträge (alle Typen und Status) und keine Kommentare haben. Die Option ist standardmäßig aus.
 - **Anmeldung mit Microsoft (SSO):** Button „Mit Microsoft anmelden“ auf der Anmeldeseite (OpenID Connect mit PKCE),
   die Passwortanmeldung bleibt bestehen. Fehlt das WordPress-Konto, wird es nach denselben Regeln wie beim Abgleich
-  angelegt bzw. verknüpft.
+  angelegt bzw. verknüpft. Die Signatur des ID-Tokens wird mit den Schlüsseln des Mandanten geprüft (JWKS). Optional
+  Abmeldung in beide Richtungen: Abmelden in WordPress meldet auch bei Microsoft ab, Abmelden bei Microsoft beendet die
+  WordPress-Sitzung (Front-Channel-Logout).
 - **E-Mail über Microsoft Graph:** Alle Mails von WordPress und Plugins (`wp_mail()`) gehen über Graph aus einem
-  Exchange-Online-Postfach statt über den Server, mit Empfängern, Cc, Bcc, HTML und Anhängen (zusammen bis 3 MB).
+  Exchange-Online-Postfach statt über den Server, mit Empfängern, Cc, Bcc, HTML und Anhängen (bis 3 MB direkt, bis
+  150 MB als Entwurf mit Upload-Session).
   Absender ist immer das Postfach, eine abweichende Absenderadresse (z. B. aus einem Kontaktformular) wird zur
   Antwortadresse. Optional landen die Mails in *Gesendete Elemente*. Scheitert der Versand, gibt es keinen Rückfall auf
-  den Server, der Fehler steht im Protokoll. Mit Button *Testmail senden*.
+  den Server. Jede Mail steht im eigenen *Mail-Protokoll* (Empfänger, Betreff, Anhänge, Verfahren, Dauer, Fehler, nie
+  der Inhalt). Mit Button *Testmail senden*.
 - **Auslöser:**
   - automatisch per WP-Cron (stündlich, zweimal täglich oder täglich),
   - im Backend per Button,
@@ -77,8 +83,10 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   festgehalten. Dazu kommen Einzelheiten: wer angelegt, aktualisiert (mit Grund, z. B. „Nachname, Foto, Rollen“),
   deaktiviert, reaktiviert oder gelöscht wurde und wem welche Rollen bzw. Azure-Rollen zugewiesen oder entzogen wurden. Einträge werden nach 3 Monaten automatisch gelöscht (täglicher Cron).
 - **Drosselung:** Antwortet Graph mit 429 (zu viele Anfragen) oder 503, wartet das Plugin die verlangte Zeit
-  (`Retry-After`, höchstens 30 Sekunden, sonst 2, 4, 8 Sekunden) und versucht es bis zu dreimal erneut. Bei 504 nur für
-  Abfragen, nicht beim Mailversand.
+  (`Retry-After`, sonst 2, 4, 8 Sekunden) und versucht es bis zu dreimal erneut. Bei 504 nur für Abfragen, nicht beim
+  Mailversand. Verlangt Graph mehr als 30 Sekunden oder wurde in einem Vorgang schon 60 Sekunden gewartet, bricht das
+  Plugin ab statt zu blockieren. Ein Abgleich per Cron, Button oder WP-CLI plant dann einen **Nachlauf** nach der
+  verlangten Zeit.
 - **White-/Blacklists für Benutzer und Gruppen:** Mehrere Einträge mit Platzhaltern `*` oder `%`, z. B. `*#EXT#*`
   (Gäste), `raum-*` oder `*@firma.de`. Benutzer werden mit UPN, E-Mail und Anzeigename verglichen, Gruppen mit Name
   und Objekt-ID. Ist eine Whitelist gefüllt, kommen nur passende Einträge durch, die Blacklist hat immer Vorrang.
@@ -134,13 +142,44 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
 
 6. **Optional SSO:** Auf dem Tab *Konfiguration* die angezeigte Redirect-URI kopieren und in der App-Registrierung unter
    *Authentifizierung → Plattform hinzufügen → Web* eintragen. Unter *API-Berechtigungen* die delegierten Berechtigungen
-   `openid`, `profile` und `email` hinzufügen (meist schon vorhanden). Dann *SSO* einschalten.
+   `openid`, `profile` und `email` hinzufügen (meist schon vorhanden). Dann *SSO* einschalten. Für die Abmeldung in
+   beide Richtungen zusätzlich die *Redirect-URI nach Abmeldung* als weitere Redirect-URI (Web) und die
+   *Front-Channel-Logout-URL* unter *Authentifizierung* eintragen (beide stehen auf dem Tab, die Logout-URL nur mit
+   HTTPS).
 
-7. **Optional E-Mail über Graph:** In der App-Registrierung die Anwendungsberechtigung `Mail.Send` hinzufügen und die
-   Administratorzustimmung erteilen. `Mail.Send` erlaubt der App, als **jedes** Postfach des Mandanten zu senden. In
-   Exchange Online deshalb auf das Absenderpostfach beschränken (*RBAC for Applications*, früher *Application Access
-   Policy*). Dann auf dem Tab *E-Mail* den Versand einschalten, das Postfach eintragen, speichern und eine Testmail
-   senden.
+7. **Optional E-Mail über Graph:** Die App braucht `Mail.Send` (Senden) und für Anhänge über 3 MB `Mail.ReadWrite`
+   (Entwurf und Upload-Session). Als Anwendungsberechtigung in Entra ID gelten beide für **jedes** Postfach des
+   Mandanten. Deshalb vergibt man sie mit *RBAC for Applications* in Exchange Online nur für das Absenderpostfach und
+   **nicht** in Entra ID: Entra ID und Exchange addieren ihre Rechte, eine Erteilung in Entra ID hebt die Beschränkung
+   also auf. Fehlt `Mail.ReadWrite`, scheitern nur Mails mit großen Anhängen (Eintrag im Mail-Protokoll, Verfahren
+   `upload`). Ablauf in PowerShell mit dem Modul `ExchangeOnlineManagement`, als Exchange-Administrator:
+
+   ```powershell
+   Connect-ExchangeOnline
+
+   # Einmalig: Service Principal der App in Exchange anlegen.
+   # AppId = Client-ID, ObjectId = Objekt-ID der Unternehmensanwendung (nicht der App-Registrierung).
+   New-ServicePrincipal -AppId <Client-ID> -ObjectId <Objekt-ID der Unternehmensanwendung> -DisplayName "Azure-Sync"
+
+   # Einmalig: Bereich, der nur das Absenderpostfach umfasst.
+   New-ManagementScope -Name "Azure-Sync Absender" -RecipientRestrictionFilter "PrimarySmtpAddress -eq 'absender@firma.de'"
+
+   # Rollen auf diesen Bereich beschränkt zuweisen.
+   New-ManagementRoleAssignment -App <Client-ID> -Role "Application Mail.Send"      -CustomResourceScope "Azure-Sync Absender"
+   New-ManagementRoleAssignment -App <Client-ID> -Role "Application Mail.ReadWrite" -CustomResourceScope "Azure-Sync Absender"
+
+   # Prüfen: beim Absenderpostfach InScope = True, bei jedem anderen Postfach False.
+   Test-ServicePrincipalAuthorization -Identity <Client-ID> -Resource absender@firma.de
+   Test-ServicePrincipalAuthorization -Identity <Client-ID> -Resource anderes-postfach@firma.de
+   ```
+
+   Gibt es Service Principal und Bereich schon (z. B. von `Mail.Send`), reicht die Zeile mit `Application
+   Mail.ReadWrite`. Den Namen des Bereichs zeigt `Get-ManagementRoleAssignment -RoleAssignee <Client-ID> | Format-Table
+   Name, Role, CustomResourceScope`. In der App-Registrierung unter *API-Berechtigungen* dürfen danach weder `Mail.Send`
+   noch `Mail.ReadWrite` als Anwendungsberechtigung stehen. Neue Zuweisungen wirken nach 30 Minuten bis 2 Stunden.
+
+   Dann auf dem Tab *E-Mail* den Versand einschalten, das Postfach eintragen, speichern und eine Testmail senden. Die
+   Testmail hat keinen Anhang, sie prüft nur `Mail.Send`.
 
 8. **Probelauf** starten und das Ergebnis prüfen. Erst dann *Jetzt synchronisieren* bzw. den automatischen Abgleich
    einschalten.
@@ -151,14 +190,14 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
 
 ## Bedienung
 
-**Backend:** *Einstellungen → Azure-Sync* hat vier Tabs: *Konfiguration* (Zugangsdaten, SSO), *Synchronisierung*
-(Einstellungen, Listen, Buttons *Jetzt synchronisieren* und *Probelauf*), *E-Mail* (Versand über Graph, Testmail) und
-*Protokoll* (die letzten 50 Einträge). Zugriff haben nur Benutzer mit `manage_options`.
+**Backend:** *Einstellungen → Azure-Sync* hat fünf Tabs: *Konfiguration* (Zugangsdaten, SSO, Abmeldung),
+*Synchronisierung* (Einstellungen, Listen, Buttons *Jetzt synchronisieren* und *Probelauf*), *E-Mail* (Versand über
+Graph, Testmail), *Protokoll* (die letzten 50 Abgleiche) und *Mail-Protokoll* (die letzten 50 Mails). Zugriff haben nur Benutzer mit `manage_options`.
 
 **Block:** Im Editor *Entra-Profil* einfügen (Suche „Entra“ oder „Profil“). In der Seitenleiste wählt man den
 Benutzer, leer bedeutet „Autor des Beitrags“ (auch in Vorlagen wie *Einzelner Beitrag*). Vorbelegt sind Foto, Name,
-Position und Telefon, weitere Angaben fügt man über den Block-Inserter im Profil hinzu. Der Editor zeigt Platzhalter,
-die echten Werte erscheinen im Frontend.
+Position und Telefon, weitere Angaben fügt man über den Block-Inserter im Profil hinzu. Der Editor zeigt die echten
+Werte, leere Angaben als Platzhalter.
 
 **WP-CLI** (in WordPress Studio mit `studio wp`, auf einem Server mit `wp`):
 
@@ -169,6 +208,7 @@ studio wp azuresync gruppen [--probelauf]      # nur Gruppenrollen und Rollenzuo
 studio wp azuresync status                     # Konfiguration, nächster und letzter Lauf, E-Mail-Versand
 studio wp azuresync testmail ich@firma.de      # Testmail über Graph
 studio wp azuresync protokoll --anzahl=50 --format=csv
+studio wp azuresync mailprotokoll --anzahl=50  # gesendete und gescheiterte Mails (ohne Inhalt)
 ```
 
 **Status eines Laufs:**
@@ -238,6 +278,21 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.6.0
+
+- Eigenes Mail-Protokoll (Tabelle `hbaes_azuresync_mail_protokoll`, Schema-Version 4, Tab *Mail-Protokoll*, WP-CLI
+  `azuresync mailprotokoll`): jede gesendete und gescheiterte Mail mit Empfängern, Betreff, Anhängen, Verfahren und
+  Dauer, nie mit Inhalt. Auch Fehler vor dem Versand (`wp_mail_failed`). Das Abgleichsprotokoll enthält keine Mails mehr.
+- Anhänge über 3 MB bis 150 MB: Entwurf, Upload-Session in Teilen, Senden (`Mail.ReadWrite`, per RBAC for Applications auf das Absenderpostfach beschränkt).
+  Scheitert ein Schritt, wird der Entwurf gelöscht.
+- Drosselung: Bei `Retry-After` über 30 s oder mehr als 60 s Wartezeit je Vorgang Abbruch statt Blockieren, danach
+  Nachlauf per WP-Cron (Hook `hbaes_azuresync_nachlauf`, Filter `hbaes_azuresync_drosselung_budget`).
+- SSO: Signaturprüfung des ID-Tokens (RS256, Schlüssel des Mandanten aus JWKS, Cache 1 Tag, neu laden bei unbekannter
+  Schlüssel-ID). Abmeldung in beide Richtungen (Option *Abmeldung in beide Richtungen*, Standard an): WordPress → Microsoft
+  per `logout_redirect`, Microsoft → WordPress per Front-Channel-Logout mit `sid`.
+- Rollenzuordnung: Hinweis „Verwaltete Rollen“ im Benutzerprofil und Spalte *Entra ID* in der Benutzerliste.
+- Block *Entra-Profil*: Vorschau mit echten Werten im Editor (REST-Route `hbaes-azuresync/v1/profil`).
 
 ### 1.5.0
 

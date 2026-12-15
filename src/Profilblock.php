@@ -22,6 +22,9 @@ final class Profilblock {
 	/** Felder der Unterblöcke. */
 	public const FELDER = array( 'name', 'foto', 'position', 'abteilung', 'telefon', 'mobiltelefon', 'adresse', 'manager' );
 
+	/** Namensraum der REST-Route für die Vorschau im Editor. */
+	public const REST_NAMENSRAUM = 'hbaes-azuresync/v1';
+
 	/** Grenzen für die Fotogröße in Pixeln. */
 	private const FOTO_MIN = 16;
 	private const FOTO_MAX = 512;
@@ -33,6 +36,77 @@ final class Profilblock {
 	 */
 	public function registrieren(): void {
 		add_action( 'init', array( $this, 'bloecke_registrieren' ) );
+		add_action( 'rest_api_init', array( $this, 'route_registrieren' ) );
+	}
+
+	/**
+	 * REST-Route für die Vorschau im Editor: GET /hbaes-azuresync/v1/profil?benutzer=ID&beitrag=ID (nur mit edit_posts).
+	 *
+	 * @return void
+	 */
+	public function route_registrieren(): void {
+		register_rest_route(
+			self::REST_NAMENSRAUM,
+			'/profil',
+			array(
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => array( $this, 'vorschau_antwort' ),
+				'permission_callback' => static fn(): bool => current_user_can( 'edit_posts' ),
+				'args'                => array(
+					'benutzer' => array(
+						'type'              => 'integer',
+						'default'           => 0,
+						'sanitize_callback' => 'absint',
+					),
+					'beitrag'  => array(
+						'type'              => 'integer',
+						'default'           => 0,
+						'sanitize_callback' => 'absint',
+					),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Antwort der REST-Route: die Feldwerte wie im Frontend (escaptes HTML, Foto als URL).
+	 *
+	 * @param \WP_REST_Request $anfrage Anfrage.
+	 * @return \WP_REST_Response
+	 */
+	public function vorschau_antwort( \WP_REST_Request $anfrage ): \WP_REST_Response {
+		$beitrag = (int) $anfrage->get_param( 'beitrag' );
+		// Autor nur zu Beiträgen, die der Benutzer bearbeiten darf.
+		if ( $beitrag > 0 && ! current_user_can( 'edit_post', $beitrag ) ) {
+			$beitrag = 0;
+		}
+		$benutzer = self::benutzer( (int) $anfrage->get_param( 'benutzer' ), array( 'postId' => $beitrag ) );
+		return new \WP_REST_Response( self::vorschau( $benutzer ) );
+	}
+
+	/**
+	 * Vorschauwerte eines Benutzers: gefunden, Felder als escaptes HTML (Telefon mit Links), Foto als URL.
+	 *
+	 * @param \WP_User|null $benutzer Benutzer (null = keiner bzw. deaktiviert).
+	 * @return array{gefunden: bool, felder: array<string, string>, foto: string}
+	 */
+	public static function vorschau( ?\WP_User $benutzer ): array {
+		if ( ! $benutzer ) {
+			return array(
+				'gefunden' => false,
+				'felder'   => array(),
+				'foto'     => '',
+			);
+		}
+		$felder = array();
+		foreach ( array_diff( self::FELDER, array( 'foto' ) ) as $feld ) {
+			$felder[ $feld ] = self::wert_html( $benutzer, $feld, array() );
+		}
+		return array(
+			'gefunden' => true,
+			'felder'   => $felder,
+			'foto'     => (string) get_avatar_url( $benutzer->ID, array( 'size' => self::FOTO_MAX ) ),
+		);
 	}
 
 	/**
