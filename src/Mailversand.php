@@ -775,6 +775,56 @@ final class Mailversand {
 	}
 
 	/**
+	 * Testmail direkt per SMTP (ohne Graph), mit Eintrag im Mail-Protokoll (Auslöser test, Verfahren smtp).
+	 *
+	 * @param string $an Empfänger.
+	 * @return true|string true oder Fehlermeldung.
+	 */
+	public function smtp_testmail( string $an ): true|string {
+		if ( ! $this->smtp->aktiv() ) {
+			return __( 'SMTP ist nicht eingeschaltet oder Server bzw. Absender fehlen.', 'hbaes-azuresync' );
+		}
+		if ( ! is_email( $an ) ) {
+			return __( 'Ungültige Empfängeradresse.', 'hbaes-azuresync' );
+		}
+		$name     = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES );
+		$betreff  = __( 'Azure-Sync: SMTP-Testmail', 'hbaes-azuresync' );
+		$daten    = array(
+			'nachricht' => array(
+				'subject'      => $betreff,
+				'body'         => array(
+					'contentType' => 'Text',
+					'content'     => sprintf(
+						/* translators: 1: Website-Name, 2: SMTP-Server, 3: Absender */
+						__( 'Diese Testmail von %1$s wurde über den SMTP-Ausweichweg (%2$s) als %3$s gesendet.', 'hbaes-azuresync' ),
+						$name,
+						(string) $this->einstellungen->wert( 'smtp_host' ),
+						$this->smtp->absender()
+					),
+				),
+				'from'         => self::adresse( $this->smtp->absender(), $name ),
+				'toRecipients' => array( self::adresse( $an, '' ) ),
+			),
+			'anhaenge'  => array(),
+		);
+		$start    = microtime( true );
+		$ergebnis = $this->smtp->senden( $daten );
+		$this->protokoll->schreiben(
+			array(
+				'ausloeser'  => 'test',
+				'status'     => true === $ergebnis ? MailProtokoll::GESENDET : MailProtokoll::FEHLER,
+				'verfahren'  => 'smtp',
+				'absender'   => $this->smtp->absender(),
+				'empfaenger' => $an,
+				'betreff'    => $betreff,
+				'dauer_ms'   => (int) round( ( microtime( true ) - $start ) * 1000 ),
+				'meldung'    => true === $ergebnis ? __( 'SMTP-Testmail (ohne Graph).', 'hbaes-azuresync' ) : $ergebnis,
+			)
+		);
+		return $ergebnis;
+	}
+
+	/**
 	 * Eine Adresse im Format von Graph.
 	 *
 	 * @param string $adresse E-Mail.

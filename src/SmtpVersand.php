@@ -76,6 +76,21 @@ final class SmtpVersand {
 	}
 
 	/**
+	 * Zusatz zu einem Verbindungsfehler: Bei TLS scheitert die Verbindung meist am Zertifikat (Servername passt nicht,
+	 * selbstsigniert), PHPMailer meldet dann nur „keine Verbindung“.
+	 *
+	 * @param string $meldung Fehlermeldung von PHPMailer.
+	 * @return string Leer oder Hinweis mit führendem Leerzeichen.
+	 */
+	private function hinweis( string $meldung ): string {
+		if ( 'keine' === $this->einstellungen->wert( 'smtp_verschluesselung' ) || $this->einstellungen->wert( 'smtp_alle_zertifikate' )
+			|| ( ! str_contains( $meldung, 'connect' ) && ! str_contains( $meldung, 'Verbindung' ) ) ) {
+			return '';
+		}
+		return ' – ' . __( 'Prüfe Server und Port. Passt das Zertifikat des Servers nicht zum eingetragenen Namen, den Namen aus dem Zertifikat eintragen oder „Alle Zertifikate akzeptieren“ einschalten.', 'hbaes-azuresync' );
+	}
+
+	/**
 	 * Sendet eine gespeicherte Mail per SMTP.
 	 *
 	 * @param array<string, mixed> $daten Inhalt (Mailversand::ablage()).
@@ -108,6 +123,16 @@ final class SmtpVersand {
 				$mailer->SMTPAutoTLS = false;
 			} else {
 				$mailer->SMTPSecure = 'ssl' === $verschluesselung ? \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS : \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
+			}
+			if ( $this->einstellungen->wert( 'smtp_alle_zertifikate' ) ) {
+				// Ausdrücklich eingestellt: selbstsignierte und nicht zum Servernamen passende Zertifikate annehmen.
+				$mailer->SMTPOptions = array(
+					'ssl' => array(
+						'verify_peer'       => false,
+						'verify_peer_name'  => false,
+						'allow_self_signed' => true,
+					),
+				);
 			}
 			$benutzer = (string) $this->einstellungen->wert( 'smtp_benutzer' );
 			if ( '' !== $benutzer ) {
@@ -154,7 +179,7 @@ final class SmtpVersand {
 			}
 			$mailer->send();
 		} catch ( \PHPMailer\PHPMailer\Exception $fehler ) {
-			return 'SMTP: ' . $fehler->getMessage();
+			return 'SMTP: ' . $fehler->getMessage() . $this->hinweis( $fehler->getMessage() );
 		} finally {
 			$mailer->smtpClose();
 		}

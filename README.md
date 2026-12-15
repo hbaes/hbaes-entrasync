@@ -6,7 +6,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.20.0 |
+| Version | 1.20.1 |
 | Schema-Version | 4 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
@@ -107,7 +107,9 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 - **SMTP als Ausweichweg:** Frei einstellbarer SMTP-Server (STARTTLS, SSL/TLS oder ohne, mit oder ohne Anmeldung). Er
   springt ein, wenn Graph eine Mail auch nach allen Wiederholungen nicht zustellt, bei dauerhaften Fehlern (z. B.
   abgelaufenes Client-Secret) sofort. Das Passwort wird verschlüsselt gespeichert oder kommt aus
-  `HBAES_AZURESYNC_SMTP_PASSWORT` in `wp-config.php`.
+  `HBAES_AZURESYNC_SMTP_PASSWORT` in `wp-config.php`. Für Server mit selbstsigniertem oder nicht zum Namen passendem
+  Zertifikat gibt es „Alle Zertifikate akzeptieren“. Der Knopf „SMTP-Testmail senden“ (bzw.
+  `studio wp azuresync testmail <an> --smtp`) prüft den Ausweichweg direkt, ohne Graph.
 - **Zusammenfassung per E-Mail:** Täglich oder wöchentlich (montags) zur gewählten Uhrzeit: Abgleiche (Läufe, Zähler,
   Fehler), angelegte, deaktivierte, reaktivierte und gelöschte Benutzer, gesendete und gescheiterte Mails und der
   Ablauf des Client-Secrets. Gesendet wird nur, wenn im Zeitraum etwas passiert ist, auf Wunsch nur bei Problemen
@@ -350,6 +352,14 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.20.1
+
+- Knopf „SMTP-Testmail senden“ auf dem Tab *E-Mail* und `studio wp azuresync testmail <an> --smtp`: Testmail direkt
+  über SMTP, ohne Graph, mit Eintrag im Mail-Protokoll.
+- SMTP: Option „Alle Zertifikate akzeptieren“ (`smtp_alle_zertifikate`), Hinweis zum Zertifikat bei
+  Verbindungsfehlern mit TLS.
+- Fehlertexte von Graph stehen im Mail- und Abgleichsprotokoll als Klartext (vorher z. B. `&#039;` statt `'`).
 
 ### 1.20.0
 

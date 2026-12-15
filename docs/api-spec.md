@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.20.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.20.1. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -60,7 +60,7 @@ Die Formulare stehen in Karten (`.hbaes-azuresync-karte`), Stylesheet `assets/ad
 |---|---|
 | `konfiguration` | Mandanten-ID, Client-ID, Client-Secret mit Ablauf (Entra ID bzw. Datum von Hand, weitere Secrets der App, „Jetzt prüfen“), Erinnerung per E-Mail, SSO, Abmeldung in beide Richtungen mit Redirect-URI nach Abmeldung und Front-Channel-Logout-URL, Anmeldeseite (Logo, Hintergrundfarbe, Hintergrundbild aus der Mediathek, Akzentfarbe mit Farbauswahl). Standard-Tab, solange die Zugangsdaten unvollständig sind |
 | `synchronisierung` | Buttons „Jetzt synchronisieren“ und „Probelauf“ (deaktiviert bei unvollständigen Zugangsdaten), Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall, Optionen, Löschfrist, Rollenzuordnung (Tabelle), Gruppen als Rollen mit Gruppen-White-/Blacklist |
-| `mail` | Versand über Graph an/aus, Absenderpostfach, Gesendete Elemente, Immer CC, Immer BCC, Wiederholung und Ausweichweg (Wiederholung, Anzahl, Abstand, SMTP-Server, Port, Verschlüsselung, Anmeldung, Passwort, Absender), Zusammenfassung per E-Mail (Intervall, Uhrzeit, nur bei Problemen, Empfänger, nächster Termin), Button „Testmail senden“ (deaktiviert, solange `Mailversand::aktiv()` falsch ist) |
+| `mail` | Versand über Graph an/aus, Absenderpostfach, Gesendete Elemente, Immer CC, Immer BCC, Wiederholung und Ausweichweg (Wiederholung, Anzahl, Abstand, SMTP-Server, Port, Verschlüsselung, Anmeldung, Passwort, Absender), Zusammenfassung per E-Mail (Intervall, Uhrzeit, nur bei Problemen, Empfänger, nächster Termin), Button „Testmail senden“ (deaktiviert, solange `Mailversand::aktiv()` falsch ist), Button „SMTP-Testmail senden“ (deaktiviert, solange `SmtpVersand::aktiv()` falsch ist) |
 | `protokoll` | Die letzten 50 Protokolleinträge und der nächste Aufräumtermin |
 | `mailprotokoll` | Die letzten 50 Mails: Zeitpunkt, Status (Testmail und erneut gesendete markiert, Link zu gespeicherten), Empfänger, Betreff, Anhänge mit Größe, Verfahren, Dauer, Meldung |
 | `nichtzugestellt` | „Nicht zugestellt (n)“: gespeicherte, nicht zugestellte Mails (Zeitpunkt, Empfänger, Betreff, Anhänge, Fehler) mit *Ansehen* (Popup), *Erneut senden* (deaktiviert, solange `Mailversand::aktiv()` falsch ist) und *Verwerfen* (mit Rückfrage) |
@@ -120,15 +120,16 @@ Rechteprüfung (`manage_options`, sonst 403), `check_admin_referer()`. *Ansehen*
 SAMEORIGIN`). *Erneut senden* ruft `Mailversand::erneut_senden()`, *Verwerfen* `Mailversand::verwerfen()`, danach
 Redirect auf den Tab `nichtzugestellt` mit einem Hinweis (Transient `hbaes_azuresync_ablage_<user_id>`, 60 s).
 
-### `hbaes_azuresync_testmail`
+### `hbaes_azuresync_testmail`, `hbaes_azuresync_smtp_testmail`
 
 | Parameter | Pflicht | Bedeutung |
 |---|---|---|
-| `action` | ja | `hbaes_azuresync_testmail` |
-| `_wpnonce` | ja | Nonce zur Aktion `hbaes_azuresync_testmail` |
+| `action` | ja | `hbaes_azuresync_testmail` bzw. `hbaes_azuresync_smtp_testmail` |
+| `_wpnonce` | ja | Nonce zur jeweiligen Aktion |
 | `empfaenger` | ja | E-Mail-Adresse (`sanitize_email()`) |
 
-Ablauf: Rechteprüfung (`manage_options`, sonst 403), `check_admin_referer()`, dann `Mailversand::testmail()`. Das
+Ablauf: Rechteprüfung (`manage_options`, sonst 403), `check_admin_referer()`, dann `Mailversand::testmail()` bzw.
+`Mailversand::smtp_testmail()`. Das
 Ergebnis wird 60 s im Transient `hbaes_azuresync_testmail_<user_id>` gehalten, danach folgt der Redirect auf den Tab
 `mail`.
 
@@ -163,10 +164,11 @@ Zeigt, ob die Zugangsdaten vollständig sind, die Herkunft und den Ablauf des Se
 Standardrolle, Listen, Rollenzuordnung, Löschen samt Löschfrist, Intervall, den nächsten Cron-Lauf und einen geplanten
 Nachlauf (Ortszeit), SSO samt Abmeldung, den letzten Protokolleintrag (UTC) und den Stand des E-Mail-Versands.
 
-### `studio wp azuresync testmail <an>`
+### `studio wp azuresync testmail <an> [--smtp]`
 
-Sendet eine Testmail über `wp_mail()` und Graph (`Mailversand::testmail()`). Exit-Code 1, wenn der Versand aus ist, die
-Adresse ungültig ist oder Graph den Versand ablehnt (mit der Fehlermeldung).
+Sendet eine Testmail über `wp_mail()` und Graph (`Mailversand::testmail()`), mit `--smtp` direkt über den
+SMTP-Ausweichweg ohne Graph (`Mailversand::smtp_testmail()`). Exit-Code 1, wenn der Versand aus ist, die Adresse ungültig
+ist oder Graph bzw. der SMTP-Server den Versand ablehnt (mit der Fehlermeldung).
 
 ### `studio wp azuresync bericht [--zeitraum=<taeglich|woechentlich>] [--senden]`
 
@@ -356,6 +358,7 @@ Option `hbaes_azuresync_einstellungen` (Array, Autoload aus), bereinigt durch `E
 | `smtp_benutzer` | string | `''` | Leer = ohne Anmeldung |
 | `smtp_passwort` | string | `''` | Verschlüsselt (`Tresor`, `v1:…`). Leeres Feld behält, `smtp_passwort_loeschen` löscht. Die Konstante hat Vorrang |
 | `smtp_absender` | string | `''` | Absenderadresse für SMTP, leer = `mail_absender` |
+| `smtp_alle_zertifikate` | bool | `false` | Checkbox. Zertifikat und Servernamen nicht prüfen (selbstsigniert, anderer Name). Verbindung bleibt verschlüsselt |
 
 **Muster** (`Muster::passt()`): Ein Eintrag je Zeile, `*` oder `%` steht für beliebig viele Zeichen, Groß-/Kleinschreibung egal, sonst zählt der
 ganze Wert. Im Formular sind die Listen Textfelder, gespeichert werden sie als Array
@@ -477,6 +480,7 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `->mailversand->mit_ausloeser( string $ausloeser, callable $aufruf )` | `mixed` | Aufruf (z. B. `wp_mail()`) mit eigenem Auslöser im Mail-Protokoll |
 | `->mailversand->aktiv()` | `bool` | Versand über Graph an, Zugangsdaten vollständig und Absenderpostfach gültig |
 | `->mailversand->testmail( string $an )` | `true\|string` | Testmail über `wp_mail()`, sonst die Fehlermeldung |
+| `->mailversand->smtp_testmail( string $an )` | `true\|string` | Testmail direkt per SMTP (ohne Graph), Eintrag im Mail-Protokoll (Auslöser `test`, Verfahren `smtp`) |
 | `->mailversand->nachricht( PHPMailer $mailer, string $postfach, bool $mit_anhaengen = true )` | `array` | Graph-Ressource `message` aus einer befüllten PHPMailer-Instanz. Wirft `RuntimeException` bei Anhängen über 3 MB (nur mit `$mit_anhaengen`) |
 | `->graph->mail_mit_upload_senden( string $postfach, array $nachricht, array $anhaenge )` | `void` | Entwurf, Anhänge (direkt bzw. Upload-Session), senden, bei Fehler Entwurf löschen. `$anhaenge`: `name`, `typ`, `daten`, `inline`, `cid`. Wirft `GraphFehler` |
 | `->mailprotokoll->schreiben( array $eintrag )` / `->letzte( int $anzahl = 50 )` | `int` / `object[]` | Mail-Protokoll schreiben bzw. lesen (neueste zuerst, ohne Inhalt, Feld `gespeichert`) |

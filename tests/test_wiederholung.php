@@ -195,16 +195,53 @@ $GLOBALS['az_smtp_ergebnis'] = true;
 $z                           = az_zeile( (int) $protokoll->letzte( 1 )[0]->id );
 az_pruefen( ! $ok && MailProtokoll::FEHLER === $z->status && null !== $z->inhalt && str_contains( (string) $z->meldung, 'Verbindung abgelehnt' ), 'Graph und SMTP scheitern: gespeichert, beide Fehler' );
 
+// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Eigenschaften von PHPMailer.
 // Verschlüsselung „keine“ und ohne Anmeldung.
 $GLOBALS['az_einstellungen']['smtp_verschluesselung'] = 'keine';
 $GLOBALS['az_einstellungen']['smtp_benutzer']         = '';
 $GLOBALS['az_smtp']                                   = array();
 az_pruefen( true === $smtp->senden( (array) $versand->ablage( (int) $z->id ) ), 'SMTP direkt mit gespeicherter Mail' );
 $m = $GLOBALS['az_smtp'][0] ?? null;
-// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 az_pruefen( $m && '' === $m->SMTPSecure && false === $m->SMTPAutoTLS && false === $m->SMTPAuth, 'SMTP: ohne Verschlüsselung und Anmeldung' );
+az_pruefen( $m && array() === $m->SMTPOptions, 'Zertifikate werden standardmäßig geprüft' );
+
+// Alle Zertifikate akzeptieren.
+$GLOBALS['az_einstellungen']['smtp_verschluesselung'] = 'ssl';
+$GLOBALS['az_einstellungen']['smtp_alle_zertifikate'] = true;
+$GLOBALS['az_smtp']                                   = array();
+$smtp->senden( (array) $versand->ablage( (int) $z->id ) );
+$m = $GLOBALS['az_smtp'][0] ?? null;
+az_pruefen( $m && 'ssl' === $m->SMTPSecure && false === ( $m->SMTPOptions['ssl']['verify_peer'] ?? null ) && false === ( $m->SMTPOptions['ssl']['verify_peer_name'] ?? null ), 'Alle Zertifikate akzeptieren: keine Prüfung von Zertifikat und Name' );
+$GLOBALS['az_einstellungen']['smtp_alle_zertifikate'] = false;
+// phpcs:enable
+
+// Verbindungsfehler bei TLS bekommt einen Hinweis zum Zertifikat (echter Fehler von PHPMailer, nur lokal).
+$GLOBALS['az_einstellungen']['smtp_host'] = '127.0.0.1';
+$GLOBALS['az_einstellungen']['smtp_port'] = 9;
+$GLOBALS['az_smtp_ergebnis']              = null;
+$fehler                                   = $smtp->senden( (array) $versand->ablage( (int) $z->id ) );
+$GLOBALS['az_smtp_ergebnis']              = true;
+az_pruefen( is_string( $fehler ) && str_contains( $fehler, 'Alle Zertifikate akzeptieren' ), 'Verbindungsfehler mit TLS: Hinweis zum Zertifikat' );
+$GLOBALS['az_einstellungen']['smtp_host'] = 'smtp.example.test';
+$GLOBALS['az_einstellungen']['smtp_port'] = 465;
+
+// SMTP-Testmail ohne Graph, mit Protokoll.
+$GLOBALS['az_smtp']  = array();
+$GLOBALS['az_mails'] = array();
+az_pruefen( true === $versand->smtp_testmail( $an ) && array() === $GLOBALS['az_mails'], 'SMTP-Testmail gesendet, Graph nicht benutzt' );
+$m = $GLOBALS['az_smtp'][0] ?? null;
+// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+az_pruefen( $m && 'aztest-smtp@example.test' === $m->From && ( $m->getToAddresses()[0][0] ?? '' ) === $an && str_contains( $m->Body, 'smtp.example.test' ), 'SMTP-Testmail: Absender, Empfänger, Text' );
+$t = $protokoll->letzte( 1 )[0];
+az_pruefen( 'test' === $t->ausloeser && MailProtokoll::GESENDET === $t->status && 'smtp' === $t->verfahren && 'aztest-smtp@example.test' === $t->absender, 'SMTP-Testmail im Mail-Protokoll' );
+$GLOBALS['az_smtp_ergebnis'] = 'SMTP: Authentifizierung fehlgeschlagen';
+$fehler                      = $versand->smtp_testmail( $an );
+$GLOBALS['az_smtp_ergebnis'] = true;
+az_pruefen( 'SMTP: Authentifizierung fehlgeschlagen' === $fehler && MailProtokoll::FEHLER === $protokoll->letzte( 1 )[0]->status && null === az_zeile( (int) $protokoll->letzte( 1 )[0]->id )->inhalt, 'SMTP-Testmail gescheitert: Fehler im Protokoll, nichts gespeichert' );
+az_pruefen( true !== $versand->smtp_testmail( 'kaputt' ), 'SMTP-Testmail: ungültiger Empfänger' );
+
 $GLOBALS['az_einstellungen']['smtp_host'] = '';
-az_pruefen( ! $smtp->aktiv() && true !== $smtp->senden( (array) $versand->ablage( (int) $z->id ) ), 'Ohne Server: SMTP nicht aktiv' );
+az_pruefen( ! $smtp->aktiv() && true !== $smtp->senden( (array) $versand->ablage( (int) $z->id ) ) && true !== $versand->smtp_testmail( $an ), 'Ohne Server: SMTP nicht aktiv' );
 $GLOBALS['az_einstellungen']['smtp_aktiv'] = false;
 
 // Einstellungen bereinigen (ohne zu speichern).
@@ -249,6 +286,25 @@ $loeschen                                     = $einstellungen->bereinigen(
 az_pruefen( $b['smtp_passwort'] === $behalten['smtp_passwort'] && '' === $loeschen['smtp_passwort'], 'Bereinigung: leer behält, „löschen“ entfernt' );
 $andere = $einstellungen->bereinigen( array( '_tab' => 'konfiguration' ) );
 az_pruefen( $b['smtp_passwort'] === $andere['smtp_passwort'], 'Anderer Tab lässt das Passwort unverändert' );
+
+// Fehlertexte stehen als Klartext im Protokoll (nicht doppelt maskiert).
+$GLOBALS['az_fehler'] = array( '#/sendMail$#' => 400 );
+wp_mail( $an, 'AZTEST Klartext', 'Text' );
+$GLOBALS['az_fehler'] = array();
+$meldung              = (string) az_zeile( (int) $protokoll->letzte( 1 )[0]->id )->meldung;
+az_pruefen( ! str_contains( $meldung, '&#039;' ) && ! str_contains( $meldung, '&quot;' ) && ! str_contains( $meldung, '&amp;' ), 'Meldung ohne HTML-Entities' );
+$id_k = $protokoll->schreiben(
+	array(
+		'ausloeser'  => 'test',
+		'status'     => MailProtokoll::FEHLER,
+		'absender'   => 'aztest-postfach@example.test',
+		'empfaenger' => $an,
+		'betreff'    => 'AZTEST Entities',
+		'meldung'    => esc_html( "The requested user 'x' is invalid." ),
+	)
+);
+az_pruefen( "The requested user 'x' is invalid." === az_zeile( $id_k )->meldung, 'Mail-Protokoll: maskierte Meldung als Klartext gespeichert' );
+az_pruefen( "a'b" === \Hbaes\AzureSync\Protokoll::meldung( array( 'fehler' => array( esc_html( "a'b" ) ) ) ), 'Abgleichsprotokoll: Klartext' );
 
 // Aufräumen beendet auch geplante Wiederholungen.
 $GLOBALS['az_fehler'] = array( '#/sendMail$#' => 503 );

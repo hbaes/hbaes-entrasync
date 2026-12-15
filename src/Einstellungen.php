@@ -74,6 +74,7 @@ final class Einstellungen {
 		'smtp_benutzer'            => '',
 		'smtp_passwort'            => '',
 		'smtp_absender'            => '',
+		'smtp_alle_zertifikate'    => false,
 	);
 
 	/** Höchstzahl automatischer Wiederholungen einer nicht zugestellten Mail. */
@@ -118,7 +119,7 @@ final class Einstellungen {
 			'gruppen_whitelist',
 			'gruppen_blacklist',
 		),
-		'mail'             => array( 'mail_aktiv', 'mail_absender', 'mail_gesendete_speichern', 'mail_immer_cc', 'mail_immer_bcc', 'bericht_intervall', 'bericht_stunde', 'bericht_an', 'bericht_nur_fehler', 'mail_wiederholen', 'mail_wiederholungen', 'mail_wiederholen_minuten', 'smtp_aktiv', 'smtp_host', 'smtp_port', 'smtp_verschluesselung', 'smtp_benutzer', 'smtp_passwort', 'smtp_absender' ),
+		'mail'             => array( 'mail_aktiv', 'mail_absender', 'mail_gesendete_speichern', 'mail_immer_cc', 'mail_immer_bcc', 'bericht_intervall', 'bericht_stunde', 'bericht_an', 'bericht_nur_fehler', 'mail_wiederholen', 'mail_wiederholungen', 'mail_wiederholen_minuten', 'smtp_aktiv', 'smtp_host', 'smtp_port', 'smtp_verschluesselung', 'smtp_benutzer', 'smtp_passwort', 'smtp_absender', 'smtp_alle_zertifikate' ),
 	);
 
 	/**
@@ -291,6 +292,7 @@ final class Einstellungen {
 			'smtp_benutzer'            => sanitize_text_field( (string) ( $eingabe['smtp_benutzer'] ?? '' ) ),
 			'smtp_passwort'            => $smtp_passwort,
 			'smtp_absender'            => strtolower( (string) sanitize_email( (string) ( $eingabe['smtp_absender'] ?? '' ) ) ),
+			'smtp_alle_zertifikate'    => ! empty( $eingabe['smtp_alle_zertifikate'] ),
 		);
 
 		// Nur die Felder des Tabs übernehmen, den Rest aus dem gespeicherten Stand.

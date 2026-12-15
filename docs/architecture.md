@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.20.0, Schema-Version 6. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 1.20.1, Schema-Version 6. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -380,7 +380,9 @@ Applications als Exchange-Rolle nur für das Absenderpostfach (nicht in Entra ID
     abgelaufenes Secret, oder Wiederholung aus) versucht `senden()` sofort SMTP. Klappt es, steht die Mail als
     `gesendet` mit Verfahren `smtp` und SMTP-Absender im Protokoll, `wp_mail()` liefert `true`. Sonst nach dem letzten
     gescheiterten Versuch in `wiederholen()`. Scheitert auch SMTP, bleibt die Mail im Tab *Nicht zugestellt* (Meldung
-    mit beiden Fehlern). Ohne gespeicherte Anhänge (über 5 MB) gibt es keinen SMTP-Versand.
+    mit beiden Fehlern). Ohne gespeicherte Anhänge (über 5 MB) gibt es keinen SMTP-Versand. Zertifikate werden
+    geprüft, außer `smtp_alle_zertifikate` ist an (`verify_peer` und `verify_peer_name` aus). Die SMTP-Testmail
+    (`Mailversand::smtp_testmail()`) geht direkt über `SmtpVersand`, ohne Graph, Auslöser `test`, Verfahren `smtp`.
 
 `Mail.Send` als Anwendungsberechtigung erlaubt das Senden als jedes Postfach des Mandanten. Einschränken lässt sich das
 nur in Exchange Online (RBAC for Applications bzw. Application Access Policy), nicht im Plugin.

@@ -93,7 +93,7 @@ final class MailProtokoll {
 				'anhaenge'          => (int) ( $eintrag['anhaenge'] ?? 0 ),
 				'groesse'           => min( 2147483647, (int) ( $eintrag['groesse'] ?? 0 ) ),
 				'dauer_ms'          => (int) ( $eintrag['dauer_ms'] ?? 0 ),
-				'meldung'           => mb_substr( (string) ( $eintrag['meldung'] ?? '' ), 0, 10000 ),
+				'meldung'           => mb_substr( wp_specialchars_decode( (string) ( $eintrag['meldung'] ?? '' ), ENT_QUOTES ), 0, 10000 ),
 				'inhalt'            => '' !== (string) ( $eintrag['inhalt'] ?? '' ) ? (string) $eintrag['inhalt'] : null,
 				'naechster_versuch' => ! empty( $eintrag['naechster_versuch'] ) ? gmdate( 'Y-m-d H:i:s', (int) $eintrag['naechster_versuch'] ) : null,
 			),
@@ -194,7 +194,7 @@ final class MailProtokoll {
 		}
 		if ( '' !== $zusatz ) {
 			$meldung          = (string) $zeile->meldung;
-			$werte['meldung'] = mb_substr( ( '' !== $meldung ? $meldung . "\n" : '' ) . $zusatz, 0, 10000 );
+			$werte['meldung'] = mb_substr( ( '' !== $meldung ? $meldung . "\n" : '' ) . wp_specialchars_decode( $zusatz, ENT_QUOTES ), 0, 10000 );
 		}
 		if ( ! $werte ) {
 			return true;

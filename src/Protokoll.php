@@ -118,13 +118,17 @@ final class Protokoll {
 	 * @return string
 	 */
 	public static function meldung( array $ergebnis ): string {
-		$text = implode(
-			"\n",
-			array_merge(
-				(array) ( $ergebnis['fehler'] ?? array() ),
-				(array) ( $ergebnis['hinweise'] ?? array() ),
-				(array) ( $ergebnis['details'] ?? array() )
-			)
+		// Fehlertexte aus Exceptions sind HTML-maskiert (esc_html beim Werfen), gespeichert wird Klartext, maskiert wird bei der Ausgabe.
+		$text = wp_specialchars_decode(
+			implode(
+				"\n",
+				array_merge(
+					(array) ( $ergebnis['fehler'] ?? array() ),
+					(array) ( $ergebnis['hinweise'] ?? array() ),
+					(array) ( $ergebnis['details'] ?? array() )
+				)
+			),
+			ENT_QUOTES
 		);
 		if ( strlen( $text ) <= self::MAX_MELDUNG_BYTES ) {
 			return $text;

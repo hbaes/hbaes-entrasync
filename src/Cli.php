@@ -149,7 +149,7 @@ final class Cli {
 		$bericht = wp_next_scheduled( Bericht::HOOK );
 		$smtp    = Plugin::instanz()->smtp;
 		\WP_CLI::log( 'Wiederholung: ' . ( $werte['mail_wiederholen'] ? 'bis zu ' . (int) $werte['mail_wiederholungen'] . ' Versuche im Abstand von ' . (int) $werte['mail_wiederholen_minuten'] . ' min' : 'aus' ) . ', nicht zugestellt: ' . $this->mailprotokoll->anzahl_nicht_zugestellt() );
-		\WP_CLI::log( 'SMTP-Ausweichweg: ' . ( $smtp->aktiv() ? $werte['smtp_host'] . ':' . (int) $werte['smtp_port'] . ' (' . $werte['smtp_verschluesselung'] . '), als ' . $smtp->absender() : ( $werte['smtp_aktiv'] ? 'eingeschaltet, aber unvollständig (Server bzw. Absender)' : 'aus' ) ) );
+		\WP_CLI::log( 'SMTP-Ausweichweg: ' . ( $smtp->aktiv() ? $werte['smtp_host'] . ':' . (int) $werte['smtp_port'] . ' (' . $werte['smtp_verschluesselung'] . ( $werte['smtp_alle_zertifikate'] ? ', alle Zertifikate' : '' ) . '), als ' . $smtp->absender() : ( $werte['smtp_aktiv'] ? 'eingeschaltet, aber unvollständig (Server bzw. Absender)' : 'aus' ) ) );
 		\WP_CLI::log( 'Zusammenfassung: ' . ( 'aus' === $werte['bericht_intervall'] ? 'aus' : $werte['bericht_intervall'] . ', nächste ' . ( $bericht ? wp_date( 'Y-m-d H:i', $bericht ) : '–' ) . ', an ' . implode( ', ', Plugin::instanz()->bericht->empfaenger() ) ) );
 	}
 
@@ -173,27 +173,33 @@ final class Cli {
 	}
 
 	/**
-	 * Sendet eine Testmail über Microsoft Graph.
+	 * Sendet eine Testmail über Microsoft Graph bzw. direkt per SMTP.
 	 *
 	 * ## OPTIONS
 	 *
 	 * <an>
 	 * : Empfängeradresse.
 	 *
+	 * [--smtp]
+	 * : Direkt über den SMTP-Ausweichweg senden, ohne Graph.
+	 *
 	 * ## EXAMPLES
 	 *
 	 *     studio wp azuresync testmail ich@firma.de
+	 *     studio wp azuresync testmail ich@firma.de --smtp
 	 *
 	 * @param array<int, string>   $args  Positionsargumente.
 	 * @param array<string, mixed> $assoc Optionen.
 	 * @return void
 	 */
 	public function testmail( array $args, array $assoc ): void {
-		$ergebnis = $this->mailversand->testmail( (string) ( $args[0] ?? '' ) );
+		$smtp     = ! empty( $assoc['smtp'] );
+		$an       = (string) ( $args[0] ?? '' );
+		$ergebnis = $smtp ? $this->mailversand->smtp_testmail( $an ) : $this->mailversand->testmail( $an );
 		if ( true !== $ergebnis ) {
 			\WP_CLI::error( $ergebnis );
 		}
-		\WP_CLI::success( 'Testmail an ' . $args[0] . ' gesendet.' );
+		\WP_CLI::success( ( $smtp ? 'SMTP-Testmail an ' : 'Testmail an ' ) . $an . ' gesendet.' );
 	}
 
 	/**

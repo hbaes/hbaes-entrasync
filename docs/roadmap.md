@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.20.0.
+Stand: Version 1.20.1.
 
 ## Erledigt
 
@@ -217,6 +217,13 @@ Stand: Version 1.20.0.
 - [x] Automatische Wiederholung nicht zugestellter Mails (1–5 Versuche, 1–60 Minuten Abstand, nur vorübergehende Fehler)
 - [x] SMTP als Ausweichweg nach allen Wiederholungen bzw. sofort bei dauerhaften Fehlern, Passwort verschlüsselt
 - [x] Tests (`test_wiederholung.php`, `test_bericht.php`), im Browser (Edge headless) geprüft: alle Tabs, Status, Schalter
+
+### 1.20.1 – SMTP-Testmail, Zertifikate
+
+- [x] Knopf „SMTP-Testmail senden“ und `testmail --smtp`
+- [x] SMTP: „Alle Zertifikate akzeptieren“, Hinweis bei Verbindungsfehlern mit TLS
+- [x] Fehlertexte im Protokoll ohne doppelte HTML-Maskierung
+- [x] Tests (`test_wiederholung.php`), mit dem echten SMTP-Server geprüft (Verbindung und Anmeldung, ohne Versand)
 
 ## Offen
 

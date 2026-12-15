@@ -38,6 +38,9 @@ final class Einstellungsseite {
 
 	private const AKTION_TESTMAIL = 'hbaes_azuresync_testmail';
 
+	/** Aktion „SMTP-Testmail senden“. */
+	private const AKTION_SMTP_TESTMAIL = 'hbaes_azuresync_smtp_testmail';
+
 	private const AKTION_SECRET = 'hbaes_azuresync_secret_pruefen';
 
 	/** Transient mit den Entra-Gruppen für die Auswahl in der Rollenzuordnung. */
@@ -83,6 +86,7 @@ final class Einstellungsseite {
 		add_action( 'admin_init', array( $this, 'einstellungen_registrieren' ) );
 		add_action( 'admin_post_' . self::AKTION, array( $this, 'ausfuehren' ) );
 		add_action( 'admin_post_' . self::AKTION_TESTMAIL, array( $this, 'testmail' ) );
+		add_action( 'admin_post_' . self::AKTION_SMTP_TESTMAIL, array( $this, 'testmail' ) );
 		add_action( 'admin_post_' . self::AKTION_SECRET, array( $this, 'secret_pruefen' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'skripte' ) );
 		$this->nichtzugestellt->registrieren();
@@ -156,20 +160,25 @@ final class Einstellungsseite {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Keine Berechtigung.', 'hbaes-azuresync' ), 403 );
 		}
-		check_admin_referer( self::AKTION_TESTMAIL );
+		$smtp = 'admin_post_' . self::AKTION_SMTP_TESTMAIL === current_action();
+		check_admin_referer( $smtp ? self::AKTION_SMTP_TESTMAIL : self::AKTION_TESTMAIL );
 
 		$an       = sanitize_email( wp_unslash( (string) ( $_POST['empfaenger'] ?? '' ) ) );
-		$ergebnis = $this->mailversand->testmail( $an );
+		$ergebnis = $smtp ? $this->mailversand->smtp_testmail( $an ) : $this->mailversand->testmail( $an );
 		set_transient(
 			'hbaes_azuresync_testmail_' . get_current_user_id(),
 			true === $ergebnis
 				? array(
 					'ok'   => true,
-					'text' => sprintf( /* translators: %s: E-Mail-Adresse */ __( 'Testmail an %s gesendet.', 'hbaes-azuresync' ), $an ),
+					'text' => $smtp
+						? sprintf( /* translators: %s: E-Mail-Adresse */ __( 'SMTP-Testmail an %s gesendet.', 'hbaes-azuresync' ), $an )
+						: sprintf( /* translators: %s: E-Mail-Adresse */ __( 'Testmail an %s gesendet.', 'hbaes-azuresync' ), $an ),
 				)
 				: array(
 					'ok'   => false,
-					'text' => sprintf( /* translators: %s: Fehlermeldung */ __( 'Testmail fehlgeschlagen: %s', 'hbaes-azuresync' ), $ergebnis ),
+					'text' => $smtp
+						? sprintf( /* translators: %s: Fehlermeldung */ __( 'SMTP-Testmail fehlgeschlagen: %s', 'hbaes-azuresync' ), $ergebnis )
+						: sprintf( /* translators: %s: Fehlermeldung */ __( 'Testmail fehlgeschlagen: %s', 'hbaes-azuresync' ), $ergebnis ),
 				),
 			MINUTE_IN_SECONDS
 		);
@@ -849,6 +858,11 @@ final class Einstellungsseite {
 							}
 							?>
 						</select>
+						<p>
+							<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[smtp_alle_zertifikate]" value="1" <?php checked( $werte['smtp_alle_zertifikate'] ); ?>>
+								<?php esc_html_e( 'Alle Zertifikate akzeptieren', 'hbaes-azuresync' ); ?></label>
+						</p>
+						<p class="description"><?php esc_html_e( 'Nur wenn das Zertifikat des Servers selbstsigniert ist oder nicht zum eingetragenen Namen passt. Die Verbindung bleibt verschlüsselt, der Server wird aber nicht mehr geprüft. Besser: den Namen aus dem Zertifikat als Server eintragen.', 'hbaes-azuresync' ); ?></p>
 					</td>
 				</tr>
 				<tr>
@@ -946,6 +960,21 @@ final class Einstellungsseite {
 			<?php if ( ! $aktiv ) : ?>
 				<p class="description"><?php esc_html_e( 'Erst den Versand einschalten, ein Absenderpostfach eintragen und speichern.', 'hbaes-azuresync' ); ?></p>
 			<?php endif; ?>
+		</form>
+		<?php $smtp_aktiv = Plugin::instanz()->smtp->aktiv(); ?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:12px">
+			<input type="hidden" name="action" value="<?php echo esc_attr( self::AKTION_SMTP_TESTMAIL ); ?>">
+			<?php wp_nonce_field( self::AKTION_SMTP_TESTMAIL ); ?>
+			<label for="hbaes-azuresync-smtp-testmail" class="screen-reader-text"><?php esc_html_e( 'Empfänger', 'hbaes-azuresync' ); ?></label>
+			<input type="email" class="regular-text" id="hbaes-azuresync-smtp-testmail" name="empfaenger" value="<?php echo esc_attr( $an ); ?>" required>
+			<button type="submit" class="button" <?php disabled( ! $smtp_aktiv ); ?>><?php esc_html_e( 'SMTP-Testmail senden', 'hbaes-azuresync' ); ?></button>
+			<p class="description">
+				<?php
+				$smtp_aktiv
+					? esc_html_e( 'Sendet direkt über den SMTP-Ausweichweg, ohne Graph. Zum Prüfen von Server, Anmeldung und Absender.', 'hbaes-azuresync' )
+					: esc_html_e( 'Erst SMTP als Ausweichweg einschalten, Server und Absender eintragen und speichern.', 'hbaes-azuresync' );
+				?>
+			</p>
 		</form>
 		</div>
 		<?php
