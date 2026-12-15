@@ -13,6 +13,18 @@ require __DIR__ . '/bootstrap.php';
 $ablauf = Plugin::instanz()->secretablauf;
 $ablauf->zuruecksetzen();
 
+// Datum der letzten echten Erinnerung sichern: Der Test (auch der Cron-Aufruf) darf sie nicht verändern.
+$GLOBALS['az_erinnert_vorher'] = get_option( SecretAblauf::OPTION_ERINNERT, null );
+register_shutdown_function(
+	static function (): void {
+		if ( null === $GLOBALS['az_erinnert_vorher'] ) {
+			delete_option( SecretAblauf::OPTION_ERINNERT );
+		} else {
+			update_option( SecretAblauf::OPTION_ERINNERT, $GLOBALS['az_erinnert_vorher'], false );
+		}
+	}
+);
+
 /**
  * Secret wie von Graph (passwordCredentials).
  *
@@ -147,4 +159,69 @@ az_pruefen(
 	'Ungültiges Datum verworfen'
 );
 az_pruefen( null === SecretAblauf::datum( '' ) && null !== SecretAblauf::datum( '2027-05-01' ), 'datum()' );
+// Erinnerungsmail: Mails mitschneiden (der Bootstrap unterdrückt danach jeden Versand).
+$GLOBALS['az_erinnerungen'] = array();
+add_filter(
+	'pre_wp_mail',
+	static function ( $vorher, array $atts ) {
+		$GLOBALS['az_erinnerungen'][] = $atts;
+		return $vorher;
+	},
+	4,
+	2
+);
+
+/**
+ * Setzt das verwendete Secret auf einen Ablauf in $tage Tagen und ruft erinnern() auf.
+ *
+ * @param float $tage         Tage bis zum Ablauf (negativ = abgelaufen).
+ * @param bool  $neuer_tag    Merker der letzten Erinnerung löschen.
+ * @return string[]
+ */
+function az_erinnern( float $tage, bool $neuer_tag = true ): array {
+	$h                          = substr( Plugin::instanz()->einstellungen->client_secret(), 0, 3 );
+	$GLOBALS['az_secrets']      = array( az_secret( 'aztest-erinnerung', $h, (int) ( time() + $tage * DAY_IN_SECONDS + HOUR_IN_SECONDS ) ) );
+	$GLOBALS['az_erinnerungen'] = array();
+	Plugin::instanz()->secretablauf->zuruecksetzen();
+	Plugin::instanz()->secretablauf->aktualisieren();
+	if ( $neuer_tag ) {
+		delete_option( SecretAblauf::OPTION_ERINNERT );
+	}
+	return Plugin::instanz()->secretablauf->erinnern();
+}
+
+$GLOBALS['az_einstellungen']['secret_ablauf']        = '';
+$GLOBALS['az_einstellungen']['secret_erinnerung']    = true;
+$GLOBALS['az_einstellungen']['secret_erinnerung_an'] = array( 'aztest_it@example.test' );
+az_pruefen( array() === az_erinnern( 20 ) && array() === $GLOBALS['az_erinnerungen'], 'Erinnerung: 20 Tage vor Ablauf keine Mail' );
+$an   = az_erinnern( 10 );
+$mail = $GLOBALS['az_erinnerungen'][0] ?? array();
+az_pruefen( array( 'aztest_it@example.test' ) === $an && 1 === count( $GLOBALS['az_erinnerungen'] ), 'Erinnerung: 10 Tage vor Ablauf an die eingestellte Adresse, ohne Administratoren' );
+az_pruefen( str_contains( (string) ( $mail['subject'] ?? '' ), 'in 10 Tagen' ) && str_contains( (string) ( $mail['message'] ?? '' ), 'aztest-erinnerung' ) && str_contains( (string) ( $mail['message'] ?? '' ), 'tab=konfiguration' ), 'Erinnerung: Betreff, Name des Secrets, Link' );
+az_pruefen( ! str_contains( (string) ( $mail['message'] ?? '' ), Plugin::instanz()->einstellungen->client_secret() ), 'Erinnerung enthält das Secret nicht' );
+az_pruefen( array() === az_erinnern( 10, false ) && array() === $GLOBALS['az_erinnerungen'], 'Erinnerung: höchstens eine je Tag' );
+$an = az_erinnern( 5 );
+az_pruefen( in_array( 'aztest_it@example.test', $an, true ) && in_array( 'aztest_secretadmin@example.test', $an, true ), 'Erinnerung: 5 Tage vor Ablauf auch an alle Administratoren' );
+$an   = az_erinnern( -2 );
+$mail = $GLOBALS['az_erinnerungen'][0] ?? array();
+az_pruefen( in_array( 'aztest_secretadmin@example.test', $an, true ) && str_contains( (string) ( $mail['subject'] ?? '' ), 'abgelaufen' ), 'Erinnerung: nach Ablauf weiter täglich, Betreff „abgelaufen“' );
+$GLOBALS['az_einstellungen']['secret_erinnerung_an'] = array();
+az_pruefen( in_array( strtolower( (string) get_option( 'admin_email' ) ), az_erinnern( 12 ), true ), 'Erinnerung: ohne Adresse an die Administrator-Adresse der Site' );
+$GLOBALS['az_einstellungen']['secret_erinnerung'] = false;
+az_pruefen( array() === az_erinnern( 3 ) && array() === $GLOBALS['az_erinnerungen'], 'Erinnerung abgeschaltet: keine Mail' );
+$GLOBALS['az_einstellungen']['secret_erinnerung'] = true;
+add_filter( 'pre_wp_mail', '__return_false', 9 );
+az_pruefen( array() === az_erinnern( 3 ) && false === get_option( SecretAblauf::OPTION_ERINNERT ), 'Erinnerung: gescheiterter Versand setzt den Merker nicht' );
+remove_filter( 'pre_wp_mail', '__return_false', 9 );
+$w = Plugin::instanz()->einstellungen->bereinigen(
+	array(
+		'_tab'                 => 'konfiguration',
+		'secret_erinnerung'    => '1',
+		'secret_erinnerung_an' => 'AZTEST_IT@example.test, kaputt',
+	)
+);
+az_pruefen( true === $w['secret_erinnerung'] && array( 'aztest_it@example.test' ) === $w['secret_erinnerung_an'], 'Erinnerung: Einstellungen bereinigt' );
+$GLOBALS['az_einstellungen']['secret_erinnerung_an'] = array();
+Plugin::instanz()->secretablauf->zuruecksetzen();
+
 wp_set_current_user( 0 );

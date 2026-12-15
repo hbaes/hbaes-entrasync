@@ -59,7 +59,9 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
 - Ablauf des Client-Secrets (`SecretAblauf`): Die Warnung bei `admin_notices` liest nur den Transient (`ablauf( false )`),
   nie Graph bei jedem Seitenaufruf. Abgefragt wird täglich im Aufräum-Cron und auf dem Tab *Konfiguration*. Das
   verwendete Secret wird nur über die ersten drei Zeichen (`hint`) erkannt, das Secret selbst nie ausgeben oder
-  speichern. Tests bilden den Hinweis aus `client_secret()` (auf dieser Site kommt es aus der Konstante).
+  speichern. Tests bilden den Hinweis aus `client_secret()` (auf dieser Site kommt es aus der Konstante). Die Erinnerungsmail
+  (`erinnern()`) läuft im Aufräum-Cron, Merker `hbaes_azuresync_secret_erinnert`: `test_secret.php` sichert ihn und
+  stellt ihn am Ende wieder her, weil auch der Cron-Aufruf im Test ihn setzt.
 - Profilfelder: Ein neues Feld braucht einen Eintrag in `GraphClient::FELDER` (`$select`), in `normalisieren()` und in
   `Profilfelder::FELDER`. Speichern, Löschen und Deinstallation laufen dann automatisch. Der Manager wird als
   Objekt-ID gespeichert, nie als WordPress-ID. Die Abteilung ist ein 1:n-Feld (kommagetrennt, `Profilfelder::MEHRFACH`):

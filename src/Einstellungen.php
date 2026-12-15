@@ -29,6 +29,8 @@ final class Einstellungen {
 		'client_id'                => '',
 		'client_secret'            => '',
 		'secret_ablauf'            => '',
+		'secret_erinnerung'        => true,
+		'secret_erinnerung_an'     => array(),
 		'gruppe_id'                => '',
 		'standardrolle'            => 'subscriber',
 		'intervall'                => 'aus',
@@ -71,7 +73,7 @@ final class Einstellungen {
 
 	/** Felder je Tab der Einstellungsseite (bereinigen() übernimmt nur die Felder des abgeschickten Tabs). */
 	public const TABS = array(
-		'konfiguration'    => array( 'mandant_id', 'client_id', 'client_secret', 'secret_ablauf', 'sso_aktiv', 'sso_abmelden' ),
+		'konfiguration'    => array( 'mandant_id', 'client_id', 'client_secret', 'secret_ablauf', 'secret_erinnerung', 'secret_erinnerung_an', 'sso_aktiv', 'sso_abmelden' ),
 		'synchronisierung' => array(
 			'gruppe_id',
 			'benutzer_whitelist',
@@ -221,6 +223,8 @@ final class Einstellungen {
 			'benutzer_anlegen'         => ! empty( $eingabe['benutzer_anlegen'] ),
 			'login_zuordnen'           => ! empty( $eingabe['login_zuordnen'] ),
 			'kontenzuordnung'          => self::zuordnung_bereinigen( $eingabe['kontenzuordnung'] ?? '' ),
+			'secret_erinnerung'        => ! empty( $eingabe['secret_erinnerung'] ),
+			'secret_erinnerung_an'     => in_array( 'secret_erinnerung_an', $felder, true ) ? self::adressen_bereinigen( $eingabe['secret_erinnerung_an'] ?? '', __( 'Erinnerung an', 'hbaes-azuresync' ) ) : array(),
 			'sso_aktiv'                => ! empty( $eingabe['sso_aktiv'] ),
 			'sso_abmelden'             => ! empty( $eingabe['sso_abmelden'] ),
 			'foto_intervall_stunden'   => isset( $eingabe['foto_intervall_stunden'] ) && '' !== $eingabe['foto_intervall_stunden']

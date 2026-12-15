@@ -305,6 +305,7 @@ final class Plugin {
 		delete_transient( $this->graph->signaturschluessel_transient() );
 		delete_transient( Admin\Einstellungsseite::TRANSIENT_GRUPPEN );
 		$this->secretablauf->zuruecksetzen();
+		delete_option( SecretAblauf::OPTION_ERINNERT );
 		$this->protokoll->tabelle_loeschen();
 		$this->mailprotokoll->tabelle_loeschen();
 		delete_option( Einstellungen::OPTION );

@@ -24,6 +24,15 @@ final class SecretAblauf {
 	/** Ab so vielen Tagen vor Ablauf warnen (Filter hbaes_azuresync_secret_warntage). */
 	public const WARNTAGE = 30;
 
+	/** Ab so vielen Tagen vor Ablauf täglich eine Erinnerungsmail an die eingestellten Adressen. */
+	public const ERINNERUNG_TAGE = 14;
+
+	/** Ab so vielen Tagen vor Ablauf geht die Erinnerung zusätzlich an alle Administratoren. */
+	public const ADMIN_TAGE = 7;
+
+	/** Option mit dem Datum (JJJJ-MM-TT, Zeitzone der Site) der letzten Erinnerung, damit es nur eine je Tag gibt. */
+	public const OPTION_ERINNERT = 'hbaes_azuresync_secret_erinnert';
+
 	/** Nach so vielen Sekunden gilt der gespeicherte Stand als veraltet (die Seite fragt dann neu). */
 	private const ALTER = DAY_IN_SECONDS;
 
@@ -50,6 +59,7 @@ final class SecretAblauf {
 			function (): void {
 				if ( $this->einstellungen->vollstaendig() ) {
 					$this->aktualisieren();
+					$this->erinnern();
 				}
 			}
 		);
@@ -192,6 +202,91 @@ final class SecretAblauf {
 		 * @param int $tage Tage (Standard WARNTAGE).
 		 */
 		return max( 0, (int) apply_filters( 'hbaes_azuresync_secret_warntage', self::WARNTAGE ) );
+	}
+
+	/**
+	 * Empfänger der Erinnerung: eingestellte Adressen (leer = Administrator-Adresse der Site), ab ADMIN_TAGE vor Ablauf
+	 * dazu alle Administratoren. Ohne Sperradressen und ohne Duplikate.
+	 *
+	 * @param int $tage Tage bis zum Ablauf (negativ = abgelaufen).
+	 * @return string[]
+	 */
+	public function empfaenger( int $tage ): array {
+		$liste = array_map( 'strval', (array) $this->einstellungen->wert( 'secret_erinnerung_an' ) );
+		if ( ! $liste ) {
+			$liste[] = (string) get_option( 'admin_email' );
+		}
+		if ( $tage <= self::ADMIN_TAGE ) {
+			foreach ( get_users(
+				array(
+					'role'   => 'administrator',
+					'fields' => array( 'user_email' ),
+				)
+			) as $admin ) {
+				$liste[] = (string) $admin->user_email;
+			}
+		}
+		$ergebnis = array();
+		foreach ( $liste as $adresse ) {
+			$adresse = strtolower( trim( $adresse ) );
+			if ( is_email( $adresse ) && ! str_ends_with( $adresse, '@azuresync.invalid' ) ) {
+				$ergebnis[ $adresse ] = $adresse;
+			}
+		}
+		return array_values( $ergebnis );
+	}
+
+	/**
+	 * Tägliche Erinnerungsmail ab ERINNERUNG_TAGE vor Ablauf, auch nach Ablauf, bis ein neues Secret eingetragen ist.
+	 * Höchstens eine je Tag (OPTION_ERINNERT). Liest nur den gespeicherten Stand.
+	 *
+	 * @return string[] Empfänger, an die gesendet wurde (leer, wenn nichts zu tun war oder der Versand scheiterte).
+	 */
+	public function erinnern(): array {
+		if ( ! $this->einstellungen->wert( 'secret_erinnerung' ) || ! $this->einstellungen->vollstaendig() ) {
+			return array();
+		}
+		$ablauf = $this->ablauf( false );
+		$heute  = wp_date( 'Y-m-d' );
+		if ( null === $ablauf || $ablauf['tage'] > self::ERINNERUNG_TAGE || get_option( self::OPTION_ERINNERT ) === $heute ) {
+			return array();
+		}
+		$an = $this->empfaenger( $ablauf['tage'] );
+		if ( ! $an ) {
+			return array();
+		}
+
+		$seite      = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES );
+		$datum      = wp_date( (string) get_option( 'date_format' ), $ablauf['ende'] );
+		$abgelaufen = $ablauf['ende'] <= time();
+		$betreff    = $abgelaufen
+			/* translators: %s: Name der Site */
+			? sprintf( __( '[%s] Azure-Sync: Das Client-Secret ist abgelaufen', 'hbaes-azuresync' ), $seite )
+			/* translators: 1: Name der Site, 2: Anzahl Tage */
+			: sprintf( _n( '[%1$s] Azure-Sync: Das Client-Secret läuft in %2$d Tag ab', '[%1$s] Azure-Sync: Das Client-Secret läuft in %2$d Tagen ab', $ablauf['tage'], 'hbaes-azuresync' ), $seite, $ablauf['tage'] );
+		$zeilen = array(
+			$abgelaufen
+				/* translators: 1: Name der Site, 2: Adresse der Site, 3: Datum */
+				? sprintf( __( 'Das Client-Secret der App-Registrierung, mit der Azure-Sync auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, ist am %3$s abgelaufen. Abgleich, Anmeldung mit Microsoft und E-Mail-Versand über Graph funktionieren nicht mehr.', 'hbaes-azuresync' ), $seite, home_url( '/' ), $datum )
+				/* translators: 1: Name der Site, 2: Adresse der Site, 3: Datum */
+				: sprintf( __( 'Das Client-Secret der App-Registrierung, mit der Azure-Sync auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, läuft am %3$s ab. Danach funktionieren Abgleich, Anmeldung mit Microsoft und E-Mail-Versand über Graph nicht mehr.', 'hbaes-azuresync' ), $seite, home_url( '/' ), $datum ),
+		);
+		if ( '' !== $ablauf['name'] ) {
+			/* translators: %s: Beschreibung des Secrets in Entra ID */
+			$zeilen[] = sprintf( __( 'Secret in Entra ID: „%s“', 'hbaes-azuresync' ), $ablauf['name'] );
+		}
+		$zeilen[] = __( 'So wird es erneuert:', 'hbaes-azuresync' ) . "\n"
+			. __( '1. In Microsoft Entra ID unter „App-Registrierungen“ die App öffnen, dann „Zertifikate & Geheimnisse“ → „Neuer geheimer Clientschlüssel“.', 'hbaes-azuresync' ) . "\n"
+			. __( '2. Den neuen Wert in wp-config.php (HBAES_AZURESYNC_CLIENT_SECRET) bzw. auf dem Tab „Konfiguration“ eintragen.', 'hbaes-azuresync' ) . "\n"
+			. __( '3. Das alte Secret in Entra ID löschen.', 'hbaes-azuresync' );
+		$zeilen[] = __( 'Einstellungen:', 'hbaes-azuresync' ) . ' ' . admin_url( 'options-general.php?page=hbaes-azuresync&tab=konfiguration' );
+		$zeilen[] = __( 'Diese Erinnerung kommt täglich, bis ein neues Secret eingetragen ist. Abschalten lässt sie sich auf dem Tab „Konfiguration“.', 'hbaes-azuresync' );
+
+		if ( ! wp_mail( $an, $betreff, implode( "\n\n", $zeilen ) ) ) {
+			return array();
+		}
+		update_option( self::OPTION_ERINNERT, $heute, false );
+		return $an;
 	}
 
 	/**

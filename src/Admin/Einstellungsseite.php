@@ -292,6 +292,24 @@ final class Einstellungsseite {
 						<p class="description"><?php esc_html_e( 'Ablaufdatum von Hand (aus Entra ID unter „Zertifikate & Geheimnisse“). Wird nur verwendet, wenn das Datum nicht aus Entra ID kommt, z. B. ohne Application.Read.All.', 'hbaes-azuresync' ); ?></p>
 					</td>
 				</tr>
+				<tr>
+					<th scope="row"><label for="hbaes-azuresync-secret-erinnerung-an"><?php esc_html_e( 'Erinnerung per E-Mail', 'hbaes-azuresync' ); ?></label></th>
+					<td>
+						<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[secret_erinnerung]" value="1" <?php checked( $werte['secret_erinnerung'] ); ?>>
+							<?php esc_html_e( 'Vor dem Ablauf des Secrets täglich erinnern', 'hbaes-azuresync' ); ?></label><br>
+						<input type="text" class="large-text" id="hbaes-azuresync-secret-erinnerung-an" name="<?php echo esc_attr( $name ); ?>[secret_erinnerung_an]" value="<?php echo esc_attr( implode( ', ', (array) $werte['secret_erinnerung_an'] ) ); ?>" placeholder="<?php echo esc_attr( (string) get_option( 'admin_email' ) ); ?>">
+						<p class="description">
+							<?php
+							printf(
+								/* translators: 1: Tage (Erinnerung), 2: Tage (Administratoren) */
+								esc_html__( 'Ab %1$d Tagen vor Ablauf kommt täglich eine Mail an diese Adressen (leer = Administrator-Adresse der Site, mehrere mit Komma trennen), ab %2$d Tagen zusätzlich an alle Administratoren, auch nach dem Ablauf, bis ein neues Secret eingetragen ist. Läuft der Versand über Graph, scheitert er nach dem Ablauf, weil auch er das Secret braucht.', 'hbaes-azuresync' ),
+								(int) SecretAblauf::ERINNERUNG_TAGE,
+								(int) SecretAblauf::ADMIN_TAGE
+							);
+							?>
+						</p>
+					</td>
+				</tr>
 			</table>
 
 			<h2><?php esc_html_e( 'Anmeldung mit Microsoft (SSO)', 'hbaes-azuresync' ); ?></h2>

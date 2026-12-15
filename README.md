@@ -6,7 +6,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.12.0 |
+| Version | 1.13.0 |
 | Schema-Version | 4 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
@@ -315,6 +315,12 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.13.0
+
+- Erinnerungsmail zum Ablauf des Client-Secrets: ab 14 Tagen vor Ablauf täglich an einstellbare Adressen (leer =
+  Administrator-Adresse der Site), ab 7 Tagen zusätzlich an alle Administratoren, nach Ablauf weiter täglich, bis ein
+  neues Secret eingetragen ist. Abschaltbar auf dem Tab *Konfiguration* (`secret_erinnerung`, `secret_erinnerung_an`).
 
 ### 1.12.0
 

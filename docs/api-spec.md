@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.12.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.13.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -53,7 +53,7 @@ Alle Backend-Zugriffe erfordern die Capability `manage_options` (die REST-Route 
 
 | Tab | Inhalt |
 |---|---|
-| `konfiguration` | Mandanten-ID, Client-ID, Client-Secret mit Ablauf (Entra ID bzw. Datum von Hand, weitere Secrets der App, „Jetzt prüfen“), SSO, Abmeldung in beide Richtungen mit Redirect-URI nach Abmeldung und Front-Channel-Logout-URL. Standard-Tab, solange die Zugangsdaten unvollständig sind |
+| `konfiguration` | Mandanten-ID, Client-ID, Client-Secret mit Ablauf (Entra ID bzw. Datum von Hand, weitere Secrets der App, „Jetzt prüfen“), Erinnerung per E-Mail, SSO, Abmeldung in beide Richtungen mit Redirect-URI nach Abmeldung und Front-Channel-Logout-URL. Standard-Tab, solange die Zugangsdaten unvollständig sind |
 | `synchronisierung` | Buttons „Jetzt synchronisieren“ und „Probelauf“ (deaktiviert bei unvollständigen Zugangsdaten), Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall, Optionen, Löschfrist, Rollenzuordnung (Tabelle), Gruppen als Rollen mit Gruppen-White-/Blacklist |
 | `mail` | Versand über Graph an/aus, Absenderpostfach, Gesendete Elemente, Immer CC, Immer BCC, Button „Testmail senden“ (deaktiviert, solange `Mailversand::aktiv()` falsch ist) |
 | `protokoll` | Die letzten 50 Protokolleinträge und der nächste Aufräumtermin |
@@ -240,7 +240,7 @@ Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung
 | `hbaes_azuresync_secret_warntage` | Filter | `int $tage` (Standard 30) | Ab wie vielen Tagen vor Ablauf des Client-Secrets im Backend gewarnt wird |
 | `hbaes_azuresync_verknuepfte_benutzer` | Filter | `array<int,string> $zuordnung` (Benutzer-ID → Objekt-ID) | Vor „fehlende deaktivieren“. Nur die zurückgegebenen Benutzer werden geprüft |
 | `hbaes_azuresync_cron` | Cron-Action | – | Je nach Intervall. Führt den Abgleich mit Auslöser `cron` aus |
-| `hbaes_azuresync_protokoll_aufraeumen` | Cron-Action | – | Täglich. Löscht Protokolleinträge, die älter als 3 Monate sind |
+| `hbaes_azuresync_protokoll_aufraeumen` | Cron-Action | – | Täglich. Löscht Protokolleinträge, die älter als 3 Monate sind, fragt den Ablauf des Secrets ab und sendet ggf. die Erinnerungsmail |
 
 ### Vom Plugin genutzt
 
@@ -278,6 +278,8 @@ Option `hbaes_azuresync_einstellungen` (Array, Autoload aus), bereinigt durch `E
 | `client_id` | string | `''` | GUID der App-Registrierung, sonst `''` |
 | `client_secret` | string | `''` | Ein leeres Feld behält den gespeicherten Wert. Die Konstante hat Vorrang |
 | `secret_ablauf` | string | `''` | Ablaufdatum des Secrets von Hand (`JJJJ-MM-TT`, ungültig = leer). Gilt nur, wenn Entra ID kein Datum liefert |
+| `secret_erinnerung` | bool | `true` | Checkbox. Tägliche Erinnerungsmail ab 14 Tagen vor Ablauf des Secrets (`SecretAblauf::ERINNERUNG_TAGE`), ab 7 Tagen (`ADMIN_TAGE`) auch an alle Administratoren, nach Ablauf weiter täglich |
+| `secret_erinnerung_an` | string[] | `[]` | Empfänger der Erinnerung (wie `mail_immer_cc` bereinigt). Leer = `admin_email` |
 | `gruppe_id` | string | `''` | GUID einer Gruppe oder `''` (= alle Benutzer) |
 | `standardrolle` | string | `subscriber` | Vorhandene Rolle außer `administrator`, sonst `subscriber`. Für neue Benutzer und verknüpfte Benutzer ohne Rolle außer Azure-Rollen bzw. (mit Rollenzuordnung) ohne zugeordnete Rolle |
 | `rollenzuordnung` | array[] | `[]` | Zeilen `array( 'gruppe' => GUID klein, 'rolle' => Slug )`, höchstens 200. Rolle muss existieren, nicht `administrator`, nicht `azure_…`. Ungültige Zeilen werden verworfen (Hinweis), leere übersprungen, doppelte entfernt. Mehrere Rollen je Gruppe und mehrere Gruppen je Rolle sind erlaubt |
@@ -362,6 +364,7 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `->sso->id_token_pruefen( string $jwt, string $nonce )` | `array\|WP_Error` | Claims prüfen |
 | `Sso::redirect_uri()` | `string` | In Entra ID einzutragende Redirect-URI |
 | `->secretablauf->ablauf( bool $abrufen = true )` | `?array` | Ablauf des verwendeten Secrets: `ende` (Unix-Zeit), `tage` (negativ = abgelaufen), `quelle` (`graph`, `manuell`), `name`. `null`, wenn unbekannt |
+| `->secretablauf->erinnern()` / `->empfaenger( int $tage )` | `string[]` | Erinnerungsmail senden (höchstens eine je Tag, Option `hbaes_azuresync_secret_erinnert`), Empfänger zurück, leer wenn nichts zu tun war oder der Versand scheiterte / Empfänger zu einer Restlaufzeit |
 | `->secretablauf->stand( bool $abrufen = true )` / `->aktualisieren()` / `->zuruecksetzen()` | `?array` / `array` / `void` | Gespeicherte Secrets (`secrets`, `fehler`, `zeit`), neu abfragen bzw. verwerfen |
 | `->graph->secrets_abrufen()` | `array[]` | Secrets der eigenen App-Registrierung (`name`, `hinweis`, `start`, `ende`), nach Ablauf sortiert. Wirft `GraphFehler` |
 | `Sso::ziel( string $ziel, ?WP_User $benutzer )` | `string` | Ziel nach der SSO-Anmeldung, nie leer (Backend, Profil bzw. Startseite wie `wp-login.php`) |

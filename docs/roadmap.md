@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.12.0.
+Stand: Version 1.13.0.
 
 ## Erledigt
 
@@ -167,9 +167,14 @@ Stand: Version 1.12.0.
 - [x] *Immer CC* und *Immer BCC* für jede Mail über Graph (Tab *E-Mail*), ohne doppelte Empfänger, im Mail-Protokoll
 - [x] Tests (`test_mail.php`)
 
+### 1.13.0 – Erinnerungsmail zum Secret-Ablauf
+
+- [x] Ab 14 Tagen vor Ablauf täglich an einstellbare Adressen (leer = Administrator-Adresse), ab 7 Tagen auch an alle
+      Administratoren, nach Ablauf weiter täglich, höchstens eine Mail je Tag, abschaltbar
+- [x] Tests (`test_secret.php`)
+
 ## Offen
 
-- [ ] Bezüglich Secret Ablauf. Füge eine Reminder E-Mail hinzu, an die ab 14 Tage vor Ablauf täglich eine Reminder-E-Mail geschickt wird. 7 Tage vor Ablauf an alle Wordpress Administratoren.
 - [ ] Mache das Login Fenster schöner.
 - [ ] Auto-Retry im Mailversand. Solle die Graph API temporäre Fehler liefern, wiederhole den Versand bis zu 5 (Konfigurierbar) mal im Abstand von 1 bis 60 minuten (Konfigurierbar). Frei konfigurierbarer SMTP Fallback wen ndie Graph API nicht senden kann.
 stored login, zugangsdaten encrypted gespeichert.
@@ -206,6 +211,9 @@ stored login, zugangsdaten encrypted gespeichert.
 - [x] Remote auf GitHub (`hbaes/hbaes_azuresync`)
 
 ### Bekannte Einschränkungen
+
+- [ ] Erinnerungsmail nach Ablauf des Secrets: Läuft der Versand über Graph, scheitert er, weil auch er das Secret
+      braucht (steht im Mail-Protokoll). Die Mails vor dem Ablauf sind deshalb die wichtigen
 
 - [ ] Übersetzungen nur Englisch (`en_US`, `en_GB`)
 - [ ] Nach der Deinstallation sind übrige deaktivierte Benutzer gesperrt. Ohne Neuinstallation entsperrt man sie nur
