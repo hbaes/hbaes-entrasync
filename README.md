@@ -6,12 +6,12 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.10.0 |
+| Version | 1.11.0 |
 | Schema-Version | 4 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
 | Benötigt | Plugin [Members](https://wordpress.org/plugins/members/) (mehrere Rollen je Benutzer, Rechte für die Azure-Rollen) |
-| Entra ID | App-Registrierung in Entra ID mit der Anwendungsberechtigung `User.Read.All` (für Gruppen zusätzlich `GroupMember.Read.All`), für den Mailversand `Mail.Send` und für Anhänge über 3 MB `Mail.ReadWrite`, beide als Exchange-Rolle auf das Absenderpostfach beschränkt (siehe [Installation](#installation), Schritt 7), für SSO die Redirect-URI und die delegierten Berechtigungen `openid`, `profile`, `email` |
+| Entra ID | App-Registrierung in Entra ID mit der Anwendungsberechtigung `User.Read.All` (für Gruppen zusätzlich `GroupMember.Read.All`, für den Ablauf des Secrets `Application.Read.All`), für den Mailversand `Mail.Send` und für Anhänge über 3 MB `Mail.ReadWrite`, beide als Exchange-Rolle auf das Absenderpostfach beschränkt (siehe [Installation](#installation), Schritt 7), für SSO die Redirect-URI und die delegierten Berechtigungen `openid`, `profile`, `email` |
 | Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
 | Sprache | Deutsch, Englisch (`en_US`, `en_GB`) |
 | Dokumentation | [Architektur und DB-Schema](docs/architecture.md), [Schnittstellen](docs/api-spec.md), [Roadmap](docs/roadmap.md) |
@@ -20,6 +20,9 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 ## Funktionen
 
+- **Ablauf des Client-Secrets:** Der Tab *Konfiguration* zeigt, wann das verwendete Secret abläuft (aus Entra ID mit
+  `Application.Read.All`, sonst von Hand eingetragen). Ab 30 Tagen vorher erscheint im Backend eine Warnung für
+  Administratoren, ein abgelaufenes Secret wird als Fehler gemeldet. Abgefragt wird einmal täglich.
 - **Abgleich:**
   - Benutzer aus Entra ID werden als WordPress-Benutzer angelegt. Vorname, Nachname, Anzeigename und E-Mail werden aktuell
     gehalten.
@@ -134,7 +137,9 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
    2. *API-Berechtigungen → Berechtigung hinzufügen → Microsoft Graph → **Anwendungsberechtigungen*** (nicht
       „Delegiert“): `User.Read.All`, für Gruppen (Einschränkung oder Gruppen als Rollen) zusätzlich
       `GroupMember.Read.All`. Mehr braucht der Abgleich nicht, auch nicht für Manager und Profilfotos (Mailversand:
-      siehe Schritt 7). Schreibrechte wie `User.ReadWrite.All` sind unnötig.
+      siehe Schritt 7). Schreibrechte wie `User.ReadWrite.All` sind unnötig. Optional `Application.Read.All`: Dann
+      zeigt das Plugin das Ablaufdatum des Secrets an und warnt vorher (liest nur Metadaten der App-Registrierungen,
+      keine Secrets). Ohne sie trägt man das Datum auf dem Tab *Konfiguration* von Hand ein.
    3. *Administratorzustimmung erteilen*.
    4. *Zertifikate & Geheimnisse → Neuer geheimer Clientschlüssel*. Den **Wert** sofort kopieren, er wird nur einmal
       angezeigt.
@@ -309,6 +314,15 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.11.0
+
+- Ablauf des Client-Secrets: Datum und Resttage auf dem Tab *Konfiguration* (aus Entra ID über
+  `GET /applications(appId=…)`, Anwendungsberechtigung `Application.Read.All`, das verwendete Secret erkannt an den
+  ersten drei Zeichen), weitere Secrets der App aufklappbar, Link „Jetzt prüfen“.
+- Warnung im Backend ab 30 Tagen vor Ablauf (Filter `hbaes_azuresync_secret_warntage`), Fehler nach Ablauf.
+- Ohne `Application.Read.All`: Hinweis auf die fehlende Berechtigung, Ablaufdatum von Hand (`secret_ablauf`).
+- `studio wp azuresync status` zeigt den Ablauf.
 
 ### 1.10.0
 

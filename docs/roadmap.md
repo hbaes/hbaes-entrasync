@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.10.0.
+Stand: Version 1.11.0.
 
 ## Erledigt
 
@@ -155,7 +155,21 @@ Stand: Version 1.10.0.
 - [x] Option „Mehrere Abteilungen als Liste“ im Profil-Unterblock und in der Profilliste
 - [x] Tests (`test_block.php`, `test_profilliste.php`)
 
+### 1.11.0 – Ablauf des Client-Secrets
+
+- [x] Ablaufdatum aus Entra ID (`Application.Read.All`), verwendetes Secret über `hint`, Anzeige auf dem Tab
+      *Konfiguration*, Warnung im Backend ab 30 Tagen, WP-CLI `status`, Datum von Hand als Ausweichlösung
+- [x] `Application.Read.All` in Entra ID erteilt, Ablauf mit dem echten Mandanten gelesen
+- [x] Tests (`test_secret.php`)
+
 ## Offen
+
+- [ ] Auto-Retry im Mailversand. Solle die Graph API temporäre Fehler liefern, wiederhole den Versand bis zu 5 (Konfigurierbar) mal im Abstand von 1 bis 60 minuten (Konfigurierbar). Frei konfigurierbarer SMTP Fallback wen ndie Graph API nicht senden kann.
+stored login, zugangsdaten encrypted gespeichert.
+- [ ] Nicht sendbare E-Mail in einem eignen Reiter anzeigen und manuellen versand ermöglichen (click). Auch Review der E-Mail. Dazu die E-Mail in einem PopUp Fenster, Layout ähnlich Outlook, anzeigen. Vergleiche funktion in graphmailer.com
+- [ ] Tägliche und Wöchetntliche E-Mail zusammenfassung als Report (konfigurierbar)
+- [ ] Optional einzustellen Always CC and / or Always BCC
+
 
 ### Inbetriebnahme 1.6.0
 

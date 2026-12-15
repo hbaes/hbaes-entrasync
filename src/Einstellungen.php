@@ -28,6 +28,7 @@ final class Einstellungen {
 		'mandant_id'               => '',
 		'client_id'                => '',
 		'client_secret'            => '',
+		'secret_ablauf'            => '',
 		'gruppe_id'                => '',
 		'standardrolle'            => 'subscriber',
 		'intervall'                => 'aus',
@@ -65,7 +66,7 @@ final class Einstellungen {
 
 	/** Felder je Tab der Einstellungsseite (bereinigen() übernimmt nur die Felder des abgeschickten Tabs). */
 	public const TABS = array(
-		'konfiguration'    => array( 'mandant_id', 'client_id', 'client_secret', 'sso_aktiv', 'sso_abmelden' ),
+		'konfiguration'    => array( 'mandant_id', 'client_id', 'client_secret', 'secret_ablauf', 'sso_aktiv', 'sso_abmelden' ),
 		'synchronisierung' => array(
 			'gruppe_id',
 			'benutzer_whitelist',
@@ -194,6 +195,8 @@ final class Einstellungen {
 			'mandant_id'               => (string) preg_replace( '/[^A-Za-z0-9.\-]/', '', (string) ( $eingabe['mandant_id'] ?? '' ) ),
 			'client_id'                => self::guid( $eingabe['client_id'] ?? '' ),
 			'client_secret'            => '' !== $secret ? $secret : (string) $alt['client_secret'],
+			// Ablauf von Hand (JJJJ-MM-TT), nur wenn Entra ID ihn nicht liefert.
+			'secret_ablauf'            => null !== SecretAblauf::datum( trim( (string) ( $eingabe['secret_ablauf'] ?? '' ) ) ) ? trim( (string) $eingabe['secret_ablauf'] ) : '',
 			'gruppe_id'                => self::guid( $eingabe['gruppe_id'] ?? '' ),
 			'standardrolle'            => $rolle,
 			'intervall'                => in_array( $intervall, self::INTERVALLE, true ) ? $intervall : 'aus',

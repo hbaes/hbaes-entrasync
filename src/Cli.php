@@ -25,13 +25,15 @@ final class Cli {
 	 * @param Protokoll        $protokoll        Protokoll.
 	 * @param Mailversand      $mailversand      E-Mail-Versand über Graph.
 	 * @param MailProtokoll    $mailprotokoll    Mail-Protokoll.
+	 * @param SecretAblauf     $secretablauf     Ablauf des Client-Secrets.
 	 */
 	public function __construct(
 		private readonly Einstellungen $einstellungen,
 		private readonly Synchronisierung $synchronisierung,
 		private readonly Protokoll $protokoll,
 		private readonly Mailversand $mailversand,
-		private readonly MailProtokoll $mailprotokoll
+		private readonly MailProtokoll $mailprotokoll,
+		private readonly SecretAblauf $secretablauf
 	) {
 	}
 
@@ -118,6 +120,7 @@ final class Cli {
 
 		\WP_CLI::log( 'Zugangsdaten:  ' . ( $this->einstellungen->vollstaendig() ? 'vollständig' : 'unvollständig' ) );
 		\WP_CLI::log( 'Secret aus:    ' . ( $this->einstellungen->secret_aus_konstante() ? 'wp-config.php' : 'Option' ) );
+		\WP_CLI::log( 'Secret läuft ab: ' . $this->secret_ablauf_text() );
 		\WP_CLI::log( 'Gruppe:        ' . ( '' !== $werte['gruppe_id'] ? $werte['gruppe_id'] : '(alle Benutzer)' ) );
 		\WP_CLI::log( 'Standardrolle: ' . $werte['standardrolle'] );
 		\WP_CLI::log( 'Neue Benutzer:      ' . ( $werte['benutzer_anlegen'] ? 'anlegen' : 'nicht anlegen' ) );
@@ -143,6 +146,25 @@ final class Cli {
 				? 'an, als ' . $werte['mail_absender'] . ( $werte['mail_gesendete_speichern'] ? ', in Gesendete Elemente' : '' )
 				: ( $werte['mail_aktiv'] ? 'eingeschaltet, aber unvollständig (Zugangsdaten bzw. Absenderpostfach)' : 'aus' ) )
 		);
+	}
+
+	/**
+	 * Ablauf des Client-Secrets für status: Datum, Resttage und Quelle bzw. warum er unbekannt ist.
+	 *
+	 * @return string
+	 */
+	private function secret_ablauf_text(): string {
+		if ( ! $this->einstellungen->vollstaendig() ) {
+			return '–';
+		}
+		$ablauf = $this->secretablauf->ablauf();
+		if ( null === $ablauf ) {
+			$stand = $this->secretablauf->stand( false );
+			return 'unbekannt' . ( null !== $stand && '' !== $stand['fehler'] ? ' (' . $stand['fehler'] . ')' : ' (verwendetes Secret in Entra ID nicht gefunden)' );
+		}
+		return wp_date( 'Y-m-d', $ablauf['ende'] )
+			. ( $ablauf['tage'] < 0 ? ' (abgelaufen' : ' (in ' . $ablauf['tage'] . ' Tagen' )
+			. ', ' . ( 'graph' === $ablauf['quelle'] ? 'aus Entra ID' : 'von Hand eingetragen' ) . ')';
 	}
 
 	/**

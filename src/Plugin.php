@@ -128,6 +128,13 @@ final class Plugin {
 	public readonly Profilliste $profilliste;
 
 	/**
+	 * Ablauf des Client-Secrets.
+	 *
+	 * @var SecretAblauf
+	 */
+	public readonly SecretAblauf $secretablauf;
+
+	/**
 	 * Erzeugt die Dienste (keine Hooks, keine Datenbankzugriffe).
 	 */
 	private function __construct() {
@@ -144,6 +151,7 @@ final class Plugin {
 		$this->mailversand      = new Mailversand( $this->einstellungen, $this->graph, $this->mailprotokoll );
 		$this->profilblock      = new Profilblock();
 		$this->profilliste      = new Profilliste();
+		$this->secretablauf     = new SecretAblauf( $this->einstellungen, $this->graph );
 	}
 
 	/**
@@ -202,6 +210,7 @@ final class Plugin {
 		$this->mailversand->registrieren();
 		$this->profilblock->registrieren();
 		$this->profilliste->registrieren();
+		$this->secretablauf->registrieren();
 
 		// Übersetzungen aus languages/ (Quellsprache der Texte ist Deutsch).
 		add_action(
@@ -212,12 +221,12 @@ final class Plugin {
 		);
 
 		if ( is_admin() ) {
-			( new Admin\Einstellungsseite( $this->einstellungen, $this->synchronisierung, $this->protokoll, $this->mailversand, $this->graph, $this->mailprotokoll ) )->registrieren();
+			( new Admin\Einstellungsseite( $this->einstellungen, $this->synchronisierung, $this->protokoll, $this->mailversand, $this->graph, $this->mailprotokoll, $this->secretablauf ) )->registrieren();
 			$this->profilfelder->registrieren();
 		}
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
-			\WP_CLI::add_command( 'azuresync', new Cli( $this->einstellungen, $this->synchronisierung, $this->protokoll, $this->mailversand, $this->mailprotokoll ) );
+			\WP_CLI::add_command( 'azuresync', new Cli( $this->einstellungen, $this->synchronisierung, $this->protokoll, $this->mailversand, $this->mailprotokoll, $this->secretablauf ) );
 		}
 	}
 
@@ -295,6 +304,7 @@ final class Plugin {
 		delete_transient( $this->graph->token_schluessel() );
 		delete_transient( $this->graph->signaturschluessel_transient() );
 		delete_transient( Admin\Einstellungsseite::TRANSIENT_GRUPPEN );
+		$this->secretablauf->zuruecksetzen();
 		$this->protokoll->tabelle_loeschen();
 		$this->mailprotokoll->tabelle_loeschen();
 		delete_option( Einstellungen::OPTION );

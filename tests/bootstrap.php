@@ -90,6 +90,7 @@ $GLOBALS['az_warten']    = array();  // Wartezeiten, die das Plugin vor Wiederho
 $GLOBALS['az_fehler']    = array();  // Regulärer Ausdruck => HTTP-Status für einzelne Graph-Adressen.
 $GLOBALS['az_entwuerfe'] = array();  // Entwürfe im Mock-Postfach (Upload-Session): id => postfach, nachricht, anhaenge, gesendet, geloescht.
 $GLOBALS['az_uploads']   = array();  // Upload-Sessions: URL => array( entwurf, name, size, empfangen, teile, token ).
+$GLOBALS['az_secrets']   = array();  // passwordCredentials der App-Registrierung (Rohdaten wie von Graph).
 
 /**
  * Test-Schlüsselpaar (RSA 2048) für signierte ID-Tokens, je Lauf neu erzeugt. Studio hat keine openssl.cnf, deshalb
@@ -326,6 +327,9 @@ add_filter(
 				return $antwort( 202, '' );
 			}
 		}
+		if ( preg_match( '#/v1\.0/applications\(appId=#', $url ) ) {
+			return $antwort( 200, array( 'passwordCredentials' => $GLOBALS['az_secrets'] ) );
+		}
 		if ( preg_match( '#/v1\.0/groups\?#', $url ) ) {
 			$liste = array();
 			foreach ( $GLOBALS['az_gruppen'] as $id => $gruppe ) {
@@ -396,6 +400,7 @@ register_shutdown_function(
 		az_testdaten_entfernen( $GLOBALS['az_start_log'] );
 		delete_transient( Plugin::instanz()->graph->token_schluessel() );
 		delete_transient( Plugin::instanz()->graph->signaturschluessel_transient() );
+		Plugin::instanz()->secretablauf->zuruecksetzen(); // Transient zu Test-Mandant und Test-Client.
 		if ( ! empty( $GLOBALS['az_sperre_gesetzt'] ) ) {
 			delete_option( Synchronisierung::SPERRE );
 		}

@@ -15,6 +15,7 @@ use Hbaes\AzureSync\MailProtokoll;
 use Hbaes\AzureSync\Mailversand;
 use Hbaes\AzureSync\Plugin;
 use Hbaes\AzureSync\Protokoll;
+use Hbaes\AzureSync\SecretAblauf;
 use Hbaes\AzureSync\Sso;
 use Hbaes\AzureSync\Synchronisierung;
 
@@ -34,6 +35,8 @@ final class Einstellungsseite {
 
 	private const AKTION_TESTMAIL = 'hbaes_azuresync_testmail';
 
+	private const AKTION_SECRET = 'hbaes_azuresync_secret_pruefen';
+
 	/** Transient mit den Entra-Gruppen für die Auswahl in der Rollenzuordnung. */
 	public const TRANSIENT_GRUPPEN = 'hbaes_azuresync_gruppenliste';
 
@@ -46,6 +49,7 @@ final class Einstellungsseite {
 	 * @param Mailversand      $mailversand      E-Mail-Versand über Graph.
 	 * @param GraphClient      $graph            Graph-Client (Gruppenliste für die Rollenzuordnung).
 	 * @param MailProtokoll    $mailprotokoll    Mail-Protokoll.
+	 * @param SecretAblauf     $secretablauf     Ablauf des Client-Secrets.
 	 */
 	public function __construct(
 		private readonly Einstellungen $einstellungen,
@@ -53,7 +57,8 @@ final class Einstellungsseite {
 		private readonly Protokoll $protokoll,
 		private readonly Mailversand $mailversand,
 		private readonly GraphClient $graph,
-		private readonly MailProtokoll $mailprotokoll
+		private readonly MailProtokoll $mailprotokoll,
+		private readonly SecretAblauf $secretablauf
 	) {
 	}
 
@@ -67,6 +72,24 @@ final class Einstellungsseite {
 		add_action( 'admin_init', array( $this, 'einstellungen_registrieren' ) );
 		add_action( 'admin_post_' . self::AKTION, array( $this, 'ausfuehren' ) );
 		add_action( 'admin_post_' . self::AKTION_TESTMAIL, array( $this, 'testmail' ) );
+		add_action( 'admin_post_' . self::AKTION_SECRET, array( $this, 'secret_pruefen' ) );
+	}
+
+	/**
+	 * Handler für den Link „Jetzt prüfen“ beim Ablauf des Client-Secrets (admin-post.php).
+	 *
+	 * @return void
+	 */
+	public function secret_pruefen(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Keine Berechtigung.', 'hbaes-azuresync' ), 403 );
+		}
+		check_admin_referer( self::AKTION_SECRET );
+		if ( $this->einstellungen->vollstaendig() ) {
+			$this->secretablauf->aktualisieren();
+		}
+		wp_safe_redirect( self::url( 'konfiguration' ) );
+		exit;
 	}
 
 	/**
@@ -237,7 +260,7 @@ final class Einstellungsseite {
 		$name  = Einstellungen::OPTION;
 		?>
 		<p>
-			<?php esc_html_e( 'App-Registrierung in Entra ID mit den Anwendungsberechtigungen User.Read.All, GroupMember.Read.All (für Gruppen) und Mail.Send (für den E-Mail-Versand) und Administratorzustimmung.', 'hbaes-azuresync' ); ?>
+			<?php esc_html_e( 'App-Registrierung in Entra ID mit den Anwendungsberechtigungen User.Read.All, GroupMember.Read.All (für Gruppen), Mail.Send (für den E-Mail-Versand), Application.Read.All (für den Ablauf des Secrets) und Administratorzustimmung.', 'hbaes-azuresync' ); ?>
 		</p>
 		<?php $this->formular_beginn( 'konfiguration' ); ?>
 			<table class="form-table" role="presentation">
@@ -259,6 +282,14 @@ final class Einstellungsseite {
 								placeholder="<?php echo '' !== $werte['client_secret'] ? esc_attr__( 'gespeichert – leer lassen, um es zu behalten', 'hbaes-azuresync' ) : ''; ?>">
 							<p class="description"><?php esc_html_e( 'Sicherer: in wp-config.php als HBAES_AZURESYNC_CLIENT_SECRET definieren.', 'hbaes-azuresync' ); ?></p>
 						<?php endif; ?>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="hbaes-azuresync-secret-ablauf"><?php esc_html_e( 'Secret läuft ab', 'hbaes-azuresync' ); ?></label></th>
+					<td>
+						<?php $this->secret_ablauf_anzeigen(); ?>
+						<input type="date" id="hbaes-azuresync-secret-ablauf" name="<?php echo esc_attr( $name ); ?>[secret_ablauf]" value="<?php echo esc_attr( $werte['secret_ablauf'] ); ?>">
+						<p class="description"><?php esc_html_e( 'Ablaufdatum von Hand (aus Entra ID unter „Zertifikate & Geheimnisse“). Wird nur verwendet, wenn das Datum nicht aus Entra ID kommt, z. B. ohne Application.Read.All.', 'hbaes-azuresync' ); ?></p>
 					</td>
 				</tr>
 			</table>
@@ -306,6 +337,87 @@ final class Einstellungsseite {
 			<?php submit_button(); ?>
 		</form>
 		<?php
+	}
+
+	/**
+	 * Ablauf des Client-Secrets auf dem Tab „Konfiguration“: verwendetes Secret mit Resttagen (farbig ab der Warnschwelle),
+	 * weitere Secrets der App, Fehler und Link „Jetzt prüfen“.
+	 *
+	 * @return void
+	 */
+	private function secret_ablauf_anzeigen(): void {
+		if ( ! $this->einstellungen->vollstaendig() ) {
+			echo '<p>' . esc_html__( 'Erst nach vollständigen Zugangsdaten.', 'hbaes-azuresync' ) . '</p>';
+			return;
+		}
+		$stand     = $this->secretablauf->stand();
+		$ablauf    = $this->secretablauf->ablauf( false );
+		$format    = (string) get_option( 'date_format' );
+		$verwendet = null !== $stand ? $this->secretablauf->verwendete( $stand['secrets'] ) : array();
+
+		if ( null !== $ablauf ) {
+			if ( $ablauf['tage'] < 0 ) {
+				$farbe = '#d63638';
+				/* translators: %s: Datum */
+				$text = sprintf( __( 'Abgelaufen am %s', 'hbaes-azuresync' ), wp_date( $format, $ablauf['ende'] ) );
+			} else {
+				$farbe = $ablauf['tage'] <= SecretAblauf::warntage() ? '#b32d2e' : '';
+				/* translators: 1: Datum, 2: Anzahl Tage */
+				$text = sprintf( _n( '%1$s (in %2$d Tag)', '%1$s (in %2$d Tagen)', $ablauf['tage'], 'hbaes-azuresync' ), wp_date( $format, $ablauf['ende'] ), $ablauf['tage'] );
+			}
+			$quelle = 'graph' === $ablauf['quelle']
+				/* translators: %s: Beschreibung des Secrets in Entra ID */
+				? sprintf( __( 'aus Entra ID, Secret „%s“', 'hbaes-azuresync' ), '' !== $ablauf['name'] ? $ablauf['name'] : '–' )
+				: __( 'von Hand eingetragen', 'hbaes-azuresync' );
+			printf(
+				'<p><strong%1$s>%2$s</strong> – %3$s</p>',
+				'' !== $farbe ? ' style="color:' . esc_attr( $farbe ) . '"' : '',
+				esc_html( $text ),
+				esc_html( $quelle )
+			);
+		} else {
+			echo '<p>' . esc_html__( 'Unbekannt.', 'hbaes-azuresync' ) . '</p>';
+		}
+
+		if ( null !== $stand && '' !== $stand['fehler'] ) {
+			echo '<p class="description" style="color:#b32d2e">' . esc_html( $stand['fehler'] ) . '</p>';
+		} elseif ( null !== $stand && ! $verwendet ) {
+			echo '<p class="description">' . esc_html__( 'Das verwendete Secret wurde in der App-Registrierung nicht gefunden (anderes Secret oder schon gelöscht).', 'hbaes-azuresync' ) . '</p>';
+		}
+
+		$weitere = null !== $stand ? array_filter( $stand['secrets'], static fn( array $s ): bool => ! in_array( $s, $verwendet, true ) ) : array();
+		if ( $weitere ) {
+			echo '<details><summary>' . esc_html(
+				/* translators: %d: Anzahl */
+				sprintf( _n( '%d weiteres Secret der App', '%d weitere Secrets der App', count( $weitere ), 'hbaes-azuresync' ), count( $weitere ) )
+			) . '</summary><ul>';
+			foreach ( $weitere as $secret ) {
+				printf(
+					'<li>%1$s: %2$s</li>',
+					esc_html( '' !== $secret['name'] ? $secret['name'] : '–' ),
+					esc_html(
+						$secret['ende'] <= time()
+							/* translators: %s: Datum */
+							? sprintf( __( 'abgelaufen am %s', 'hbaes-azuresync' ), wp_date( $format, (int) $secret['ende'] ) )
+							/* translators: %s: Datum */
+							: sprintf( __( 'läuft ab am %s', 'hbaes-azuresync' ), wp_date( $format, (int) $secret['ende'] ) )
+					)
+				);
+			}
+			echo '</ul></details>';
+		}
+
+		if ( null !== $stand ) {
+			printf(
+				'<p class="description">%1$s <a href="%2$s">%3$s</a></p>',
+				esc_html(
+					/* translators: %s: Datum und Uhrzeit */
+					sprintf( __( 'Geprüft: %s.', 'hbaes-azuresync' ), wp_date( $format . ' ' . get_option( 'time_format' ), (int) $stand['zeit'] ) )
+				),
+				esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=' . self::AKTION_SECRET ), self::AKTION_SECRET ) ),
+				esc_html__( 'Jetzt prüfen', 'hbaes-azuresync' )
+			);
+		}
 	}
 
 	/**

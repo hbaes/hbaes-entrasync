@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.10.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.11.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -41,6 +41,7 @@ Für das Frontend gibt es den dynamischen Block *Entra-Profil*.
 | Detailseite | Seite mit Block *Entra-Profil* (`ausAdresse`) und `?profil=<Benutzer-ID>` | HTML |
 | E-Mail-Versand | `wp_mail()` über `pre_wp_mail` (nur bei `mail_aktiv`) | `true` bzw. `false` + `wp_mail_failed`, Eintrag im Mail-Protokoll |
 | Testmail | `wp-admin/admin-post.php` (POST, `action=hbaes_azuresync_testmail`) | Redirect (302) auf den Tab `mail` |
+| Ablauf des Secrets prüfen | `wp-admin/admin-post.php?action=hbaes_azuresync_secret_pruefen&_wpnonce=…` (GET) | Redirect (302) auf den Tab `konfiguration` |
 | Block | `hbaes-azuresync/profil` mit Unterblöcken `hbaes-azuresync/profilfeld`, `hbaes-azuresync/profilliste` (serverseitig gerendert) | HTML |
 | Erweiterung | Action `hbaes_azuresync_abgeschlossen`, Filter `hbaes_azuresync_verknuepfte_benutzer` | – |
 
@@ -52,7 +53,7 @@ Alle Backend-Zugriffe erfordern die Capability `manage_options` (die REST-Route 
 
 | Tab | Inhalt |
 |---|---|
-| `konfiguration` | Mandanten-ID, Client-ID, Client-Secret, SSO, Abmeldung in beide Richtungen mit Redirect-URI nach Abmeldung und Front-Channel-Logout-URL. Standard-Tab, solange die Zugangsdaten unvollständig sind |
+| `konfiguration` | Mandanten-ID, Client-ID, Client-Secret mit Ablauf (Entra ID bzw. Datum von Hand, weitere Secrets der App, „Jetzt prüfen“), SSO, Abmeldung in beide Richtungen mit Redirect-URI nach Abmeldung und Front-Channel-Logout-URL. Standard-Tab, solange die Zugangsdaten unvollständig sind |
 | `synchronisierung` | Buttons „Jetzt synchronisieren“ und „Probelauf“ (deaktiviert bei unvollständigen Zugangsdaten), Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall, Optionen, Löschfrist, Rollenzuordnung (Tabelle), Gruppen als Rollen mit Gruppen-White-/Blacklist |
 | `mail` | Versand über Graph an/aus, Absenderpostfach, Gesendete Elemente, Button „Testmail senden“ (deaktiviert, solange `Mailversand::aktiv()` falsch ist) |
 | `protokoll` | Die letzten 50 Protokolleinträge und der nächste Aufräumtermin |
@@ -95,6 +96,11 @@ Ablauf: Rechteprüfung (`manage_options`, sonst 403), `check_admin_referer()`, d
 `Synchronisierung::ausfuehren( 'admin', $probelauf )` bzw. `gruppen_ausfuehren( 'admin', $probelauf )`. Das Ergebnis wird 60 s im Transient gehalten, danach folgt der
 Redirect auf die Einstellungsseite.
 
+### `hbaes_azuresync_secret_pruefen`
+
+GET mit `_wpnonce` (Link „Jetzt prüfen“ auf dem Tab *Konfiguration*). Rechteprüfung (`manage_options`, sonst 403),
+`check_admin_referer()`, dann `SecretAblauf::aktualisieren()` und Redirect auf den Tab `konfiguration`.
+
 ### `hbaes_azuresync_testmail`
 
 | Parameter | Pflicht | Bedeutung |
@@ -134,7 +140,7 @@ aus und Rollenzuordnung leer) oder `uebersprungen`.
 
 ### `studio wp azuresync status`
 
-Zeigt, ob die Zugangsdaten vollständig sind, die Herkunft des Secrets (`wp-config.php` oder Option), Gruppe,
+Zeigt, ob die Zugangsdaten vollständig sind, die Herkunft und den Ablauf des Secrets (`wp-config.php` oder Option), Gruppe,
 Standardrolle, Listen, Rollenzuordnung, Löschen samt Löschfrist, Intervall, den nächsten Cron-Lauf und einen geplanten
 Nachlauf (Ortszeit), SSO samt Abmeldung, den letzten Protokolleintrag (UTC) und den Stand des E-Mail-Versands.
 
@@ -231,6 +237,7 @@ Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung
 | `hbaes_azuresync_rollenschutz` | Filter | `bool $schuetzen`, `WP_User $benutzer`, `string $rolle` | Bevor eine Änderung an einer gesperrten Rolle zurückgedreht wird. `false` = Änderung zulassen |
 | `hbaes_azuresync_profilliste_abfrage` | Filter | `array $abfrage` (`WP_User_Query`-Argumente), `array $attribute` | Vor der Abfrage der Profilliste |
 | `hbaes_azuresync_foto_intervall` | Filter | `int $sekunden` | Vor jeder Foto-Prüfung. Mindestabstand zwischen zwei Prüfungen (0 = immer) |
+| `hbaes_azuresync_secret_warntage` | Filter | `int $tage` (Standard 30) | Ab wie vielen Tagen vor Ablauf des Client-Secrets im Backend gewarnt wird |
 | `hbaes_azuresync_verknuepfte_benutzer` | Filter | `array<int,string> $zuordnung` (Benutzer-ID → Objekt-ID) | Vor „fehlende deaktivieren“. Nur die zurückgegebenen Benutzer werden geprüft |
 | `hbaes_azuresync_cron` | Cron-Action | – | Je nach Intervall. Führt den Abgleich mit Auslöser `cron` aus |
 | `hbaes_azuresync_protokoll_aufraeumen` | Cron-Action | – | Täglich. Löscht Protokolleinträge, die älter als 3 Monate sind |
@@ -270,6 +277,7 @@ Option `hbaes_azuresync_einstellungen` (Array, Autoload aus), bereinigt durch `E
 | `mandant_id` | string | `''` | Mandanten-GUID oder Domäne (`contoso.onmicrosoft.com`). Erlaubt sind nur `A–Z a–z 0–9 . -` |
 | `client_id` | string | `''` | GUID der App-Registrierung, sonst `''` |
 | `client_secret` | string | `''` | Ein leeres Feld behält den gespeicherten Wert. Die Konstante hat Vorrang |
+| `secret_ablauf` | string | `''` | Ablaufdatum des Secrets von Hand (`JJJJ-MM-TT`, ungültig = leer). Gilt nur, wenn Entra ID kein Datum liefert |
 | `gruppe_id` | string | `''` | GUID einer Gruppe oder `''` (= alle Benutzer) |
 | `standardrolle` | string | `subscriber` | Vorhandene Rolle außer `administrator`, sonst `subscriber`. Für neue Benutzer und verknüpfte Benutzer ohne Rolle außer Azure-Rollen bzw. (mit Rollenzuordnung) ohne zugeordnete Rolle |
 | `rollenzuordnung` | array[] | `[]` | Zeilen `array( 'gruppe' => GUID klein, 'rolle' => Slug )`, höchstens 200. Rolle muss existieren, nicht `administrator`, nicht `azure_…`. Ungültige Zeilen werden verworfen (Hinweis), leere übersprungen, doppelte entfernt. Mehrere Rollen je Gruppe und mehrere Gruppen je Rolle sind erlaubt |
@@ -351,6 +359,9 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `->sso->start( string $ziel )` / `->sso->rueckruf( array $get, string $cookie )` | `array` / `array\|WP_Error` | SSO-Ablauf ohne Weiterleitungen und Cookies (für Tests) |
 | `->sso->id_token_pruefen( string $jwt, string $nonce )` | `array\|WP_Error` | Claims prüfen |
 | `Sso::redirect_uri()` | `string` | In Entra ID einzutragende Redirect-URI |
+| `->secretablauf->ablauf( bool $abrufen = true )` | `?array` | Ablauf des verwendeten Secrets: `ende` (Unix-Zeit), `tage` (negativ = abgelaufen), `quelle` (`graph`, `manuell`), `name`. `null`, wenn unbekannt |
+| `->secretablauf->stand( bool $abrufen = true )` / `->aktualisieren()` / `->zuruecksetzen()` | `?array` / `array` / `void` | Gespeicherte Secrets (`secrets`, `fehler`, `zeit`), neu abfragen bzw. verwerfen |
+| `->graph->secrets_abrufen()` | `array[]` | Secrets der eigenen App-Registrierung (`name`, `hinweis`, `start`, `ende`), nach Ablauf sortiert. Wirft `GraphFehler` |
 | `Sso::ziel( string $ziel, ?WP_User $benutzer )` | `string` | Ziel nach der SSO-Anmeldung, nie leer (Backend, Profil bzw. Startseite wie `wp-login.php`) |
 | `->graph->code_einloesen( string $code, string $verifier, string $redirect_uri )` | `string` | ID-Token zu einem Autorisierungscode. Wirft `GraphFehler` |
 | `->synchronisierung->gruppen_ausfuehren( string $ausloeser, bool $probelauf = false )` | `array` | Nur Gruppenabgleich, Ergebnis mit `nur_gruppen` = `true` |
@@ -471,6 +482,7 @@ POST https://login.microsoftonline.com/{mandant_id}/oauth2/v2.0/token
 | Anhang bis 3 MB | `POST /v1.0/users/{mail_absender}/messages/{id}/attachments` (`fileAttachment`) |
 | Upload-Session | `POST …/messages/{id}/attachments/createUploadSession` mit `AttachmentItem` (`attachmentType`, `name`, `size`, `contentType`, `isInline`, `contentId`), dann `PUT {uploadUrl}` je Teil mit `Content-Range`, ohne `Authorization` |
 | Entwurf senden / löschen | `POST …/messages/{id}/send` (202) bzw. `DELETE …/messages/{id}` bei Fehlern |
+| Secrets der eigenen App (Ablauf) | `GET /v1.0/applications(appId='{client_id}')?$select=passwordCredentials` (nur Metadaten: `displayName`, `hint`, `startDateTime`, `endDateTime`) |
 | Signaturschlüssel (SSO) | `GET https://login.microsoftonline.com/{mandant_id}/discovery/v2.0/keys` (ohne Token) |
 | Abmeldung (SSO) | Browser: `GET https://login.microsoftonline.com/{mandant_id}/oauth2/v2.0/logout?post_logout_redirect_uri=…` |
 
@@ -495,6 +507,7 @@ der Anmeldung keine zusätzliche (die Gruppen des Benutzers werden einmal geholt
 | Berechtigung | Wann |
 |---|---|
 | `User.Read.All` | immer (Benutzer, Manager, Profilfotos) |
+| `Application.Read.All` | optional, für das Ablaufdatum des Client-Secrets (liest Metadaten aller App-Registrierungen, keine Secrets, nichts schreibend). Ohne sie: Datum von Hand |
 | `GroupMember.Read.All` | wenn `gruppe_id` gesetzt, `gruppen_als_rollen` aktiv oder eine Rollenzuordnung eingetragen ist |
 | `openid`, `profile`, `email` (delegiert) | nur für SSO. Dazu die Redirect-URI unter *Authentifizierung → Web* eintragen |
 | `ProfilePhoto.Read.All` | nur falls der Mandant Profilfotos mit `User.Read.All` nicht freigibt (Fehler 403 bei „Profilfoto: …“) |
@@ -520,6 +533,7 @@ der Anmeldung keine zusätzliche (die Gruppen des Benutzers werden einmal geholt
 | `Vor dem Versand: …` (Mail-Protokoll) | `wp_mail()` scheiterte vor Graph, z. B. an einer ungültigen Adresse |
 | `Graph-Fehler 429: Microsoft Graph drosselt die Anfragen (Retry-After <n> s, schon <m> s gewartet) – abgebrochen statt zu warten.` | Graph verlangt mehr als 30 s Pause oder das Budget von 60 s ist verbraucht. Bei Cron, Button und WP-CLI folgt ein Nachlauf |
 | `Graph drosselt: Nachlauf geplant für <Zeit> UTC.` (Hinweis) | Der Abgleich wird zu diesem Zeitpunkt per Cron wiederholt |
+| `Graph-Fehler 403: … Application.Read.All …` (Tab *Konfiguration*, „Secret läuft ab“) | Ablaufdatum nicht lesbar. Berechtigung erteilen oder Datum von Hand eintragen |
 | `Es läuft bereits eine Synchronisierung.` | Sperre gesetzt (Status `uebersprungen`) |
 | `Graph lieferte keine Benutzer – Deaktivierung fehlender Benutzer übersprungen.` | Leere Antwort bei aktivem `fehlende_deaktivieren` |
 | `<upn>: keine gültige E-Mail-Adresse` | Neuer Benutzer ohne verwertbare `mail` bzw. UPN |

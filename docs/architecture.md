@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.10.0, Schema-Version 4. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 1.11.0, Schema-Version 4. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -62,6 +62,7 @@ PSR-4 unter `src/`, Namespace `Hbaes\AzureSync\`. Eigener Autoloader in `src/aut
 | `Ereignisse` | Anmeldesperre (`authenticate`, Anwendungspasswörter über `wp_authenticate_application_password_errors`) und Abgleich nach `wp_login` |
 | `Profilblock` | Registriert die dynamischen Blöcke `hbaes-azuresync/profil` und `…/profilfeld` aus `blocks/` und rendert sie (Benutzer aus Attribut oder Beitragsautor, Feldwerte aus `Profilfelder`, Foto über `get_avatar()`). REST-Route `hbaes-azuresync/v1/profil` für die Vorschau im Editor. Benutzer aus `?profil=<ID>` (Detailseite), Sichtbarkeit |
 | `Profilliste` | Block `hbaes-azuresync/profilliste`: verknüpfte, aktive Benutzer als Tabelle oder Karten, feste Filter (`WP_User_Query`), Suche, Auswahl und Seiten für Besucher (serverseitig über GET-Parameter, `view.js` ohne Neuladen), Details-Button. REST-Route `hbaes-azuresync/v1/filterwerte` für den Editor |
+| `SecretAblauf` | Ablauf des Client-Secrets: Secrets der App über Graph (`Application.Read.All`), das verwendete erkannt am `hint` (erste drei Zeichen), Stand im Transient, täglich über den Aufräum-Cron erneuert, sonst Datum von Hand (`secret_ablauf`). Warnung (`admin_notices`) ab 30 Tagen, liest dabei nur den gespeicherten Stand |
 | `Rollenschutz` | Hält die gesperrten Rollen (`Profilfelder::gesperrte_rollen()`) beim Schreiben der Capabilities fest (`update_user_metadata`): Profil, Massenaktionen, WP-CLI und Code. Eigene Änderungen des Plugins über `Rollenschutz::frei()` |
 | `Sso` | Anmeldung mit Microsoft (OpenID Connect, Authorization-Code-Flow mit PKCE): Button auf `wp-login.php`, Start, Rückruf, Prüfung des ID-Tokens (Claims und Signatur), Abmeldung in beide Richtungen |
 | `Cli` | WP-CLI-Befehl `azuresync` |
@@ -501,6 +502,7 @@ tägliche Cron).
 | `hbaes_azuresync_sso` | Cookie (10 min) | SSO: state, bindet den Rückruf an den Browser |
 | `hbaes_azuresync_sso_sitzung` | Cookie (Sitzung) | SSO: per Microsoft angemeldet, Abmeldung auch bei Microsoft |
 | `hbaes_azuresync_jwks_<md5(mandant)>` | Transient (1 Tag) | Signaturschlüssel des Mandanten (kid → PEM) |
+| `hbaes_azuresync_secret_<md5(mandant\|client)>` | Transient (2 Tage, nach 1 Tag neu abgefragt) | Secrets der App (`name`, `hinweis`, `start`, `ende`), Fehlertext, Zeitpunkt. Gelöscht beim Speichern der Einstellungen |
 | `hbaes_azuresync_nachlauf` | Cron (einmalig) | Nachlauf nach Drosselung |
 | `hbaes_azuresync_nachlauf_gruppen` | Cron (einmalig) | Nachlauf nach Drosselung im reinen Gruppenabgleich |
 
@@ -529,5 +531,5 @@ bearbeitbar und vergibt Rechte an sie.
 | `plugins_loaded` | Schema-Version prüfen, ggf. `dbDelta()` |
 | Einstellungen gespeichert | `cron_planen()`: Cron mit neuem Intervall neu planen oder entfernen (`aus`) |
 | Deaktivierung | Alle Crons (Abgleich, Aufräumen, beide Nachläufe) entfernen, alle Daten bleiben |
-| Deinstallation (`uninstall.php`) | Alle Crons, Token- und JWKS-Transient, beide Tabellen, Optionen, alle Benutzer-Metas des Plugins, den Fotoordner und alle Azure-Rollen löschen. **Die WP-Benutzer bleiben bestehen**, außer mit der Option `deaktivierte_loeschen`: Dann werden seit Ablauf der Löschfrist deaktivierte Benutzer ohne Inhalte vorher gelöscht. Übrige deaktivierte Benutzer werden gesperrt (`deaktivierte_sperren()`: zufälliges Passwort, E-Mail `deaktiviert-<ID>@azuresync.invalid`, keine Sitzungen und Anwendungspasswörter), weil die Anmeldesperre des Plugins wegfällt. Sie behalten die Metas `hbaes_azuresync_gesperrt_*` (Spur) |
+| Deinstallation (`uninstall.php`) | Alle Crons, Token-, JWKS- und Secret-Transient, beide Tabellen, Optionen, alle Benutzer-Metas des Plugins, den Fotoordner und alle Azure-Rollen löschen. **Die WP-Benutzer bleiben bestehen**, außer mit der Option `deaktivierte_loeschen`: Dann werden seit Ablauf der Löschfrist deaktivierte Benutzer ohne Inhalte vorher gelöscht. Übrige deaktivierte Benutzer werden gesperrt (`deaktivierte_sperren()`: zufälliges Passwort, E-Mail `deaktiviert-<ID>@azuresync.invalid`, keine Sitzungen und Anwendungspasswörter), weil die Anmeldesperre des Plugins wegfällt. Sie behalten die Metas `hbaes_azuresync_gesperrt_*` (Spur) |
 | Neuinstallation | Der Abgleich findet gesperrte Benutzer über `hbaes_azuresync_gesperrt_objekt_id` (`Synchronisierung::gesperrte()`) und stellt sie wieder her (`wiederherstellen()`): Objekt-ID, ursprüngliche E-Mail (nur wenn noch `deaktiviert-<ID>@azuresync.invalid` gesetzt und frei), Deaktivierung mit Zeitpunkt und gemerkten Rollen. Danach gilt die normale Entscheidung (reaktivieren, wenn aktiv). Detail „Wiederhergestellt“ |

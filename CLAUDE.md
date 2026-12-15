@@ -56,6 +56,10 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   Ohne Rollenzuordnung wird die Hauptrolle nur ergänzt, vorhandene Rollen werden nicht geändert. Bei der
   Deinstallation sperrt `deaktivierte_sperren()` übrige deaktivierte Benutzer, weil die Anmeldesperre wegfällt.
 - Neue Benutzer und Profiländerungen verschicken keine E-Mails.
+- Ablauf des Client-Secrets (`SecretAblauf`): Die Warnung bei `admin_notices` liest nur den Transient (`ablauf( false )`),
+  nie Graph bei jedem Seitenaufruf. Abgefragt wird täglich im Aufräum-Cron und auf dem Tab *Konfiguration*. Das
+  verwendete Secret wird nur über die ersten drei Zeichen (`hint`) erkannt, das Secret selbst nie ausgeben oder
+  speichern. Tests bilden den Hinweis aus `client_secret()` (auf dieser Site kommt es aus der Konstante).
 - Profilfelder: Ein neues Feld braucht einen Eintrag in `GraphClient::FELDER` (`$select`), in `normalisieren()` und in
   `Profilfelder::FELDER`. Speichern, Löschen und Deinstallation laufen dann automatisch. Der Manager wird als
   Objekt-ID gespeichert, nie als WordPress-ID. Die Abteilung ist ein 1:n-Feld (kommagetrennt, `Profilfelder::MEHRFACH`):

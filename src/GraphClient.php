@@ -284,6 +284,37 @@ final class GraphClient {
 	}
 
 	/**
+	 * Client-Secrets der eigenen App-Registrierung (nur Metadaten, nie die Secrets selbst). Braucht die
+	 * Anwendungsberechtigung Application.Read.All.
+	 *
+	 * @return array<int, array{name: string, hinweis: string, start: int, ende: int}> Nach Ablauf sortiert.
+	 * @throws GraphFehler Bei Fehlern (403 ohne Application.Read.All).
+	 */
+	public function secrets_abrufen(): array {
+		$client  = (string) $this->einstellungen->wert( 'client_id' );
+		$daten   = json_decode(
+			$this->roh_anfrage( self::GRAPH . "/applications(appId='" . rawurlencode( $client ) . "')?\$select=passwordCredentials", 'GET', null, 'Application.Read.All' ),
+			true
+		);
+		$secrets = array();
+		foreach ( (array) ( is_array( $daten ) ? ( $daten['passwordCredentials'] ?? array() ) : array() ) as $eintrag ) {
+			$ende = strtotime( (string) ( $eintrag['endDateTime'] ?? '' ) );
+			if ( ! is_array( $eintrag ) || false === $ende ) {
+				continue;
+			}
+			$start     = strtotime( (string) ( $eintrag['startDateTime'] ?? '' ) );
+			$secrets[] = array(
+				'name'    => (string) ( $eintrag['displayName'] ?? '' ),
+				'hinweis' => (string) ( $eintrag['hint'] ?? '' ),
+				'start'   => false !== $start ? $start : 0,
+				'ende'    => $ende,
+			);
+		}
+		usort( $secrets, static fn( array $a, array $b ): int => $a['ende'] <=> $b['ende'] );
+		return $secrets;
+	}
+
+	/**
 	 * GET-Anfrage an Graph mit JSON-Antwort.
 	 *
 	 * @param string $url Vollständige URL.
