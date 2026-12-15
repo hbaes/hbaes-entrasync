@@ -117,6 +117,13 @@ final class Plugin {
 	public readonly Mailversand $mailversand;
 
 	/**
+	 * SMTP als Ausweichweg für den Mailversand.
+	 *
+	 * @var SmtpVersand
+	 */
+	public readonly SmtpVersand $smtp;
+
+	/**
 	 * Gutenberg-Block „Entra-Profil“.
 	 *
 	 * @var Profilblock
@@ -172,7 +179,8 @@ final class Plugin {
 		$this->gruppen          = new Gruppen( $this->einstellungen, $this->graph );
 		$this->synchronisierung = new Synchronisierung( $this->einstellungen, $this->graph, $this->protokoll, $this->profilfelder, $this->profilfoto, $this->gruppen );
 		$this->sso              = new Sso( $this->einstellungen, $this->graph, $this->synchronisierung );
-		$this->mailversand      = new Mailversand( $this->einstellungen, $this->graph, $this->mailprotokoll );
+		$this->smtp             = new SmtpVersand( $this->einstellungen );
+		$this->mailversand      = new Mailversand( $this->einstellungen, $this->graph, $this->mailprotokoll, $this->smtp );
 		$this->profilblock      = new Profilblock();
 		$this->profilliste      = new Profilliste();
 		$this->anmeldeblock     = new Anmeldeblock();
@@ -210,6 +218,7 @@ final class Plugin {
 		// Reaktivierung).
 		add_action( self::AUFRAEUMEN_HOOK, array( $this->protokoll, 'aufraeumen' ) );
 		add_action( self::AUFRAEUMEN_HOOK, array( $this->mailprotokoll, 'aufraeumen' ) );
+		add_action( self::AUFRAEUMEN_HOOK, array( $this->mailversand, 'wiederholung_planen' ), 20 );
 
 		// Nachlauf nach Abbruch wegen Drosselung (geplant von Synchronisierung::nachlauf_planen()).
 		add_action(
@@ -285,6 +294,7 @@ final class Plugin {
 		wp_clear_scheduled_hook( self::NACHLAUF_HOOK );
 		wp_clear_scheduled_hook( self::NACHLAUF_GRUPPEN_HOOK );
 		wp_clear_scheduled_hook( Bericht::HOOK );
+		wp_clear_scheduled_hook( Mailversand::WIEDERHOLEN_HOOK );
 	}
 
 	/**
@@ -335,6 +345,7 @@ final class Plugin {
 		wp_clear_scheduled_hook( self::NACHLAUF_HOOK );
 		wp_clear_scheduled_hook( self::NACHLAUF_GRUPPEN_HOOK );
 		wp_clear_scheduled_hook( Bericht::HOOK );
+		wp_clear_scheduled_hook( Mailversand::WIEDERHOLEN_HOOK );
 		delete_transient( $this->graph->token_schluessel() );
 		delete_transient( $this->graph->signaturschluessel_transient() );
 		delete_transient( Admin\Einstellungsseite::TRANSIENT_GRUPPEN );

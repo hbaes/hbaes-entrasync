@@ -147,6 +147,9 @@ final class Cli {
 				: ( $werte['mail_aktiv'] ? 'eingeschaltet, aber unvollständig (Zugangsdaten bzw. Absenderpostfach)' : 'aus' ) )
 		);
 		$bericht = wp_next_scheduled( Bericht::HOOK );
+		$smtp    = Plugin::instanz()->smtp;
+		\WP_CLI::log( 'Wiederholung: ' . ( $werte['mail_wiederholen'] ? 'bis zu ' . (int) $werte['mail_wiederholungen'] . ' Versuche im Abstand von ' . (int) $werte['mail_wiederholen_minuten'] . ' min' : 'aus' ) . ', nicht zugestellt: ' . $this->mailprotokoll->anzahl_nicht_zugestellt() );
+		\WP_CLI::log( 'SMTP-Ausweichweg: ' . ( $smtp->aktiv() ? $werte['smtp_host'] . ':' . (int) $werte['smtp_port'] . ' (' . $werte['smtp_verschluesselung'] . '), als ' . $smtp->absender() : ( $werte['smtp_aktiv'] ? 'eingeschaltet, aber unvollständig (Server bzw. Absender)' : 'aus' ) ) );
 		\WP_CLI::log( 'Zusammenfassung: ' . ( 'aus' === $werte['bericht_intervall'] ? 'aus' : $werte['bericht_intervall'] . ', nächste ' . ( $bericht ? wp_date( 'Y-m-d H:i', $bericht ) : '–' ) . ', an ' . implode( ', ', Plugin::instanz()->bericht->empfaenger() ) ) );
 	}
 
@@ -231,7 +234,8 @@ final class Cli {
 			\WP_CLI::log( '' );
 			\WP_CLI::log( $mail['text'] );
 			\WP_CLI::log( '' );
-			\WP_CLI::log( Bericht::hat_ereignisse( $daten ) ? '(würde gesendet)' : '(keine Ereignisse, würde nicht gesendet)' );
+			$nur_fehler = (bool) Plugin::instanz()->einstellungen->wert( 'bericht_nur_fehler' );
+			\WP_CLI::log( Bericht::hat_ereignisse( $daten, $nur_fehler ) ? '(würde gesendet)' : ( $nur_fehler ? '(keine Probleme, würde nicht gesendet: nur bei Problemen)' : '(keine Ereignisse, würde nicht gesendet)' ) );
 			return;
 		}
 		$an = $bericht->senden( $von, $bis, true );

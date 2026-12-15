@@ -18,6 +18,7 @@ use Hbaes\AzureSync\Mailversand;
 use Hbaes\AzureSync\Plugin;
 use Hbaes\AzureSync\Protokoll;
 use Hbaes\AzureSync\SecretAblauf;
+use Hbaes\AzureSync\SmtpVersand;
 use Hbaes\AzureSync\Sso;
 use Hbaes\AzureSync\Synchronisierung;
 
@@ -97,6 +98,7 @@ final class Einstellungsseite {
 		if ( 'settings_page_' . self::SEITE !== $seite ) {
 			return;
 		}
+		wp_enqueue_style( 'hbaes-azuresync-admin', plugins_url( 'assets/admin.css', HBAES_AZURESYNC_FILE ), array(), HBAES_AZURESYNC_VERSION );
 		wp_enqueue_style( 'wp-color-picker' );
 		wp_enqueue_script( 'wp-color-picker' );
 		wp_add_inline_script( 'wp-color-picker', 'jQuery( function ( $ ) { $( ".hbaes-azuresync-farbe" ).wpColorPicker(); } );' );
@@ -252,9 +254,10 @@ final class Einstellungsseite {
 			$tab = $this->einstellungen->vollstaendig() ? 'synchronisierung' : 'konfiguration';
 		}
 		?>
-		<div class="wrap">
+		<div class="wrap hbaes-azuresync-seite">
 			<h1><?php esc_html_e( 'Azure-Sync (Microsoft Entra ID)', 'hbaes-azuresync' ); ?></h1>
 			<?php $this->ergebnis_anzeigen(); ?>
+			<?php $this->status_anzeigen(); ?>
 
 			<nav class="nav-tab-wrapper">
 				<?php foreach ( $tabs as $schluessel => $bezeichnung ) : ?>
@@ -318,6 +321,8 @@ final class Einstellungsseite {
 			<?php esc_html_e( 'App-Registrierung in Entra ID mit den Anwendungsberechtigungen User.Read.All, GroupMember.Read.All (für Gruppen), Mail.Send (für den E-Mail-Versand), Application.Read.All (für den Ablauf des Secrets) und Administratorzustimmung.', 'hbaes-azuresync' ); ?>
 		</p>
 		<?php $this->formular_beginn( 'konfiguration' ); ?>
+			<div class="hbaes-azuresync-karte">
+			<h2><?php esc_html_e( 'Zugangsdaten (App-Registrierung)', 'hbaes-azuresync' ); ?></h2>
 			<table class="form-table" role="presentation">
 				<tr>
 					<th scope="row"><label for="hbaes-azuresync-mandant"><?php esc_html_e( 'Mandanten-ID (Tenant)', 'hbaes-azuresync' ); ?></label></th>
@@ -366,7 +371,9 @@ final class Einstellungsseite {
 					</td>
 				</tr>
 			</table>
+			</div>
 
+			<div class="hbaes-azuresync-karte">
 			<h2><?php esc_html_e( 'Anmeldung mit Microsoft (SSO)', 'hbaes-azuresync' ); ?></h2>
 			<table class="form-table" role="presentation">
 				<tr>
@@ -407,7 +414,9 @@ final class Einstellungsseite {
 					</td>
 				</tr>
 			</table>
+			</div>
 
+			<div class="hbaes-azuresync-karte">
 			<h2><?php esc_html_e( 'Anmeldeseite', 'hbaes-azuresync' ); ?></h2>
 			<p><?php esc_html_e( 'Mit SSO steht „Mit Microsoft anmelden“ oben, die Anmeldung mit Benutzername und Passwort ist darunter aufklappbar (offen nach einem Fehlversuch und mit ?passwort=1 in der Adresse).', 'hbaes-azuresync' ); ?></p>
 			<table class="form-table" role="presentation">
@@ -452,9 +461,11 @@ final class Einstellungsseite {
 					</td>
 				</tr>
 			</table>
+			</div>
 			<?php submit_button(); ?>
 		</form>
 		<?php
+		Ueber::anzeigen();
 	}
 
 	/**
@@ -564,6 +575,7 @@ final class Einstellungsseite {
 			</p></div>
 		<?php endif; ?>
 
+		<div class="hbaes-azuresync-karte">
 		<h2><?php esc_html_e( 'Jetzt ausführen', 'hbaes-azuresync' ); ?></h2>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::AKTION ); ?>">
@@ -580,8 +592,10 @@ final class Einstellungsseite {
 			<button type="submit" class="button" name="probelauf" value="1" <?php disabled( $gruppen_aus ); ?>><?php esc_html_e( 'Probelauf (nur Gruppen)', 'hbaes-azuresync' ); ?></button>
 			<span class="description"><?php esc_html_e( 'Gleicht nur Azure-Rollen, Gruppenmitgliedschaften und die Rollenzuordnung der vorhandenen Benutzer ab.', 'hbaes-azuresync' ); ?></span>
 		</form>
+		</div>
 
 		<?php $this->formular_beginn( 'synchronisierung' ); ?>
+			<div class="hbaes-azuresync-karte">
 			<h2><?php esc_html_e( 'Benutzer', 'hbaes-azuresync' ); ?></h2>
 			<table class="form-table" role="presentation">
 				<tr>
@@ -683,10 +697,14 @@ final class Einstellungsseite {
 					</td>
 				</tr>
 			</table>
+			</div>
 
+			<div class="hbaes-azuresync-karte">
 			<h2><?php esc_html_e( 'Rollenzuordnung', 'hbaes-azuresync' ); ?></h2>
 			<?php $this->rollenzuordnung_feld(); ?>
+			</div>
 
+			<div class="hbaes-azuresync-karte">
 			<h2><?php esc_html_e( 'Gruppen als Rollen', 'hbaes-azuresync' ); ?></h2>
 			<table class="form-table" role="presentation">
 				<tr>
@@ -701,6 +719,7 @@ final class Einstellungsseite {
 				$this->liste_feld( 'gruppen_blacklist', __( 'Gruppen-Blacklist', 'hbaes-azuresync' ), __( 'Passende Gruppen werden ausgeschlossen, ihre Azure-Rollen werden entfernt.', 'hbaes-azuresync' ) . ' ' . $muster_hinweis, 'Alle Benutzer' . "\n" . '*Testchannel*' );
 				?>
 			</table>
+			</div>
 			<?php submit_button(); ?>
 		</form>
 		<?php
@@ -733,6 +752,8 @@ final class Einstellungsseite {
 			<?php esc_html_e( 'Anhänge über 3 MB (bis 150 MB) gehen als Entwurf mit Upload-Session raus. Dafür braucht die App zusätzlich Mail.ReadWrite, wie Mail.Send per RBAC for Applications nur für dieses Postfach und nicht in Entra ID. Diese Mails liegen immer in „Gesendete Elemente“.', 'hbaes-azuresync' ); ?>
 		</p>
 		<?php $this->formular_beginn( 'mail' ); ?>
+			<div class="hbaes-azuresync-karte">
+			<h2><?php esc_html_e( 'Versand über Microsoft Graph', 'hbaes-azuresync' ); ?></h2>
 			<table class="form-table" role="presentation">
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Versand über Graph', 'hbaes-azuresync' ); ?></th>
@@ -778,7 +799,87 @@ final class Einstellungsseite {
 					</td>
 				</tr>
 			</table>
+			</div>
 
+			<div class="hbaes-azuresync-karte">
+			<h2><?php esc_html_e( 'Wiederholung und Ausweichweg', 'hbaes-azuresync' ); ?></h2>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Automatisch wiederholen', 'hbaes-azuresync' ); ?></th>
+					<td>
+						<label>
+							<input type="checkbox" name="<?php echo esc_attr( $name ); ?>[mail_wiederholen]" value="1" <?php checked( ! empty( $werte['mail_wiederholen'] ) ); ?>>
+							<?php esc_html_e( 'Bei vorübergehenden Fehlern von Graph (Drosselung, Serverfehler, Verbindung) erneut senden', 'hbaes-azuresync' ); ?>
+						</label>
+						<p>
+							<label for="hbaes-azuresync-wiederholungen"><?php esc_html_e( 'Bis zu', 'hbaes-azuresync' ); ?></label>
+							<input type="number" class="small-text" id="hbaes-azuresync-wiederholungen" name="<?php echo esc_attr( $name ); ?>[mail_wiederholungen]" min="1" max="<?php echo esc_attr( (string) Einstellungen::MAX_WIEDERHOLUNGEN ); ?>" value="<?php echo esc_attr( (string) $werte['mail_wiederholungen'] ); ?>">
+							<label for="hbaes-azuresync-wiederholen-minuten"><?php esc_html_e( 'Versuche im Abstand von', 'hbaes-azuresync' ); ?></label>
+							<input type="number" class="small-text" id="hbaes-azuresync-wiederholen-minuten" name="<?php echo esc_attr( $name ); ?>[mail_wiederholen_minuten]" min="1" max="60" value="<?php echo esc_attr( (string) $werte['mail_wiederholen_minuten'] ); ?>">
+							<?php esc_html_e( 'Minuten', 'hbaes-azuresync' ); ?>
+						</p>
+						<p class="description"><?php esc_html_e( 'Dauerhafte Fehler (z. B. fehlende Berechtigung, ungültige Adresse) werden nicht wiederholt. wp_mail() meldet die Mail trotzdem als gescheitert, sie steht bis zur Zustellung im Tab „Nicht zugestellt“.', 'hbaes-azuresync' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'SMTP als Ausweichweg', 'hbaes-azuresync' ); ?></th>
+					<td>
+						<label>
+							<input type="checkbox" name="<?php echo esc_attr( $name ); ?>[smtp_aktiv]" value="1" <?php checked( ! empty( $werte['smtp_aktiv'] ) ); ?>>
+							<?php esc_html_e( 'Mails per SMTP senden, wenn Graph sie auch nach allen Wiederholungen nicht zustellen kann', 'hbaes-azuresync' ); ?>
+						</label>
+						<p class="description"><?php esc_html_e( 'Bei dauerhaften Fehlern (z. B. abgelaufenes Client-Secret) sofort, sonst nach dem letzten Versuch.', 'hbaes-azuresync' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="hbaes-azuresync-smtp-host"><?php esc_html_e( 'SMTP-Server', 'hbaes-azuresync' ); ?></label></th>
+					<td>
+						<input type="text" class="regular-text" id="hbaes-azuresync-smtp-host" name="<?php echo esc_attr( $name ); ?>[smtp_host]" value="<?php echo esc_attr( (string) $werte['smtp_host'] ); ?>" placeholder="smtp.example.com">
+						<label for="hbaes-azuresync-smtp-port"><?php esc_html_e( 'Port', 'hbaes-azuresync' ); ?></label>
+						<input type="number" class="small-text" id="hbaes-azuresync-smtp-port" name="<?php echo esc_attr( $name ); ?>[smtp_port]" min="1" max="65535" value="<?php echo esc_attr( (string) $werte['smtp_port'] ); ?>">
+						<label for="hbaes-azuresync-smtp-verschluesselung"><?php esc_html_e( 'Verschlüsselung', 'hbaes-azuresync' ); ?></label>
+						<select id="hbaes-azuresync-smtp-verschluesselung" name="<?php echo esc_attr( $name ); ?>[smtp_verschluesselung]">
+							<?php
+							foreach ( array(
+								'tls'   => __( 'STARTTLS (587)', 'hbaes-azuresync' ),
+								'ssl'   => __( 'SSL/TLS (465)', 'hbaes-azuresync' ),
+								'keine' => __( 'Keine', 'hbaes-azuresync' ),
+							) as $wert => $text ) {
+								printf( '<option value="%1$s" %2$s>%3$s</option>', esc_attr( $wert ), selected( $werte['smtp_verschluesselung'], $wert, false ), esc_html( $text ) );
+							}
+							?>
+						</select>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="hbaes-azuresync-smtp-benutzer"><?php esc_html_e( 'SMTP-Anmeldung', 'hbaes-azuresync' ); ?></label></th>
+					<td>
+						<input type="text" class="regular-text" id="hbaes-azuresync-smtp-benutzer" name="<?php echo esc_attr( $name ); ?>[smtp_benutzer]" value="<?php echo esc_attr( (string) $werte['smtp_benutzer'] ); ?>" autocomplete="off" placeholder="<?php esc_attr_e( 'Benutzername (leer = ohne Anmeldung)', 'hbaes-azuresync' ); ?>">
+						<?php if ( SmtpVersand::passwort_aus_konstante() ) : ?>
+							<p class="description"><?php echo esc_html( sprintf( /* translators: %s: Name der Konstante */ __( 'Das Passwort kommt aus %s in wp-config.php.', 'hbaes-azuresync' ), SmtpVersand::KONSTANTE ) ); ?></p>
+						<?php else : ?>
+							<p>
+								<label for="hbaes-azuresync-smtp-passwort" class="screen-reader-text"><?php esc_html_e( 'SMTP-Passwort', 'hbaes-azuresync' ); ?></label>
+								<input type="password" class="regular-text" id="hbaes-azuresync-smtp-passwort" name="<?php echo esc_attr( $name ); ?>[smtp_passwort]" value="" autocomplete="new-password" placeholder="<?php echo esc_attr( '' !== (string) $werte['smtp_passwort'] ? __( 'gespeichert, leer lassen zum Behalten', 'hbaes-azuresync' ) : __( 'Passwort', 'hbaes-azuresync' ) ); ?>">
+								<?php if ( '' !== (string) $werte['smtp_passwort'] ) : ?>
+									<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[smtp_passwort_loeschen]" value="1"> <?php esc_html_e( 'Passwort löschen', 'hbaes-azuresync' ); ?></label>
+								<?php endif; ?>
+							</p>
+							<p class="description"><?php echo esc_html( sprintf( /* translators: %s: Name der Konstante */ __( 'Wird verschlüsselt gespeichert und nie angezeigt. Alternativ in wp-config.php: %s.', 'hbaes-azuresync' ), SmtpVersand::KONSTANTE ) ); ?></p>
+						<?php endif; ?>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="hbaes-azuresync-smtp-absender"><?php esc_html_e( 'SMTP-Absender', 'hbaes-azuresync' ); ?></label></th>
+					<td>
+						<input type="email" class="regular-text" id="hbaes-azuresync-smtp-absender" name="<?php echo esc_attr( $name ); ?>[smtp_absender]" value="<?php echo esc_attr( (string) $werte['smtp_absender'] ); ?>" placeholder="<?php echo esc_attr( (string) $werte['mail_absender'] ); ?>">
+						<p class="description"><?php esc_html_e( 'Leer = Absenderpostfach von Graph. Der SMTP-Server muss diese Adresse als Absender erlauben.', 'hbaes-azuresync' ); ?></p>
+					</td>
+				</tr>
+			</table>
+			</div>
+
+			<div class="hbaes-azuresync-karte">
 			<h2><?php esc_html_e( 'Zusammenfassung per E-Mail', 'hbaes-azuresync' ); ?></h2>
 			<table class="form-table" role="presentation">
 				<tr>
@@ -807,6 +908,12 @@ final class Einstellungsseite {
 						<p class="description">
 							<?php esc_html_e( 'Abgleiche (Läufe, Änderungen, Fehler), angelegte, deaktivierte, reaktivierte und gelöschte Benutzer, gesendete und gescheiterte Mails sowie der Ablauf des Client-Secrets. Gesendet wird nur, wenn im Zeitraum etwas passiert ist. Uhrzeit in der Zeitzone der Website.', 'hbaes-azuresync' ); ?>
 						</p>
+						<p>
+							<label>
+								<input type="checkbox" name="<?php echo esc_attr( $name ); ?>[bericht_nur_fehler]" value="1" <?php checked( ! empty( $werte['bericht_nur_fehler'] ) ); ?>>
+								<?php esc_html_e( 'Nur bei Problemen senden (Abgleich mit Fehler, gescheiterte Mail, Client-Secret läuft bald ab)', 'hbaes-azuresync' ); ?>
+							</label>
+						</p>
 						<?php
 						$naechste = wp_next_scheduled( Bericht::HOOK );
 						if ( $naechste ) {
@@ -824,9 +931,11 @@ final class Einstellungsseite {
 					</td>
 				</tr>
 			</table>
+			</div>
 			<?php submit_button(); ?>
 		</form>
 
+		<div class="hbaes-azuresync-karte">
 		<h2><?php esc_html_e( 'Testmail', 'hbaes-azuresync' ); ?></h2>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::AKTION_TESTMAIL ); ?>">
@@ -838,6 +947,7 @@ final class Einstellungsseite {
 				<p class="description"><?php esc_html_e( 'Erst den Versand einschalten, ein Absenderpostfach eintragen und speichern.', 'hbaes-azuresync' ); ?></p>
 			<?php endif; ?>
 		</form>
+		</div>
 		<?php
 	}
 
@@ -1061,6 +1171,143 @@ final class Einstellungsseite {
 			</tbody>
 		</table>
 		<?php
+	}
+
+	/**
+	 * Kacheln für die Statusübersicht: Verbindung, Client-Secret, letzter Abgleich, E-Mail, nicht zugestellte Mails.
+	 * Liest nur gespeicherte Stände (keine Anfrage an Graph).
+	 *
+	 * @return array<int, array{titel: string, wert: string, zusatz: string, stufe: string, tab: string}>
+	 */
+	public function status_kacheln(): array {
+		$werte   = $this->einstellungen->alle();
+		$kacheln = array();
+
+		$voll      = $this->einstellungen->vollstaendig();
+		$kacheln[] = array(
+			'titel'  => __( 'Verbindung', 'hbaes-azuresync' ),
+			'wert'   => $voll ? __( 'Eingerichtet', 'hbaes-azuresync' ) : __( 'Zugangsdaten fehlen', 'hbaes-azuresync' ),
+			'zusatz' => $werte['sso_aktiv'] ? __( 'Anmeldung mit Microsoft an', 'hbaes-azuresync' ) : __( 'Anmeldung mit Microsoft aus', 'hbaes-azuresync' ),
+			'stufe'  => $voll ? 'ok' : 'fehler',
+			'tab'    => 'konfiguration',
+		);
+
+		$secret = $voll ? $this->secretablauf->ablauf( false ) : null;
+		if ( null === $secret ) {
+			$wert = __( 'Ablauf unbekannt', 'hbaes-azuresync' );
+		} elseif ( $secret['tage'] < 0 ) {
+			$wert = __( 'Abgelaufen', 'hbaes-azuresync' );
+		} else {
+			/* translators: %d: Anzahl Tage */
+			$wert = sprintf( _n( 'Noch %d Tag', 'Noch %d Tage', (int) $secret['tage'], 'hbaes-azuresync' ), (int) $secret['tage'] );
+		}
+		$kacheln[] = array(
+			'titel'  => __( 'Client-Secret', 'hbaes-azuresync' ),
+			'wert'   => $wert,
+			'zusatz' => null === $secret ? '' : wp_date( (string) get_option( 'date_format' ), (int) $secret['ende'] ),
+			'stufe'  => null === $secret ? 'neutral' : ( $secret['tage'] < 0 ? 'fehler' : ( $secret['tage'] <= SecretAblauf::warntage() ? 'warnung' : 'ok' ) ),
+			'tab'    => 'konfiguration',
+		);
+
+		$letzter = $this->protokoll->letzte( 1 )[0] ?? null;
+		$naechst = wp_next_scheduled( Plugin::CRON_HOOK );
+		$wert    = __( 'Noch keiner', 'hbaes-azuresync' );
+		$zusatz  = __( 'Kein Intervall eingestellt', 'hbaes-azuresync' );
+		if ( null !== $letzter ) {
+			/* translators: %s: Zeitspanne, z. B. „5 Minuten“ */
+			$wert = sprintf( __( 'vor %s', 'hbaes-azuresync' ), human_time_diff( (int) strtotime( $letzter->zeitpunkt . ' UTC' ) ) ) . ' · ' . self::status_text( (string) $letzter->status );
+		}
+		if ( $naechst ) {
+			/* translators: %s: Datum und Uhrzeit */
+			$zusatz = sprintf( __( 'Nächster: %s', 'hbaes-azuresync' ), wp_date( 'd.m. H:i', $naechst ) );
+		}
+		$kacheln[] = array(
+			'titel'  => __( 'Letzter Abgleich', 'hbaes-azuresync' ),
+			'wert'   => $wert,
+			'zusatz' => $zusatz,
+			'stufe'  => null === $letzter ? 'neutral' : ( array(
+				'erfolg' => 'ok',
+				'fehler' => 'fehler',
+			)[ $letzter->status ] ?? 'warnung' ),
+			'tab'    => 'protokoll',
+		);
+
+		$aktiv     = $this->mailversand->aktiv();
+		$smtp      = Plugin::instanz()->smtp->aktiv();
+		$kacheln[] = array(
+			'titel'  => __( 'E-Mail', 'hbaes-azuresync' ),
+			'wert'   => $aktiv ? __( 'Über Microsoft Graph', 'hbaes-azuresync' ) : __( 'Server (WordPress)', 'hbaes-azuresync' ),
+			'zusatz' => $aktiv
+				? implode(
+					' · ',
+					array_filter(
+						array(
+							$werte['mail_wiederholen'] ? __( 'Wiederholung an', 'hbaes-azuresync' ) : '',
+							$smtp ? __( 'SMTP-Ausweichweg', 'hbaes-azuresync' ) : '',
+						)
+					)
+				)
+				: '',
+			'stufe'  => $aktiv ? 'ok' : 'neutral',
+			'tab'    => 'mail',
+		);
+
+		$offen = $this->mailprotokoll->anzahl_nicht_zugestellt();
+		$wert  = __( 'Keine', 'hbaes-azuresync' );
+		if ( $offen > 0 ) {
+			/* translators: %d: Anzahl Mails */
+			$wert = sprintf( _n( '%d Mail', '%d Mails', $offen, 'hbaes-azuresync' ), $offen );
+		}
+		$kacheln[] = array(
+			'titel'  => __( 'Nicht zugestellt', 'hbaes-azuresync' ),
+			'wert'   => $wert,
+			'zusatz' => $offen > 0 ? __( 'Ansehen und erneut senden', 'hbaes-azuresync' ) : '',
+			'stufe'  => 0 === $offen ? 'ok' : 'warnung',
+			'tab'    => 'nichtzugestellt',
+		);
+		return $kacheln;
+	}
+
+	/**
+	 * Lesbarer Status eines Abgleichs.
+	 *
+	 * @param string $status erfolg, teilweise, fehler, uebersprungen.
+	 * @return string
+	 */
+	private static function status_text( string $status ): string {
+		return array(
+			'erfolg'        => __( 'erfolgreich', 'hbaes-azuresync' ),
+			'teilweise'     => __( 'teilweise', 'hbaes-azuresync' ),
+			'fehler'        => __( 'Fehler', 'hbaes-azuresync' ),
+			'uebersprungen' => __( 'übersprungen', 'hbaes-azuresync' ),
+		)[ $status ] ?? $status;
+	}
+
+	/**
+	 * Statusübersicht über den Tabs.
+	 *
+	 * @return void
+	 */
+	private function status_anzeigen(): void {
+		$stufen = array(
+			'ok'      => __( 'In Ordnung', 'hbaes-azuresync' ),
+			'warnung' => __( 'Achtung', 'hbaes-azuresync' ),
+			'fehler'  => __( 'Problem', 'hbaes-azuresync' ),
+			'neutral' => __( 'Hinweis', 'hbaes-azuresync' ),
+		);
+		echo '<ul class="hbaes-azuresync-status" aria-label="' . esc_attr__( 'Status', 'hbaes-azuresync' ) . '">';
+		foreach ( $this->status_kacheln() as $kachel ) {
+			printf(
+				'<li class="hbaes-azuresync-status-%1$s"><a href="%2$s"><span class="hbaes-azuresync-status-titel">%3$s</span><span class="screen-reader-text">%4$s: </span><strong>%5$s</strong><span class="hbaes-azuresync-status-zusatz">%6$s</span></a></li>',
+				esc_attr( $kachel['stufe'] ),
+				esc_url( self::url( $kachel['tab'] ) ),
+				esc_html( $kachel['titel'] ),
+				esc_html( $stufen[ $kachel['stufe'] ] ?? '' ),
+				esc_html( $kachel['wert'] ),
+				esc_html( $kachel['zusatz'] )
+			);
+		}
+		echo '</ul>';
 	}
 
 	/**

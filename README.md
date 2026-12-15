@@ -6,7 +6,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.19.0 |
+| Version | 1.20.0 |
 | Schema-Version | 4 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
@@ -101,9 +101,17 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   öffnet sie in einem Popup im Stil eines Mailprogramms (Betreff, Absender, Empfänger, Fehler, Anhänge, Inhalt ohne
   Skripte und externe Bilder). *Erneut senden* schickt sie vom aktuellen Absenderpostfach, *Verwerfen* löscht den
   Inhalt. Der Eintrag im Mail-Protokoll bleibt.
+- **Automatische Wiederholung:** Bei vorübergehenden Fehlern von Graph (429, 500, 502, 503, 504, Verbindung) wird eine
+  nicht zugestellte Mail bis zu 5-mal (einstellbar, Standard 3) im festen Abstand von 1–60 Minuten (Standard 5) per
+  WP-Cron erneut gesendet. Dauerhafte Fehler werden nicht wiederholt.
+- **SMTP als Ausweichweg:** Frei einstellbarer SMTP-Server (STARTTLS, SSL/TLS oder ohne, mit oder ohne Anmeldung). Er
+  springt ein, wenn Graph eine Mail auch nach allen Wiederholungen nicht zustellt, bei dauerhaften Fehlern (z. B.
+  abgelaufenes Client-Secret) sofort. Das Passwort wird verschlüsselt gespeichert oder kommt aus
+  `HBAES_AZURESYNC_SMTP_PASSWORT` in `wp-config.php`.
 - **Zusammenfassung per E-Mail:** Täglich oder wöchentlich (montags) zur gewählten Uhrzeit: Abgleiche (Läufe, Zähler,
   Fehler), angelegte, deaktivierte, reaktivierte und gelöschte Benutzer, gesendete und gescheiterte Mails und der
-  Ablauf des Client-Secrets. Gesendet wird nur, wenn im Zeitraum etwas passiert ist. Empfänger einstellbar (leer =
+  Ablauf des Client-Secrets. Gesendet wird nur, wenn im Zeitraum etwas passiert ist, auf Wunsch nur bei Problemen
+  (Abgleich mit Fehler, gescheiterte Mail, Secret läuft bald ab). Empfänger einstellbar (leer =
   Administrator-Adresse), Vorschau mit `studio wp azuresync bericht`.
 - **Auslöser:**
   - automatisch per WP-Cron (stündlich, zweimal täglich oder täglich),
@@ -174,6 +182,7 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
 
    ```php
    define( 'HBAES_AZURESYNC_SCHLUESSEL', '…langer Zufallstext…' );
+   define( 'HBAES_AZURESYNC_SMTP_PASSWORT', '…' ); // optional, für den SMTP-Ausweichweg
    ```
 
 5. **Einstellungen → Azure-Sync** öffnen:
@@ -231,7 +240,8 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
 
 ## Bedienung
 
-**Backend:** *Einstellungen → Azure-Sync* hat sechs Tabs: *Konfiguration* (Zugangsdaten, SSO, Abmeldung, Anmeldeseite),
+**Backend:** *Einstellungen → Azure-Sync* zeigt oben eine Statusübersicht (Verbindung, Client-Secret, letzter Abgleich,
+E-Mail, nicht zugestellte Mails, jeweils mit Link zum passenden Tab), die Einstellungen stehen in Karten. Es gibt sechs Tabs: *Konfiguration* (Zugangsdaten, SSO, Abmeldung, Anmeldeseite),
 *Synchronisierung* (Einstellungen, Listen, Buttons *Jetzt synchronisieren* und *Probelauf*), *E-Mail* (Versand über
 Graph, Testmail, Zusammenfassung), *Protokoll* (die letzten 50 Abgleiche), *Mail-Protokoll* (die letzten 50 Mails) und
 *Nicht zugestellt* (gespeicherte, nicht zugestellte Mails: ansehen, erneut senden, verwerfen). Zugriff haben nur Benutzer mit `manage_options`.
@@ -340,6 +350,16 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.20.0
+
+- Neue Optik der Einstellungsseite: Statusübersicht über den Tabs, Abschnitte als Karten, Schalter statt Checkboxen,
+  Speichern-Leiste bleibt sichtbar (`assets/admin.css`). Abschnitt „Über Azure-Sync“ auf dem Tab *Konfiguration*.
+- Zusammenfassung per E-Mail: Option „Nur bei Problemen senden“ (`bericht_nur_fehler`).
+- Automatische Wiederholung nicht zugestellter Mails bei vorübergehenden Graph-Fehlern (Cron
+  `hbaes_azuresync_mail_wiederholen`, Spalten `versuche` und `naechster_versuch`, Schema-Version 6).
+- SMTP als Ausweichweg nach allen Wiederholungen bzw. sofort bei dauerhaften Fehlern (neue Klasse `SmtpVersand`,
+  Passwort verschlüsselt oder aus `HBAES_AZURESYNC_SMTP_PASSWORT`). WP-CLI `status` zeigt Wiederholung und SMTP.
 
 ### 1.19.0
 

@@ -214,7 +214,30 @@ final class NichtZugestellt {
 						<td><?php echo esc_html( (string) $zeile->empfaenger ); ?></td>
 						<td><?php echo esc_html( (string) $zeile->betreff ); ?></td>
 						<td><?php echo (int) $zeile->anhaenge ? esc_html( (int) $zeile->anhaenge . ' (' . size_format( (int) $zeile->groesse ) . ')' ) : '0'; ?></td>
-						<td><?php echo esc_html( mb_strimwidth( (string) $zeile->meldung, 0, 200, '…' ) ); ?></td>
+						<td>
+							<?php echo esc_html( mb_strimwidth( (string) strtok( (string) $zeile->meldung, "\n" ), 0, 200, '…' ) ); ?>
+							<?php if ( ! empty( $zeile->naechster_versuch ) ) : ?>
+								<br><span class="description">
+								<?php
+								echo esc_html(
+									sprintf(
+										/* translators: 1: Datum und Uhrzeit, 2: Nummer des Versuchs */
+										__( 'Automatische Wiederholung %2$d am %1$s', 'hbaes-azuresync' ),
+										get_date_from_gmt( (string) $zeile->naechster_versuch, 'd.m.Y H:i' ),
+										(int) $zeile->versuche + 1
+									)
+								);
+								?>
+								</span>
+							<?php elseif ( (int) $zeile->versuche > 0 ) : ?>
+								<br><span class="description">
+								<?php
+								/* translators: %d: Anzahl der Wiederholungen */
+								echo esc_html( sprintf( _n( '%d automatische Wiederholung gescheitert', '%d automatische Wiederholungen gescheitert', (int) $zeile->versuche, 'hbaes-azuresync' ), (int) $zeile->versuche ) );
+								?>
+								</span>
+							<?php endif; ?>
+						</td>
 						<td>
 							<button type="button" class="button hbaes-azuresync-ansehen" data-id="<?php echo esc_attr( (string) $id ); ?>"
 								data-url="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=' . self::AKTION_ANSEHEN . '&id=' . $id ), self::AKTION_ANSEHEN ) ); ?>"><?php esc_html_e( 'Ansehen', 'hbaes-azuresync' ); ?></button>

@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-15T16:07:10+00:00\n"
+"PO-Revision-Date: 2026-12-15T16:57:03+00:00\n"
 "POT-Creation-Date: 2026-12-15T07:09:09+00:00\n"
 "Project-Id-Version: Azure-Sync 1.7.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-azuresync\n"
@@ -15,9 +15,9 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: hbaes-azuresync.php:3
-#: src/Admin/Einstellungsseite.php:186
-#: src/Admin/Einstellungsseite.php:187
-#: src/Plugin.php:380
+#: src/Admin/Einstellungsseite.php:188
+#: src/Admin/Einstellungsseite.php:189
+#: src/Plugin.php:391
 msgid "Azure-Sync"
 msgstr "Azure-Sync"
 
@@ -36,761 +36,1011 @@ msgstr "Harald Bäs-Fischlmair"
 msgid "https://cdata.de"
 msgstr "https://cdata.de"
 
-#: src/Admin/Einstellungsseite.php:111
+#: src/Admin/Einstellungsseite.php:113
 msgid "Hintergrundbild wählen"
 msgstr "Choose background image"
 
-#: src/Admin/Einstellungsseite.php:111
+#: src/Admin/Einstellungsseite.php:113
 msgid "Verwenden"
 msgstr "Use"
 
-#: src/Admin/Einstellungsseite.php:138
-#: src/Admin/Einstellungsseite.php:155
-#: src/Admin/Einstellungsseite.php:218
+#: src/Admin/Einstellungsseite.php:140
+#: src/Admin/Einstellungsseite.php:157
+#: src/Admin/Einstellungsseite.php:220
 #: src/Admin/NichtZugestellt.php:66
 msgid "Keine Berechtigung."
 msgstr "Permission denied."
 
 #. translators: %s: E-Mail-Adresse
-#: src/Admin/Einstellungsseite.php:166
+#: src/Admin/Einstellungsseite.php:168
 #, php-format
 msgid "Testmail an %s gesendet."
 msgstr "Test email sent to %s."
 
 #. translators: %s: Fehlermeldung
-#: src/Admin/Einstellungsseite.php:170
+#: src/Admin/Einstellungsseite.php:172
 #, php-format
 msgid "Testmail fehlgeschlagen: %s"
 msgstr "Test email failed: %s"
 
-#: src/Admin/Einstellungsseite.php:242
+#: src/Admin/Einstellungsseite.php:244
 msgid "Konfiguration"
 msgstr "Configuration"
 
-#: src/Admin/Einstellungsseite.php:243
+#: src/Admin/Einstellungsseite.php:245
 msgid "Synchronisierung"
 msgstr "Synchronisation"
 
-#: src/Admin/Einstellungsseite.php:244
+#: src/Admin/Einstellungsseite.php:246
+#: src/Admin/Einstellungsseite.php:1238
 #: src/Profilblock.php:140
 #: blocks/profil/index.js:26
 #: blocks/profilliste/index.js:27
 msgid "E-Mail"
 msgstr "Email"
 
-#: src/Admin/Einstellungsseite.php:245
+#: src/Admin/Einstellungsseite.php:247
 msgid "Protokoll"
 msgstr "Log"
 
-#: src/Admin/Einstellungsseite.php:246
+#: src/Admin/Einstellungsseite.php:248
 msgid "Mail-Protokoll"
 msgstr "Mail log"
 
-#: src/Admin/Einstellungsseite.php:256
+#: src/Admin/Einstellungsseite.php:258
 msgid "Azure-Sync (Microsoft Entra ID)"
 msgstr "Azure-Sync (Microsoft Entra ID)"
 
-#: src/Admin/Einstellungsseite.php:318
+#: src/Admin/Einstellungsseite.php:321
 msgid "App-Registrierung in Entra ID mit den Anwendungsberechtigungen User.Read.All, GroupMember.Read.All (für Gruppen), Mail.Send (für den E-Mail-Versand), Application.Read.All (für den Ablauf des Secrets) und Administratorzustimmung."
 msgstr "App registration in Entra ID with the application permissions User.Read.All, GroupMember.Read.All (for groups), Mail.Send (for sending email), Application.Read.All (for the secret expiry) and admin consent."
 
-#: src/Admin/Einstellungsseite.php:323
+#: src/Admin/Einstellungsseite.php:325
+msgid "Zugangsdaten (App-Registrierung)"
+msgstr "Credentials (app registration)"
+
+#: src/Admin/Einstellungsseite.php:328
 msgid "Mandanten-ID (Tenant)"
 msgstr "Tenant ID"
 
-#: src/Admin/Einstellungsseite.php:327
+#: src/Admin/Einstellungsseite.php:332
 msgid "Client-ID (Anwendungs-ID)"
 msgstr "Client ID (application ID)"
 
-#: src/Admin/Einstellungsseite.php:331
+#: src/Admin/Einstellungsseite.php:336
+#: src/Admin/Einstellungsseite.php:1205
 msgid "Client-Secret"
 msgstr "Client secret"
 
-#: src/Admin/Einstellungsseite.php:334
+#: src/Admin/Einstellungsseite.php:339
 msgid "Wird aus HBAES_AZURESYNC_CLIENT_SECRET in wp-config.php gelesen."
 msgstr "Read from HBAES_AZURESYNC_CLIENT_SECRET in wp-config.php."
 
-#: src/Admin/Einstellungsseite.php:337
+#: src/Admin/Einstellungsseite.php:342
 msgid "gespeichert – leer lassen, um es zu behalten"
 msgstr "saved – leave empty to keep it"
 
-#: src/Admin/Einstellungsseite.php:338
+#: src/Admin/Einstellungsseite.php:343
 msgid "Sicherer: in wp-config.php als HBAES_AZURESYNC_CLIENT_SECRET definieren."
 msgstr "More secure: define it in wp-config.php as HBAES_AZURESYNC_CLIENT_SECRET."
 
-#: src/Admin/Einstellungsseite.php:343
+#: src/Admin/Einstellungsseite.php:348
 msgid "Secret läuft ab"
 msgstr "Secret expires"
 
-#: src/Admin/Einstellungsseite.php:347
+#: src/Admin/Einstellungsseite.php:352
 msgid "Ablaufdatum von Hand (aus Entra ID unter „Zertifikate & Geheimnisse“). Wird nur verwendet, wenn das Datum nicht aus Entra ID kommt, z. B. ohne Application.Read.All."
 msgstr "Expiry date entered manually (from Entra ID under “Certificates & secrets”). Only used if the date does not come from Entra ID, e.g. without Application.Read.All."
 
-#: src/Admin/Einstellungsseite.php:351
+#: src/Admin/Einstellungsseite.php:356
 msgid "Erinnerung per E-Mail"
 msgstr "Email reminder"
 
-#: src/Admin/Einstellungsseite.php:354
+#: src/Admin/Einstellungsseite.php:359
 msgid "Vor dem Ablauf des Secrets täglich erinnern"
 msgstr "Send a daily reminder before the secret expires"
 
 #. translators: 1: Tage (Erinnerung), 2: Tage (Administratoren)
-#: src/Admin/Einstellungsseite.php:360
+#: src/Admin/Einstellungsseite.php:365
 #, php-format
 msgid "Ab %1$d Tagen vor Ablauf kommt täglich eine Mail an diese Adressen (leer = Administrator-Adresse der Site, mehrere mit Komma trennen), ab %2$d Tagen zusätzlich an alle Administratoren, auch nach dem Ablauf, bis ein neues Secret eingetragen ist. Läuft der Versand über Graph, scheitert er nach dem Ablauf, weil auch er das Secret braucht."
 msgstr "From %1$d days before expiry, a daily email goes to these addresses (empty = the site's administration email address, separate multiple addresses with commas), from %2$d days also to all administrators, and after expiry as well, until a new secret is entered. If emails are sent via Graph, sending fails after expiry because it needs the secret too."
 
-#: src/Admin/Einstellungsseite.php:370
+#: src/Admin/Einstellungsseite.php:377
 msgid "Anmeldung mit Microsoft (SSO)"
 msgstr "Sign in with Microsoft (SSO)"
 
-#: src/Admin/Einstellungsseite.php:373
+#: src/Admin/Einstellungsseite.php:380
 msgid "SSO"
 msgstr "SSO"
 
-#: src/Admin/Einstellungsseite.php:376
+#: src/Admin/Einstellungsseite.php:383
 msgid "Button „Mit Microsoft anmelden“ auf der Anmeldeseite anzeigen (Passwortanmeldung bleibt möglich)"
 msgstr "Show the “Sign in with Microsoft” button on the login page (password login remains available)"
 
-#: src/Admin/Einstellungsseite.php:377
+#: src/Admin/Einstellungsseite.php:384
 msgid "Fehlt das WordPress-Konto, wird es wie beim Abgleich angelegt bzw. verknüpft (Gruppe, White-/Blacklist und „Neue Benutzer anlegen“ gelten)."
 msgstr "If there is no WordPress account, it is created or linked as during synchronisation (group, allow/block lists and “Create new users” apply)."
 
-#: src/Admin/Einstellungsseite.php:381
+#: src/Admin/Einstellungsseite.php:388
 msgid "Redirect-URI"
 msgstr "Redirect URI"
 
-#: src/Admin/Einstellungsseite.php:384
+#: src/Admin/Einstellungsseite.php:391
 msgid "In der App-Registrierung unter „Authentifizierung“ → Plattform „Web“ eintragen. Benötigte delegierte Berechtigungen: openid, profile, email."
 msgstr "Add it in the app registration under “Authentication” → platform “Web”. Required delegated permissions: openid, profile, email."
 
-#: src/Admin/Einstellungsseite.php:388
+#: src/Admin/Einstellungsseite.php:395
 #: src/Anmeldeblock.php:217
 msgid "Abmelden"
 msgstr "Sign out"
 
-#: src/Admin/Einstellungsseite.php:391
+#: src/Admin/Einstellungsseite.php:398
 msgid "Abmeldung in beide Richtungen (Single-Logout)"
 msgstr "Sign out in both directions (single logout)"
 
-#: src/Admin/Einstellungsseite.php:392
+#: src/Admin/Einstellungsseite.php:399
 msgid "Wer sich mit Microsoft angemeldet hat und sich in WordPress abmeldet, wird auch bei Microsoft abgemeldet (auch in Outlook, Teams usw. im selben Browser). Meldet man sich bei Microsoft ab, endet auch die WordPress-Sitzung."
 msgstr "Users who signed in with Microsoft and sign out of WordPress are also signed out of Microsoft (including Outlook, Teams etc. in the same browser). Signing out of Microsoft also ends the WordPress session."
 
-#: src/Admin/Einstellungsseite.php:396
+#: src/Admin/Einstellungsseite.php:403
 msgid "Redirect-URI nach Abmeldung"
 msgstr "Redirect URI after sign-out"
 
-#: src/Admin/Einstellungsseite.php:399
+#: src/Admin/Einstellungsseite.php:406
 msgid "Zusätzlich als Redirect-URI (Plattform „Web“) eintragen, dorthin führt Microsoft nach der Abmeldung zurück."
 msgstr "Also add it as a redirect URI (platform “Web”); Microsoft returns there after signing out."
 
-#: src/Admin/Einstellungsseite.php:403
+#: src/Admin/Einstellungsseite.php:410
 msgid "Front-Channel-Logout-URL"
 msgstr "Front-channel logout URL"
 
-#: src/Admin/Einstellungsseite.php:406
+#: src/Admin/Einstellungsseite.php:413
 msgid "In der App-Registrierung unter „Authentifizierung“ als „URL für Front-Channel-Abmeldung“ eintragen (nur HTTPS)."
 msgstr "Add it in the app registration under “Authentication” as “Front-channel logout URL” (HTTPS only)."
 
-#: src/Admin/Einstellungsseite.php:411
+#: src/Admin/Einstellungsseite.php:420
 msgid "Anmeldeseite"
 msgstr "Login page"
 
-#: src/Admin/Einstellungsseite.php:412
+#: src/Admin/Einstellungsseite.php:421
 msgid "Mit SSO steht „Mit Microsoft anmelden“ oben, die Anmeldung mit Benutzername und Passwort ist darunter aufklappbar (offen nach einem Fehlversuch und mit ?passwort=1 in der Adresse)."
 msgstr "With SSO, \"Sign in with Microsoft\" is at the top and signing in with username and password can be expanded below it (expanded after a failed attempt and with ?passwort=1 in the address)."
 
-#: src/Admin/Einstellungsseite.php:415
+#: src/Admin/Einstellungsseite.php:424
 msgid "Logo"
 msgstr "Logo"
 
-#: src/Admin/Einstellungsseite.php:418
+#: src/Admin/Einstellungsseite.php:427
 msgid "Logo der Website statt des WordPress-Logos, verlinkt auf die Startseite"
 msgstr "Site logo instead of the WordPress logo, linked to the home page"
 
-#: src/Admin/Einstellungsseite.php:422
+#: src/Admin/Einstellungsseite.php:431
 msgid "Verwendet wird das Website-Logo, sonst das Website-Icon."
 msgstr "The site logo is used, otherwise the site icon."
 
-#: src/Admin/Einstellungsseite.php:424
+#: src/Admin/Einstellungsseite.php:433
 msgid "Die Website hat weder Logo noch Icon, es bleibt beim WordPress-Logo. Ein Website-Icon lässt sich unter Einstellungen → Allgemein festlegen."
 msgstr "The site has neither a logo nor an icon, so the WordPress logo stays. A site icon can be set under Settings → General."
 
-#: src/Admin/Einstellungsseite.php:431
+#: src/Admin/Einstellungsseite.php:440
 msgid "Hintergrundfarbe"
 msgstr "Background colour"
 
-#: src/Admin/Einstellungsseite.php:437
+#: src/Admin/Einstellungsseite.php:446
 msgid "Hintergrundbild"
 msgstr "Background image"
 
-#: src/Admin/Einstellungsseite.php:442
+#: src/Admin/Einstellungsseite.php:451
 msgid "Bild auswählen"
 msgstr "Select image"
 
-#: src/Admin/Einstellungsseite.php:443
-#: src/Admin/Einstellungsseite.php:876
+#: src/Admin/Einstellungsseite.php:452
+#: src/Admin/Einstellungsseite.php:986
 msgid "Entfernen"
 msgstr "Remove"
 
-#: src/Admin/Einstellungsseite.php:444
+#: src/Admin/Einstellungsseite.php:453
 msgid "Alternative zur Hintergrundfarbe: Das Bild füllt die Seite, die Hintergrundfarbe liegt darunter. Links unter dem Anmeldekasten bekommen eine helle Fläche, damit sie lesbar bleiben. Empfohlen: mindestens 1920 × 1080 Pixel."
 msgstr "Alternative to the background colour: the image fills the page and the background colour sits underneath. Links below the login box get a light panel so they stay readable. Recommended: at least 1920 × 1080 pixels."
 
-#: src/Admin/Einstellungsseite.php:448
+#: src/Admin/Einstellungsseite.php:457
 msgid "Akzentfarbe"
 msgstr "Accent colour"
 
-#: src/Admin/Einstellungsseite.php:451
+#: src/Admin/Einstellungsseite.php:460
 msgid "Button „Anmelden“, Links und Rahmen aktiver Felder. Leer = Farben von WordPress. Die Textfarbe wählt das Plugin passend (hell oder dunkel)."
 msgstr "\"Log In\" button, links and the border of active fields. Empty = WordPress colours. The plugin picks a matching text colour (light or dark)."
 
-#: src/Admin/Einstellungsseite.php:468
+#: src/Admin/Einstellungsseite.php:479
 msgid "Erst nach vollständigen Zugangsdaten."
 msgstr "Available once the credentials are complete."
 
 #. translators: %s: Datum
-#: src/Admin/Einstellungsseite.php:480
+#: src/Admin/Einstellungsseite.php:491
 #, php-format
 msgid "Abgelaufen am %s"
 msgstr "Expired on %s"
 
 #. translators: 1: Datum, 2: Anzahl Tage
-#: src/Admin/Einstellungsseite.php:484
+#: src/Admin/Einstellungsseite.php:495
 #, php-format
 msgid "%1$s (in %2$d Tag)"
 msgid_plural "%1$s (in %2$d Tagen)"
 msgstr[0] "%1$s (in %2$d day)"
 msgstr[1] "%1$s (in %2$d days)"
 
-#: src/Admin/Einstellungsseite.php:488
+#: src/Admin/Einstellungsseite.php:499
 #, php-format
 msgid "aus Entra ID, Secret „%s“"
 msgstr "from Entra ID, secret “%s”"
 
-#: src/Admin/Einstellungsseite.php:489
+#: src/Admin/Einstellungsseite.php:500
 msgid "von Hand eingetragen"
 msgstr "entered manually"
 
-#: src/Admin/Einstellungsseite.php:497
+#: src/Admin/Einstellungsseite.php:508
 msgid "Unbekannt."
 msgstr "Unknown."
 
-#: src/Admin/Einstellungsseite.php:503
+#: src/Admin/Einstellungsseite.php:514
 msgid "Das verwendete Secret wurde in der App-Registrierung nicht gefunden (anderes Secret oder schon gelöscht)."
 msgstr "The secret in use was not found in the app registration (a different secret, or already deleted)."
 
 #. translators: %d: Anzahl
-#: src/Admin/Einstellungsseite.php:510
+#: src/Admin/Einstellungsseite.php:521
 #, php-format
 msgid "%d weiteres Secret der App"
 msgid_plural "%d weitere Secrets der App"
 msgstr[0] "%d more secret of the app"
 msgstr[1] "%d more secrets of the app"
 
-#: src/Admin/Einstellungsseite.php:519
+#: src/Admin/Einstellungsseite.php:530
 #, php-format
 msgid "abgelaufen am %s"
 msgstr "expired on %s"
 
-#: src/Admin/Einstellungsseite.php:521
+#: src/Admin/Einstellungsseite.php:532
 #, php-format
 msgid "läuft ab am %s"
 msgstr "expires on %s"
 
 #. translators: %s: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:533
+#: src/Admin/Einstellungsseite.php:544
 #, php-format
 msgid "Geprüft: %s."
 msgstr "Checked: %s."
 
-#: src/Admin/Einstellungsseite.php:536
+#: src/Admin/Einstellungsseite.php:547
 msgid "Jetzt prüfen"
 msgstr "Check now"
 
-#: src/Admin/Einstellungsseite.php:553
+#: src/Admin/Einstellungsseite.php:564
 msgid "Aus (nur manuell)"
 msgstr "Off (manual only)"
 
-#: src/Admin/Einstellungsseite.php:554
+#: src/Admin/Einstellungsseite.php:565
 msgid "Stündlich"
 msgstr "Hourly"
 
-#: src/Admin/Einstellungsseite.php:555
+#: src/Admin/Einstellungsseite.php:566
 msgid "Zweimal täglich"
 msgstr "Twice daily"
 
-#: src/Admin/Einstellungsseite.php:556
-#: src/Admin/Einstellungsseite.php:791
+#: src/Admin/Einstellungsseite.php:567
+#: src/Admin/Einstellungsseite.php:892
 msgid "Täglich"
 msgstr "Daily"
 
-#: src/Admin/Einstellungsseite.php:558
+#: src/Admin/Einstellungsseite.php:569
 msgid "Ein Eintrag je Zeile. * oder % steht für beliebig viele Zeichen, Groß-/Kleinschreibung egal."
 msgstr "One entry per line. * or % matches any number of characters, case-insensitive."
 
-#: src/Admin/Einstellungsseite.php:562
+#: src/Admin/Einstellungsseite.php:573
 msgid "Die Zugangsdaten sind unvollständig."
 msgstr "The credentials are incomplete."
 
-#: src/Admin/Einstellungsseite.php:563
+#: src/Admin/Einstellungsseite.php:574
 msgid "Zur Konfiguration"
 msgstr "Go to configuration"
 
-#: src/Admin/Einstellungsseite.php:567
+#: src/Admin/Einstellungsseite.php:579
 msgid "Jetzt ausführen"
 msgstr "Run now"
 
-#: src/Admin/Einstellungsseite.php:571
+#: src/Admin/Einstellungsseite.php:583
 msgid "Jetzt synchronisieren"
 msgstr "Synchronise now"
 
-#: src/Admin/Einstellungsseite.php:572
+#: src/Admin/Einstellungsseite.php:584
 msgid "Probelauf"
 msgstr "Dry run"
 
-#: src/Admin/Einstellungsseite.php:579
+#: src/Admin/Einstellungsseite.php:591
 msgid "Nur Gruppen abgleichen"
 msgstr "Synchronise groups only"
 
-#: src/Admin/Einstellungsseite.php:580
+#: src/Admin/Einstellungsseite.php:592
 msgid "Probelauf (nur Gruppen)"
 msgstr "Dry run (groups only)"
 
-#: src/Admin/Einstellungsseite.php:581
+#: src/Admin/Einstellungsseite.php:593
 msgid "Gleicht nur Azure-Rollen, Gruppenmitgliedschaften und die Rollenzuordnung der vorhandenen Benutzer ab."
 msgstr "Only synchronises Azure roles, group memberships and the role mapping of existing users."
 
-#: src/Admin/Einstellungsseite.php:585
+#: src/Admin/Einstellungsseite.php:599
 #: blocks/profil/index.js:123
 msgid "Benutzer"
 msgstr "Users"
 
-#: src/Admin/Einstellungsseite.php:588
+#: src/Admin/Einstellungsseite.php:602
 msgid "Gruppen-ID (optional)"
 msgstr "Group ID (optional)"
 
-#: src/Admin/Einstellungsseite.php:591
+#: src/Admin/Einstellungsseite.php:605
 msgid "Leer = alle Benutzer des Mandanten, sonst nur (auch verschachtelte) Mitglieder dieser Gruppe."
 msgstr "Empty = all users of the tenant, otherwise only (including nested) members of this group."
 
-#: src/Admin/Einstellungsseite.php:595
+#: src/Admin/Einstellungsseite.php:609
 msgid "Benutzer-Whitelist"
 msgstr "User allow list"
 
-#: src/Admin/Einstellungsseite.php:595
+#: src/Admin/Einstellungsseite.php:609
 msgid "Leer = alle. Sonst nur Benutzer, deren UPN, E-Mail oder Anzeigename passt."
 msgstr "Empty = all. Otherwise only users whose UPN, email or display name matches."
 
-#: src/Admin/Einstellungsseite.php:596
+#: src/Admin/Einstellungsseite.php:610
 msgid "Kontenzuordnung"
 msgstr "Account mapping"
 
-#: src/Admin/Einstellungsseite.php:596
+#: src/Admin/Einstellungsseite.php:610
 msgid "Vorhandene WordPress-Konten fest einem Entra-Konto zuordnen: eine Zeile je Konto „wp-benutzername = UPN, E-Mail oder Objekt-ID“. Hat Vorrang vor der Zuordnung über die E-Mail."
 msgstr "Map existing WordPress accounts to an Entra account: one line per account “wp-username = UPN, email or object ID”. Takes precedence over matching by email."
 
-#: src/Admin/Einstellungsseite.php:597
+#: src/Admin/Einstellungsseite.php:611
 msgid "Benutzer-Blacklist"
 msgstr "User block list"
 
-#: src/Admin/Einstellungsseite.php:597
+#: src/Admin/Einstellungsseite.php:611
 msgid "Passende Benutzer werden ausgeschlossen, auch wenn sie in der Whitelist stehen. Bestehende Konten gelten dann als „fehlend“."
 msgstr "Matching users are excluded, even if they are on the allow list. Existing accounts are then treated as “missing”."
 
-#: src/Admin/Einstellungsseite.php:600
+#: src/Admin/Einstellungsseite.php:614
 msgid "Standardrolle"
 msgstr "Default role"
 
-#: src/Admin/Einstellungsseite.php:607
+#: src/Admin/Einstellungsseite.php:621
 msgid "Für neue Benutzer und für verknüpfte Benutzer ohne Rolle aus der Rollenzuordnung. Mit Rollenzuordnung wird sie entzogen, sobald eine zugeordnete Rolle gilt."
 msgstr "For new users and for linked users without a role from the role mapping. With a role mapping, it is removed as soon as a mapped role applies."
 
-#: src/Admin/Einstellungsseite.php:611
+#: src/Admin/Einstellungsseite.php:625
 msgid "Automatischer Abgleich"
 msgstr "Automatic synchronisation"
 
 #. translators: %s: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:622
+#: src/Admin/Einstellungsseite.php:636
 #, php-format
 msgid "Nächster Lauf: %s"
 msgstr "Next run: %s"
 
 #. translators: %s: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:623
+#: src/Admin/Einstellungsseite.php:637
 msgid "Kein Lauf geplant."
 msgstr "No run scheduled."
 
-#: src/Admin/Einstellungsseite.php:630
+#: src/Admin/Einstellungsseite.php:644
 msgid "Optionen"
 msgstr "Options"
 
-#: src/Admin/Einstellungsseite.php:633
+#: src/Admin/Einstellungsseite.php:647
 msgid "Neue Benutzer anlegen (aus: nur vorhandene bzw. zugeordnete WordPress-Konten abgleichen)"
 msgstr "Create new users (off: only synchronise existing or mapped WordPress accounts)"
 
-#: src/Admin/Einstellungsseite.php:635
+#: src/Admin/Einstellungsseite.php:649
 msgid "Vorhandene Konten auch über den Benutzernamen zuordnen (Benutzername = UPN oder Teil vor dem @)"
 msgstr "Also match existing accounts by username (username = UPN or the part before the @)"
 
-#: src/Admin/Einstellungsseite.php:637
+#: src/Admin/Einstellungsseite.php:651
 msgid "Verknüpfte Benutzer deaktivieren, die in Entra ID fehlen oder ausgeschlossen sind (Administratoren ausgenommen)"
 msgstr "Deactivate linked users who are missing from Entra ID or excluded (except administrators)"
 
-#: src/Admin/Einstellungsseite.php:639
+#: src/Admin/Einstellungsseite.php:653
 msgid "Deaktivierte Benutzer nach Ablauf der Löschfrist löschen, wenn sie keine Beiträge und keine Kommentare haben (bei jedem Abgleich und bei der Deinstallation)"
 msgstr "Delete deactivated users after the deletion period if they have no posts and no comments (on every synchronisation and on uninstall)"
 
-#: src/Admin/Einstellungsseite.php:641
+#: src/Admin/Einstellungsseite.php:655
 msgid "Benutzer bei der Anmeldung aus Entra ID aktualisieren"
 msgstr "Update users from Entra ID when they log in"
 
-#: src/Admin/Einstellungsseite.php:643
+#: src/Admin/Einstellungsseite.php:657
 msgid "Profilfoto aus Entra ID als WordPress-Profilbild verwenden"
 msgstr "Use the Entra ID profile photo as the WordPress profile picture"
 
-#: src/Admin/Einstellungsseite.php:647
+#: src/Admin/Einstellungsseite.php:661
 msgid "Löschfrist"
 msgstr "Deletion period"
 
 #. translators: %s: Eingabefeld für die Tage
-#: src/Admin/Einstellungsseite.php:652
+#: src/Admin/Einstellungsseite.php:666
 #, php-format
 msgid "frühestens %s Tage nach der Deaktivierung"
 msgstr "no earlier than %s days after deactivation"
 
-#: src/Admin/Einstellungsseite.php:661
+#: src/Admin/Einstellungsseite.php:675
 msgid "Gilt für „Deaktivierte Benutzer löschen“. Bis dahin können Benutzer durch Reaktivierung in Entra ID zurückkommen."
 msgstr "Applies to “Delete deactivated users”. Until then, users can come back by being reactivated in Entra ID."
 
 #. translators: %d: Anzahl Tage
-#: src/Admin/Einstellungsseite.php:664
+#: src/Admin/Einstellungsseite.php:678
 #, php-format
 msgid "Der Filter hbaes_azuresync_loeschfrist setzt die Frist auf %d Tage."
 msgstr "The filter hbaes_azuresync_loeschfrist sets the period to %d days."
 
-#: src/Admin/Einstellungsseite.php:673
+#: src/Admin/Einstellungsseite.php:687
 msgid "Profilfotos prüfen"
 msgstr "Check profile photos"
 
 #. translators: %s: Eingabefeld für die Stunden
-#: src/Admin/Einstellungsseite.php:678
+#: src/Admin/Einstellungsseite.php:692
 #, php-format
 msgid "alle %s Stunden"
 msgstr "every %s hours"
 
-#: src/Admin/Einstellungsseite.php:682
+#: src/Admin/Einstellungsseite.php:696
 msgid "0 = bei jedem Lauf. Spart je Benutzer und Lauf eine Graph-Abfrage, ein neues Foto erscheint dafür erst nach Ablauf des Intervalls."
 msgstr "0 = on every run. Saves one Graph request per user and run, but a new photo only appears after the interval has passed."
 
-#: src/Admin/Einstellungsseite.php:687
+#: src/Admin/Einstellungsseite.php:703
 msgid "Rollenzuordnung"
 msgstr "Role mapping"
 
-#: src/Admin/Einstellungsseite.php:690
-#: src/Admin/Einstellungsseite.php:693
+#: src/Admin/Einstellungsseite.php:708
+#: src/Admin/Einstellungsseite.php:711
 msgid "Gruppen als Rollen"
 msgstr "Groups as roles"
 
-#: src/Admin/Einstellungsseite.php:696
+#: src/Admin/Einstellungsseite.php:714
 msgid "Entra-Gruppen als Rollen „Azure: …“ (ohne Rechte) anlegen und den Mitgliedern zusätzlich zuweisen"
 msgstr "Create Entra groups as roles “Azure: …” (without capabilities) and assign them to members in addition"
 
-#: src/Admin/Einstellungsseite.php:700
+#: src/Admin/Einstellungsseite.php:718
 msgid "Gruppen-Whitelist"
 msgstr "Group allow list"
 
-#: src/Admin/Einstellungsseite.php:700
+#: src/Admin/Einstellungsseite.php:718
 msgid "Leer = alle Gruppen. Sonst nur Gruppen, deren Name oder Objekt-ID passt."
 msgstr "Empty = all groups. Otherwise only groups whose name or object ID matches."
 
-#: src/Admin/Einstellungsseite.php:701
+#: src/Admin/Einstellungsseite.php:719
 msgid "Gruppen-Blacklist"
 msgstr "Group block list"
 
-#: src/Admin/Einstellungsseite.php:701
+#: src/Admin/Einstellungsseite.php:719
 msgid "Passende Gruppen werden ausgeschlossen, ihre Azure-Rollen werden entfernt."
 msgstr "Matching groups are excluded, their Azure roles are removed."
 
-#: src/Admin/Einstellungsseite.php:727
+#: src/Admin/Einstellungsseite.php:746
 msgid "Alle E-Mails von WordPress (wp_mail) werden über Microsoft Graph aus einem Exchange-Online-Postfach gesendet statt über den Server. Benötigt die Anwendungsberechtigung Mail.Send mit Administratorzustimmung."
 msgstr "All WordPress emails (wp_mail) are sent via Microsoft Graph from an Exchange Online mailbox instead of the server. Requires the application permission Mail.Send with admin consent."
 
-#: src/Admin/Einstellungsseite.php:730
+#: src/Admin/Einstellungsseite.php:749
 msgid "Mail.Send erlaubt der App, als jedes Postfach des Mandanten zu senden. Beschränke das in Exchange Online auf das Absenderpostfach (RBAC for Applications bzw. Application Access Policy)."
 msgstr "Mail.Send allows the app to send as any mailbox in the tenant. Restrict it to the sender mailbox in Exchange Online (RBAC for Applications or Application Access Policy)."
 
-#: src/Admin/Einstellungsseite.php:733
+#: src/Admin/Einstellungsseite.php:752
 msgid "Anhänge über 3 MB (bis 150 MB) gehen als Entwurf mit Upload-Session raus. Dafür braucht die App zusätzlich Mail.ReadWrite, wie Mail.Send per RBAC for Applications nur für dieses Postfach und nicht in Entra ID. Diese Mails liegen immer in „Gesendete Elemente“."
 msgstr "Attachments over 3 MB (up to 150 MB) are sent as a draft with an upload session. This additionally requires Mail.ReadWrite, like Mail.Send assigned via RBAC for Applications for this mailbox only and not in Entra ID. These mails are always kept in “Sent Items”."
 
-#: src/Admin/Einstellungsseite.php:738
+#: src/Admin/Einstellungsseite.php:756
+msgid "Versand über Microsoft Graph"
+msgstr "Sending via Microsoft Graph"
+
+#: src/Admin/Einstellungsseite.php:759
 msgid "Versand über Graph"
 msgstr "Send via Graph"
 
-#: src/Admin/Einstellungsseite.php:741
+#: src/Admin/Einstellungsseite.php:762
 msgid "E-Mails über Microsoft Graph senden"
 msgstr "Send emails via Microsoft Graph"
 
-#: src/Admin/Einstellungsseite.php:742
+#: src/Admin/Einstellungsseite.php:763
 msgid "Scheitert der Versand, gibt es keinen Rückfall auf den Server. Jede Mail steht im Mail-Protokoll."
 msgstr "If sending fails, there is no fallback to the server. Every mail is recorded in the mail log."
 
-#: src/Admin/Einstellungsseite.php:746
+#: src/Admin/Einstellungsseite.php:767
 msgid "Absenderpostfach"
 msgstr "Sender mailbox"
 
-#: src/Admin/Einstellungsseite.php:749
+#: src/Admin/Einstellungsseite.php:770
 msgid "Postfach oder freigegebenes Postfach in Exchange Online. Absender ist immer diese Adresse, eine abweichende Absenderadresse (z. B. aus einem Kontaktformular) wird zur Antwortadresse."
 msgstr "Mailbox or shared mailbox in Exchange Online. The sender is always this address, a different sender address (e.g. from a contact form) becomes the reply-to address."
 
-#: src/Admin/Einstellungsseite.php:753
+#: src/Admin/Einstellungsseite.php:774
 msgid "Gesendete Elemente"
 msgstr "Sent Items"
 
-#: src/Admin/Einstellungsseite.php:756
+#: src/Admin/Einstellungsseite.php:777
 msgid "Gesendete E-Mails im Ordner „Gesendete Elemente“ des Postfachs ablegen"
 msgstr "Save sent emails in the mailbox’s “Sent Items” folder"
 
-#: src/Admin/Einstellungsseite.php:760
-#: src/Einstellungen.php:250
+#: src/Admin/Einstellungsseite.php:781
+#: src/Einstellungen.php:278
 msgid "Immer CC"
 msgstr "Always CC"
 
-#: src/Admin/Einstellungsseite.php:766
-#: src/Einstellungen.php:251
+#: src/Admin/Einstellungsseite.php:787
+#: src/Einstellungen.php:279
 msgid "Immer BCC"
 msgstr "Always BCC"
 
 #. translators: %d: Höchstzahl Adressen
-#: src/Admin/Einstellungsseite.php:773
+#: src/Admin/Einstellungsseite.php:794
 #, php-format
 msgid "Diese Adressen bekommen jede Mail über Graph zusätzlich als Kopie bzw. Blindkopie, auch die Testmail. Mehrere Adressen mit Komma trennen, höchstens %d je Feld. Ist eine Adresse schon Empfänger der Mail, wird sie nicht doppelt eingetragen."
 msgstr "These addresses receive every email sent via Graph as an additional carbon copy or blind carbon copy, including the test email. Separate multiple addresses with commas, at most %d per field. An address that is already a recipient of the email is not added twice."
 
-#: src/Admin/Einstellungsseite.php:782
+#: src/Admin/Einstellungsseite.php:805
+msgid "Wiederholung und Ausweichweg"
+msgstr "Retry and fallback"
+
+#: src/Admin/Einstellungsseite.php:808
+msgid "Automatisch wiederholen"
+msgstr "Retry automatically"
+
+#: src/Admin/Einstellungsseite.php:812
+msgid "Bei vorübergehenden Fehlern von Graph (Drosselung, Serverfehler, Verbindung) erneut senden"
+msgstr "Resend on temporary Graph errors (throttling, server errors, connection)"
+
+#: src/Admin/Einstellungsseite.php:815
+msgid "Bis zu"
+msgstr "Up to"
+
+#: src/Admin/Einstellungsseite.php:817
+msgid "Versuche im Abstand von"
+msgstr "attempts every"
+
+#: src/Admin/Einstellungsseite.php:819
+msgid "Minuten"
+msgstr "minutes"
+
+#: src/Admin/Einstellungsseite.php:821
+msgid "Dauerhafte Fehler (z. B. fehlende Berechtigung, ungültige Adresse) werden nicht wiederholt. wp_mail() meldet die Mail trotzdem als gescheitert, sie steht bis zur Zustellung im Tab „Nicht zugestellt“."
+msgstr "Permanent errors (e.g. missing permission, invalid address) are not retried. wp_mail() still reports the mail as failed; it stays on the “Undelivered” tab until it is delivered."
+
+#: src/Admin/Einstellungsseite.php:825
+msgid "SMTP als Ausweichweg"
+msgstr "SMTP as fallback"
+
+#: src/Admin/Einstellungsseite.php:829
+msgid "Mails per SMTP senden, wenn Graph sie auch nach allen Wiederholungen nicht zustellen kann"
+msgstr "Send mails via SMTP if Graph cannot deliver them even after all retries"
+
+#: src/Admin/Einstellungsseite.php:831
+msgid "Bei dauerhaften Fehlern (z. B. abgelaufenes Client-Secret) sofort, sonst nach dem letzten Versuch."
+msgstr "Immediately on permanent errors (e.g. expired client secret), otherwise after the last attempt."
+
+#: src/Admin/Einstellungsseite.php:835
+msgid "SMTP-Server"
+msgstr "SMTP server"
+
+#: src/Admin/Einstellungsseite.php:838
+msgid "Port"
+msgstr "Port"
+
+#: src/Admin/Einstellungsseite.php:840
+msgid "Verschlüsselung"
+msgstr "Encryption"
+
+#: src/Admin/Einstellungsseite.php:844
+msgid "STARTTLS (587)"
+msgstr "STARTTLS (587)"
+
+#: src/Admin/Einstellungsseite.php:845
+msgid "SSL/TLS (465)"
+msgstr "SSL/TLS (465)"
+
+#: src/Admin/Einstellungsseite.php:846
+#: src/Admin/Einstellungsseite.php:1256
+msgid "Keine"
+msgstr "None"
+
+#: src/Admin/Einstellungsseite.php:855
+msgid "SMTP-Anmeldung"
+msgstr "SMTP authentication"
+
+#: src/Admin/Einstellungsseite.php:857
+msgid "Benutzername (leer = ohne Anmeldung)"
+msgstr "Username (empty = no authentication)"
+
+#. translators: %s: Name der Konstante
+#: src/Admin/Einstellungsseite.php:859
+#, php-format
+msgid "Das Passwort kommt aus %s in wp-config.php."
+msgstr "The password is read from %s in wp-config.php."
+
+#: src/Admin/Einstellungsseite.php:862
+msgid "SMTP-Passwort"
+msgstr "SMTP password"
+
+#: src/Admin/Einstellungsseite.php:863
+msgid "gespeichert, leer lassen zum Behalten"
+msgstr "saved, leave empty to keep"
+
+#: src/Admin/Einstellungsseite.php:863
+msgid "Passwort"
+msgstr "Password"
+
+#: src/Admin/Einstellungsseite.php:865
+msgid "Passwort löschen"
+msgstr "Delete password"
+
+#. translators: %s: Name der Konstante
+#: src/Admin/Einstellungsseite.php:868
+#, php-format
+msgid "Wird verschlüsselt gespeichert und nie angezeigt. Alternativ in wp-config.php: %s."
+msgstr "Stored encrypted and never displayed. Alternatively in wp-config.php: %s."
+
+#: src/Admin/Einstellungsseite.php:873
+msgid "SMTP-Absender"
+msgstr "SMTP sender"
+
+#: src/Admin/Einstellungsseite.php:876
+msgid "Leer = Absenderpostfach von Graph. Der SMTP-Server muss diese Adresse als Absender erlauben."
+msgstr "Empty = Graph sender mailbox. The SMTP server must allow this address as sender."
+
+#: src/Admin/Einstellungsseite.php:883
 msgid "Zusammenfassung per E-Mail"
 msgstr "Summary by email"
 
-#: src/Admin/Einstellungsseite.php:785
+#: src/Admin/Einstellungsseite.php:886
 msgid "Zusammenfassung"
 msgstr "Summary"
 
-#: src/Admin/Einstellungsseite.php:790
+#: src/Admin/Einstellungsseite.php:891
 msgid "Aus"
 msgstr "Off"
 
-#: src/Admin/Einstellungsseite.php:792
+#: src/Admin/Einstellungsseite.php:893
 msgid "Wöchentlich (montags)"
 msgstr "Weekly (Mondays)"
 
-#: src/Admin/Einstellungsseite.php:799
+#: src/Admin/Einstellungsseite.php:900
 msgid "um"
 msgstr "at"
 
-#: src/Admin/Einstellungsseite.php:808
+#: src/Admin/Einstellungsseite.php:909
 msgid "Abgleiche (Läufe, Änderungen, Fehler), angelegte, deaktivierte, reaktivierte und gelöschte Benutzer, gesendete und gescheiterte Mails sowie der Ablauf des Client-Secrets. Gesendet wird nur, wenn im Zeitraum etwas passiert ist. Uhrzeit in der Zeitzone der Website."
 msgstr "Syncs (runs, changes, errors), created, deactivated, reactivated and deleted users, sent and failed emails and the expiry of the client secret. Only sent if something happened in the period. Time in the site's time zone."
 
+#: src/Admin/Einstellungsseite.php:914
+msgid "Nur bei Problemen senden (Abgleich mit Fehler, gescheiterte Mail, Client-Secret läuft bald ab)"
+msgstr "Only send when there are problems (sync with errors, failed mail, client secret expiring soon)"
+
 #. translators: %s: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:814
+#: src/Admin/Einstellungsseite.php:921
 #, php-format
 msgid "Nächste Zusammenfassung: %s"
 msgstr "Next summary: %s"
 
-#: src/Admin/Einstellungsseite.php:820
-#: src/Einstellungen.php:254
+#: src/Admin/Einstellungsseite.php:927
+#: src/Einstellungen.php:282
 msgid "Zusammenfassung an"
 msgstr "Send summary to"
 
-#: src/Admin/Einstellungsseite.php:823
+#: src/Admin/Einstellungsseite.php:930
 msgid "Mehrere Adressen mit Komma trennen. Leer = Administrator-Adresse der Website."
 msgstr "Separate multiple addresses with commas. Empty = the site's administration email address."
 
-#: src/Admin/Einstellungsseite.php:830
+#: src/Admin/Einstellungsseite.php:939
 msgid "Testmail"
 msgstr "Test email"
 
-#: src/Admin/Einstellungsseite.php:834
-#: src/Admin/Einstellungsseite.php:1036
+#: src/Admin/Einstellungsseite.php:943
+#: src/Admin/Einstellungsseite.php:1146
 #: src/Admin/NichtZugestellt.php:202
 msgid "Empfänger"
 msgstr "Recipient"
 
-#: src/Admin/Einstellungsseite.php:836
+#: src/Admin/Einstellungsseite.php:945
 msgid "Testmail senden"
 msgstr "Send test email"
 
-#: src/Admin/Einstellungsseite.php:838
+#: src/Admin/Einstellungsseite.php:947
 msgid "Erst den Versand einschalten, ein Absenderpostfach eintragen und speichern."
 msgstr "First enable sending, enter a sender mailbox and save."
 
-#: src/Admin/Einstellungsseite.php:866
+#: src/Admin/Einstellungsseite.php:976
 msgid "Entra-Gruppe (Objekt-ID)"
 msgstr "Entra group (object ID)"
 
-#: src/Admin/Einstellungsseite.php:869
+#: src/Admin/Einstellungsseite.php:979
 msgid "(Gruppe nicht in der Liste)"
 msgstr "(group not in the list)"
 
-#: src/Admin/Einstellungsseite.php:871
-#: src/Admin/Einstellungsseite.php:888
+#: src/Admin/Einstellungsseite.php:981
+#: src/Admin/Einstellungsseite.php:998
 #: blocks/profilliste/index.js:172
 msgid "WordPress-Rolle"
 msgstr "WordPress role"
 
-#: src/Admin/Einstellungsseite.php:872
+#: src/Admin/Einstellungsseite.php:982
 msgid "– Rolle wählen –"
 msgstr "– Select role –"
 
-#: src/Admin/Einstellungsseite.php:882
+#: src/Admin/Einstellungsseite.php:992
 msgid "Entra-Gruppe → WordPress-Rolle"
 msgstr "Entra group → WordPress role"
 
-#: src/Admin/Einstellungsseite.php:887
+#: src/Admin/Einstellungsseite.php:997
 #: blocks/profilliste/index.js:179
 msgid "Entra-Gruppe"
 msgstr "Entra group"
 
-#: src/Admin/Einstellungsseite.php:889
+#: src/Admin/Einstellungsseite.php:999
 msgid "Aktion"
 msgstr "Action"
 
-#: src/Admin/Einstellungsseite.php:906
+#: src/Admin/Einstellungsseite.php:1016
 msgid "Zeile hinzufügen"
 msgstr "Add row"
 
-#: src/Admin/Einstellungsseite.php:908
+#: src/Admin/Einstellungsseite.php:1018
 msgid "Mitglieder einer Gruppe (auch über verschachtelte Gruppen) bekommen die zugeordnete Rolle, beim Austritt wird sie entzogen. Wer keine zugeordnete Rolle hat, bekommt die Standardrolle. Von Hand vergebene andere Rollen, Azure-Rollen und Administratoren bleiben unverändert. Vor dem ersten Abgleich einen Probelauf machen."
 msgstr "Members of a group (including through nested groups) get the mapped role, which is removed when they leave. Users without a mapped role get the default role. Other manually assigned roles, Azure roles and administrators remain unchanged. Do a dry run before the first synchronisation."
 
-#: src/Admin/Einstellungsseite.php:911
+#: src/Admin/Einstellungsseite.php:1021
 msgid "Die Gruppenliste aus Entra ID ist nicht verfügbar. Die Objekt-ID steht in Entra ID in der Übersicht der Gruppe."
 msgstr "The group list from Entra ID is not available. The object ID is shown in Entra ID on the group’s overview."
 
 #. translators: 1: Anzahl Monate, 2: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:1001
+#: src/Admin/Einstellungsseite.php:1111
 #, php-format
 msgid "Einträge werden nach %1$d Monaten automatisch gelöscht. Nächstes Aufräumen: %2$s"
 msgstr "Entries are deleted automatically after %1$d months. Next cleanup: %2$s"
 
-#: src/Admin/Einstellungsseite.php:1003
+#: src/Admin/Einstellungsseite.php:1113
 msgid "nicht geplant"
 msgstr "not scheduled"
 
 #. translators: %d: Anzahl Monate
-#: src/Admin/Einstellungsseite.php:1021
+#: src/Admin/Einstellungsseite.php:1131
 #, php-format
 msgid "Jede über Microsoft Graph gesendete oder gescheiterte Mail, ohne Inhalt (nur nicht zugestellte Mails bleiben 30 Tage verschlüsselt gespeichert, Tab „Nicht zugestellt“). Einträge werden nach %d Monaten automatisch gelöscht."
 msgstr "Every mail sent or failed via Microsoft Graph, without content (only undelivered mails are kept encrypted for 30 days, tab “Undelivered”). Entries are deleted automatically after %d months."
 
-#: src/Admin/Einstellungsseite.php:1027
-#: src/Admin/Einstellungsseite.php:1120
+#: src/Admin/Einstellungsseite.php:1137
+#: src/Admin/Einstellungsseite.php:1367
 msgid "Noch keine Einträge."
 msgstr "No entries yet."
 
-#: src/Admin/Einstellungsseite.php:1034
-#: src/Admin/Einstellungsseite.php:1127
+#: src/Admin/Einstellungsseite.php:1144
+#: src/Admin/Einstellungsseite.php:1374
 #: src/Admin/NichtZugestellt.php:201
 msgid "Zeitpunkt"
 msgstr "Time"
 
-#: src/Admin/Einstellungsseite.php:1035
-#: src/Admin/Einstellungsseite.php:1129
+#: src/Admin/Einstellungsseite.php:1145
+#: src/Admin/Einstellungsseite.php:1298
+#: src/Admin/Einstellungsseite.php:1376
 msgid "Status"
 msgstr "Status"
 
-#: src/Admin/Einstellungsseite.php:1037
+#: src/Admin/Einstellungsseite.php:1147
 #: src/Admin/NichtZugestellt.php:203
 msgid "Betreff"
 msgstr "Subject"
 
-#: src/Admin/Einstellungsseite.php:1038
+#: src/Admin/Einstellungsseite.php:1148
 #: src/Admin/NichtZugestellt.php:204
 msgid "Anhänge"
 msgstr "Attachments"
 
-#: src/Admin/Einstellungsseite.php:1039
+#: src/Admin/Einstellungsseite.php:1149
 msgid "Verfahren"
 msgstr "Method"
 
-#: src/Admin/Einstellungsseite.php:1040
+#: src/Admin/Einstellungsseite.php:1150
 msgid "Dauer"
 msgstr "Duration"
 
-#: src/Admin/Einstellungsseite.php:1041
-#: src/Admin/Einstellungsseite.php:1136
+#: src/Admin/Einstellungsseite.php:1151
+#: src/Admin/Einstellungsseite.php:1383
 msgid "Meldung"
 msgstr "Message"
 
-#: src/Admin/Einstellungsseite.php:1048
+#: src/Admin/Einstellungsseite.php:1158
 msgid "(Testmail)"
 msgstr "(test mail)"
 
-#: src/Admin/Einstellungsseite.php:1048
+#: src/Admin/Einstellungsseite.php:1158
 msgid "(erneut gesendet)"
 msgstr "(resent)"
 
-#: src/Admin/Einstellungsseite.php:1050
+#: src/Admin/Einstellungsseite.php:1160
 msgid "Ansehen / erneut senden"
 msgstr "View / resend"
 
-#: src/Admin/Einstellungsseite.php:1090
+#: src/Admin/Einstellungsseite.php:1188
+msgid "Verbindung"
+msgstr "Connection"
+
+#: src/Admin/Einstellungsseite.php:1189
+msgid "Eingerichtet"
+msgstr "Configured"
+
+#: src/Admin/Einstellungsseite.php:1189
+msgid "Zugangsdaten fehlen"
+msgstr "Credentials missing"
+
+#: src/Admin/Einstellungsseite.php:1190
+msgid "Anmeldung mit Microsoft an"
+msgstr "Sign in with Microsoft on"
+
+#: src/Admin/Einstellungsseite.php:1190
+msgid "Anmeldung mit Microsoft aus"
+msgstr "Sign in with Microsoft off"
+
+#: src/Admin/Einstellungsseite.php:1197
+msgid "Ablauf unbekannt"
+msgstr "Expiry unknown"
+
+#: src/Admin/Einstellungsseite.php:1199
+msgid "Abgelaufen"
+msgstr "Expired"
+
+#. translators: %d: Anzahl Tage
+#: src/Admin/Einstellungsseite.php:1202
+#, php-format
+msgid "Noch %d Tag"
+msgid_plural "Noch %d Tage"
+msgstr[0] "%d day left"
+msgstr[1] "%d days left"
+
+#: src/Admin/Einstellungsseite.php:1214
+msgid "Noch keiner"
+msgstr "None yet"
+
+#: src/Admin/Einstellungsseite.php:1215
+msgid "Kein Intervall eingestellt"
+msgstr "No interval set"
+
+#. translators: %s: Zeitspanne, z. B. „5 Minuten“
+#: src/Admin/Einstellungsseite.php:1218
+#, php-format
+msgid "vor %s"
+msgstr "%s ago"
+
+#. translators: %s: Datum und Uhrzeit
+#: src/Admin/Einstellungsseite.php:1222
+#, php-format
+msgid "Nächster: %s"
+msgstr "Next: %s"
+
+#: src/Admin/Einstellungsseite.php:1225
+msgid "Letzter Abgleich"
+msgstr "Last sync"
+
+#: src/Admin/Einstellungsseite.php:1239
+msgid "Über Microsoft Graph"
+msgstr "Via Microsoft Graph"
+
+#: src/Admin/Einstellungsseite.php:1239
+msgid "Server (WordPress)"
+msgstr "Server (WordPress)"
+
+#: src/Admin/Einstellungsseite.php:1245
+msgid "Wiederholung an"
+msgstr "Retry on"
+
+#: src/Admin/Einstellungsseite.php:1246
+msgid "SMTP-Ausweichweg"
+msgstr "SMTP fallback"
+
+#. translators: %d: Anzahl Mails
+#: src/Admin/Einstellungsseite.php:1259
+#, php-format
+msgid "%d Mail"
+msgid_plural "%d Mails"
+msgstr[0] "%d mail"
+msgstr[1] "%d mails"
+
+#: src/Admin/Einstellungsseite.php:1262
+#: src/Admin/NichtZugestellt.php:157
+msgid "Nicht zugestellt"
+msgstr "Undelivered"
+
+#: src/Admin/Einstellungsseite.php:1264
+msgid "Ansehen und erneut senden"
+msgstr "View and resend"
+
+#: src/Admin/Einstellungsseite.php:1279
+msgid "erfolgreich"
+msgstr "successful"
+
+#: src/Admin/Einstellungsseite.php:1280
+msgid "teilweise"
+msgstr "partial"
+
+#: src/Admin/Einstellungsseite.php:1281
+#: src/Admin/NichtZugestellt.php:205
+msgid "Fehler"
+msgstr "Error"
+
+#: src/Admin/Einstellungsseite.php:1282
+msgid "übersprungen"
+msgstr "skipped"
+
+#: src/Admin/Einstellungsseite.php:1293
+msgid "In Ordnung"
+msgstr "OK"
+
+#: src/Admin/Einstellungsseite.php:1294
+msgid "Achtung"
+msgstr "Attention"
+
+#: src/Admin/Einstellungsseite.php:1295
+msgid "Problem"
+msgstr "Problem"
+
+#: src/Admin/Einstellungsseite.php:1296
+msgid "Hinweis"
+msgstr "Note"
+
+#: src/Admin/Einstellungsseite.php:1337
 msgid "Probelauf (nur Gruppen):"
 msgstr "Dry run (groups only):"
 
-#: src/Admin/Einstellungsseite.php:1090
+#: src/Admin/Einstellungsseite.php:1337
 msgid "Gruppenabgleich:"
 msgstr "Group synchronisation:"
 
-#: src/Admin/Einstellungsseite.php:1091
+#: src/Admin/Einstellungsseite.php:1338
 msgid "Probelauf:"
 msgstr "Dry run:"
 
-#: src/Admin/Einstellungsseite.php:1091
+#: src/Admin/Einstellungsseite.php:1338
 msgid "Synchronisierung:"
 msgstr "Synchronisation:"
 
 #. translators: 1: angelegt, 2: aktualisiert, 3: deaktiviert, 4: reaktiviert, 5: gelöscht, 6: unverändert
-#: src/Admin/Einstellungsseite.php:1096
+#: src/Admin/Einstellungsseite.php:1343
 #, php-format
 msgid "%1$d angelegt, %2$d aktualisiert, %3$d deaktiviert, %4$d reaktiviert, %5$d gelöscht, %6$d unverändert."
 msgstr "%1$d created, %2$d updated, %3$d deactivated, %4$d reactivated, %5$d deleted, %6$d unchanged."
 
-#: src/Admin/Einstellungsseite.php:1128
+#: src/Admin/Einstellungsseite.php:1375
 msgid "Auslöser"
 msgstr "Trigger"
 
-#: src/Admin/Einstellungsseite.php:1130
-#: src/Bericht.php:313
+#: src/Admin/Einstellungsseite.php:1377
+#: src/Bericht.php:327
 msgid "Angelegt"
 msgstr "Created"
 
-#: src/Admin/Einstellungsseite.php:1131
+#: src/Admin/Einstellungsseite.php:1378
 msgid "Aktualisiert"
 msgstr "Updated"
 
-#: src/Admin/Einstellungsseite.php:1132
-#: src/Bericht.php:315
+#: src/Admin/Einstellungsseite.php:1379
+#: src/Bericht.php:329
 msgid "Deaktiviert"
 msgstr "Deactivated"
 
-#: src/Admin/Einstellungsseite.php:1133
-#: src/Bericht.php:314
+#: src/Admin/Einstellungsseite.php:1380
+#: src/Bericht.php:328
 msgid "Reaktiviert"
 msgstr "Reactivated"
 
-#: src/Admin/Einstellungsseite.php:1134
-#: src/Bericht.php:316
+#: src/Admin/Einstellungsseite.php:1381
+#: src/Bericht.php:330
 msgid "Gelöscht"
 msgstr "Deleted"
 
-#: src/Admin/Einstellungsseite.php:1135
+#: src/Admin/Einstellungsseite.php:1382
 msgid "Unverändert"
 msgstr "Unchanged"
 
-#: src/Admin/Einstellungsseite.php:1144
+#: src/Admin/Einstellungsseite.php:1391
 msgid "(Probelauf)"
 msgstr "(dry run)"
 
@@ -809,14 +1059,10 @@ msgid "Die Mail wurde verworfen."
 msgstr "The mail has been discarded."
 
 #: src/Admin/NichtZugestellt.php:127
-#: src/Admin/NichtZugestellt.php:354
-#: src/Mailversand.php:416
+#: src/Admin/NichtZugestellt.php:377
+#: src/Mailversand.php:459
 msgid "Zu dieser Mail ist kein Inhalt mehr gespeichert."
 msgstr "No content is stored for this mail any more."
-
-#: src/Admin/NichtZugestellt.php:157
-msgid "Nicht zugestellt"
-msgstr "Undelivered"
 
 #. translators: %d: Anzahl Tage
 #: src/Admin/NichtZugestellt.php:175
@@ -838,89 +1084,185 @@ msgstr "The key is derived from the salts in wp-config.php. If they change, stor
 msgid "Keine nicht zugestellten Mails."
 msgstr "No undelivered mails."
 
-#: src/Admin/NichtZugestellt.php:205
-msgid "Fehler"
-msgstr "Error"
-
 #: src/Admin/NichtZugestellt.php:206
 msgid "Aktionen"
 msgstr "Actions"
 
-#: src/Admin/NichtZugestellt.php:220
+#. translators: 1: Datum und Uhrzeit, 2: Nummer des Versuchs
+#: src/Admin/NichtZugestellt.php:225
+#, php-format
+msgid "Automatische Wiederholung %2$d am %1$s"
+msgstr "Automatic retry %2$d on %1$s"
+
+#. translators: %d: Anzahl der Wiederholungen
+#: src/Admin/NichtZugestellt.php:236
+#, php-format
+msgid "%d automatische Wiederholung gescheitert"
+msgid_plural "%d automatische Wiederholungen gescheitert"
+msgstr[0] "%d automatic retry failed"
+msgstr[1] "%d automatic retries failed"
+
+#: src/Admin/NichtZugestellt.php:243
 msgid "Ansehen"
 msgstr "View"
 
-#: src/Admin/NichtZugestellt.php:221
-#: src/Admin/NichtZugestellt.php:236
+#: src/Admin/NichtZugestellt.php:244
+#: src/Admin/NichtZugestellt.php:259
 msgid "Erneut senden"
 msgstr "Resend"
 
-#: src/Admin/NichtZugestellt.php:222
-#: src/Admin/NichtZugestellt.php:237
+#: src/Admin/NichtZugestellt.php:245
+#: src/Admin/NichtZugestellt.php:260
 msgid "Verwerfen"
 msgstr "Discard"
 
-#: src/Admin/NichtZugestellt.php:231
-#: src/Admin/NichtZugestellt.php:352
+#: src/Admin/NichtZugestellt.php:254
+#: src/Admin/NichtZugestellt.php:375
 msgid "Nicht zugestellte Mail"
 msgstr "Undelivered mail"
 
-#: src/Admin/NichtZugestellt.php:232
-#: src/Admin/NichtZugestellt.php:238
+#: src/Admin/NichtZugestellt.php:255
+#: src/Admin/NichtZugestellt.php:261
 msgid "Schließen"
 msgstr "Close"
 
-#: src/Admin/NichtZugestellt.php:234
-#: src/Admin/NichtZugestellt.php:414
+#: src/Admin/NichtZugestellt.php:257
+#: src/Admin/NichtZugestellt.php:437
 msgid "Inhalt der Mail"
 msgstr "Mail content"
 
-#: src/Admin/NichtZugestellt.php:302
+#: src/Admin/NichtZugestellt.php:325
 msgid "Diese Mail endgültig verwerfen? Der Inhalt wird gelöscht, der Eintrag im Mail-Protokoll bleibt."
 msgstr "Discard this mail permanently? The content will be deleted, the entry in the mail log remains."
 
-#: src/Admin/NichtZugestellt.php:357
-#: src/Mailversand.php:420
+#: src/Admin/NichtZugestellt.php:380
+#: src/Mailversand.php:463
 msgid "Der gespeicherte Inhalt ist nicht lesbar (Schlüssel geändert?)."
 msgstr "The stored content cannot be read (key changed?)."
 
-#: src/Admin/NichtZugestellt.php:365
+#: src/Admin/NichtZugestellt.php:388
 msgid "(kein Betreff)"
 msgstr "(no subject)"
 
 #. translators: %s: Fehlermeldung
-#: src/Admin/NichtZugestellt.php:367
+#: src/Admin/NichtZugestellt.php:390
 #, php-format
 msgid "Nicht zugestellt: %s"
 msgstr "Not delivered: %s"
 
-#: src/Admin/NichtZugestellt.php:371
+#: src/Admin/NichtZugestellt.php:394
 msgid "An"
 msgstr "To"
 
-#: src/Admin/NichtZugestellt.php:372
+#: src/Admin/NichtZugestellt.php:395
 msgid "Cc"
 msgstr "Cc"
 
-#: src/Admin/NichtZugestellt.php:373
+#: src/Admin/NichtZugestellt.php:396
 msgid "Bcc"
 msgstr "Bcc"
 
-#: src/Admin/NichtZugestellt.php:374
+#: src/Admin/NichtZugestellt.php:397
 msgid "Antwort an"
 msgstr "Reply to"
 
-#: src/Admin/NichtZugestellt.php:397
+#: src/Admin/NichtZugestellt.php:420
 msgid "Nicht gespeichert"
 msgstr "Not stored"
 
-#: src/Admin/NichtZugestellt.php:405
+#: src/Admin/NichtZugestellt.php:428
 msgid "Die Anhänge wurden nicht gespeichert (zu groß oder nicht lesbar). Die Mail kann nicht erneut gesendet werden."
 msgstr "The attachments were not stored (too large or unreadable). The mail cannot be resent."
 
-#: src/Admin/NichtZugestellt.php:412
+#: src/Admin/NichtZugestellt.php:435
 msgid "Externe Bilder werden nicht geladen."
 msgstr "External images are not loaded."
+
+#: src/Admin/Ueber.php:50
+msgid "Benutzerabgleich"
+msgstr "User sync"
+
+#: src/Admin/Ueber.php:50
+msgid "Legt Benutzer aus Entra ID an, aktualisiert Name, E-Mail, Profilfelder und Foto, deaktiviert und reaktiviert Konten, optional nur für eine Gruppe und mit White-/Blacklists. Per WP-Cron, Button, WP-CLI oder bei der Anmeldung."
+msgstr "Creates users from Entra ID, updates name, email, profile fields and photo, deactivates and reactivates accounts, optionally for one group only and with white/blacklists. Via WP-Cron, button, WP-CLI or at sign-in."
+
+#: src/Admin/Ueber.php:51
+msgid "Rollen"
+msgstr "Roles"
+
+#: src/Admin/Ueber.php:51
+msgid "Entra-Gruppen als Rollen ohne Rechte, feste Zuordnung Gruppe → WordPress-Rolle, geschützt gegen Änderungen von Hand."
+msgstr "Entra groups as roles without capabilities, fixed mapping group → WordPress role, protected against manual changes."
+
+#: src/Admin/Ueber.php:52
+msgid "Anmeldung mit Microsoft"
+msgstr "Sign in with Microsoft"
+
+#: src/Admin/Ueber.php:52
+msgid "Single Sign-on mit OpenID Connect (PKCE, Signaturprüfung), Abmeldung in beide Richtungen, gestaltbare Anmeldeseite und Block „Entra-Anmeldung“."
+msgstr "Single sign-on with OpenID Connect (PKCE, signature validation), sign-out in both directions, customisable login page and “Entra Login” block."
+
+#: src/Admin/Ueber.php:53
+msgid "E-Mail über Graph"
+msgstr "Email via Graph"
+
+#: src/Admin/Ueber.php:53
+msgid "Alle Mails von WordPress über ein Exchange-Postfach, große Anhänge, Immer CC/BCC, Mail-Protokoll, nicht zugestellte Mails ansehen und erneut senden, automatische Wiederholung und SMTP als Ausweichweg."
+msgstr "All WordPress mails via an Exchange mailbox, large attachments, always CC/BCC, mail log, view and resend undelivered mails, automatic retry and SMTP as fallback."
+
+#: src/Admin/Ueber.php:54
+msgid "Blöcke"
+msgstr "Blocks"
+
+#: src/Admin/Ueber.php:54
+msgid "Entra-Profil, Entra-Profilliste mit Suche und Seiten, Entra-Anmeldung."
+msgstr "Entra Profile, Entra Profile List with search and pages, Entra Login."
+
+#: src/Admin/Ueber.php:55
+msgid "Überwachung"
+msgstr "Monitoring"
+
+#: src/Admin/Ueber.php:55
+msgid "Protokolle mit Einzelheiten, Ablauf des Client-Secrets mit Warnung und Erinnerungsmail, Zusammenfassung per E-Mail."
+msgstr "Logs with details, client secret expiry with warning and reminder mail, summary by email."
+
+#: src/Admin/Ueber.php:68
+msgid "Über Azure-Sync"
+msgstr "About Azure-Sync"
+
+#: src/Admin/Ueber.php:70
+msgid "Azure-Sync verbindet WordPress mit Microsoft Entra ID (früher Azure AD) über Microsoft Graph. Entra ID bleibt die Quelle: Das Plugin liest Benutzer und Gruppen, schreibt aber nie nach Entra ID. Für mehrere Rollen je Benutzer setzt es das Plugin Members voraus."
+msgstr "Azure-Sync connects WordPress with Microsoft Entra ID (formerly Azure AD) via Microsoft Graph. Entra ID remains the source: the plugin reads users and groups but never writes to Entra ID. For multiple roles per user it requires the Members plugin."
+
+#: src/Admin/Ueber.php:75
+msgid "Version"
+msgstr "Version"
+
+#: src/Admin/Ueber.php:79
+msgid "Autor"
+msgstr "Author"
+
+#: src/Admin/Ueber.php:88
+msgid "Quellcode"
+msgstr "Source code"
+
+#: src/Admin/Ueber.php:92
+msgid "Voraussetzungen"
+msgstr "Requirements"
+
+#. translators: 1: WordPress-Version, 2: PHP-Version
+#: src/Admin/Ueber.php:96
+#, php-format
+msgid "WordPress ab %1$s, PHP ab %2$s, Plugin Members"
+msgstr "WordPress %1$s or later, PHP %2$s or later, Members plugin"
+
+#: src/Admin/Ueber.php:101
+msgid "Lizenz"
+msgstr "Licence"
+
+#: src/Admin/Ueber.php:106
+msgid "Funktionen"
+msgstr "Features"
 
 #: src/Anmeldeblock.php:130
 msgid "Bitte Benutzername und Passwort eingeben."
@@ -970,34 +1312,34 @@ msgstr "or"
 msgid "Mit Benutzername und Passwort anmelden"
 msgstr "Sign in with username and password"
 
-#: src/Bericht.php:282
+#: src/Bericht.php:296
 #, php-format
 msgid "[%1$s] Azure-Sync: Zusammenfassung (%2$d Problem)"
 msgid_plural "[%1$s] Azure-Sync: Zusammenfassung (%2$d Probleme)"
 msgstr[0] "[%1$s] Azure-Sync: Summary (%2$d problem)"
 msgstr[1] "[%1$s] Azure-Sync: Summary (%2$d problems)"
 
-#: src/Bericht.php:284
+#: src/Bericht.php:298
 #, php-format
 msgid "[%s] Azure-Sync: Zusammenfassung"
 msgstr "[%s] Azure-Sync: Summary"
 
 #. translators: 1: Name der Site, 2: Beginn, 3: Ende
-#: src/Bericht.php:288
+#: src/Bericht.php:302
 #, php-format
 msgid "Zusammenfassung von Azure-Sync auf „%1$s“ für %2$s bis %3$s."
 msgstr "Azure-Sync summary for \"%1$s\" from %2$s to %3$s."
 
-#: src/Bericht.php:292
+#: src/Bericht.php:306
 msgid "ABGLEICHE"
 msgstr "SYNCS"
 
-#: src/Bericht.php:294
+#: src/Bericht.php:308
 msgid "Keine Abgleiche im Zeitraum."
 msgstr "No syncs in this period."
 
 #. translators: 1: Anzahl Läufe, 2: Läufe je Status
-#: src/Bericht.php:301
+#: src/Bericht.php:315
 #, php-format
 msgid "%1$d Lauf (%2$s)"
 msgid_plural "%1$d Läufe (%2$s)"
@@ -1005,115 +1347,119 @@ msgstr[0] "%1$d run (%2$s)"
 msgstr[1] "%1$d runs (%2$s)"
 
 #. translators: 1–5: Anzahl angelegt, aktualisiert, deaktiviert, reaktiviert, gelöscht
-#: src/Bericht.php:304
+#: src/Bericht.php:318
 #, php-format
 msgid "Angelegt: %1$d, aktualisiert: %2$d, deaktiviert: %3$d, reaktiviert: %4$d, gelöscht: %5$d"
 msgstr "Created: %1$d, updated: %2$d, deactivated: %3$d, reactivated: %4$d, deleted: %5$d"
 
-#: src/Bericht.php:318
+#: src/Bericht.php:332
 msgid "BENUTZER"
 msgstr "USERS"
 
 #. translators: %d: Anzahl weiterer Einträge
-#: src/Bericht.php:327
+#: src/Bericht.php:341
 #, php-format
 msgid "… und %d weitere"
 msgstr "… and %d more"
 
 #. translators: %d: Anzahl Änderungen
-#: src/Bericht.php:335
+#: src/Bericht.php:349
 #, php-format
 msgid "%d Änderung ohne Namen im Protokoll (ältere Einträge oder gekürzte Einzelheiten)."
 msgid_plural "%d Änderungen ohne Namen im Protokoll (ältere Einträge oder gekürzte Einzelheiten)."
 msgstr[0] "%d change without names in the log (older entries or shortened details)."
 msgstr[1] "%d changes without names in the log (older entries or shortened details)."
 
-#: src/Bericht.php:337
+#: src/Bericht.php:351
 msgid "Keine Benutzer angelegt, deaktiviert, reaktiviert oder gelöscht."
 msgstr "No users created, deactivated, reactivated or deleted."
 
-#: src/Bericht.php:343
+#: src/Bericht.php:357
 msgid "E-MAILS"
 msgstr "EMAILS"
 
 #. translators: 1: Anzahl gesendet, 2: Anzahl gescheitert
-#: src/Bericht.php:345
+#: src/Bericht.php:359
 #, php-format
 msgid "Gesendet: %1$d, gescheitert: %2$d"
 msgstr "Sent: %1$d, failed: %2$d"
 
-#: src/Bericht.php:354
+#: src/Bericht.php:368
 msgid "CLIENT-SECRET"
 msgstr "CLIENT SECRET"
 
-#: src/Bericht.php:356
+#: src/Bericht.php:370
 msgid "Ablaufdatum unbekannt."
 msgstr "Expiry date unknown."
 
 #. translators: %s: Datum
-#: src/Bericht.php:359
+#: src/Bericht.php:373
 #, php-format
 msgid "Abgelaufen am %s."
 msgstr "Expired on %s."
 
 #. translators: 1: Datum, 2: Anzahl Tage
-#: src/Bericht.php:362
+#: src/Bericht.php:376
 #, php-format
 msgid "Läuft am %1$s ab (in %2$d Tag)."
 msgid_plural "Läuft am %1$s ab (in %2$d Tagen)."
 msgstr[0] "Expires on %1$s (in %2$d day)."
 msgstr[1] "Expires on %1$s (in %2$d days)."
 
-#: src/Bericht.php:366
+#: src/Bericht.php:380
 msgid "Protokoll und Einstellungen:"
 msgstr "Log and settings:"
 
-#: src/Bericht.php:367
+#: src/Bericht.php:381
 msgid "Diese Zusammenfassung kommt nur, wenn im Zeitraum etwas passiert ist. Einstellen bzw. abschalten lässt sie sich auf dem Tab „E-Mail“."
 msgstr "This summary is only sent if something happened in the period. You can change or turn it off on the \"Email\" tab."
 
-#: src/Einstellungen.php:237
+#: src/Einstellungen.php:229
+msgid "Das SMTP-Passwort konnte nicht verschlüsselt werden (OpenSSL fehlt) und wurde nicht gespeichert."
+msgstr "The SMTP password could not be encrypted (OpenSSL missing) and was not saved."
+
+#: src/Einstellungen.php:265
 msgid "Erinnerung an"
 msgstr "Reminder to"
 
 #. translators: 1: Feld (Immer CC/BCC), 2: verworfene Einträge
-#: src/Einstellungen.php:293
+#: src/Einstellungen.php:332
 #, php-format
 msgid "%1$s: ungültige Adressen verworfen: %2$s"
 msgstr "%1$s: invalid addresses discarded: %2$s"
 
 #. translators: %d: Anzahl Zeilen
-#: src/Einstellungen.php:373
+#: src/Einstellungen.php:412
 #, php-format
 msgid "Rollenzuordnung: %d ungültige Zeile verworfen (die Gruppe muss eine Objekt-ID sein, die Rolle muss existieren, Administrator ist nicht erlaubt)."
 msgid_plural "Rollenzuordnung: %d ungültige Zeilen verworfen (die Gruppe muss eine Objekt-ID sein, die Rolle muss existieren, Administrator ist nicht erlaubt)."
 msgstr[0] "Role mapping: %d invalid row discarded (the group must be an object ID, the role must exist, administrator is not allowed)."
 msgstr[1] "Role mapping: %d invalid rows discarded (the group must be an object ID, the role must exist, administrator is not allowed)."
 
-#: src/Mailversand.php:412
-#: src/Mailversand.php:544
+#: src/Mailversand.php:455
+#: src/Mailversand.php:748
 msgid "Der Versand über Microsoft Graph ist nicht eingeschaltet oder das Absenderpostfach fehlt."
 msgstr "Sending via Microsoft Graph is not enabled or the sender mailbox is missing."
 
-#: src/Mailversand.php:423
+#: src/Mailversand.php:466
 msgid "Die Anhänge dieser Mail wurden nicht gespeichert (zu groß oder nicht lesbar). Sie kann nicht erneut gesendet werden."
 msgstr "The attachments of this mail were not stored (too large or unreadable). It cannot be resent."
 
-#: src/Mailversand.php:547
+#: src/Mailversand.php:751
 msgid "Ungültige Empfängeradresse."
 msgstr "Invalid recipient address."
 
-#: src/Mailversand.php:557
+#: src/Mailversand.php:761
 msgid "Azure-Sync: Testmail"
 msgstr "Azure-Sync: test email"
 
 #. translators: 1: Website-Name, 2: Absenderpostfach
-#: src/Mailversand.php:560
+#: src/Mailversand.php:764
 #, php-format
 msgid "Diese Testmail von %1$s wurde über Microsoft Graph als %2$s gesendet."
 msgstr "This test email from %1$s was sent via Microsoft Graph as %2$s."
 
-#: src/Mailversand.php:570
+#: src/Mailversand.php:774
 msgid "Unbekannter Fehler."
 msgstr "Unknown error."
 

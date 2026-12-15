@@ -39,6 +39,12 @@ final class Mailversand {
 	/** Auslöser im Mail-Protokoll für das erneute Senden einer nicht zugestellten Mail. */
 	public const AUSLOESER_ERNEUT = 'erneut';
 
+	/** Cron für die automatische Wiederholung nicht zugestellter Mails (einmalig, zum nächsten fälligen Versuch). */
+	public const WIEDERHOLEN_HOOK = 'hbaes_azuresync_mail_wiederholen';
+
+	/** HTTP-Codes, bei denen Graph nur vorübergehend nicht zustellt (dazu 0 = Verbindungsfehler). */
+	public const VORUEBERGEHEND = array( 0, 429, 500, 502, 503, 504 );
+
 	/**
 	 * Auslöser für das Mail-Protokoll ('wp_mail', bei der Testmail 'test').
 	 *
@@ -59,11 +65,13 @@ final class Mailversand {
 	 * @param Einstellungen $einstellungen Einstellungen.
 	 * @param GraphClient   $graph         Graph-Client.
 	 * @param MailProtokoll $protokoll     Mail-Protokoll.
+	 * @param SmtpVersand   $smtp          SMTP als Ausweichweg.
 	 */
 	public function __construct(
 		private readonly Einstellungen $einstellungen,
 		private readonly GraphClient $graph,
-		private readonly MailProtokoll $protokoll
+		private readonly MailProtokoll $protokoll,
+		private readonly SmtpVersand $smtp
 	) {
 	}
 
@@ -75,6 +83,7 @@ final class Mailversand {
 	public function registrieren(): void {
 		add_filter( 'pre_wp_mail', array( $this, 'installieren' ), 10, 1 );
 		add_action( 'wp_mail_failed', array( $this, 'fehlgeschlagen' ) );
+		add_action( self::WIEDERHOLEN_HOOK, array( $this, 'wiederholen' ) );
 	}
 
 	/**
@@ -179,14 +188,38 @@ final class Mailversand {
 				$this->graph->mail_senden( $postfach, $this->nachricht( $mailer, $postfach ), (bool) $this->einstellungen->wert( 'mail_gesendete_speichern' ) );
 			}
 		} catch ( GraphFehler | \RuntimeException $fehler ) {
+			$daten   = $this->ablage_daten( $mailer, $postfach, $anhaenge );
+			$planen  = null !== $daten && empty( $daten['anhaenge_fehlen'] ) && self::voruebergehend( $fehler ) && $this->wiederholen_aktiv();
+			$meldung = $fehler->getMessage();
+			// Ohne geplante Wiederholung (dauerhafter Fehler, z. B. abgelaufenes Secret) gleich der Ausweichweg.
+			if ( ! $planen && null !== $daten && $this->smtp->aktiv() ) {
+				$smtp = $this->smtp->senden( $daten );
+				if ( true === $smtp ) {
+					$this->protokoll->schreiben(
+						array(
+							'status'    => MailProtokoll::GESENDET,
+							'verfahren' => 'smtp',
+							'absender'  => $this->smtp->absender(),
+							'dauer_ms'  => (int) round( ( microtime( true ) - $start ) * 1000 ),
+							'meldung'   => 'Graph: ' . $meldung . "\nPer SMTP zugestellt.",
+						) + $eintrag
+					);
+					return;
+				}
+				$meldung .= "\n" . $smtp;
+			}
 			$this->protokoll->schreiben(
 				array(
-					'status'   => MailProtokoll::FEHLER,
-					'dauer_ms' => (int) round( ( microtime( true ) - $start ) * 1000 ),
-					'meldung'  => $fehler->getMessage(),
-					'inhalt'   => $this->ablage_packen( $mailer, $postfach, $anhaenge ),
+					'status'            => MailProtokoll::FEHLER,
+					'dauer_ms'          => (int) round( ( microtime( true ) - $start ) * 1000 ),
+					'meldung'           => $meldung . ( $planen ? "\n" . sprintf( 'Automatische Wiederholung geplant (bis zu %d Versuche).', $this->wiederholungen() ) : '' ),
+					'inhalt'            => null === $daten ? '' : self::verschluesseln( $daten ),
+					'naechster_versuch' => $planen ? time() + $this->abstand() : 0,
 				) + $eintrag
 			);
+			if ( $planen ) {
+				$this->wiederholung_planen();
+			}
 			throw new PhpMailerFehler( esc_html( $fehler->getMessage() ), (int) $fehler->getCode(), $fehler ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- $fehler ist nur die Ursache.
 		}
 		$this->protokoll->schreiben(
@@ -337,19 +370,19 @@ final class Mailversand {
 	}
 
 	/**
-	 * Packt eine nicht zugestellte Mail für die Ablage: Graph-Nachricht ohne Anhänge, Anhänge (bis MAX_ABLAGE_BYTES)
-	 * und deren Namen, verschlüsselt mit Tresor.
+	 * Inhalt einer nicht zugestellten Mail für Ablage und SMTP: Graph-Nachricht ohne Anhänge, Anhänge (bis
+	 * MAX_ABLAGE_BYTES) und deren Namen.
 	 *
 	 * @param \PHPMailer\PHPMailer\PHPMailer        $mailer   Befüllte Instanz.
 	 * @param string                                $postfach Absenderpostfach.
 	 * @param array<int, array<string, mixed>>|null $anhaenge Gelesene Anhänge (null = nicht lesbar).
-	 * @return string Verschlüsselter Inhalt, leer wenn nicht gespeichert werden kann.
+	 * @return array<string, mixed>|null null, wenn die Nachricht nicht gebaut werden kann.
 	 */
-	private function ablage_packen( \PHPMailer\PHPMailer\PHPMailer $mailer, string $postfach, ?array $anhaenge ): string {
+	private function ablage_daten( \PHPMailer\PHPMailer\PHPMailer $mailer, string $postfach, ?array $anhaenge ): ?array {
 		try {
 			$nachricht = $this->nachricht( $mailer, $postfach, false );
 		} catch ( \RuntimeException $e ) {
-			return '';
+			return null;
 		}
 		$summe  = null === $anhaenge ? 0 : array_sum( array_map( static fn( array $a ): int => strlen( $a['daten'] ), $anhaenge ) );
 		$fehlen = null === $anhaenge || $summe > self::MAX_ABLAGE_BYTES;
@@ -380,6 +413,16 @@ final class Mailversand {
 				);
 			}
 		}
+		return $daten;
+	}
+
+	/**
+	 * Verschlüsselt den Inhalt für die Ablage.
+	 *
+	 * @param array<string, mixed> $daten Inhalt aus ablage_daten().
+	 * @return string Leer, wenn nicht verschlüsselt werden kann.
+	 */
+	private static function verschluesseln( array $daten ): string {
 		$json = wp_json_encode( $daten, JSON_INVALID_UTF8_SUBSTITUTE );
 		return false === $json ? '' : Tresor::verschluesseln( $json );
 	}
@@ -423,46 +466,25 @@ final class Mailversand {
 			return __( 'Die Anhänge dieser Mail wurden nicht gespeichert (zu groß oder nicht lesbar). Sie kann nicht erneut gesendet werden.', 'hbaes-azuresync' );
 		}
 
-		$postfach                                     = strtolower( (string) $this->einstellungen->wert( 'mail_absender' ) );
-		$nachricht                                    = (array) $daten['nachricht'];
-		$nachricht['from']['emailAddress']['address'] = $postfach;
-		$anhaenge                                     = array();
-		foreach ( (array) $daten['anhaenge'] as $anhang ) {
-			$anhaenge[] = array(
-				'name'   => (string) $anhang['name'],
-				'typ'    => (string) $anhang['typ'],
-				'daten'  => (string) base64_decode( (string) $anhang['daten'] ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Gespeicherte Anhänge.
-				'inline' => (bool) $anhang['inline'],
-				'cid'    => (string) $anhang['cid'],
-			);
-		}
-		$summe   = array_sum( array_map( static fn( array $a ): int => strlen( $a['daten'] ), $anhaenge ) );
-		$eintrag = array(
+		$postfach = strtolower( (string) $this->einstellungen->wert( 'mail_absender' ) );
+		$eintrag  = array(
 			'ausloeser'  => self::AUSLOESER_ERNEUT,
-			'verfahren'  => $summe > self::MAX_ANHAENGE_BYTES ? 'upload' : 'sendMail',
 			'absender'   => $postfach,
 			'empfaenger' => array( (string) $zeile->empfaenger ),
 			'betreff'    => (string) $zeile->betreff,
-			'anhaenge'   => count( $anhaenge ),
-			'groesse'    => $summe,
+			'anhaenge'   => count( (array) $daten['anhaenge'] ),
+			'groesse'    => array_sum( array_map( static fn( $a ): int => (int) ( $a['groesse'] ?? 0 ), (array) $daten['anhaenge'] ) ),
 		);
-		$start   = microtime( true );
-		$this->graph->wartezeit_zuruecksetzen();
+		$start    = microtime( true );
 		try {
-			if ( 'upload' === $eintrag['verfahren'] ) {
-				$this->graph->mail_mit_upload_senden( $postfach, $nachricht, $anhaenge );
-			} else {
-				if ( $anhaenge ) {
-					$nachricht['attachments'] = array_map( array( self::class, 'anhang_graph' ), $anhaenge );
-				}
-				$this->graph->mail_senden( $postfach, $nachricht, (bool) ( $daten['speichern'] ?? true ) );
-			}
+			$eintrag['verfahren'] = $this->gespeichert_senden( $daten, $postfach );
 		} catch ( GraphFehler | \RuntimeException $fehler ) {
 			$this->protokoll->schreiben(
 				array(
-					'status'   => MailProtokoll::FEHLER,
-					'dauer_ms' => (int) round( ( microtime( true ) - $start ) * 1000 ),
-					'meldung'  => sprintf( 'Erneuter Versand von Eintrag %d: ', $id ) . $fehler->getMessage(),
+					'status'    => MailProtokoll::FEHLER,
+					'verfahren' => 'sendMail',
+					'dauer_ms'  => (int) round( ( microtime( true ) - $start ) * 1000 ),
+					'meldung'   => sprintf( 'Erneuter Versand von Eintrag %d: ', $id ) . $fehler->getMessage(),
 				) + $eintrag
 			);
 			return $fehler->getMessage();
@@ -476,6 +498,188 @@ final class Mailversand {
 		);
 		$this->protokoll->ablage_loeschen( $id, sprintf( 'Erneut gesendet am %s UTC (Eintrag %d).', gmdate( 'Y-m-d H:i:s' ), $neu ) );
 		return true;
+	}
+
+	/**
+	 * Sendet eine gespeicherte Mail über Graph vom angegebenen Postfach.
+	 *
+	 * @param array<string, mixed> $daten    Inhalt (ablage()).
+	 * @param string               $postfach Absenderpostfach.
+	 * @return string Verfahren (sendMail oder upload).
+	 * @throws GraphFehler Wenn Graph ablehnt.
+	 */
+	private function gespeichert_senden( array $daten, string $postfach ): string {
+		$nachricht                                    = (array) $daten['nachricht'];
+		$nachricht['from']['emailAddress']['address'] = $postfach;
+		$anhaenge                                     = array();
+		foreach ( (array) $daten['anhaenge'] as $anhang ) {
+			$anhaenge[] = array(
+				'name'   => (string) $anhang['name'],
+				'typ'    => (string) $anhang['typ'],
+				'daten'  => (string) base64_decode( (string) $anhang['daten'] ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Gespeicherte Anhänge.
+				'inline' => (bool) $anhang['inline'],
+				'cid'    => (string) $anhang['cid'],
+			);
+		}
+		$summe = array_sum( array_map( static fn( array $a ): int => strlen( $a['daten'] ), $anhaenge ) );
+		$this->graph->wartezeit_zuruecksetzen();
+		if ( $summe > self::MAX_ANHAENGE_BYTES ) {
+			$this->graph->mail_mit_upload_senden( $postfach, $nachricht, $anhaenge );
+			return 'upload';
+		}
+		if ( $anhaenge ) {
+			$nachricht['attachments'] = array_map( array( self::class, 'anhang_graph' ), $anhaenge );
+		}
+		$this->graph->mail_senden( $postfach, $nachricht, (bool) ( $daten['speichern'] ?? true ) );
+		return 'sendMail';
+	}
+
+	/**
+	 * Ob ein Fehler vorübergehend ist (Drosselung, Serverfehler, Verbindung), also eine Wiederholung lohnt.
+	 *
+	 * @param \Throwable $fehler Fehler.
+	 * @return bool
+	 */
+	public static function voruebergehend( \Throwable $fehler ): bool {
+		if ( ! $fehler instanceof GraphFehler ) {
+			return false;
+		}
+		return $fehler->wiederholen_nach() > 0 || in_array( (int) $fehler->getCode(), self::VORUEBERGEHEND, true );
+	}
+
+	/**
+	 * Ob die automatische Wiederholung eingeschaltet ist.
+	 *
+	 * @return bool
+	 */
+	public function wiederholen_aktiv(): bool {
+		return (bool) $this->einstellungen->wert( 'mail_wiederholen' );
+	}
+
+	/**
+	 * Höchstzahl der automatischen Wiederholungen (1–5).
+	 *
+	 * @return int
+	 */
+	public function wiederholungen(): int {
+		return max( 1, min( Einstellungen::MAX_WIEDERHOLUNGEN, (int) $this->einstellungen->wert( 'mail_wiederholungen' ) ) );
+	}
+
+	/**
+	 * Abstand zwischen zwei Versuchen in Sekunden (1–60 Minuten).
+	 *
+	 * @return int
+	 */
+	public function abstand(): int {
+		return max( 1, min( 60, (int) $this->einstellungen->wert( 'mail_wiederholen_minuten' ) ) ) * MINUTE_IN_SECONDS;
+	}
+
+	/**
+	 * Plant den Cron zum nächsten fälligen Versuch bzw. entfernt ihn, wenn nichts mehr ansteht.
+	 *
+	 * @return int Geplanter Zeitpunkt, 0 = keiner.
+	 */
+	public function wiederholung_planen(): int {
+		$zeit    = $this->protokoll->naechste_wiederholung();
+		$geplant = (int) wp_next_scheduled( self::WIEDERHOLEN_HOOK );
+		if ( 0 === $zeit ) {
+			if ( $geplant ) {
+				wp_clear_scheduled_hook( self::WIEDERHOLEN_HOOK );
+			}
+			return 0;
+		}
+		$zeit = max( $zeit, time() + 5 );
+		if ( $geplant && $geplant <= $zeit ) {
+			return $geplant;
+		}
+		wp_clear_scheduled_hook( self::WIEDERHOLEN_HOOK );
+		wp_schedule_single_event( $zeit, self::WIEDERHOLEN_HOOK );
+		return $zeit;
+	}
+
+	/**
+	 * Cron: fällige nicht zugestellte Mails erneut über Graph senden. Scheitert ein Versuch vorübergehend und sind noch
+	 * Versuche übrig, wird der nächste geplant. Sonst (letzter Versuch oder dauerhafter Fehler) folgt einmal SMTP, wenn
+	 * eingerichtet. Danach bleibt die Mail im Tab „Nicht zugestellt“. Der Eintrag im Mail-Protokoll wird fortgeschrieben.
+	 *
+	 * @return int Anzahl zugestellter Mails.
+	 * @throws \RuntimeException Nur intern (Graph-Versand ausgeschaltet), wird abgefangen.
+	 */
+	public function wiederholen(): int {
+		$zugestellt = 0;
+		$postfach   = strtolower( (string) $this->einstellungen->wert( 'mail_absender' ) );
+		foreach ( $this->protokoll->faellige() as $id ) {
+			$zeile = $this->protokoll->ablage( $id );
+			$daten = $this->ablage( $id );
+			if ( null === $zeile || null === $daten ) {
+				$this->protokoll->ablage_aendern( $id, array( 'naechster_versuch' => 0 ), 'Automatische Wiederholung abgebrochen: Inhalt nicht lesbar.' );
+				continue;
+			}
+			$versuch = (int) $zeile->versuche + 1;
+			$zeit    = gmdate( 'Y-m-d H:i:s' );
+			$start   = microtime( true );
+			try {
+				if ( ! $this->aktiv() ) {
+					throw new \RuntimeException( 'Der Versand über Graph ist ausgeschaltet.' );
+				}
+				$verfahren = $this->gespeichert_senden( $daten, $postfach );
+				$this->protokoll->ablage_aendern(
+					$id,
+					array(
+						'status'    => MailProtokoll::GESENDET,
+						'verfahren' => $verfahren,
+						'dauer_ms'  => (int) round( ( microtime( true ) - $start ) * 1000 ),
+						'versuche'  => $versuch,
+						'inhalt'    => null,
+					),
+					sprintf( 'Zugestellt bei Wiederholung %d am %s UTC.', $versuch, $zeit )
+				);
+				++$zugestellt;
+				continue;
+			} catch ( GraphFehler | \RuntimeException $fehler ) {
+				$zeile_text = sprintf( 'Wiederholung %d am %s UTC: %s', $versuch, $zeit, $fehler->getMessage() );
+				if ( self::voruebergehend( $fehler ) && $versuch < $this->wiederholungen() && $this->wiederholen_aktiv() ) {
+					$this->protokoll->ablage_aendern(
+						$id,
+						array(
+							'versuche'          => $versuch,
+							'naechster_versuch' => time() + $this->abstand(),
+						),
+						$zeile_text
+					);
+					continue;
+				}
+			}
+			// Keine weiteren Versuche über Graph: einmal SMTP.
+			if ( $this->smtp->aktiv() ) {
+				$smtp = $this->smtp->senden( $daten );
+				if ( true === $smtp ) {
+					$this->protokoll->ablage_aendern(
+						$id,
+						array(
+							'status'    => MailProtokoll::GESENDET,
+							'verfahren' => 'smtp',
+							'versuche'  => $versuch,
+							'inhalt'    => null,
+						),
+						$zeile_text . "\n" . sprintf( 'Per SMTP zugestellt am %s UTC.', gmdate( 'Y-m-d H:i:s' ) )
+					);
+					++$zugestellt;
+					continue;
+				}
+				$zeile_text .= "\n" . $smtp;
+			}
+			$this->protokoll->ablage_aendern(
+				$id,
+				array(
+					'versuche'          => $versuch,
+					'naechster_versuch' => 0,
+				),
+				$zeile_text . "\nKeine weiteren automatischen Versuche."
+			);
+		}
+		$this->wiederholung_planen();
+		return $zugestellt;
 	}
 
 	/**

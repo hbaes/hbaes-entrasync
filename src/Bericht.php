@@ -253,15 +253,29 @@ final class Bericht {
 	/**
 	 * Ob im Zeitraum etwas passiert ist, das eine Zusammenfassung lohnt.
 	 *
+	 * @param array<string, mixed> $daten      Daten aus daten().
+	 * @param bool                 $nur_fehler Nur Probleme zählen (Option bericht_nur_fehler).
+	 * @return bool
+	 */
+	public static function hat_ereignisse( array $daten, bool $nur_fehler = false ): bool {
+		if ( self::hat_probleme( $daten ) ) {
+			return true;
+		}
+		return ! $nur_fehler && ( array_sum( $daten['summen'] ) > 0 || $daten['gesendet'] > 0 );
+	}
+
+	/**
+	 * Ob es im Zeitraum Probleme gab: Abgleiche mit Fehler oder teilweise, gescheiterte Mails oder ein Client-Secret,
+	 * das innerhalb der Warntage abläuft bzw. abgelaufen ist.
+	 *
 	 * @param array<string, mixed> $daten Daten aus daten().
 	 * @return bool
 	 */
-	public static function hat_ereignisse( array $daten ): bool {
+	public static function hat_probleme( array $daten ): bool {
 		$secret = $daten['secret'];
-		return array_sum( $daten['summen'] ) > 0
-			|| ! empty( $daten['status']['fehler'] )
+		return ! empty( $daten['status']['fehler'] )
 			|| ! empty( $daten['status']['teilweise'] )
-			|| $daten['gesendet'] > 0
+			|| ! empty( $daten['fehler'] )
 			|| ! empty( $daten['gescheitert'] )
 			|| ( is_array( $secret ) && $secret['tage'] <= SecretAblauf::warntage() );
 	}
@@ -383,7 +397,7 @@ final class Bericht {
 	public function senden( int $von, int $bis, bool $immer = false ): array {
 		$daten = $this->daten( $von, $bis );
 		$an    = $this->empfaenger();
-		if ( ! $an || ( ! $immer && ! self::hat_ereignisse( $daten ) ) ) {
+		if ( ! $an || ( ! $immer && ! self::hat_ereignisse( $daten, (bool) $this->einstellungen->wert( 'bericht_nur_fehler' ) ) ) ) {
 			return array();
 		}
 		$mail = self::mail( $daten );

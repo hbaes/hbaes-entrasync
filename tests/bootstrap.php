@@ -159,10 +159,14 @@ $GLOBALS['az_einstellungen'] = array(
 	'gruppen_als_rollen'      => true,
 	'foto_intervall_stunden'  => 0, // Bei jedem Lauf prüfen (test_profil.php erwartet das); test_sso.php testet das Intervall.
 	'sso_aktiv'               => false,
+	'mail_wiederholen'        => false, // test_wiederholung.php schaltet sie ein.
+	'smtp_aktiv'              => false,
 );
-$GLOBALS['az_id_token']      = '';      // Antwort der Code-Einlösung (SSO), siehe az_id_token().
-$GLOBALS['az_token_body']    = array(); // Zuletzt an den Token-Endpunkt geschickte Daten.
-$GLOBALS['az_gruppen']       = array(); // Objekt-ID => array( 'name' => …, 'mitglieder' => Objekt-IDs von Benutzern ).
+// Cron der Mail-Wiederholung: Stand merken, am Ende wiederherstellen (Tests planen ihn evtl. neu).
+$GLOBALS['az_wiederholen_cron'] = (int) wp_next_scheduled( \Hbaes\AzureSync\Mailversand::WIEDERHOLEN_HOOK );
+$GLOBALS['az_id_token']         = '';      // Antwort der Code-Einlösung (SSO), siehe az_id_token().
+$GLOBALS['az_token_body']       = array(); // Zuletzt an den Token-Endpunkt geschickte Daten.
+$GLOBALS['az_gruppen']          = array(); // Objekt-ID => array( 'name' => …, 'mitglieder' => Objekt-IDs von Benutzern ).
 
 // Gruppenabgleich nur auf Testrollen anwenden, nie auf echte Azure-Rollen der Site.
 add_filter(
@@ -403,6 +407,12 @@ register_shutdown_function(
 		Plugin::instanz()->secretablauf->zuruecksetzen(); // Transient zu Test-Mandant und Test-Client.
 		if ( ! empty( $GLOBALS['az_sperre_gesetzt'] ) ) {
 			delete_option( Synchronisierung::SPERRE );
+		}
+		if ( (int) wp_next_scheduled( \Hbaes\AzureSync\Mailversand::WIEDERHOLEN_HOOK ) !== $GLOBALS['az_wiederholen_cron'] ) {
+			wp_clear_scheduled_hook( \Hbaes\AzureSync\Mailversand::WIEDERHOLEN_HOOK );
+			if ( $GLOBALS['az_wiederholen_cron'] ) {
+				wp_schedule_single_event( $GLOBALS['az_wiederholen_cron'], \Hbaes\AzureSync\Mailversand::WIEDERHOLEN_HOOK );
+			}
 		}
 	}
 );

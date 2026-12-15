@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.19.0, Schema-Version 5. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 1.20.0, Schema-Version 6. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -74,6 +74,8 @@ PSR-4 unter `src/`, Namespace `Hbaes\AzureSync\`. Eigener Autoloader in `src/aut
 | `MailProtokoll` | Tabelle `hbaes_azuresync_mail_protokoll`: Einträge schreiben, lesen und aufräumen |
 | `GraphMailer` | Unterklasse von `WP_PHPMailer` (ab WordPress 6.8). `postSend()` ruft `Mailversand::senden()` statt `mail()`/SMTP |
 | `Tresor` | Verschlüsselung gespeicherter Daten mit AES-256-GCM (OpenSSL), vorher komprimiert. Schlüssel aus `HBAES_AZURESYNC_SCHLUESSEL`, sonst aus den Salts (`wp_salt( 'auth' )`, `wp_salt( 'secure_auth' )`) abgeleitet. Format `v1:` + Base64 (IV, Tag, Chiffre) |
+| `SmtpVersand` | SMTP als Ausweichweg: eigene PHPMailer-Instanz (ohne `phpmailer_init`) aus dem gespeicherten Inhalt, Server, Port, STARTTLS/SSL/keine, Anmeldung. Passwort aus `HBAES_AZURESYNC_SMTP_PASSWORT` oder verschlüsselt (`Tresor`) aus der Option. Filter `hbaes_azuresync_smtp_versand` vor dem Verbindungsaufbau |
+| `Admin\Ueber` | Abschnitt „Über Azure-Sync“ (Version, Autor, Quellcode, Voraussetzungen, Lizenz aus dem Plugin-Kopf, Funktionen) am Ende des Tabs *Konfiguration* |
 | `Admin\NichtZugestellt` | Tab *Nicht zugestellt*: Liste, Popup (`<dialog>`) mit der Ansicht (`admin-post.php`, iframe), Erneut senden, Verwerfen |
 | `Admin\Einstellungsseite` | *Einstellungen → Azure-Sync* mit den Tabs Konfiguration, Synchronisierung (Formular über die Settings API, Buttons), E-Mail (Versand, Testmail), Protokoll und Mail-Protokoll. Wird nur bei `is_admin()` geladen |
 
@@ -365,6 +367,20 @@ Applications als Exchange-Rolle nur für das Absenderpostfach (nicht in Entra ID
    einen Eintrag mit Auslöser `erneut` und löscht bei Erfolg den Inhalt (Vermerk in der Meldung des alten Eintrags).
    `verwerfen()` löscht nur den Inhalt. Der tägliche Aufräum-Cron löscht Inhalte älter als 30 Tage
    (`MailProtokoll::ABLAGE_TAGE`), die Einträge bleiben 3 Monate.
+10. **Automatische Wiederholung** (`mail_wiederholen`, Standard an): Ist der Fehler vorübergehend
+    (`Mailversand::voruebergehend()`: 0 = Verbindung, 429, 500, 502, 503, 504 oder Abbruch wegen Drosselung) und der
+    Inhalt vollständig gespeichert, setzt `senden()` `naechster_versuch` = jetzt + Abstand (`mail_wiederholen_minuten`,
+    1–60, Standard 5) und plant den einmaligen Cron `hbaes_azuresync_mail_wiederholen` zum frühesten fälligen Versuch
+    (`wiederholung_planen()`, auch nach jedem Lauf und im Aufräum-Cron). `wiederholen()` sendet fällige Mails über
+    Graph (`gespeichert_senden()`), schreibt den ursprünglichen Eintrag fort (`versuche`, Meldung „Wiederholung n am …“,
+    bei Erfolg Status `gesendet`, Inhalt `NULL`) und plant bei erneutem vorübergehendem Fehler den nächsten Versuch,
+    bis `mail_wiederholungen` (1–5, Standard 3) erreicht ist. `wp_mail()` liefert für die ursprüngliche Mail trotzdem
+    `false`.
+11. **SMTP als Ausweichweg** (`smtp_aktiv`, `SmtpVersand`): Ohne geplante Wiederholung (dauerhafter Fehler, z. B.
+    abgelaufenes Secret, oder Wiederholung aus) versucht `senden()` sofort SMTP. Klappt es, steht die Mail als
+    `gesendet` mit Verfahren `smtp` und SMTP-Absender im Protokoll, `wp_mail()` liefert `true`. Sonst nach dem letzten
+    gescheiterten Versuch in `wiederholen()`. Scheitert auch SMTP, bleibt die Mail im Tab *Nicht zugestellt* (Meldung
+    mit beiden Fehlern). Ohne gespeicherte Anhänge (über 5 MB) gibt es keinen SMTP-Versand.
 
 `Mail.Send` als Anwendungsberechtigung erlaubt das Senden als jedes Postfach des Mandanten. Einschränken lässt sich das
 nur in Exchange Online (RBAC for Applications bzw. Application Access Policy), nicht im Plugin.
@@ -398,6 +414,8 @@ sie sind Daten und keine Oberfläche.
 | SSO umgeht Filter | Neue Konten per SSO nur mit denselben Regeln wie beim Abgleich (Gruppe, White-/Blacklist, „Neue Benutzer anlegen“), deaktivierte Konten werden abgewiesen |
 | Abgelaufenes oder widerrufenes Token | Bei HTTP 401 wird der Token-Transient gelöscht, der nächste Aufruf meldet sich neu an |
 | Mail-Versand als beliebiges Postfach | Absender ist immer das eingestellte Postfach, fremde From-Adressen werden nur Reply-To. `Mail.Send` zusätzlich in Exchange Online auf das Postfach beschränken |
+| SMTP-Passwort in der Datenbank | Nur verschlüsselt (`Tresor`), nie angezeigt oder protokolliert, Konstante `HBAES_AZURESYNC_SMTP_PASSWORT` hat Vorrang |
+| Doppelte Mails durch Wiederholung | Wiederholt werden nur Mails, die Graph abgelehnt hat (kein POST-Retry bei 504 im Client), je Eintrag höchstens `mail_wiederholungen` Versuche, nach Erfolg wird der Inhalt gelöscht |
 | Mails gehen still verloren | Graph-Fehler machen `wp_mail()` zu `false` (`wp_mail_failed`), jede Mail steht im Mail-Protokoll (Empfänger, Betreff, kein Inhalt) |
 | Halbe Mails bei großen Anhängen | Der Entwurf wird erst nach allen Anhängen gesendet und bei jedem Fehler gelöscht |
 | Gespeicherte Mailinhalte in der Datenbank | Nur nicht zugestellte Mails, höchstens 30 Tage, verschlüsselt (AES-256-GCM, Schlüssel nicht in der Datenbank). Ansicht nur mit `manage_options` und Nonce, Inhalt ohne Skripte, Formulare und externe Bilder |
@@ -471,7 +489,7 @@ Ein Eintrag je Mail über Graph (ab Version 1.6.0, Klasse `MailProtokoll`).
 | `zeitpunkt` | `DATETIME NOT NULL` | Ende des Versands (UTC) |
 | `ausloeser` | `VARCHAR(20) NOT NULL DEFAULT ''` | `wp_mail`, `test` (Testmail), `bericht` (Zusammenfassung) oder `erneut` (erneut gesendete Mail) |
 | `status` | `VARCHAR(20) NOT NULL DEFAULT ''` | `gesendet`, `fehler` |
-| `verfahren` | `VARCHAR(20) NOT NULL DEFAULT ''` | `sendMail`, `upload` (Entwurf mit Upload-Session) bzw. leer bei Fehlern vor dem Versand |
+| `verfahren` | `VARCHAR(20) NOT NULL DEFAULT ''` | `sendMail`, `upload` (Entwurf mit Upload-Session), `smtp` (Ausweichweg) bzw. leer bei Fehlern vor dem Versand |
 | `absender` | `VARCHAR(190) NOT NULL DEFAULT ''` | Absenderpostfach |
 | `empfaenger` | `TEXT NULL` | Empfänger, dazu `Cc: …` und `Bcc: …` |
 | `betreff` | `VARCHAR(255) NOT NULL DEFAULT ''` | Betreff (gekürzt) |
@@ -479,9 +497,11 @@ Ein Eintrag je Mail über Graph (ab Version 1.6.0, Klasse `MailProtokoll`).
 | `groesse` | `INT NOT NULL DEFAULT 0` | Größe aller Anhänge in Bytes |
 | `dauer_ms` | `INT NOT NULL DEFAULT 0` | Dauer des Versands in Millisekunden |
 | `meldung` | `TEXT NULL` | Fehlertext bzw. Hinweis, nie der Inhalt |
+| `versuche` | `INT NOT NULL DEFAULT 0` | Anzahl automatischer Wiederholungen |
+| `naechster_versuch` | `DATETIME NULL` | Nächste automatische Wiederholung (UTC), `NULL` = keine |
 | `inhalt` | `LONGTEXT NULL` | Nur bei nicht zugestellten Mails: Nachricht und Anhänge als JSON, komprimiert und verschlüsselt (`Tresor`). Nach 30 Tagen, nach erneutem Senden oder Verwerfen `NULL` |
 
-Indizes: `PRIMARY KEY (id)`, `KEY zeitpunkt (zeitpunkt)`. Aufbewahrung wie beim Abgleichsprotokoll (3 Monate, derselbe
+Indizes: `PRIMARY KEY (id)`, `KEY zeitpunkt (zeitpunkt)`, `KEY naechster_versuch (naechster_versuch)`. Aufbewahrung wie beim Abgleichsprotokoll (3 Monate, derselbe
 tägliche Cron).
 
 ### Benutzer-Metadaten
@@ -531,6 +551,7 @@ tägliche Cron).
 | `hbaes_azuresync_nachlauf` | Cron (einmalig) | Nachlauf nach Drosselung |
 | `hbaes_azuresync_nachlauf_gruppen` | Cron (einmalig) | Nachlauf nach Drosselung im reinen Gruppenabgleich |
 | `hbaes_azuresync_bericht` | Cron (täglich bzw. wöchentlich) | Zusammenfassung per E-Mail, nur bei `bericht_intervall` ≠ `aus` |
+| `hbaes_azuresync_mail_wiederholen` | Cron (einmalig) | Nächste fällige automatische Wiederholung einer nicht zugestellten Mail |
 
 ### Schema-Versionen
 
@@ -541,6 +562,7 @@ tägliche Cron).
 | 3 | Spalte `unveraendert` (Version 1.4.0) |
 | 4 | Tabelle `hbaes_azuresync_mail_protokoll` (Version 1.6.0) |
 | 5 | Spalte `inhalt` im Mail-Protokoll (Version 1.19.0) |
+| 6 | Spalten `versuche` und `naechster_versuch` im Mail-Protokoll (Version 1.20.0) |
 
 Bei jeder Schemaänderung muss `Protokoll::SCHEMA_VERSION` erhöht werden. Bei `plugins_loaded` wird sie mit der Option
 `hbaes_azuresync_schema_version` verglichen und `dbDelta()` nachgezogen, weil der Aktivierungs-Hook bei Updates nicht läuft.

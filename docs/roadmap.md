@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.19.0.
+Stand: Version 1.20.0.
 
 ## Erledigt
 
@@ -210,13 +210,18 @@ Stand: Version 1.19.0.
 - [x] Tab *Nicht zugestellt* mit Ansicht im Popup (Layout wie ein Lesebereich), erneut senden per Klick, verwerfen
 - [x] Tests (`test_ablage.php`), im Browser (Edge headless) geprüft: Liste, Popup, Schließen, Verwerfen, Nonce
 
+### 1.20.0 – Neue Optik, Wiederholung, SMTP
+
+- [x] Einstellungsseite mit Statusübersicht, Karten und Schaltern, Abschnitt „Über Azure-Sync“
+- [x] Zusammenfassung: Option „Nur bei Problemen senden“
+- [x] Automatische Wiederholung nicht zugestellter Mails (1–5 Versuche, 1–60 Minuten Abstand, nur vorübergehende Fehler)
+- [x] SMTP als Ausweichweg nach allen Wiederholungen bzw. sofort bei dauerhaften Fehlern, Passwort verschlüsselt
+- [x] Tests (`test_wiederholung.php`, `test_bericht.php`), im Browser (Edge headless) geprüft: alle Tabs, Status, Schalter
+
 ## Offen
 
-- [ ] E-Mail zusammenfassung option: nur bei Fehler senden
-- [ ] Modernisiere das Aussehen der Konfiguration.
-- [ ] Füge einen "ÜBer" Abschnitt in die Konfiguration mit ein. Beschreibe den Autor, das Plugin und die Funktionen.
-- [ ] Auto-Retry im Mailversand. Solle die Graph API temporäre Fehler liefern, wiederhole den Versand bis zu 5 (Konfigurierbar) mal im Abstand von 1 bis 60 minuten (Konfigurierbar). Frei konfigurierbarer SMTP Fallback wen ndie Graph API nicht senden kann.
-stored login, zugangsdaten encrypted gespeichert.
+- [ ] (keine offenen Wünsche)
+
 
 
 ### Inbetriebnahme 1.6.0
@@ -251,7 +256,9 @@ stored login, zugangsdaten encrypted gespeichert.
 
 
 - [ ] Erinnerungsmail nach Ablauf des Secrets: Läuft der Versand über Graph, scheitert er, weil auch er das Secret
-      braucht (steht im Mail-Protokoll). Die Mails vor dem Ablauf sind deshalb die wichtigen
+      braucht. Abhilfe ist der SMTP-Ausweichweg (ab 1.20.0), ohne ihn sind die Mails vor dem Ablauf die wichtigen
+- [ ] Automatische Wiederholung: `wp_mail()` meldet die ursprüngliche Mail als gescheitert, auch wenn sie später
+      zugestellt wird (z. B. Hinweis „konnte nicht gesendet werden“ beim Passwort-Reset)
 
 - [ ] Übersetzungen nur Englisch (`en_US`, `en_GB`)
 - [ ] Nach der Deinstallation sind übrige deaktivierte Benutzer gesperrt. Ohne Neuinstallation entsperrt man sie nur

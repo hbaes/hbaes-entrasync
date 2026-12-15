@@ -125,7 +125,13 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   Mail in der Spalte `inhalt`, nur über `Tresor` verschlüsselt (nie Klartext), höchstens 30 Tage
   (`MailProtokoll::ABLAGE_TAGE`, Aufräum-Cron), nach erneutem Senden oder Verwerfen wieder `NULL`. Listen lesen nie
   `inhalt` (`letzte()`, `nicht_zugestellt()`, `Bericht` mit fester Spaltenliste). Die Ansicht (`Admin\NichtZugestellt`)
-  zeigt HTML nur im iframe mit `sandbox=""` unter strenger CSP. Fehler führen zu `false`, nie zum Rückfall auf
+  zeigt HTML nur im iframe mit `sandbox=""` unter strenger CSP. Wiederholt werden nur vorübergehende Fehler
+  (`Mailversand::voruebergehend()`), SMTP (`SmtpVersand`) erst nach allen Versuchen bzw. sofort bei dauerhaften Fehlern.
+  Das SMTP-Passwort nur verschlüsselt speichern, nie ausgeben. Tests: `bootstrap.php` schaltet Wiederholung und SMTP
+  aus und stellt den Cron `hbaes_azuresync_mail_wiederholen` am Ende wieder her, SMTP nur über den Filter
+  `hbaes_azuresync_smtp_versand` (nie echte Verbindung).
+- Einstellungsseite: Abschnitte als Karten (`.hbaes-azuresync-karte`), Styles nur in `assets/admin.css`, Status oben aus
+  `Einstellungsseite::status_kacheln()` (nur gespeicherte Stände, nie Graph abfragen). Fehler führen zu `false`, nie zum Rückfall auf
   `mail()`. Über 3 MB Anhänge: Entwurf + Upload-Session (`mail_mit_upload_senden()`), bei Fehlern den Entwurf löschen.
   Tests: `sendMail` und gesendete Entwürfe landen im Mock in `$GLOBALS['az_mails']`, Entwürfe und Uploads in
   `az_entwuerfe`/`az_uploads`. Ohne aktiven `GraphMailer` blockiert `test_mail.php` jeden Versand, es gehen also keine

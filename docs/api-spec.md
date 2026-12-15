@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.19.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.20.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -51,13 +51,16 @@ Alle Backend-Zugriffe erfordern die Capability `manage_options` (die REST-Route 
 
 ## Seite im Backend
 
-**Einstellungen → Azure-Sync** (`options-general.php?page=hbaes-azuresync&tab=<tab>`) mit sechs Tabs:
+**Einstellungen → Azure-Sync** (`options-general.php?page=hbaes-azuresync&tab=<tab>`). Über den Tabs steht eine
+Statusübersicht (`Einstellungsseite::status_kacheln()`: Verbindung, Client-Secret, letzter Abgleich, E-Mail, nicht
+zugestellte Mails mit Stufe `ok`, `warnung`, `fehler` oder `neutral`, je ein Link zum Tab, liest nur gespeicherte Stände).
+Die Formulare stehen in Karten (`.hbaes-azuresync-karte`), Stylesheet `assets/admin.css`. Sechs Tabs:
 
 | Tab | Inhalt |
 |---|---|
 | `konfiguration` | Mandanten-ID, Client-ID, Client-Secret mit Ablauf (Entra ID bzw. Datum von Hand, weitere Secrets der App, „Jetzt prüfen“), Erinnerung per E-Mail, SSO, Abmeldung in beide Richtungen mit Redirect-URI nach Abmeldung und Front-Channel-Logout-URL, Anmeldeseite (Logo, Hintergrundfarbe, Hintergrundbild aus der Mediathek, Akzentfarbe mit Farbauswahl). Standard-Tab, solange die Zugangsdaten unvollständig sind |
 | `synchronisierung` | Buttons „Jetzt synchronisieren“ und „Probelauf“ (deaktiviert bei unvollständigen Zugangsdaten), Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall, Optionen, Löschfrist, Rollenzuordnung (Tabelle), Gruppen als Rollen mit Gruppen-White-/Blacklist |
-| `mail` | Versand über Graph an/aus, Absenderpostfach, Gesendete Elemente, Immer CC, Immer BCC, Zusammenfassung per E-Mail (Intervall, Uhrzeit, Empfänger, nächster Termin), Button „Testmail senden“ (deaktiviert, solange `Mailversand::aktiv()` falsch ist) |
+| `mail` | Versand über Graph an/aus, Absenderpostfach, Gesendete Elemente, Immer CC, Immer BCC, Wiederholung und Ausweichweg (Wiederholung, Anzahl, Abstand, SMTP-Server, Port, Verschlüsselung, Anmeldung, Passwort, Absender), Zusammenfassung per E-Mail (Intervall, Uhrzeit, nur bei Problemen, Empfänger, nächster Termin), Button „Testmail senden“ (deaktiviert, solange `Mailversand::aktiv()` falsch ist) |
 | `protokoll` | Die letzten 50 Protokolleinträge und der nächste Aufräumtermin |
 | `mailprotokoll` | Die letzten 50 Mails: Zeitpunkt, Status (Testmail und erneut gesendete markiert, Link zu gespeicherten), Empfänger, Betreff, Anhänge mit Größe, Verfahren, Dauer, Meldung |
 | `nichtzugestellt` | „Nicht zugestellt (n)“: gespeicherte, nicht zugestellte Mails (Zeitpunkt, Empfänger, Betreff, Anhänge, Fehler) mit *Ansehen* (Popup), *Erneut senden* (deaktiviert, solange `Mailversand::aktiv()` falsch ist) und *Verwerfen* (mit Rückfrage) |
@@ -263,6 +266,8 @@ Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung
 | `hbaes_azuresync_secret_warntage` | Filter | `int $tage` (Standard 30) | Ab wie vielen Tagen vor Ablauf des Client-Secrets im Backend gewarnt wird |
 | `hbaes_azuresync_verknuepfte_benutzer` | Filter | `array<int,string> $zuordnung` (Benutzer-ID → Objekt-ID) | Vor „fehlende deaktivieren“. Nur die zurückgegebenen Benutzer werden geprüft |
 | `hbaes_azuresync_cron` | Cron-Action | – | Je nach Intervall. Führt den Abgleich mit Auslöser `cron` aus |
+| `hbaes_azuresync_mail_wiederholen` | Cron-Action (einmalig) | – | Zum nächsten fälligen Versuch. Sendet fällige nicht zugestellte Mails erneut (`Mailversand::wiederholen()`), danach ggf. SMTP |
+| `hbaes_azuresync_smtp_versand` | Filter | `true\|string\|null $ergebnis`, `PHPMailer $mailer` | Vor dem SMTP-Verbindungsaufbau. `null` = normal senden, `true` = erledigt, Text = Fehler (Tests, eigene Transporte) |
 | `hbaes_azuresync_bericht` | Cron-Action | – | Täglich bzw. wöchentlich (montags) zur Stunde `bericht_stunde` (Zeitzone der Site), neu geplant beim Speichern der Einstellungen. Sendet die Zusammenfassung des abgelaufenen Zeitraums (`Bericht::cron()`) |
 | `hbaes_azuresync_protokoll_aufraeumen` | Cron-Action | – | Täglich. Löscht Protokolleinträge, die älter als 3 Monate sind, fragt den Ablauf des Secrets ab und sendet ggf. die Erinnerungsmail |
 
@@ -340,6 +345,17 @@ Option `hbaes_azuresync_einstellungen` (Array, Autoload aus), bereinigt durch `E
 | `bericht_intervall` | string | `aus` | `aus`, `taeglich`, `woechentlich` (montags). Zusammenfassung per E-Mail |
 | `bericht_stunde` | int | `7` | 0–23, Stunde in der Zeitzone der Site |
 | `bericht_an` | string[] | `[]` | Empfänger der Zusammenfassung (wie `mail_immer_cc` bereinigt). Leer = `admin_email` |
+| `bericht_nur_fehler` | bool | `false` | Checkbox. Nur senden, wenn es Probleme gab (Abgleich mit Fehler oder teilweise, gescheiterte Mail, Secret innerhalb der Warntage) |
+| `mail_wiederholen` | bool | `true` | Checkbox. Nicht zugestellte Mails bei vorübergehenden Graph-Fehlern automatisch erneut senden |
+| `mail_wiederholungen` | int | `3` | 1–5 (`Einstellungen::MAX_WIEDERHOLUNGEN`) |
+| `mail_wiederholen_minuten` | int | `5` | 1–60, fester Abstand zwischen den Versuchen |
+| `smtp_aktiv` | bool | `false` | Checkbox. SMTP als Ausweichweg |
+| `smtp_host` | string | `''` | Hostname (nur `A–Z a–z 0–9 . -`, klein) |
+| `smtp_port` | int | `587` | 1–65535 |
+| `smtp_verschluesselung` | string | `tls` | `tls` (STARTTLS), `ssl` (SSL/TLS), `keine` |
+| `smtp_benutzer` | string | `''` | Leer = ohne Anmeldung |
+| `smtp_passwort` | string | `''` | Verschlüsselt (`Tresor`, `v1:…`). Leeres Feld behält, `smtp_passwort_loeschen` löscht. Die Konstante hat Vorrang |
+| `smtp_absender` | string | `''` | Absenderadresse für SMTP, leer = `mail_absender` |
 
 **Muster** (`Muster::passt()`): Ein Eintrag je Zeile, `*` oder `%` steht für beliebig viele Zeichen, Groß-/Kleinschreibung egal, sonst zählt der
 ganze Wert. Im Formular sind die Listen Textfelder, gespeichert werden sie als Array
@@ -355,6 +371,7 @@ Weitere Optionen und Transients: siehe [architecture.md](architecture.md#optione
 | Konstante | Ort | Bedeutung |
 |---|---|---|
 | `HBAES_AZURESYNC_CLIENT_SECRET` | `wp-config.php` | Client-Secret. Hat Vorrang vor der Option (empfohlen) |
+| `HBAES_AZURESYNC_SMTP_PASSWORT` | `wp-config.php` | Optional: Passwort für den SMTP-Ausweichweg, Vorrang vor der Option |
 | `HBAES_AZURESYNC_SCHLUESSEL` | `wp-config.php` | Optional: Schlüssel (beliebiger langer Text) für gespeicherte, nicht zugestellte Mails. Ohne ihn wird er aus den Salts abgeleitet. Wird er geändert, sind gespeicherte Inhalte nicht mehr lesbar |
 | `HBAES_AZURESYNC_VERSION` | Plugin | Plugin-Version |
 | `HBAES_AZURESYNC_FILE`, `HBAES_AZURESYNC_DIR` | Plugin | Pfad der Hauptdatei bzw. des Plugin-Ordners |
@@ -466,6 +483,10 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `->mailprotokoll->nicht_zugestellt( int $anzahl = 100 )` / `->anzahl_nicht_zugestellt()` / `->ablage( int $id )` / `->ablage_loeschen( int $id, string $zusatz = '' )` | `object[]` / `int` / `?object` / `bool` | Einträge mit gespeichertem Inhalt, ihre Zahl, ein Eintrag samt verschlüsseltem Inhalt, Inhalt löschen (Zusatz an die Meldung) |
 | `->mailversand->ablage( int $id )` | `?array` | Entschlüsselter Inhalt: `nachricht` (Graph-Ressource ohne Anhänge), `anhaenge` (`name`, `typ`, `inline`, `cid`, `groesse`, `daten` Base64), `anhaenge_fehlen`, `anhaenge_namen`, `speichern`. `null`, wenn nicht vorhanden oder nicht lesbar |
 | `->mailversand->erneut_senden( int $id )` / `->verwerfen( int $id )` | `true\|string` / `bool` | Gespeicherte Mail vom aktuellen Postfach erneut senden (Fehlermeldung zurück) bzw. Inhalt verwerfen |
+| `->mailversand->wiederholen()` / `->wiederholung_planen()` / `Mailversand::voruebergehend( Throwable $f )` | `int` / `int` / `bool` | Fällige Wiederholungen ausführen (zugestellte zurück) / Cron zum nächsten Versuch planen (Zeitpunkt, 0 = keiner) / ob ein Fehler vorübergehend ist |
+| `->mailprotokoll->faellige( int $anzahl = 20 )` / `->naechste_wiederholung()` / `->ablage_aendern( int $id, array $felder, string $zusatz = '' )` | `int[]` / `int` / `bool` | Fällige IDs / frühester geplanter Versuch / Eintrag mit Inhalt ändern (status, verfahren, dauer_ms, inhalt, versuche, naechster_versuch) und Meldung ergänzen |
+| `->smtp->aktiv()` / `->senden( array $daten )` / `->passwort()` / `->absender()` / `SmtpVersand::passwort_aus_konstante()` | `bool` / `true\|string` / `string` / `string` / `bool` | SMTP-Ausweichweg |
+| `Bericht::hat_probleme( array $daten )` / `::hat_ereignisse( array $daten, bool $nur_fehler = false )` | `bool` | Probleme im Zeitraum / ob gesendet wird |
 | `Tresor::verschluesseln( string $text )` / `::entschluesseln( string $gespeichert )` / `::verfuegbar()` / `::eigener_schluessel()` | `string` / `?string` / `bool` / `bool` | AES-256-GCM mit Schlüssel aus `HBAES_AZURESYNC_SCHLUESSEL` bzw. den Salts. Leer bzw. `null` bei Fehlern |
 | `NichtZugestellt::html( ?array $daten, ?object $zeile )` | `string` | Ansicht einer nicht zugestellten Mail als HTML-Dokument |
 | `->graph->wartezeit_zuruecksetzen()` | `void` | Wartezeit-Budget für einen neuen Vorgang zurücksetzen |

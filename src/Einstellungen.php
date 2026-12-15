@@ -63,7 +63,21 @@ final class Einstellungen {
 		'bericht_intervall'        => 'aus',
 		'bericht_stunde'           => 7,
 		'bericht_an'               => array(),
+		'bericht_nur_fehler'       => false,
+		'mail_wiederholen'         => true,
+		'mail_wiederholungen'      => 3,
+		'mail_wiederholen_minuten' => 5,
+		'smtp_aktiv'               => false,
+		'smtp_host'                => '',
+		'smtp_port'                => 587,
+		'smtp_verschluesselung'    => 'tls',
+		'smtp_benutzer'            => '',
+		'smtp_passwort'            => '',
+		'smtp_absender'            => '',
 	);
+
+	/** Höchstzahl automatischer Wiederholungen einer nicht zugestellten Mail. */
+	public const MAX_WIEDERHOLUNGEN = 5;
 
 	/** Gültige Werte für bericht_intervall. */
 	public const BERICHT_INTERVALLE = array( 'aus', 'taeglich', 'woechentlich' );
@@ -104,7 +118,7 @@ final class Einstellungen {
 			'gruppen_whitelist',
 			'gruppen_blacklist',
 		),
-		'mail'             => array( 'mail_aktiv', 'mail_absender', 'mail_gesendete_speichern', 'mail_immer_cc', 'mail_immer_bcc', 'bericht_intervall', 'bericht_stunde', 'bericht_an' ),
+		'mail'             => array( 'mail_aktiv', 'mail_absender', 'mail_gesendete_speichern', 'mail_immer_cc', 'mail_immer_bcc', 'bericht_intervall', 'bericht_stunde', 'bericht_an', 'bericht_nur_fehler', 'mail_wiederholen', 'mail_wiederholungen', 'mail_wiederholen_minuten', 'smtp_aktiv', 'smtp_host', 'smtp_port', 'smtp_verschluesselung', 'smtp_benutzer', 'smtp_passwort', 'smtp_absender' ),
 	);
 
 	/**
@@ -201,7 +215,21 @@ final class Einstellungen {
 		$felder  = self::TABS[ $tab ] ?? array_merge( ...array_values( self::TABS ) );
 
 		$secret = isset( $eingabe['client_secret'] ) ? trim( (string) $eingabe['client_secret'] ) : '';
-		$rolle  = sanitize_key( (string) ( $eingabe['standardrolle'] ?? '' ) );
+
+		// SMTP-Passwort: leeres Feld behält das gespeicherte, gespeichert wird es nur verschlüsselt.
+		$smtp_passwort = (string) $alt['smtp_passwort'];
+		if ( ! empty( $eingabe['smtp_passwort_loeschen'] ) ) {
+			$smtp_passwort = '';
+		} elseif ( isset( $eingabe['smtp_passwort'] ) && '' !== (string) $eingabe['smtp_passwort'] ) {
+			// Schon verschlüsselt (WordPress ruft den Callback beim ersten Speichern zweimal auf): unverändert lassen.
+			$smtp_passwort = null !== Tresor::entschluesseln( (string) $eingabe['smtp_passwort'] )
+				? (string) $eingabe['smtp_passwort']
+				: Tresor::verschluesseln( (string) $eingabe['smtp_passwort'] );
+			if ( '' === $smtp_passwort ) {
+				add_settings_error( self::OPTION, 'hbaes_azuresync_smtp_passwort', __( 'Das SMTP-Passwort konnte nicht verschlüsselt werden (OpenSSL fehlt) und wurde nicht gespeichert.', 'hbaes-azuresync' ) );
+			}
+		}
+		$rolle = sanitize_key( (string) ( $eingabe['standardrolle'] ?? '' ) );
 		if ( 'administrator' === $rolle || null === get_role( $rolle ) ) {
 			$rolle = self::STANDARD['standardrolle'];
 		}
@@ -252,6 +280,17 @@ final class Einstellungen {
 			'bericht_intervall'        => in_array( (string) ( $eingabe['bericht_intervall'] ?? '' ), self::BERICHT_INTERVALLE, true ) ? (string) $eingabe['bericht_intervall'] : 'aus',
 			'bericht_stunde'           => min( 23, absint( $eingabe['bericht_stunde'] ?? self::STANDARD['bericht_stunde'] ) ),
 			'bericht_an'               => in_array( 'bericht_an', $felder, true ) ? self::adressen_bereinigen( $eingabe['bericht_an'] ?? '', __( 'Zusammenfassung an', 'hbaes-azuresync' ) ) : array(),
+			'bericht_nur_fehler'       => ! empty( $eingabe['bericht_nur_fehler'] ),
+			'mail_wiederholen'         => ! empty( $eingabe['mail_wiederholen'] ),
+			'mail_wiederholungen'      => max( 1, min( self::MAX_WIEDERHOLUNGEN, absint( $eingabe['mail_wiederholungen'] ?? self::STANDARD['mail_wiederholungen'] ) ) ),
+			'mail_wiederholen_minuten' => max( 1, min( 60, absint( $eingabe['mail_wiederholen_minuten'] ?? self::STANDARD['mail_wiederholen_minuten'] ) ) ),
+			'smtp_aktiv'               => ! empty( $eingabe['smtp_aktiv'] ),
+			'smtp_host'                => strtolower( (string) preg_replace( '/[^A-Za-z0-9.\-]/', '', (string) ( $eingabe['smtp_host'] ?? '' ) ) ),
+			'smtp_port'                => max( 1, min( 65535, absint( $eingabe['smtp_port'] ?? self::STANDARD['smtp_port'] ) ) ),
+			'smtp_verschluesselung'    => in_array( (string) ( $eingabe['smtp_verschluesselung'] ?? '' ), SmtpVersand::VERSCHLUESSELUNGEN, true ) ? (string) $eingabe['smtp_verschluesselung'] : 'tls',
+			'smtp_benutzer'            => sanitize_text_field( (string) ( $eingabe['smtp_benutzer'] ?? '' ) ),
+			'smtp_passwort'            => $smtp_passwort,
+			'smtp_absender'            => strtolower( (string) sanitize_email( (string) ( $eingabe['smtp_absender'] ?? '' ) ) ),
 		);
 
 		// Nur die Felder des Tabs übernehmen, den Rest aus dem gespeicherten Stand.

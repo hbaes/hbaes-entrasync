@@ -188,6 +188,18 @@ az_pruefen( Bericht::hat_ereignisse( $ruhig ), 'Secret läuft bald ab: Ereignis'
 $ruhig['secret']['tage'] = 200;
 az_pruefen( ! Bericht::hat_ereignisse( $ruhig ), 'Secret mit viel Zeit: kein Ereignis' );
 
+// Nur bei Problemen.
+$ruhig['secret']['tage'] = 10;
+az_pruefen( Bericht::hat_ereignisse( $ruhig, true ) && Bericht::hat_probleme( $ruhig ), 'Nur Probleme: Secret läuft bald ab zählt' );
+$ruhig['secret']['tage']        = 200;
+$nur_aenderungen                = $daten;
+$nur_aenderungen['secret']      = null;
+$nur_aenderungen['gescheitert'] = array();
+$nur_aenderungen['fehler']      = array();
+$nur_aenderungen['status']      = array( 'erfolg' => 1 );
+az_pruefen( Bericht::hat_ereignisse( $nur_aenderungen ) && ! Bericht::hat_ereignisse( $nur_aenderungen, true ), 'Nur Probleme: Änderungen und gesendete Mails allein reichen nicht' );
+az_pruefen( Bericht::hat_ereignisse( $daten, true ), 'Nur Probleme: Fehler und gescheiterte Mails zählen' );
+
 // Termine (Zeitzone der Site).
 $jetzt  = ( new DateTimeImmutable( '2026-03-04 10:30', wp_timezone() ) )->getTimestamp(); // Mittwoch.
 $termin = Bericht::naechster_termin( 'taeglich', 7, $jetzt );
@@ -204,12 +216,14 @@ $GLOBALS['az_einstellungen']['bericht_an'] = array();
 az_pruefen( array( (string) get_option( 'admin_email' ) ) === $bericht->empfaenger(), 'Ohne Empfänger: Administrator-Adresse' );
 $bereinigt = Plugin::instanz()->einstellungen->bereinigen(
 	array(
-		'_tab'              => 'mail',
-		'bericht_intervall' => 'stuendlich',
-		'bericht_stunde'    => '99',
-		'bericht_an'        => 'x@example.test, kaputt',
+		'_tab'               => 'mail',
+		'bericht_intervall'  => 'stuendlich',
+		'bericht_stunde'     => '99',
+		'bericht_an'         => 'x@example.test, kaputt',
+		'bericht_nur_fehler' => '1',
 	)
 );
+az_pruefen( true === $bereinigt['bericht_nur_fehler'], 'Bereinigung: nur bei Problemen' );
 az_pruefen( 'aus' === $bereinigt['bericht_intervall'] && 23 === $bereinigt['bericht_stunde'] && array( 'x@example.test' ) === $bereinigt['bericht_an'], 'Bereinigung: Intervall, Stunde, Adressen' );
 az_pruefen( in_array( 'bericht_intervall', Einstellungen::TABS['mail'], true ), 'Felder auf dem Tab E-Mail' );
 
@@ -225,4 +239,11 @@ az_pruefen( array() === $bericht->senden( $von + 12 * HOUR_IN_SECONDS + 30 * MIN
 az_pruefen( array( 'bericht@example.test' ) === $bericht->senden( $von, $bis ) && 1 === count( $GLOBALS['az_bericht_mails'] ), 'Mit Ereignissen: Mail an die Empfänger' );
 az_pruefen( array( 'bericht@example.test' ) === (array) $GLOBALS['az_bericht_mails'][0]['to'] && str_contains( $GLOBALS['az_bericht_mails'][0]['message'], 'anna, bert' ), 'Mail mit Text der Zusammenfassung' );
 az_pruefen( 1 === count( $bericht->senden( $von + 12 * HOUR_IN_SECONDS + 30 * MINUTE_IN_SECONDS, $von + 12 * HOUR_IN_SECONDS + 45 * MINUTE_IN_SECONDS, true ) ), 'Mit „immer“: auch ohne Ereignisse' );
+$GLOBALS['az_einstellungen']['bericht_nur_fehler'] = true;
+$GLOBALS['az_bericht_mails']                       = array();
+add_filter( 'hbaes_azuresync_secret_warntage', '__return_zero' );
+$probleme_vorher = $bericht->senden( $von, $bis );
+remove_filter( 'hbaes_azuresync_secret_warntage', '__return_zero' );
+az_pruefen( array( 'bericht@example.test' ) === $probleme_vorher, 'Nur Probleme: Zeitraum mit Fehlern wird gesendet' );
+$GLOBALS['az_einstellungen']['bericht_nur_fehler'] = false;
 remove_filter( 'pre_wp_mail', $abfangen, 4 );

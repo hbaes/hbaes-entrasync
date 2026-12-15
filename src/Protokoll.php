@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Protokoll {
 
 	/** Bei jeder Schemaänderung erhöhen. */
-	public const SCHEMA_VERSION = 5;
+	public const SCHEMA_VERSION = 6;
 
 	public const OPTION_SCHEMA = 'hbaes_azuresync_schema_version';
 

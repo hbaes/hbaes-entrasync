@@ -1,0 +1,253 @@
+/* Einstellungsseite Azure-Sync: Statusübersicht, Karten, Schalter. Nur auf settings_page_hbaes-azuresync geladen. */
+
+.hbaes-azuresync-seite {
+	--hbaes-rand: #dcdcde;
+	--hbaes-ok: #00a32a;
+	--hbaes-warnung: #dba617;
+	--hbaes-fehler: #d63638;
+	--hbaes-neutral: #8c8f94;
+	--hbaes-akzent: var(--wp-admin-theme-color, #2271b1);
+	max-width: 1200px;
+}
+
+.hbaes-azuresync-seite > h1 {
+	margin-bottom: 16px;
+}
+
+/* Statusübersicht */
+.hbaes-azuresync-status {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+	gap: 12px;
+	margin: 0 0 20px;
+	padding: 0;
+	list-style: none;
+}
+
+.hbaes-azuresync-status li {
+	margin: 0;
+}
+
+.hbaes-azuresync-status a {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	height: 100%;
+	box-sizing: border-box;
+	padding: 12px 14px 12px 16px;
+	border: 1px solid var(--hbaes-rand);
+	border-left: 4px solid var(--hbaes-neutral);
+	border-radius: 8px;
+	background: #fff;
+	color: #1d2327;
+	text-decoration: none;
+	transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.hbaes-azuresync-status a:hover,
+.hbaes-azuresync-status a:focus {
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+	transform: translateY(-1px);
+	color: #1d2327;
+}
+
+.hbaes-azuresync-status a:focus {
+	outline: 2px solid var(--hbaes-akzent);
+	outline-offset: 1px;
+}
+
+.hbaes-azuresync-status-ok a {
+	border-left-color: var(--hbaes-ok);
+}
+
+.hbaes-azuresync-status-warnung a {
+	border-left-color: var(--hbaes-warnung);
+}
+
+.hbaes-azuresync-status-fehler a {
+	border-left-color: var(--hbaes-fehler);
+}
+
+.hbaes-azuresync-status-titel {
+	color: #50575e;
+	font-size: 12px;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.hbaes-azuresync-status strong {
+	font-size: 15px;
+	line-height: 1.4;
+}
+
+.hbaes-azuresync-status-zusatz {
+	color: #646970;
+	font-size: 12px;
+	min-height: 1.4em;
+}
+
+/* Tabs */
+.hbaes-azuresync-seite .nav-tab-wrapper {
+	margin-bottom: 4px;
+}
+
+/* Karten */
+.hbaes-azuresync-karte {
+	margin: 20px 0;
+	padding: 4px 24px 12px;
+	border: 1px solid var(--hbaes-rand);
+	border-radius: 8px;
+	background: #fff;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.hbaes-azuresync-karte > h2 {
+	margin: 18px 0 6px;
+	padding-bottom: 10px;
+	border-bottom: 1px solid #f0f0f1;
+	font-size: 16px;
+}
+
+.hbaes-azuresync-karte > h3 {
+	margin: 20px 0 8px;
+	font-size: 14px;
+}
+
+.hbaes-azuresync-karte .form-table {
+	margin-top: 0;
+}
+
+.hbaes-azuresync-karte .form-table th {
+	width: 220px;
+	padding-left: 0;
+}
+
+.hbaes-azuresync-karte .form-table tr + tr th,
+.hbaes-azuresync-karte .form-table tr + tr td {
+	border-top: 1px solid #f6f7f7;
+}
+
+.hbaes-azuresync-karte p.description {
+	max-width: 760px;
+}
+
+/* Schalter statt Checkboxen */
+.hbaes-azuresync-karte input[type="checkbox"] {
+	position: relative;
+	width: 34px;
+	min-width: 34px;
+	height: 20px;
+	margin: -2px 8px 0 0;
+	border: 0;
+	border-radius: 10px;
+	background: #c3c4c7;
+	box-shadow: none;
+	vertical-align: middle;
+	cursor: pointer;
+	transition: background-color 0.15s ease;
+	-webkit-appearance: none;
+	appearance: none;
+}
+
+.hbaes-azuresync-karte input[type="checkbox"]::before {
+	content: "";
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 14px;
+	height: 14px;
+	margin: 0;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+	transition: transform 0.15s ease;
+}
+
+.hbaes-azuresync-karte input[type="checkbox"]:checked {
+	background: var(--hbaes-akzent);
+}
+
+.hbaes-azuresync-karte input[type="checkbox"]:checked::before {
+	transform: translateX(14px);
+}
+
+.hbaes-azuresync-karte input[type="checkbox"]:focus-visible {
+	outline: 2px solid var(--hbaes-akzent);
+	outline-offset: 2px;
+}
+
+.hbaes-azuresync-karte input[type="checkbox"]:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.hbaes-azuresync-status a,
+	.hbaes-azuresync-karte input[type="checkbox"],
+	.hbaes-azuresync-karte input[type="checkbox"]::before {
+		transition: none;
+	}
+}
+
+/* Speichern-Leiste bleibt am unteren Rand sichtbar */
+.hbaes-azuresync-seite form > p.submit {
+	position: sticky;
+	bottom: 0;
+	z-index: 10;
+	margin: 0;
+	padding: 12px 24px;
+	border: 1px solid var(--hbaes-rand);
+	border-radius: 8px;
+	background: rgba(255, 255, 255, 0.96);
+	box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.06);
+}
+
+/* Tabellen in Protokoll-Tabs */
+.hbaes-azuresync-seite .widefat {
+	border-radius: 8px;
+	overflow: hidden;
+}
+
+/* Über */
+.hbaes-azuresync-ueber .hbaes-azuresync-ueber-daten {
+	max-width: 640px;
+	border-radius: 6px;
+}
+
+.hbaes-azuresync-ueber .hbaes-azuresync-ueber-daten th {
+	width: 160px;
+	font-weight: 600;
+}
+
+.hbaes-azuresync-ueber-funktionen {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+	gap: 12px 24px;
+	margin: 0;
+}
+
+.hbaes-azuresync-ueber-funktionen dt {
+	font-weight: 600;
+}
+
+.hbaes-azuresync-ueber-funktionen dd {
+	margin: 2px 0 0;
+	color: #50575e;
+}
+
+.hbaes-azuresync-ueber-funktionen > div {
+	padding: 12px 14px;
+	border: 1px solid #f0f0f1;
+	border-radius: 6px;
+	background: #f6f7f7;
+}
+
+@media screen and (max-width: 782px) {
+	.hbaes-azuresync-karte {
+		padding: 4px 14px 10px;
+	}
+
+	.hbaes-azuresync-karte .form-table th {
+		width: auto;
+	}
+}
