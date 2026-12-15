@@ -6,7 +6,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.20.1 |
+| Version | 1.20.2 |
 | Schema-Version | 4 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
@@ -20,7 +20,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 ## Funktionen
 
-- **Ablauf des Client-Secrets:** Der Tab *Konfiguration* zeigt, wann das verwendete Secret abläuft (aus Entra ID mit
+- **Ablauf des Client-Secrets:** Der Tab *Entra ID* zeigt, wann das verwendete Secret abläuft (aus Entra ID mit
   `Application.Read.All`, sonst von Hand eingetragen). Ab 30 Tagen vorher erscheint im Backend eine Warnung für
   Administratoren, ein abgelaufenes Secret wird als Fehler gemeldet. Abgefragt wird einmal täglich.
 - **Abgleich:**
@@ -167,7 +167,7 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
       `GroupMember.Read.All`. Mehr braucht der Abgleich nicht, auch nicht für Manager und Profilfotos (Mailversand:
       siehe Schritt 7). Schreibrechte wie `User.ReadWrite.All` sind unnötig. Optional `Application.Read.All`: Dann
       zeigt das Plugin das Ablaufdatum des Secrets an und warnt vorher (liest nur Metadaten der App-Registrierungen,
-      keine Secrets). Ohne sie trägt man das Datum auf dem Tab *Konfiguration* von Hand ein.
+      keine Secrets). Ohne sie trägt man das Datum auf dem Tab *Entra ID* von Hand ein.
    3. *Administratorzustimmung erteilen*.
    4. *Zertifikate & Geheimnisse → Neuer geheimer Clientschlüssel*. Den **Wert** sofort kopieren, er wird nur einmal
       angezeigt.
@@ -188,11 +188,11 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
    ```
 
 5. **Einstellungen → Azure-Sync** öffnen:
-   - Tab *Konfiguration*: Mandanten-ID, Client-ID und das Secret, falls es nicht in `wp-config.php` steht.
+   - Tab *Entra ID*: Mandanten-ID, Client-ID und das Secret, falls es nicht in `wp-config.php` steht.
    - Tab *Synchronisierung*: optional Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall, Optionen,
      Löschfrist, Rollenzuordnung sowie Gruppen als Rollen mit Gruppen-White-/Blacklist.
 
-6. **Optional SSO:** Auf dem Tab *Konfiguration* die angezeigte Redirect-URI kopieren und in der App-Registrierung unter
+6. **Optional SSO:** Auf dem Tab *SSO* die angezeigte Redirect-URI kopieren und in der App-Registrierung unter
    *Authentifizierung → Plattform hinzufügen → Web* eintragen. Unter *API-Berechtigungen* die delegierten Berechtigungen
    `openid`, `profile` und `email` hinzufügen (meist schon vorhanden). Dann *SSO* einschalten. Für die Abmeldung in
    beide Richtungen zusätzlich die *Redirect-URI nach Abmeldung* als weitere Redirect-URI (Web) und die
@@ -243,10 +243,12 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
 ## Bedienung
 
 **Backend:** *Einstellungen → Azure-Sync* zeigt oben eine Statusübersicht (Verbindung, Client-Secret, letzter Abgleich,
-E-Mail, nicht zugestellte Mails, jeweils mit Link zum passenden Tab), die Einstellungen stehen in Karten. Es gibt sechs Tabs: *Konfiguration* (Zugangsdaten, SSO, Abmeldung, Anmeldeseite),
+E-Mail, nicht zugestellte Mails, jeweils mit Link zum passenden Tab), die Einstellungen stehen in Karten. Es gibt acht Tabs: *Entra ID* (Zugangsdaten, Ablauf des Secrets, Erinnerung), *SSO* (Anmeldung mit Microsoft,
+Abmeldung, Anmeldeseite),
 *Synchronisierung* (Einstellungen, Listen, Buttons *Jetzt synchronisieren* und *Probelauf*), *E-Mail* (Versand über
-Graph, Testmail, Zusammenfassung), *Protokoll* (die letzten 50 Abgleiche), *Mail-Protokoll* (die letzten 50 Mails) und
-*Nicht zugestellt* (gespeicherte, nicht zugestellte Mails: ansehen, erneut senden, verwerfen). Zugriff haben nur Benutzer mit `manage_options`.
+Graph, Testmail, Zusammenfassung), *Protokoll* (die letzten 50 Abgleiche), *Mail-Protokoll* (die letzten 50 Mails),
+*Nicht zugestellt* (gespeicherte, nicht zugestellte Mails: ansehen, erneut senden, verwerfen) und *Über* (Version,
+Autor, Quellcode, Voraussetzungen, Lizenz, Funktionen). Zugriff haben nur Benutzer mit `manage_options`.
 
 **Block:** Im Editor *Entra-Profil* einfügen (Suche „Entra“ oder „Profil“). In der Seitenleiste wählt man den
 Benutzer, leer bedeutet „Autor des Beitrags“ (auch in Vorlagen wie *Einzelner Beitrag*). Vorbelegt sind Foto, Name,
@@ -353,6 +355,15 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 
 ## Changelog
 
+### 1.20.2
+
+- „Erneut senden“ im Tab *Nicht zugestellt* nutzt jetzt auch den SMTP-Ausweichweg, wenn Graph scheitert oder der
+  Versand über Graph aus ist.
+- „Über Azure-Sync“ ist ein eigener Tab *Über* statt eines Abschnitts auf dem Tab *Konfiguration*.
+- Der Tab *Konfiguration* ist geteilt: *Entra ID* (Zugangsdaten, Ablauf des Secrets, Erinnerung) und *SSO* (Anmeldung
+  mit Microsoft, Abmeldung, Anmeldeseite). Jeder Tab speichert nur seine Felder, die Adresse `tab=konfiguration` gilt
+  weiter für *Entra ID*.
+
 ### 1.20.1
 
 - Knopf „SMTP-Testmail senden“ auf dem Tab *E-Mail* und `studio wp azuresync testmail <an> --smtp`: Testmail direkt
@@ -416,7 +427,7 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 
 - Erinnerungsmail zum Ablauf des Client-Secrets: ab 14 Tagen vor Ablauf täglich an einstellbare Adressen (leer =
   Administrator-Adresse der Site), ab 7 Tagen zusätzlich an alle Administratoren, nach Ablauf weiter täglich, bis ein
-  neues Secret eingetragen ist. Abschaltbar auf dem Tab *Konfiguration* (`secret_erinnerung`, `secret_erinnerung_an`).
+  neues Secret eingetragen ist. Abschaltbar auf dem Tab *Entra ID* (`secret_erinnerung`, `secret_erinnerung_an`).
 
 ### 1.12.0
 
@@ -426,7 +437,7 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 
 ### 1.11.0
 
-- Ablauf des Client-Secrets: Datum und Resttage auf dem Tab *Konfiguration* (aus Entra ID über
+- Ablauf des Client-Secrets: Datum und Resttage auf dem Tab *Entra ID* (aus Entra ID über
   `GET /applications(appId=…)`, Anwendungsberechtigung `Application.Read.All`, das verwendete Secret erkannt an den
   ersten drei Zeichen), weitere Secrets der App aufklappbar, Link „Jetzt prüfen“.
 - Warnung im Backend ab 30 Tagen vor Ablauf (Filter `hbaes_azuresync_secret_warntage`), Fehler nach Ablauf.

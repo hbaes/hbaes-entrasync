@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.20.1. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.20.2. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -54,16 +54,18 @@ Alle Backend-Zugriffe erfordern die Capability `manage_options` (die REST-Route 
 **Einstellungen → Azure-Sync** (`options-general.php?page=hbaes-azuresync&tab=<tab>`). Über den Tabs steht eine
 Statusübersicht (`Einstellungsseite::status_kacheln()`: Verbindung, Client-Secret, letzter Abgleich, E-Mail, nicht
 zugestellte Mails mit Stufe `ok`, `warnung`, `fehler` oder `neutral`, je ein Link zum Tab, liest nur gespeicherte Stände).
-Die Formulare stehen in Karten (`.hbaes-azuresync-karte`), Stylesheet `assets/admin.css`. Sechs Tabs:
+Die Formulare stehen in Karten (`.hbaes-azuresync-karte`), Stylesheet `assets/admin.css`. Acht Tabs:
 
 | Tab | Inhalt |
 |---|---|
-| `konfiguration` | Mandanten-ID, Client-ID, Client-Secret mit Ablauf (Entra ID bzw. Datum von Hand, weitere Secrets der App, „Jetzt prüfen“), Erinnerung per E-Mail, SSO, Abmeldung in beide Richtungen mit Redirect-URI nach Abmeldung und Front-Channel-Logout-URL, Anmeldeseite (Logo, Hintergrundfarbe, Hintergrundbild aus der Mediathek, Akzentfarbe mit Farbauswahl). Standard-Tab, solange die Zugangsdaten unvollständig sind |
+| `konfiguration` | „Entra ID“: Mandanten-ID, Client-ID, Client-Secret mit Ablauf (Entra ID bzw. Datum von Hand, weitere Secrets der App, „Jetzt prüfen“), Erinnerung per E-Mail. Standard-Tab, solange die Zugangsdaten unvollständig sind |
+| `sso` | SSO, Abmeldung in beide Richtungen mit Redirect-URI, Redirect-URI nach Abmeldung und Front-Channel-Logout-URL, Anmeldeseite (Logo, Hintergrundfarbe, Hintergrundbild aus der Mediathek, Akzentfarbe mit Farbauswahl) |
 | `synchronisierung` | Buttons „Jetzt synchronisieren“ und „Probelauf“ (deaktiviert bei unvollständigen Zugangsdaten), Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall, Optionen, Löschfrist, Rollenzuordnung (Tabelle), Gruppen als Rollen mit Gruppen-White-/Blacklist |
 | `mail` | Versand über Graph an/aus, Absenderpostfach, Gesendete Elemente, Immer CC, Immer BCC, Wiederholung und Ausweichweg (Wiederholung, Anzahl, Abstand, SMTP-Server, Port, Verschlüsselung, Anmeldung, Passwort, Absender), Zusammenfassung per E-Mail (Intervall, Uhrzeit, nur bei Problemen, Empfänger, nächster Termin), Button „Testmail senden“ (deaktiviert, solange `Mailversand::aktiv()` falsch ist), Button „SMTP-Testmail senden“ (deaktiviert, solange `SmtpVersand::aktiv()` falsch ist) |
 | `protokoll` | Die letzten 50 Protokolleinträge und der nächste Aufräumtermin |
 | `mailprotokoll` | Die letzten 50 Mails: Zeitpunkt, Status (Testmail und erneut gesendete markiert, Link zu gespeicherten), Empfänger, Betreff, Anhänge mit Größe, Verfahren, Dauer, Meldung |
-| `nichtzugestellt` | „Nicht zugestellt (n)“: gespeicherte, nicht zugestellte Mails (Zeitpunkt, Empfänger, Betreff, Anhänge, Fehler) mit *Ansehen* (Popup), *Erneut senden* (deaktiviert, solange `Mailversand::aktiv()` falsch ist) und *Verwerfen* (mit Rückfrage) |
+| `nichtzugestellt` | „Nicht zugestellt (n)“: gespeicherte, nicht zugestellte Mails (Zeitpunkt, Empfänger, Betreff, Anhänge, Fehler) mit *Ansehen* (Popup), *Erneut senden* (Graph, sonst SMTP, deaktiviert, wenn keins von beiden eingerichtet ist) und *Verwerfen* (mit Rückfrage) |
+| `ueber` | „Über Azure-Sync“: Beschreibung, Version, Autor, Quellcode, Voraussetzungen, Lizenz (aus dem Plugin-Kopf) und Funktionen (`Admin\Ueber`) |
 
 Jeder Tab ist ein eigenes Formular für dieselbe Option. Das versteckte Feld `_tab` sorgt dafür, dass
 `Einstellungen::bereinigen()` nur die Felder dieses Tabs übernimmt (`Einstellungen::TABS`), alle anderen bleiben
@@ -104,7 +106,7 @@ Redirect auf die Einstellungsseite.
 
 ### `hbaes_azuresync_secret_pruefen`
 
-GET mit `_wpnonce` (Link „Jetzt prüfen“ auf dem Tab *Konfiguration*). Rechteprüfung (`manage_options`, sonst 403),
+GET mit `_wpnonce` (Link „Jetzt prüfen“ auf dem Tab *Entra ID*). Rechteprüfung (`manage_options`, sonst 403),
 `check_admin_referer()`, dann `SecretAblauf::aktualisieren()` und Redirect auf den Tab `konfiguration`.
 
 ### `hbaes_azuresync_mail_ansehen`, `hbaes_azuresync_mail_erneut`, `hbaes_azuresync_mail_verwerfen`
@@ -333,8 +335,8 @@ Option `hbaes_azuresync_einstellungen` (Array, Autoload aus), bereinigt durch `E
 | `gruppen_blacklist` | string[] | `[]` | Muster. Passende Gruppen bekommen keine Rolle, vorhandene Rollen werden entfernt |
 | `foto_intervall_stunden` | int | `6` | 0–168. Profilfoto höchstens so oft bei Graph prüfen, 0 = bei jedem Lauf |
 | `profilfoto_uebernehmen` | bool | `true` | Checkbox. Aus: keine Foto-Abfragen, gespeicherte Fotos werden nicht als Avatar verwendet |
-| `sso_aktiv` | bool | `false` | Checkbox (Tab *Konfiguration*). Button „Mit Microsoft anmelden“ auf `wp-login.php` |
-| `sso_abmelden` | bool | `true` | Checkbox (Tab *Konfiguration*). Abmeldung in beide Richtungen (WordPress → Microsoft, Front-Channel-Logout) |
+| `sso_aktiv` | bool | `false` | Checkbox (Tab *SSO*). Button „Mit Microsoft anmelden“ auf `wp-login.php` |
+| `sso_abmelden` | bool | `true` | Checkbox (Tab *SSO*). Abmeldung in beide Richtungen (WordPress → Microsoft, Front-Channel-Logout) |
 | `login_logo` | bool | `true` | Checkbox. Logo der Website (sonst Website-Icon) statt des WordPress-Logos auf `wp-login.php`, verlinkt auf die Startseite |
 | `login_hintergrund` | string | `''` | Hintergrundfarbe der Anmeldeseite (`sanitize_hex_color()`, klein, leer = WordPress) |
 | `login_hintergrundbild` | int | `0` | Anhang-ID eines Bilds der Mediathek (sonst 0). Füllt die Seite (`cover`), die Hintergrundfarbe liegt darunter, Links unter dem Kasten auf heller Fläche |
@@ -486,7 +488,7 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `->mailprotokoll->schreiben( array $eintrag )` / `->letzte( int $anzahl = 50 )` | `int` / `object[]` | Mail-Protokoll schreiben bzw. lesen (neueste zuerst, ohne Inhalt, Feld `gespeichert`) |
 | `->mailprotokoll->nicht_zugestellt( int $anzahl = 100 )` / `->anzahl_nicht_zugestellt()` / `->ablage( int $id )` / `->ablage_loeschen( int $id, string $zusatz = '' )` | `object[]` / `int` / `?object` / `bool` | Einträge mit gespeichertem Inhalt, ihre Zahl, ein Eintrag samt verschlüsseltem Inhalt, Inhalt löschen (Zusatz an die Meldung) |
 | `->mailversand->ablage( int $id )` | `?array` | Entschlüsselter Inhalt: `nachricht` (Graph-Ressource ohne Anhänge), `anhaenge` (`name`, `typ`, `inline`, `cid`, `groesse`, `daten` Base64), `anhaenge_fehlen`, `anhaenge_namen`, `speichern`. `null`, wenn nicht vorhanden oder nicht lesbar |
-| `->mailversand->erneut_senden( int $id )` / `->verwerfen( int $id )` | `true\|string` / `bool` | Gespeicherte Mail vom aktuellen Postfach erneut senden (Fehlermeldung zurück) bzw. Inhalt verwerfen |
+| `->mailversand->erneut_senden( int $id )` / `->verwerfen( int $id )` | `true\|string` / `bool` | Gespeicherte Mail vom aktuellen Postfach erneut senden, bei Graph-Fehler oder Graph aus per SMTP (Fehlermeldung zurück) bzw. Inhalt verwerfen |
 | `->mailversand->wiederholen()` / `->wiederholung_planen()` / `Mailversand::voruebergehend( Throwable $f )` | `int` / `int` / `bool` | Fällige Wiederholungen ausführen (zugestellte zurück) / Cron zum nächsten Versuch planen (Zeitpunkt, 0 = keiner) / ob ein Fehler vorübergehend ist |
 | `->mailprotokoll->faellige( int $anzahl = 20 )` / `->naechste_wiederholung()` / `->ablage_aendern( int $id, array $felder, string $zusatz = '' )` | `int[]` / `int` / `bool` | Fällige IDs / frühester geplanter Versuch / Eintrag mit Inhalt ändern (status, verfahren, dauer_ms, inhalt, versuche, naechster_versuch) und Meldung ergänzen |
 | `->smtp->aktiv()` / `->senden( array $daten )` / `->passwort()` / `->absender()` / `SmtpVersand::passwort_aus_konstante()` | `bool` / `true\|string` / `string` / `string` / `bool` | SMTP-Ausweichweg |
@@ -613,7 +615,7 @@ der Anmeldung keine zusätzliche (die Gruppen des Benutzers werden einmal geholt
 | `Vor dem Versand: …` (Mail-Protokoll) | `wp_mail()` scheiterte vor Graph, z. B. an einer ungültigen Adresse |
 | `Graph-Fehler 429: Microsoft Graph drosselt die Anfragen (Retry-After <n> s, schon <m> s gewartet) – abgebrochen statt zu warten.` | Graph verlangt mehr als 30 s Pause oder das Budget von 60 s ist verbraucht. Bei Cron, Button und WP-CLI folgt ein Nachlauf |
 | `Graph drosselt: Nachlauf geplant für <Zeit> UTC.` (Hinweis) | Der Abgleich wird zu diesem Zeitpunkt per Cron wiederholt |
-| `Graph-Fehler 403: … Application.Read.All …` (Tab *Konfiguration*, „Secret läuft ab“) | Ablaufdatum nicht lesbar. Berechtigung erteilen oder Datum von Hand eintragen |
+| `Graph-Fehler 403: … Application.Read.All …` (Tab *Entra ID*, „Secret läuft ab“) | Ablaufdatum nicht lesbar. Berechtigung erteilen oder Datum von Hand eintragen |
 | `Es läuft bereits eine Synchronisierung.` | Sperre gesetzt (Status `uebersprungen`) |
 | `Graph lieferte keine Benutzer – Deaktivierung fehlender Benutzer übersprungen.` | Leere Antwort bei aktivem `fehlende_deaktivieren` |
 | `<upn>: keine gültige E-Mail-Adresse` | Neuer Benutzer ohne verwertbare `mail` bzw. UPN |

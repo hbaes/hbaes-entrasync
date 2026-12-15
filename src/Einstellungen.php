@@ -98,7 +98,8 @@ final class Einstellungen {
 
 	/** Felder je Tab der Einstellungsseite (bereinigen() übernimmt nur die Felder des abgeschickten Tabs). */
 	public const TABS = array(
-		'konfiguration'    => array( 'mandant_id', 'client_id', 'client_secret', 'secret_ablauf', 'secret_erinnerung', 'secret_erinnerung_an', 'sso_aktiv', 'sso_abmelden', 'login_logo', 'login_hintergrund', 'login_hintergrundbild', 'login_akzent' ),
+		'konfiguration'    => array( 'mandant_id', 'client_id', 'client_secret', 'secret_ablauf', 'secret_erinnerung', 'secret_erinnerung_an' ),
+		'sso'              => array( 'sso_aktiv', 'sso_abmelden', 'login_logo', 'login_hintergrund', 'login_hintergrundbild', 'login_akzent' ),
 		'synchronisierung' => array(
 			'gruppe_id',
 			'benutzer_whitelist',

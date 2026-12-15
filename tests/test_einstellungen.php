@@ -47,8 +47,24 @@ $w = $einstellungen->bereinigen(
 		'mandant_id' => 'neu.onmicrosoft.com',
 	)
 );
-az_pruefen( 'neu.onmicrosoft.com' === $w['mandant_id'] && true === $w['profilfoto_uebernehmen'] && array( 'Alle*' ) === $w['gruppen_blacklist'], 'Tab Konfiguration lässt Synchronisierungsfelder unverändert' );
+az_pruefen( 'neu.onmicrosoft.com' === $w['mandant_id'] && true === $w['profilfoto_uebernehmen'] && array( 'Alle*' ) === $w['gruppen_blacklist'], 'Tab Entra ID lässt Synchronisierungsfelder unverändert' );
 az_pruefen( ! array_key_exists( '_tab', $w ), 'Tab-Kennung wird nicht gespeichert' );
+$GLOBALS['az_einstellungen']['sso_aktiv'] = true;
+$w                                        = $einstellungen->bereinigen(
+	array(
+		'_tab'       => 'konfiguration',
+		'mandant_id' => 'neu.onmicrosoft.com',
+	)
+);
+az_pruefen( true === $w['sso_aktiv'], 'Tab Entra ID lässt SSO unverändert' );
+$w = $einstellungen->bereinigen(
+	array(
+		'_tab'       => 'sso',
+		'mandant_id' => 'boese.onmicrosoft.com',
+	)
+);
+az_pruefen( 'aztest-mandant' === $w['mandant_id'] && false === $w['sso_aktiv'], 'Tab SSO speichert nur SSO-Felder' );
+unset( $GLOBALS['az_einstellungen']['sso_aktiv'] );
 $w = $einstellungen->bereinigen(
 	array(
 		'_tab'              => 'synchronisierung',

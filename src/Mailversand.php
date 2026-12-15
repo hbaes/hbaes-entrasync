@@ -444,15 +444,18 @@ final class Mailversand {
 	}
 
 	/**
-	 * Sendet eine nicht zugestellte Mail erneut über Graph (vom aktuellen Absenderpostfach). Bei Erfolg wird der
-	 * gespeicherte Inhalt gelöscht und der ursprüngliche Eintrag ergänzt. Neuer Protokolleintrag mit Auslöser „erneut“.
+	 * Sendet eine nicht zugestellte Mail erneut über Graph (vom aktuellen Absenderpostfach). Scheitert Graph oder ist
+	 * der Versand über Graph aus, folgt SMTP, wenn eingerichtet. Bei Erfolg wird der gespeicherte Inhalt gelöscht und
+	 * der ursprüngliche Eintrag ergänzt. Neuer Protokolleintrag mit Auslöser „erneut“.
 	 *
 	 * @param int $id ID im Mail-Protokoll.
 	 * @return true|string true oder Fehlermeldung.
+	 * @throws \RuntimeException Nur intern (Graph aus), wird abgefangen.
 	 */
 	public function erneut_senden( int $id ): true|string {
-		if ( ! $this->aktiv() ) {
-			return __( 'Der Versand über Microsoft Graph ist nicht eingeschaltet oder das Absenderpostfach fehlt.', 'hbaes-azuresync' );
+		$graph = $this->aktiv();
+		if ( ! $graph && ! $this->smtp->aktiv() ) {
+			return __( 'Weder der Versand über Microsoft Graph noch SMTP als Ausweichweg ist eingerichtet.', 'hbaes-azuresync' );
 		}
 		$zeile = $this->protokoll->ablage( $id );
 		if ( null === $zeile ) {
@@ -466,8 +469,8 @@ final class Mailversand {
 			return __( 'Die Anhänge dieser Mail wurden nicht gespeichert (zu groß oder nicht lesbar). Sie kann nicht erneut gesendet werden.', 'hbaes-azuresync' );
 		}
 
-		$postfach = strtolower( (string) $this->einstellungen->wert( 'mail_absender' ) );
-		$eintrag  = array(
+		$postfach     = strtolower( (string) $this->einstellungen->wert( 'mail_absender' ) );
+		$eintrag      = array(
 			'ausloeser'  => self::AUSLOESER_ERNEUT,
 			'absender'   => $postfach,
 			'empfaenger' => array( (string) $zeile->empfaenger ),
@@ -475,25 +478,41 @@ final class Mailversand {
 			'anhaenge'   => count( (array) $daten['anhaenge'] ),
 			'groesse'    => array_sum( array_map( static fn( $a ): int => (int) ( $a['groesse'] ?? 0 ), (array) $daten['anhaenge'] ) ),
 		);
-		$start    = microtime( true );
+		$start        = microtime( true );
+		$graph_fehler = '';
+		$meldung      = sprintf( 'Erneut gesendet (Eintrag %d).', $id );
 		try {
+			if ( ! $graph ) {
+				throw new \RuntimeException( 'Versand über Graph ist aus.' );
+			}
 			$eintrag['verfahren'] = $this->gespeichert_senden( $daten, $postfach );
 		} catch ( GraphFehler | \RuntimeException $fehler ) {
-			$this->protokoll->schreiben(
-				array(
-					'status'    => MailProtokoll::FEHLER,
-					'verfahren' => 'sendMail',
-					'dauer_ms'  => (int) round( ( microtime( true ) - $start ) * 1000 ),
-					'meldung'   => sprintf( 'Erneuter Versand von Eintrag %d: ', $id ) . $fehler->getMessage(),
-				) + $eintrag
-			);
-			return $fehler->getMessage();
+			$graph_fehler = wp_specialchars_decode( $fehler->getMessage(), ENT_QUOTES );
+		}
+		if ( '' !== $graph_fehler ) {
+			// Ausweichweg: auch beim Senden von Hand SMTP versuchen, wenn Graph scheitert oder aus ist.
+			$smtp = $this->smtp->aktiv() ? $this->smtp->senden( $daten ) : '';
+			if ( true !== $smtp ) {
+				$text = $graph_fehler . ( '' !== $smtp ? "\n" . $smtp : '' );
+				$this->protokoll->schreiben(
+					array(
+						'status'    => MailProtokoll::FEHLER,
+						'verfahren' => $graph ? 'sendMail' : 'smtp',
+						'dauer_ms'  => (int) round( ( microtime( true ) - $start ) * 1000 ),
+						'meldung'   => sprintf( 'Erneuter Versand von Eintrag %d: ', $id ) . $text,
+					) + $eintrag
+				);
+				return $text;
+			}
+			$eintrag['verfahren'] = 'smtp';
+			$eintrag['absender']  = $this->smtp->absender();
+			$meldung              = sprintf( 'Erneut gesendet per SMTP (Eintrag %d). Graph: %s', $id, $graph_fehler );
 		}
 		$neu = $this->protokoll->schreiben(
 			array(
 				'status'   => MailProtokoll::GESENDET,
 				'dauer_ms' => (int) round( ( microtime( true ) - $start ) * 1000 ),
-				'meldung'  => sprintf( 'Erneut gesendet (Eintrag %d).', $id ),
+				'meldung'  => $meldung,
 			) + $eintrag
 		);
 		$this->protokoll->ablage_loeschen( $id, sprintf( 'Erneut gesendet am %s UTC (Eintrag %d).', gmdate( 'Y-m-d H:i:s' ), $neu ) );

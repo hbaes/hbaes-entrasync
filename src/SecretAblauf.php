@@ -277,10 +277,10 @@ final class SecretAblauf {
 		}
 		$zeilen[] = __( 'So wird es erneuert:', 'hbaes-azuresync' ) . "\n"
 			. __( '1. In Microsoft Entra ID unter „App-Registrierungen“ die App öffnen, dann „Zertifikate & Geheimnisse“ → „Neuer geheimer Clientschlüssel“.', 'hbaes-azuresync' ) . "\n"
-			. __( '2. Den neuen Wert in wp-config.php (HBAES_AZURESYNC_CLIENT_SECRET) bzw. auf dem Tab „Konfiguration“ eintragen.', 'hbaes-azuresync' ) . "\n"
+			. __( '2. Den neuen Wert in wp-config.php (HBAES_AZURESYNC_CLIENT_SECRET) bzw. auf dem Tab „Entra ID“ eintragen.', 'hbaes-azuresync' ) . "\n"
 			. __( '3. Das alte Secret in Entra ID löschen.', 'hbaes-azuresync' );
 		$zeilen[] = __( 'Einstellungen:', 'hbaes-azuresync' ) . ' ' . admin_url( 'options-general.php?page=hbaes-azuresync&tab=konfiguration' );
-		$zeilen[] = __( 'Diese Erinnerung kommt täglich, bis ein neues Secret eingetragen ist. Abschalten lässt sie sich auf dem Tab „Konfiguration“.', 'hbaes-azuresync' );
+		$zeilen[] = __( 'Diese Erinnerung kommt täglich, bis ein neues Secret eingetragen ist. Abschalten lässt sie sich auf dem Tab „Entra ID“.', 'hbaes-azuresync' );
 
 		if ( ! wp_mail( $an, $betreff, implode( "\n\n", $zeilen ) ) ) {
 			return array();

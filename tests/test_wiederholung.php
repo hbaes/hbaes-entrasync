@@ -225,6 +225,37 @@ az_pruefen( is_string( $fehler ) && str_contains( $fehler, 'Alle Zertifikate akz
 $GLOBALS['az_einstellungen']['smtp_host'] = 'smtp.example.test';
 $GLOBALS['az_einstellungen']['smtp_port'] = 465;
 
+// Erneut senden von Hand: Graph scheitert → SMTP.
+$GLOBALS['az_einstellungen']['smtp_verschluesselung'] = 'tls';
+$GLOBALS['az_fehler']                                 = array( '#/sendMail$#' => 404 );
+$GLOBALS['az_einstellungen']['smtp_aktiv']            = false;
+wp_mail( $an, 'AZTEST Von Hand', 'Text' );
+$id_h                                      = (int) $protokoll->letzte( 1 )[0]->id;
+$GLOBALS['az_einstellungen']['smtp_aktiv'] = true;
+$GLOBALS['az_smtp']                        = array();
+az_pruefen( true === $versand->erneut_senden( $id_h ) && 1 === count( $GLOBALS['az_smtp'] ), 'Erneut senden: Graph 404, per SMTP zugestellt' );
+$t = $protokoll->letzte( 1 )[0];
+az_pruefen( 'erneut' === $t->ausloeser && MailProtokoll::GESENDET === $t->status && 'smtp' === $t->verfahren && 'aztest-smtp@example.test' === $t->absender && str_contains( (string) $t->meldung, 'per SMTP' ), 'Erneut senden per SMTP im Protokoll' );
+az_pruefen( null === az_zeile( $id_h )->inhalt, 'Erneut senden per SMTP: Inhalt gelöscht' );
+
+// Graph und SMTP scheitern: Mail bleibt gespeichert, beide Fehler.
+$GLOBALS['az_einstellungen']['smtp_aktiv'] = false;
+wp_mail( $an, 'AZTEST Von Hand 2', 'Text' );
+$GLOBALS['az_einstellungen']['smtp_aktiv'] = true;
+$id_h2                                     = (int) $protokoll->letzte( 1 )[0]->id;
+$GLOBALS['az_smtp_ergebnis']               = 'SMTP: abgelehnt';
+$fehler                                    = $versand->erneut_senden( $id_h2 );
+$GLOBALS['az_smtp_ergebnis']               = true;
+az_pruefen( is_string( $fehler ) && str_contains( $fehler, 'AZTEST-Fehler' ), 'Erneut senden: Graph-Fehler gemeldet' );
+az_pruefen( str_contains( (string) $fehler, 'SMTP: abgelehnt' ) && null !== az_zeile( $id_h2 )->inhalt, 'Erneut senden: SMTP-Fehler gemeldet, Mail bleibt gespeichert' );
+$GLOBALS['az_fehler'] = array();
+
+// Graph aus, nur SMTP: erneut senden geht trotzdem.
+$GLOBALS['az_einstellungen']['mail_aktiv'] = false;
+$GLOBALS['az_mails']                       = array();
+az_pruefen( true === $versand->erneut_senden( $id_h2 ) && array() === $GLOBALS['az_mails'], 'Graph aus: erneut senden nur per SMTP' );
+$GLOBALS['az_einstellungen']['mail_aktiv'] = true;
+
 // SMTP-Testmail ohne Graph, mit Protokoll.
 $GLOBALS['az_smtp']  = array();
 $GLOBALS['az_mails'] = array();

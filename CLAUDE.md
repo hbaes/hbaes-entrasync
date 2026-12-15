@@ -57,7 +57,7 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   Deinstallation sperrt `deaktivierte_sperren()` übrige deaktivierte Benutzer, weil die Anmeldesperre wegfällt.
 - Neue Benutzer und Profiländerungen verschicken keine E-Mails.
 - Ablauf des Client-Secrets (`SecretAblauf`): Die Warnung bei `admin_notices` liest nur den Transient (`ablauf( false )`),
-  nie Graph bei jedem Seitenaufruf. Abgefragt wird täglich im Aufräum-Cron und auf dem Tab *Konfiguration*. Das
+  nie Graph bei jedem Seitenaufruf. Abgefragt wird täglich im Aufräum-Cron und auf dem Tab *Entra ID*. Das
   verwendete Secret wird nur über die ersten drei Zeichen (`hint`) erkannt, das Secret selbst nie ausgeben oder
   speichern. Tests bilden den Hinweis aus `client_secret()` (auf dieser Site kommt es aus der Konstante). Die Erinnerungsmail
   (`erinnern()`) läuft im Aufräum-Cron, Merker `hbaes_azuresync_secret_erinnert`: `test_secret.php` sichert ihn und

@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.20.1, Schema-Version 6. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 1.20.2, Schema-Version 6. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -75,9 +75,9 @@ PSR-4 unter `src/`, Namespace `Hbaes\AzureSync\`. Eigener Autoloader in `src/aut
 | `GraphMailer` | Unterklasse von `WP_PHPMailer` (ab WordPress 6.8). `postSend()` ruft `Mailversand::senden()` statt `mail()`/SMTP |
 | `Tresor` | Verschlüsselung gespeicherter Daten mit AES-256-GCM (OpenSSL), vorher komprimiert. Schlüssel aus `HBAES_AZURESYNC_SCHLUESSEL`, sonst aus den Salts (`wp_salt( 'auth' )`, `wp_salt( 'secure_auth' )`) abgeleitet. Format `v1:` + Base64 (IV, Tag, Chiffre) |
 | `SmtpVersand` | SMTP als Ausweichweg: eigene PHPMailer-Instanz (ohne `phpmailer_init`) aus dem gespeicherten Inhalt, Server, Port, STARTTLS/SSL/keine, Anmeldung. Passwort aus `HBAES_AZURESYNC_SMTP_PASSWORT` oder verschlüsselt (`Tresor`) aus der Option. Filter `hbaes_azuresync_smtp_versand` vor dem Verbindungsaufbau |
-| `Admin\Ueber` | Abschnitt „Über Azure-Sync“ (Version, Autor, Quellcode, Voraussetzungen, Lizenz aus dem Plugin-Kopf, Funktionen) am Ende des Tabs *Konfiguration* |
+| `Admin\Ueber` | Abschnitt „Über Azure-Sync“ (Version, Autor, Quellcode, Voraussetzungen, Lizenz aus dem Plugin-Kopf, Funktionen) als eigener Tab *Über* (ab 1.20.2) |
 | `Admin\NichtZugestellt` | Tab *Nicht zugestellt*: Liste, Popup (`<dialog>`) mit der Ansicht (`admin-post.php`, iframe), Erneut senden, Verwerfen |
-| `Admin\Einstellungsseite` | *Einstellungen → Azure-Sync* mit den Tabs Konfiguration, Synchronisierung (Formular über die Settings API, Buttons), E-Mail (Versand, Testmail), Protokoll und Mail-Protokoll. Wird nur bei `is_admin()` geladen |
+| `Admin\Einstellungsseite` | *Einstellungen → Azure-Sync* mit den Tabs Entra ID (Schlüssel `konfiguration`), SSO, Synchronisierung (Formulare über die Settings API, Buttons), E-Mail (Versand, Testmail), Protokoll, Mail-Protokoll, Nicht zugestellt und Über. Statusübersicht über den Tabs. Wird nur bei `is_admin()` geladen |
 
 ## Ablauf eines Abgleichs
 
@@ -317,7 +317,7 @@ Nur wenn `sso_aktiv` an ist und die Zugangsdaten vollständig sind. Die Passwort
 Fehler führen zurück auf `wp-login.php?azuresync_fehler=<code>` mit einem festen Text (`sso_status`, `sso_microsoft`,
 `sso_token`, `sso_kein_konto`, `sso_deaktiviert`, `sso_nicht_verfuegbar`). Texte von Microsoft werden nie angezeigt.
 
-Einrichtung in Entra ID: Redirect-URI und Redirect-URI nach Abmeldung (beide auf dem Tab *Konfiguration*) unter
+Einrichtung in Entra ID: Redirect-URI und Redirect-URI nach Abmeldung (beide auf dem Tab *SSO*) unter
 *Authentifizierung → Web* eintragen, die Front-Channel-Logout-URL im Feld dafür (nur HTTPS). Delegierte Berechtigungen
 `openid`, `profile`, `email` (Standard, ohne Administratorzustimmung).
 
@@ -363,7 +363,8 @@ Applications als Exchange-Rolle nur für das Absenderpostfach (nicht in Entra ID
    (`admin-post.php?action=hbaes_azuresync_mail_ansehen`, Nonce, `manage_options`) ist ein eigenes Dokument im iframe
    des Popups mit strenger Content-Security-Policy, der HTML-Inhalt steht darin in einem iframe mit `sandbox=""`
    (keine Skripte, keine Formulare), eingebettete Bilder werden zu `data:`-URLs, externe Bilder nicht geladen.
-   `erneut_senden()` schickt die gespeicherte Nachricht vom aktuellen Postfach (`sendMail` bzw. Upload-Session), schreibt
+   `erneut_senden()` schickt die gespeicherte Nachricht vom aktuellen Postfach (`sendMail` bzw. Upload-Session, scheitert
+   Graph oder ist er aus, per SMTP, wenn eingerichtet), schreibt
    einen Eintrag mit Auslöser `erneut` und löscht bei Erfolg den Inhalt (Vermerk in der Meldung des alten Eintrags).
    `verwerfen()` löscht nur den Inhalt. Der tägliche Aufräum-Cron löscht Inhalte älter als 30 Tage
    (`MailProtokoll::ABLAGE_TAGE`), die Einträge bleiben 3 Monate.

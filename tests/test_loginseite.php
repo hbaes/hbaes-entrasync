@@ -94,14 +94,14 @@ if ( $bilder ) {
 	az_pruefen( ! str_contains( $login->css(), 'url("' . esc_url( (string) wp_get_attachment_image_url( $bild, 'full' ) ) ), 'Ungültiges Bild: nur die Farbe' );
 	$w = $plugin->einstellungen->bereinigen(
 		array(
-			'_tab'                  => 'konfiguration',
+			'_tab'                  => 'sso',
 			'login_hintergrundbild' => (string) $bild,
 		)
 	);
 	az_pruefen(
 		$bild === $w['login_hintergrundbild'] && 0 === $plugin->einstellungen->bereinigen(
 			array(
-				'_tab'                  => 'konfiguration',
+				'_tab'                  => 'sso',
 				'login_hintergrundbild' => '999999999',
 			)
 		)['login_hintergrundbild'],
@@ -116,7 +116,7 @@ if ( $bilder ) {
 // Bereinigung.
 $w = $plugin->einstellungen->bereinigen(
 	array(
-		'_tab'              => 'konfiguration',
+		'_tab'              => 'sso',
 		'login_logo'        => '1',
 		'login_hintergrund' => '#ABCDEF',
 		'login_akzent'      => 'rot',

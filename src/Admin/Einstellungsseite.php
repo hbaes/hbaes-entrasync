@@ -250,12 +250,14 @@ final class Einstellungsseite {
 			return;
 		}
 		$tabs = array(
-			'konfiguration'    => __( 'Konfiguration', 'hbaes-azuresync' ),
+			'konfiguration'    => __( 'Entra ID', 'hbaes-azuresync' ),
+			'sso'              => __( 'SSO', 'hbaes-azuresync' ),
 			'synchronisierung' => __( 'Synchronisierung', 'hbaes-azuresync' ),
 			'mail'             => __( 'E-Mail', 'hbaes-azuresync' ),
 			'protokoll'        => __( 'Protokoll', 'hbaes-azuresync' ),
 			'mailprotokoll'    => __( 'Mail-Protokoll', 'hbaes-azuresync' ),
 			'nichtzugestellt'  => $this->nichtzugestellt->tab_titel(),
+			'ueber'            => __( 'Über', 'hbaes-azuresync' ),
 		);
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nur Anzeige.
 		$tab = sanitize_key( wp_unslash( $_GET['tab'] ?? '' ) );
@@ -278,10 +280,12 @@ final class Einstellungsseite {
 			<?php
 			match ( $tab ) {
 				'konfiguration'    => $this->tab_konfiguration(),
+				'sso'              => $this->tab_sso(),
 				'synchronisierung' => $this->tab_synchronisierung(),
 				'mail'             => $this->tab_mail(),
 				'mailprotokoll'    => $this->tab_mailprotokoll(),
 				'nichtzugestellt'  => $this->nichtzugestellt->tab(),
+				'ueber'            => Ueber::anzeigen(),
 				default            => $this->tab_protokoll(),
 			};
 		?>
@@ -318,7 +322,7 @@ final class Einstellungsseite {
 	}
 
 	/**
-	 * Tab „Konfiguration“: Zugangsdaten der App-Registrierung.
+	 * Tab „Entra ID“ (Schlüssel konfiguration): Zugangsdaten der App-Registrierung, Ablauf des Secrets, Erinnerung.
 	 *
 	 * @return void
 	 */
@@ -381,7 +385,30 @@ final class Einstellungsseite {
 				</tr>
 			</table>
 			</div>
+			<?php submit_button(); ?>
+		</form>
+		<?php
+	}
 
+	/**
+	 * Tab „SSO“: Anmeldung mit Microsoft, Abmeldung und Gestaltung der Anmeldeseite.
+	 *
+	 * @return void
+	 */
+	private function tab_sso(): void {
+		$werte = $this->einstellungen->alle();
+		$name  = Einstellungen::OPTION;
+		?>
+		<p>
+			<?php esc_html_e( 'Anmeldung mit dem Microsoft-Konto (OpenID Connect) über dieselbe App-Registrierung wie auf dem Tab „Entra ID“. Benötigt die delegierten Berechtigungen openid, profile und email.', 'hbaes-azuresync' ); ?>
+		</p>
+		<?php if ( ! $this->einstellungen->vollstaendig() ) : ?>
+			<div class="notice notice-warning inline"><p>
+				<?php esc_html_e( 'Die Zugangsdaten sind unvollständig.', 'hbaes-azuresync' ); ?>
+				<a href="<?php echo esc_url( self::url( 'konfiguration' ) ); ?>"><?php esc_html_e( 'Zu Entra ID', 'hbaes-azuresync' ); ?></a>
+			</p></div>
+		<?php endif; ?>
+		<?php $this->formular_beginn( 'sso' ); ?>
 			<div class="hbaes-azuresync-karte">
 			<h2><?php esc_html_e( 'Anmeldung mit Microsoft (SSO)', 'hbaes-azuresync' ); ?></h2>
 			<table class="form-table" role="presentation">
@@ -474,11 +501,10 @@ final class Einstellungsseite {
 			<?php submit_button(); ?>
 		</form>
 		<?php
-		Ueber::anzeigen();
 	}
 
 	/**
-	 * Ablauf des Client-Secrets auf dem Tab „Konfiguration“: verwendetes Secret mit Resttagen (farbig ab der Warnschwelle),
+	 * Ablauf des Client-Secrets auf dem Tab „Entra ID“: verwendetes Secret mit Resttagen (farbig ab der Warnschwelle),
 	 * weitere Secrets der App, Fehler und Link „Jetzt prüfen“.
 	 *
 	 * @return void
@@ -580,7 +606,7 @@ final class Einstellungsseite {
 		<?php if ( ! $this->einstellungen->vollstaendig() ) : ?>
 			<div class="notice notice-warning inline"><p>
 				<?php esc_html_e( 'Die Zugangsdaten sind unvollständig.', 'hbaes-azuresync' ); ?>
-				<a href="<?php echo esc_url( self::url( 'konfiguration' ) ); ?>"><?php esc_html_e( 'Zur Konfiguration', 'hbaes-azuresync' ); ?></a>
+				<a href="<?php echo esc_url( self::url( 'konfiguration' ) ); ?>"><?php esc_html_e( 'Zu Entra ID', 'hbaes-azuresync' ); ?></a>
 			</p></div>
 		<?php endif; ?>
 

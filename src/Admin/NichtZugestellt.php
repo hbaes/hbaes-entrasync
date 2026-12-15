@@ -9,6 +9,7 @@ namespace Hbaes\AzureSync\Admin;
 
 use Hbaes\AzureSync\MailProtokoll;
 use Hbaes\AzureSync\Mailversand;
+use Hbaes\AzureSync\Plugin;
 use Hbaes\AzureSync\Tresor;
 
 // Direkten Aufruf der Datei verhindern.
@@ -193,7 +194,7 @@ final class NichtZugestellt {
 			echo '<p>' . esc_html__( 'Keine nicht zugestellten Mails.', 'hbaes-azuresync' ) . '</p>';
 			return;
 		}
-		$aktiv = $this->mailversand->aktiv();
+		$aktiv = $this->mailversand->aktiv() || Plugin::instanz()->smtp->aktiv();
 		?>
 		<table class="widefat striped hbaes-azuresync-nichtzugestellt">
 			<thead>

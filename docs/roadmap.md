@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.20.1.
+Stand: Version 1.20.2.
 
 ## Erledigt
 
@@ -224,6 +224,13 @@ Stand: Version 1.20.1.
 - [x] SMTP: „Alle Zertifikate akzeptieren“, Hinweis bei Verbindungsfehlern mit TLS
 - [x] Fehlertexte im Protokoll ohne doppelte HTML-Maskierung
 - [x] Tests (`test_wiederholung.php`), mit dem echten SMTP-Server geprüft (Verbindung und Anmeldung, ohne Versand)
+
+### 1.20.2 – Erneut senden per SMTP
+
+- [x] „Erneut senden“ nutzt den SMTP-Ausweichweg, wenn Graph scheitert oder aus ist
+- [x] „Über Azure-Sync“ als eigener Tab
+- [x] Tab *Konfiguration* geteilt in *Entra ID* und *SSO*
+- [x] Tests (`test_wiederholung.php`)
 
 ## Offen
 
