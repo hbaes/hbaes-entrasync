@@ -7,6 +7,7 @@
 
 // phpcs:disable WordPress.WP.AlternativeFunctions, WordPress.PHP.DiscouragedPHPFunctions -- Testdateien und Anhänge prüfen.
 
+use Hbaes\AzureSync\Einstellungen;
 use Hbaes\AzureSync\GraphClient;
 use Hbaes\AzureSync\GraphMailer;
 use Hbaes\AzureSync\MailProtokoll;
@@ -120,6 +121,30 @@ $GLOBALS['az_mails'] = array();
 wp_mail( $an, 'Reply', 'Text', array( 'From: aztest_besucher@example.test', 'Reply-To: aztest_antwort@example.test' ) );
 $m = $GLOBALS['az_mails'][0]['daten']['message'] ?? array();
 az_pruefen( 1 === count( $m['replyTo'] ?? array() ) && 'aztest_antwort@example.test' === $m['replyTo'][0]['emailAddress']['address'], 'Vorhandenes Reply-To bleibt' );
+
+// Immer CC und BCC: ergänzt, ohne doppelte Empfänger.
+az_pruefen(
+	array( 'aztest_archiv@example.test', 'aztest_zwei@example.test' ) === Einstellungen::adressen_bereinigen( "AZTEST_Archiv@example.test; keine-adresse\naztest_zwei@example.test, aztest_archiv@example.test" ),
+	'Adressliste: getrennt, klein, ungültige und doppelte verworfen'
+);
+az_pruefen( Einstellungen::MAX_IMMER_ADRESSEN === count( Einstellungen::adressen_bereinigen( implode( ',', array_map( static fn( $i ) => "aztest_$i@example.test", range( 1, 30 ) ) ) ) ), 'Adressliste: höchstens MAX_IMMER_ADRESSEN' );
+$GLOBALS['az_einstellungen']['mail_immer_cc']  = array( 'aztest_archiv@example.test', 'aztest_cc@example.test' );
+$GLOBALS['az_einstellungen']['mail_immer_bcc'] = array( 'aztest_revision@example.test', 'aztest_empfaenger@example.test' );
+$GLOBALS['az_mails']                           = array();
+$ok = wp_mail( $an, 'Immer Kopie', 'Text', array( 'Cc: aztest_cc@example.test' ) );
+$m  = $GLOBALS['az_mails'][0]['daten']['message'] ?? array();
+$cc = array_map( static fn( $e ) => $e['emailAddress']['address'], $m['ccRecipients'] ?? array() );
+$bc = array_map( static fn( $e ) => $e['emailAddress']['address'], $m['bccRecipients'] ?? array() );
+az_pruefen( $ok && array( 'aztest_cc@example.test', 'aztest_archiv@example.test' ) === $cc, 'Immer CC ergänzt, vorhandenes Cc nicht doppelt' );
+az_pruefen( array( 'aztest_revision@example.test' ) === $bc, 'Immer BCC ergänzt, Empfänger (To) nicht zusätzlich als Bcc' );
+$zeile = az_mailprotokoll();
+az_pruefen( $zeile && str_contains( $zeile->empfaenger, 'Cc: aztest_archiv@example.test' ) && str_contains( $zeile->empfaenger, 'Bcc: aztest_revision@example.test' ), 'Mail-Protokoll nennt Immer CC und BCC' );
+$GLOBALS['az_mails'] = array();
+wp_mail( $an, 'Zweite Mail', 'Text' );
+$m = $GLOBALS['az_mails'][0]['daten']['message'] ?? array();
+az_pruefen( 2 === count( $m['ccRecipients'] ?? array() ) && 1 === count( $m['bccRecipients'] ?? array() ), 'Nächste Mail: Kopien wieder genau einmal' );
+$GLOBALS['az_einstellungen']['mail_immer_cc']  = array();
+$GLOBALS['az_einstellungen']['mail_immer_bcc'] = array();
 
 // Große Anhänge (über 3 MB): Entwurf, kleiner Anhang direkt, großer per Upload-Session in Teilen, dann senden.
 $gross = trailingslashit( get_temp_dir() ) . 'aztest-gross.bin';

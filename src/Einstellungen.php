@@ -52,6 +52,8 @@ final class Einstellungen {
 		'mail_aktiv'               => false,
 		'mail_absender'            => '',
 		'mail_gesendete_speichern' => true,
+		'mail_immer_cc'            => array(),
+		'mail_immer_bcc'           => array(),
 	);
 
 	/** Höchstwert für foto_intervall_stunden (eine Woche). */
@@ -63,6 +65,9 @@ final class Einstellungen {
 
 	/** Höchstzahl der Zeilen in der Rollenzuordnung. */
 	public const ROLLENZUORDNUNG_MAX = 200;
+
+	/** Höchstzahl Adressen je Liste „Immer CC“ bzw. „Immer BCC“. */
+	public const MAX_IMMER_ADRESSEN = 20;
 
 	/** Felder je Tab der Einstellungsseite (bereinigen() übernimmt nur die Felder des abgeschickten Tabs). */
 	public const TABS = array(
@@ -87,7 +92,7 @@ final class Einstellungen {
 			'gruppen_whitelist',
 			'gruppen_blacklist',
 		),
-		'mail'             => array( 'mail_aktiv', 'mail_absender', 'mail_gesendete_speichern' ),
+		'mail'             => array( 'mail_aktiv', 'mail_absender', 'mail_gesendete_speichern', 'mail_immer_cc', 'mail_immer_bcc' ),
 	);
 
 	/**
@@ -224,6 +229,8 @@ final class Einstellungen {
 			'mail_aktiv'               => ! empty( $eingabe['mail_aktiv'] ),
 			'mail_absender'            => strtolower( (string) sanitize_email( (string) ( $eingabe['mail_absender'] ?? '' ) ) ),
 			'mail_gesendete_speichern' => ! empty( $eingabe['mail_gesendete_speichern'] ),
+			'mail_immer_cc'            => in_array( 'mail_immer_cc', $felder, true ) ? self::adressen_bereinigen( $eingabe['mail_immer_cc'] ?? '', __( 'Immer CC', 'hbaes-azuresync' ) ) : array(),
+			'mail_immer_bcc'           => in_array( 'mail_immer_bcc', $felder, true ) ? self::adressen_bereinigen( $eingabe['mail_immer_bcc'] ?? '', __( 'Immer BCC', 'hbaes-azuresync' ) ) : array(),
 		);
 
 		// Nur die Felder des Tabs übernehmen, den Rest aus dem gespeicherten Stand.
@@ -232,6 +239,43 @@ final class Einstellungen {
 			$ergebnis[ $schluessel ] = in_array( $schluessel, $felder, true ) ? $neu[ $schluessel ] : $alt[ $schluessel ];
 		}
 		return $ergebnis;
+	}
+
+	/**
+	 * Adressliste (Immer CC/BCC): getrennt durch Komma, Semikolon, Leerzeichen oder Zeilenumbruch. Gültige Adressen klein
+	 * und ohne Duplikate, höchstens MAX_IMMER_ADRESSEN. Ungültige werden verworfen und gemeldet.
+	 *
+	 * @param mixed  $eingabe Text oder Array.
+	 * @param string $feld    Bezeichnung für die Meldung.
+	 * @return string[]
+	 */
+	public static function adressen_bereinigen( mixed $eingabe, string $feld = '' ): array {
+		$text      = is_array( $eingabe ) ? implode( ',', array_map( 'strval', $eingabe ) ) : (string) $eingabe;
+		$teile     = preg_split( '/[\s,;]+/', $text, -1, PREG_SPLIT_NO_EMPTY );
+		$liste     = array();
+		$verworfen = array();
+		foreach ( (array) $teile as $teil ) {
+			$adresse = strtolower( (string) sanitize_email( (string) $teil ) );
+			if ( '' === $adresse || ! is_email( $adresse ) ) {
+				$verworfen[] = sanitize_text_field( (string) $teil );
+				continue;
+			}
+			$liste[ $adresse ] = $adresse;
+		}
+		$liste = array_slice( array_values( $liste ), 0, self::MAX_IMMER_ADRESSEN );
+		if ( $verworfen && '' !== $feld && function_exists( 'add_settings_error' ) ) {
+			add_settings_error(
+				self::OPTION,
+				'hbaes_azuresync_' . sanitize_key( $feld ),
+				sprintf(
+					/* translators: 1: Feld (Immer CC/BCC), 2: verworfene Einträge */
+					__( '%1$s: ungültige Adressen verworfen: %2$s', 'hbaes-azuresync' ),
+					$feld,
+					implode( ', ', $verworfen )
+				)
+			);
+		}
+		return $liste;
 	}
 
 	/**

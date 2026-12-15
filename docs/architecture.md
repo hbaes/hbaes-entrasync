@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.11.0, Schema-Version 4. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 1.12.0, Schema-Version 4. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -327,19 +327,22 @@ Applications als Exchange-Rolle nur für das Absenderpostfach (nicht in Entra ID
 3. **Absender:** `from` ist immer das Postfach. Name: `FromName`, aus „WordPress“ wird der Seitentitel (Exchange kann den
    Anzeigenamen des Postfachs verwenden). Weicht die From-Adresse vom Postfach ab und ist nicht der Standard
    `wordpress@…`, wird sie zum `replyTo`, sofern keins gesetzt ist.
-4. **Inhalt:** `contentType` `HTML` bei `text/html`, sonst `Text`. To, Cc, Bcc und Reply-To aus PHPMailer. Eigene Header
+4. **Immer CC/BCC:** Vor dem Bau der Nachricht ergänzt `Mailversand::immer_kopie()` die Adressen aus `mail_immer_cc`
+   bzw. `mail_immer_bcc` über `addCC()`/`addBCC()`. PHPMailer überspringt Adressen, die schon Empfänger sind (To, Cc,
+   Bcc). Die Kopien gelten für beide Verfahren und stehen im Mail-Protokoll.
+5. **Inhalt:** `contentType` `HTML` bei `text/html`, sonst `Text`. To, Cc, Bcc und Reply-To aus PHPMailer. Eigene Header
    nur mit Präfix `X-` (`internetMessageHeaders`, Vorgabe von Graph). Anhänge als `fileAttachment`, eingebettete Bilder
    mit `isInline` und `contentId`. Bis 3 MB zusammen (`MAX_ANHAENGE_BYTES`, Graph lehnt Anfragen über 4 MB ab) in einer
    `sendMail`-Anfrage.
-5. **Große Anhänge** (über 3 MB, zusammen höchstens 150 MB, `MAX_GESAMT_BYTES`), `GraphClient::mail_mit_upload_senden()`:
+6. **Große Anhänge** (über 3 MB, zusammen höchstens 150 MB, `MAX_GESAMT_BYTES`), `GraphClient::mail_mit_upload_senden()`:
    Entwurf `POST /users/{postfach}/messages` ohne Anhänge, Anhänge unter 3 MB direkt
    (`POST /messages/{id}/attachments`), größere per `POST …/attachments/createUploadSession` und `PUT` in Teilen zu
    3,2 MB (`UPLOAD_TEIL`, Vielfaches von 320 KiB, mit `Content-Range`, ohne Token an die vorab berechtigte `uploadUrl`),
    dann `POST /messages/{id}/send`. Scheitert ein Schritt, wird der Entwurf gelöscht (`DELETE /messages/{id}`). Diese
    Mails liegen immer in *Gesendete Elemente*.
-6. **Fehler:** `GraphFehler` oder zu große bzw. unlesbare Anhänge werden zu einer `PHPMailer\Exception`. `wp_mail()`
+7. **Fehler:** `GraphFehler` oder zu große bzw. unlesbare Anhänge werden zu einer `PHPMailer\Exception`. `wp_mail()`
    liefert dann `false` und löst `wp_mail_failed` aus. Kein Rückfall auf `mail()`.
-7. **Mail-Protokoll:** Jede Mail bekommt einen Eintrag in `hbaes_azuresync_mail_protokoll` (Status `gesendet` oder
+8. **Mail-Protokoll:** Jede Mail bekommt einen Eintrag in `hbaes_azuresync_mail_protokoll` (Status `gesendet` oder
    `fehler`, Verfahren `sendMail` oder `upload`, Empfänger, Betreff, Zahl und Größe der Anhänge, Dauer, Fehlertext), nie
    den Inhalt. Fehler vor dem Versand (z. B. ungültige Adresse) kommen über `wp_mail_failed` dazu („Vor dem Versand: …“),
    wenn der Versand über Graph aktiv ist. Die Testmail hat den Auslöser `test`, sonst `wp_mail`.

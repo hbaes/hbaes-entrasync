@@ -638,6 +638,27 @@ final class Einstellungsseite {
 							<?php esc_html_e( 'Gesendete E-Mails im Ordner „Gesendete Elemente“ des Postfachs ablegen', 'hbaes-azuresync' ); ?></label>
 					</td>
 				</tr>
+				<tr>
+					<th scope="row"><label for="hbaes-azuresync-mail-immer-cc"><?php esc_html_e( 'Immer CC', 'hbaes-azuresync' ); ?></label></th>
+					<td>
+						<input type="text" class="large-text" id="hbaes-azuresync-mail-immer-cc" name="<?php echo esc_attr( $name ); ?>[mail_immer_cc]" value="<?php echo esc_attr( implode( ', ', (array) $werte['mail_immer_cc'] ) ); ?>" placeholder="archiv@firma.de">
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="hbaes-azuresync-mail-immer-bcc"><?php esc_html_e( 'Immer BCC', 'hbaes-azuresync' ); ?></label></th>
+					<td>
+						<input type="text" class="large-text" id="hbaes-azuresync-mail-immer-bcc" name="<?php echo esc_attr( $name ); ?>[mail_immer_bcc]" value="<?php echo esc_attr( implode( ', ', (array) $werte['mail_immer_bcc'] ) ); ?>">
+						<p class="description">
+							<?php
+							printf(
+								/* translators: %d: Höchstzahl Adressen */
+								esc_html__( 'Diese Adressen bekommen jede Mail über Graph zusätzlich als Kopie bzw. Blindkopie, auch die Testmail. Mehrere Adressen mit Komma trennen, höchstens %d je Feld. Ist eine Adresse schon Empfänger der Mail, wird sie nicht doppelt eingetragen.', 'hbaes-azuresync' ),
+								(int) Einstellungen::MAX_IMMER_ADRESSEN
+							);
+							?>
+						</p>
+					</td>
+				</tr>
 			</table>
 			<?php submit_button(); ?>
 		</form>

@@ -145,6 +145,7 @@ final class Mailversand {
 	public function senden( \PHPMailer\PHPMailer\PHPMailer $mailer ): void {
 		$postfach = strtolower( (string) $this->einstellungen->wert( 'mail_absender' ) );
 		$start    = microtime( true );
+		$this->immer_kopie( $mailer );
 		// Ab hier schreibt senden() selbst ins Protokoll (Erfolg und Fehler).
 		$this->protokolliert = true;
 		$eintrag             = array(
@@ -186,6 +187,22 @@ final class Mailversand {
 				'meldung'  => 'upload' === $eintrag['verfahren'] ? 'Entwurf mit Upload-Session, liegt in „Gesendete Elemente“.' : '',
 			) + $eintrag
 		);
+	}
+
+	/**
+	 * Ergänzt die Adressen aus „Immer CC“ und „Immer BCC“. PHPMailer überspringt Adressen, die schon Empfänger sind
+	 * (To, Cc oder Bcc), es gibt also keine doppelten Zustellungen.
+	 *
+	 * @param \PHPMailer\PHPMailer\PHPMailer $mailer Befüllte Instanz.
+	 * @return void
+	 */
+	private function immer_kopie( \PHPMailer\PHPMailer\PHPMailer $mailer ): void {
+		foreach ( (array) $this->einstellungen->wert( 'mail_immer_cc' ) as $adresse ) {
+			$mailer->addCC( (string) $adresse );
+		}
+		foreach ( (array) $this->einstellungen->wert( 'mail_immer_bcc' ) as $adresse ) {
+			$mailer->addBCC( (string) $adresse );
+		}
 	}
 
 	/**

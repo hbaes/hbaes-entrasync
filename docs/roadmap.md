@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.11.0.
+Stand: Version 1.12.0.
 
 ## Erledigt
 
@@ -162,13 +162,19 @@ Stand: Version 1.11.0.
 - [x] `Application.Read.All` in Entra ID erteilt, Ablauf mit dem echten Mandanten gelesen
 - [x] Tests (`test_secret.php`)
 
+### 1.12.0 – Immer CC und BCC
+
+- [x] *Immer CC* und *Immer BCC* für jede Mail über Graph (Tab *E-Mail*), ohne doppelte Empfänger, im Mail-Protokoll
+- [x] Tests (`test_mail.php`)
+
 ## Offen
 
+- [ ] Bezüglich Secret Ablauf. Füge eine Reminder E-Mail hinzu, an die ab 14 Tage vor Ablauf täglich eine Reminder-E-Mail geschickt wird. 7 Tage vor Ablauf an alle Wordpress Administratoren.
+- [ ] Mache das Login Fenster schöner.
 - [ ] Auto-Retry im Mailversand. Solle die Graph API temporäre Fehler liefern, wiederhole den Versand bis zu 5 (Konfigurierbar) mal im Abstand von 1 bis 60 minuten (Konfigurierbar). Frei konfigurierbarer SMTP Fallback wen ndie Graph API nicht senden kann.
 stored login, zugangsdaten encrypted gespeichert.
 - [ ] Nicht sendbare E-Mail in einem eignen Reiter anzeigen und manuellen versand ermöglichen (click). Auch Review der E-Mail. Dazu die E-Mail in einem PopUp Fenster, Layout ähnlich Outlook, anzeigen. Vergleiche funktion in graphmailer.com
 - [ ] Tägliche und Wöchetntliche E-Mail zusammenfassung als Report (konfigurierbar)
-- [ ] Optional einzustellen Always CC and / or Always BCC
 
 
 ### Inbetriebnahme 1.6.0

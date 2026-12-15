@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-15T12:56:26+00:00\n"
+"PO-Revision-Date: 2026-12-15T14:11:49+00:00\n"
 "POT-Creation-Date: 2026-12-15T07:09:09+00:00\n"
 "Project-Id-Version: Azure-Sync 1.7.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-azuresync\n"
@@ -474,182 +474,204 @@ msgstr "Sent Items"
 msgid "Gesendete E-Mails im Ordner „Gesendete Elemente“ des Postfachs ablegen"
 msgstr "Save sent emails in the mailbox’s “Sent Items” folder"
 
-#: src/Admin/Einstellungsseite.php:645
+#: src/Admin/Einstellungsseite.php:642
+#: src/Einstellungen.php:232
+msgid "Immer CC"
+msgstr "Always CC"
+
+#: src/Admin/Einstellungsseite.php:648
+#: src/Einstellungen.php:233
+msgid "Immer BCC"
+msgstr "Always BCC"
+
+#. translators: %d: Höchstzahl Adressen
+#: src/Admin/Einstellungsseite.php:655
+#, php-format
+msgid "Diese Adressen bekommen jede Mail über Graph zusätzlich als Kopie bzw. Blindkopie, auch die Testmail. Mehrere Adressen mit Komma trennen, höchstens %d je Feld. Ist eine Adresse schon Empfänger der Mail, wird sie nicht doppelt eingetragen."
+msgstr "These addresses receive every email sent via Graph as an additional carbon copy or blind carbon copy, including the test email. Separate multiple addresses with commas, at most %d per field. An address that is already a recipient of the email is not added twice."
+
+#: src/Admin/Einstellungsseite.php:666
 msgid "Testmail"
 msgstr "Test email"
 
-#: src/Admin/Einstellungsseite.php:649
-#: src/Admin/Einstellungsseite.php:851
+#: src/Admin/Einstellungsseite.php:670
+#: src/Admin/Einstellungsseite.php:872
 msgid "Empfänger"
 msgstr "Recipient"
 
-#: src/Admin/Einstellungsseite.php:651
+#: src/Admin/Einstellungsseite.php:672
 msgid "Testmail senden"
 msgstr "Send test email"
 
-#: src/Admin/Einstellungsseite.php:653
+#: src/Admin/Einstellungsseite.php:674
 msgid "Erst den Versand einschalten, ein Absenderpostfach eintragen und speichern."
 msgstr "First enable sending, enter a sender mailbox and save."
 
-#: src/Admin/Einstellungsseite.php:681
+#: src/Admin/Einstellungsseite.php:702
 msgid "Entra-Gruppe (Objekt-ID)"
 msgstr "Entra group (object ID)"
 
-#: src/Admin/Einstellungsseite.php:684
+#: src/Admin/Einstellungsseite.php:705
 msgid "(Gruppe nicht in der Liste)"
 msgstr "(group not in the list)"
 
-#: src/Admin/Einstellungsseite.php:686
-#: src/Admin/Einstellungsseite.php:703
+#: src/Admin/Einstellungsseite.php:707
+#: src/Admin/Einstellungsseite.php:724
 #: blocks/profilliste/index.js:172
 msgid "WordPress-Rolle"
 msgstr "WordPress role"
 
-#: src/Admin/Einstellungsseite.php:687
+#: src/Admin/Einstellungsseite.php:708
 msgid "– Rolle wählen –"
 msgstr "– Select role –"
 
-#: src/Admin/Einstellungsseite.php:691
+#: src/Admin/Einstellungsseite.php:712
 msgid "Entfernen"
 msgstr "Remove"
 
-#: src/Admin/Einstellungsseite.php:697
+#: src/Admin/Einstellungsseite.php:718
 msgid "Entra-Gruppe → WordPress-Rolle"
 msgstr "Entra group → WordPress role"
 
-#: src/Admin/Einstellungsseite.php:702
+#: src/Admin/Einstellungsseite.php:723
 #: blocks/profilliste/index.js:179
 msgid "Entra-Gruppe"
 msgstr "Entra group"
 
-#: src/Admin/Einstellungsseite.php:704
+#: src/Admin/Einstellungsseite.php:725
 msgid "Aktion"
 msgstr "Action"
 
-#: src/Admin/Einstellungsseite.php:721
+#: src/Admin/Einstellungsseite.php:742
 msgid "Zeile hinzufügen"
 msgstr "Add row"
 
-#: src/Admin/Einstellungsseite.php:723
+#: src/Admin/Einstellungsseite.php:744
 msgid "Mitglieder einer Gruppe (auch über verschachtelte Gruppen) bekommen die zugeordnete Rolle, beim Austritt wird sie entzogen. Wer keine zugeordnete Rolle hat, bekommt die Standardrolle. Von Hand vergebene andere Rollen, Azure-Rollen und Administratoren bleiben unverändert. Vor dem ersten Abgleich einen Probelauf machen."
 msgstr "Members of a group (including through nested groups) get the mapped role, which is removed when they leave. Users without a mapped role get the default role. Other manually assigned roles, Azure roles and administrators remain unchanged. Do a dry run before the first synchronization."
 
-#: src/Admin/Einstellungsseite.php:726
+#: src/Admin/Einstellungsseite.php:747
 msgid "Die Gruppenliste aus Entra ID ist nicht verfügbar. Die Objekt-ID steht in Entra ID in der Übersicht der Gruppe."
 msgstr "The group list from Entra ID is not available. The object ID is shown in Entra ID on the group’s overview."
 
 #. translators: 1: Anzahl Monate, 2: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:816
+#: src/Admin/Einstellungsseite.php:837
 #, php-format
 msgid "Einträge werden nach %1$d Monaten automatisch gelöscht. Nächstes Aufräumen: %2$s"
 msgstr "Entries are deleted automatically after %1$d months. Next cleanup: %2$s"
 
-#: src/Admin/Einstellungsseite.php:818
+#: src/Admin/Einstellungsseite.php:839
 msgid "nicht geplant"
 msgstr "not scheduled"
 
 #. translators: %d: Anzahl Monate
-#: src/Admin/Einstellungsseite.php:836
+#: src/Admin/Einstellungsseite.php:857
 #, php-format
 msgid "Jede über Microsoft Graph gesendete oder gescheiterte Mail, ohne Inhalt. Einträge werden nach %d Monaten automatisch gelöscht."
 msgstr "Every mail sent or failed via Microsoft Graph, without content. Entries are deleted automatically after %d months."
 
-#: src/Admin/Einstellungsseite.php:842
-#: src/Admin/Einstellungsseite.php:931
+#: src/Admin/Einstellungsseite.php:863
+#: src/Admin/Einstellungsseite.php:952
 msgid "Noch keine Einträge."
 msgstr "No entries yet."
 
-#: src/Admin/Einstellungsseite.php:849
-#: src/Admin/Einstellungsseite.php:938
+#: src/Admin/Einstellungsseite.php:870
+#: src/Admin/Einstellungsseite.php:959
 msgid "Zeitpunkt"
 msgstr "Time"
 
-#: src/Admin/Einstellungsseite.php:850
-#: src/Admin/Einstellungsseite.php:940
+#: src/Admin/Einstellungsseite.php:871
+#: src/Admin/Einstellungsseite.php:961
 msgid "Status"
 msgstr "Status"
 
-#: src/Admin/Einstellungsseite.php:852
+#: src/Admin/Einstellungsseite.php:873
 msgid "Betreff"
 msgstr "Subject"
 
-#: src/Admin/Einstellungsseite.php:853
+#: src/Admin/Einstellungsseite.php:874
 msgid "Anhänge"
 msgstr "Attachments"
 
-#: src/Admin/Einstellungsseite.php:854
+#: src/Admin/Einstellungsseite.php:875
 msgid "Verfahren"
 msgstr "Method"
 
-#: src/Admin/Einstellungsseite.php:855
+#: src/Admin/Einstellungsseite.php:876
 msgid "Dauer"
 msgstr "Duration"
 
-#: src/Admin/Einstellungsseite.php:856
-#: src/Admin/Einstellungsseite.php:947
+#: src/Admin/Einstellungsseite.php:877
+#: src/Admin/Einstellungsseite.php:968
 msgid "Meldung"
 msgstr "Message"
 
-#: src/Admin/Einstellungsseite.php:863
+#: src/Admin/Einstellungsseite.php:884
 msgid "(Testmail)"
 msgstr "(test mail)"
 
-#: src/Admin/Einstellungsseite.php:901
+#: src/Admin/Einstellungsseite.php:922
 msgid "Probelauf (nur Gruppen):"
 msgstr "Dry run (groups only):"
 
-#: src/Admin/Einstellungsseite.php:901
+#: src/Admin/Einstellungsseite.php:922
 msgid "Gruppenabgleich:"
 msgstr "Group synchronization:"
 
-#: src/Admin/Einstellungsseite.php:902
+#: src/Admin/Einstellungsseite.php:923
 msgid "Probelauf:"
 msgstr "Dry run:"
 
-#: src/Admin/Einstellungsseite.php:902
+#: src/Admin/Einstellungsseite.php:923
 msgid "Synchronisierung:"
 msgstr "Synchronization:"
 
 #. translators: 1: angelegt, 2: aktualisiert, 3: deaktiviert, 4: reaktiviert, 5: gelöscht, 6: unverändert
-#: src/Admin/Einstellungsseite.php:907
+#: src/Admin/Einstellungsseite.php:928
 #, php-format
 msgid "%1$d angelegt, %2$d aktualisiert, %3$d deaktiviert, %4$d reaktiviert, %5$d gelöscht, %6$d unverändert."
 msgstr "%1$d created, %2$d updated, %3$d deactivated, %4$d reactivated, %5$d deleted, %6$d unchanged."
 
-#: src/Admin/Einstellungsseite.php:939
+#: src/Admin/Einstellungsseite.php:960
 msgid "Auslöser"
 msgstr "Trigger"
 
-#: src/Admin/Einstellungsseite.php:941
+#: src/Admin/Einstellungsseite.php:962
 msgid "Angelegt"
 msgstr "Created"
 
-#: src/Admin/Einstellungsseite.php:942
+#: src/Admin/Einstellungsseite.php:963
 msgid "Aktualisiert"
 msgstr "Updated"
 
-#: src/Admin/Einstellungsseite.php:943
+#: src/Admin/Einstellungsseite.php:964
 msgid "Deaktiviert"
 msgstr "Deactivated"
 
-#: src/Admin/Einstellungsseite.php:944
+#: src/Admin/Einstellungsseite.php:965
 msgid "Reaktiviert"
 msgstr "Reactivated"
 
-#: src/Admin/Einstellungsseite.php:945
+#: src/Admin/Einstellungsseite.php:966
 msgid "Gelöscht"
 msgstr "Deleted"
 
-#: src/Admin/Einstellungsseite.php:946
+#: src/Admin/Einstellungsseite.php:967
 msgid "Unverändert"
 msgstr "Unchanged"
 
-#: src/Admin/Einstellungsseite.php:955
+#: src/Admin/Einstellungsseite.php:976
 msgid "(Probelauf)"
 msgstr "(dry run)"
 
+#. translators: 1: Feld (Immer CC/BCC), 2: verworfene Einträge
+#: src/Einstellungen.php:272
+#, php-format
+msgid "%1$s: ungültige Adressen verworfen: %2$s"
+msgstr "%1$s: invalid addresses discarded: %2$s"
+
 #. translators: %d: Anzahl Zeilen
-#: src/Einstellungen.php:308
+#: src/Einstellungen.php:352
 #, php-format
 msgid "Rollenzuordnung: %d ungültige Zeile verworfen (die Gruppe muss eine Objekt-ID sein, die Rolle muss existieren, Administrator ist nicht erlaubt)."
 msgid_plural "Rollenzuordnung: %d ungültige Zeilen verworfen (die Gruppe muss eine Objekt-ID sein, die Rolle muss existieren, Administrator ist nicht erlaubt)."
@@ -662,25 +684,25 @@ msgstr[1] "Role mapping: %d invalid rows discarded (the group must be an object 
 msgid "Dieses Konto ist in Microsoft Entra ID deaktiviert."
 msgstr "This account is disabled in Microsoft Entra ID."
 
-#: src/Mailversand.php:339
+#: src/Mailversand.php:356
 msgid "Der Versand über Microsoft Graph ist nicht eingeschaltet oder das Absenderpostfach fehlt."
 msgstr "Sending via Microsoft Graph is not enabled or the sender mailbox is missing."
 
-#: src/Mailversand.php:342
+#: src/Mailversand.php:359
 msgid "Ungültige Empfängeradresse."
 msgstr "Invalid recipient address."
 
-#: src/Mailversand.php:352
+#: src/Mailversand.php:369
 msgid "Azure-Sync: Testmail"
 msgstr "Azure-Sync: test email"
 
 #. translators: 1: Website-Name, 2: Absenderpostfach
-#: src/Mailversand.php:355
+#: src/Mailversand.php:372
 #, php-format
 msgid "Diese Testmail von %1$s wurde über Microsoft Graph als %2$s gesendet."
 msgstr "This test email from %1$s was sent via Microsoft Graph as %2$s."
 
-#: src/Mailversand.php:365
+#: src/Mailversand.php:382
 msgid "Unbekannter Fehler."
 msgstr "Unknown error."
 

@@ -6,7 +6,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.11.0 |
+| Version | 1.12.0 |
 | Schema-Version | 4 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
@@ -84,7 +84,8 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   Exchange-Online-Postfach statt über den Server, mit Empfängern, Cc, Bcc, HTML und Anhängen (bis 3 MB direkt, bis
   150 MB als Entwurf mit Upload-Session).
   Absender ist immer das Postfach, eine abweichende Absenderadresse (z. B. aus einem Kontaktformular) wird zur
-  Antwortadresse. Optional landen die Mails in *Gesendete Elemente*. Scheitert der Versand, gibt es keinen Rückfall auf
+  Antwortadresse. Optional landen die Mails in *Gesendete Elemente*, feste Adressen bekommen auf Wunsch jede Mail als
+  Kopie (*Immer CC*) bzw. Blindkopie (*Immer BCC*). Scheitert der Versand, gibt es keinen Rückfall auf
   den Server. Jede Mail steht im eigenen *Mail-Protokoll* (Empfänger, Betreff, Anhänge, Verfahren, Dauer, Fehler, nie
   der Inhalt). Mit Button *Testmail senden*.
 - **Auslöser:**
@@ -314,6 +315,12 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.12.0
+
+- E-Mail: *Immer CC* und *Immer BCC* auf dem Tab *E-Mail* (`mail_immer_cc`, `mail_immer_bcc`, je höchstens 20
+  Adressen). Die Adressen bekommen jede Mail über Graph zusätzlich, auch die Testmail. Wer schon Empfänger ist, wird
+  nicht doppelt eingetragen. Das Mail-Protokoll nennt sie mit.
 
 ### 1.11.0
 

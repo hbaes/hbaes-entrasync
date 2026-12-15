@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.11.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.12.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -55,7 +55,7 @@ Alle Backend-Zugriffe erfordern die Capability `manage_options` (die REST-Route 
 |---|---|
 | `konfiguration` | Mandanten-ID, Client-ID, Client-Secret mit Ablauf (Entra ID bzw. Datum von Hand, weitere Secrets der App, „Jetzt prüfen“), SSO, Abmeldung in beide Richtungen mit Redirect-URI nach Abmeldung und Front-Channel-Logout-URL. Standard-Tab, solange die Zugangsdaten unvollständig sind |
 | `synchronisierung` | Buttons „Jetzt synchronisieren“ und „Probelauf“ (deaktiviert bei unvollständigen Zugangsdaten), Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall, Optionen, Löschfrist, Rollenzuordnung (Tabelle), Gruppen als Rollen mit Gruppen-White-/Blacklist |
-| `mail` | Versand über Graph an/aus, Absenderpostfach, Gesendete Elemente, Button „Testmail senden“ (deaktiviert, solange `Mailversand::aktiv()` falsch ist) |
+| `mail` | Versand über Graph an/aus, Absenderpostfach, Gesendete Elemente, Immer CC, Immer BCC, Button „Testmail senden“ (deaktiviert, solange `Mailversand::aktiv()` falsch ist) |
 | `protokoll` | Die letzten 50 Protokolleinträge und der nächste Aufräumtermin |
 | `mailprotokoll` | Die letzten 50 Mails: Zeitpunkt, Status (Testmail markiert), Empfänger, Betreff, Anhänge mit Größe, Verfahren, Dauer, Meldung |
 
@@ -301,6 +301,8 @@ Option `hbaes_azuresync_einstellungen` (Array, Autoload aus), bereinigt durch `E
 | `mail_aktiv` | bool | `false` | Checkbox (Tab *E-Mail*). `wp_mail()` über Graph senden |
 | `mail_absender` | string | `''` | Absenderpostfach (`sanitize_email()`, klein). Ohne gültige Adresse ist der Versand über Graph aus |
 | `mail_gesendete_speichern` | bool | `true` | Checkbox. `saveToSentItems` beim Versand |
+| `mail_immer_cc` | string[] | `[]` | Adressen, die jede Mail über Graph zusätzlich als Cc bekommen (auch die Testmail). Getrennt durch Komma, Semikolon, Leerzeichen oder Zeilenumbruch, klein, ohne Duplikate, höchstens 20 (`Einstellungen::MAX_IMMER_ADRESSEN`), ungültige werden verworfen (Hinweis). Schon vorhandene Empfänger werden nicht doppelt eingetragen |
+| `mail_immer_bcc` | string[] | `[]` | Wie `mail_immer_cc`, als Bcc |
 
 **Muster** (`Muster::passt()`): Ein Eintrag je Zeile, `*` oder `%` steht für beliebig viele Zeichen, Groß-/Kleinschreibung egal, sonst zählt der
 ganze Wert. Im Formular sind die Listen Textfelder, gespeichert werden sie als Array
@@ -369,6 +371,7 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `->graph->benutzer_gruppen( string $objekt_id )` | `array` | Gruppen eines Benutzers (transitiv) |
 | `->einstellungen->kontenzuordnung()` | `array` | Kontenzuordnung: Ziel (klein) → WP-Benutzername |
 | `->einstellungen->rollenzuordnung()` | `array<string,string[]>` | Rollenzuordnung: Gruppen-ID (klein) → Rollen-Slugs |
+| `Einstellungen::adressen_bereinigen( mixed $eingabe, string $feld = '' )` | `string[]` | Adressliste für Immer CC/BCC bereinigen, mit `$feld` Hinweis bei verworfenen Adressen |
 | `Einstellungen::rollenzuordnung_bereinigen( mixed $wert )` / `::zuordenbare_rolle( string $rolle )` | `array` / `bool` | Bereinigung der Zuordnungszeilen bzw. ob eine Rolle zugeordnet werden darf |
 | `->synchronisierung->benutzer_aktualisieren( WP_User $benutzer, string $ausloeser = 'login' )` | `string` | Einzelabgleich inkl. Gruppenrollen und Rollenzuordnung (`aktualisiert`, wenn sich nur Rollen ändern). Liefert `aktualisiert`, `deaktiviert`, `reaktiviert`, `unveraendert` oder `''` (nicht verknüpft bzw. Graph-Fehler) |
 | `Synchronisierung::ist_deaktiviert( int $benutzer_id )` | `bool` | Ob der Benutzer durch das Plugin deaktiviert ist |
