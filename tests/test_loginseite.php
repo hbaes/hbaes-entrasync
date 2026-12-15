@@ -64,6 +64,7 @@ $GLOBALS['az_einstellungen']['login_akzent']      = '#0078d4';
 $css = $login->css();
 az_pruefen( str_contains( $css, 'body.login{background:#1d2327}' ) && str_contains( $css, '#backtoblog a' ), 'Dunkler Hintergrund mit hellen Links' );
 az_pruefen( str_contains( $css, 'background:#0078d4;border-color:#0078d4;color:#fff' ), 'Dunkle Akzentfarbe mit weißem Text' );
+az_pruefen( str_contains( $css, '.login form a:not(.hbaes-azuresync-sso-button)' ), 'Akzentfarbe färbt den Microsoft-Button nicht' );
 $GLOBALS['az_einstellungen']['login_hintergrund'] = '#f6f7f7';
 $GLOBALS['az_einstellungen']['login_akzent']      = '#ffb900';
 $css = $login->css();
@@ -71,6 +72,46 @@ az_pruefen( ! str_contains( $css, '#f0f0f1' ) && str_contains( $css, 'color:#1d2
 $GLOBALS['az_einstellungen']['login_hintergrund'] = '';
 $GLOBALS['az_einstellungen']['login_akzent']      = '';
 az_pruefen( ! str_contains( $login->css(), 'body.login{background' ) && ! str_contains( $login->css(), 'button-primary' ), 'Ohne Farben: nur das CSS des Buttons' );
+
+// Hintergrundbild (vorhandenes Bild der Mediathek, wird nur gelesen).
+$bilder = get_posts(
+	array(
+		'post_type'      => 'attachment',
+		'post_mime_type' => 'image',
+		'post_status'    => 'inherit',
+		'numberposts'    => 1,
+		'fields'         => 'ids',
+	)
+);
+if ( $bilder ) {
+	$bild = (int) $bilder[0];
+	$GLOBALS['az_einstellungen']['login_hintergrund']     = '#1d2327';
+	$GLOBALS['az_einstellungen']['login_hintergrundbild'] = $bild;
+	$css = $login->css();
+	az_pruefen( str_contains( $css, 'body.login{background:#1d2327 url("' . esc_url( (string) wp_get_attachment_image_url( $bild, 'full' ) ) . '") center/cover' ), 'Hintergrundbild füllt die Seite, Farbe darunter' );
+	az_pruefen( str_contains( $css, '.login #nav,.login #backtoblog' ) && str_contains( $css, 'rgba(255,255,255,.88)' ) && ! str_contains( $css, '#f0f0f1' ), 'Mit Bild: Links auf heller Fläche statt heller Schrift' );
+	$GLOBALS['az_einstellungen']['login_hintergrundbild'] = 999999999;
+	az_pruefen( ! str_contains( $login->css(), 'url("' . esc_url( (string) wp_get_attachment_image_url( $bild, 'full' ) ) ), 'Ungültiges Bild: nur die Farbe' );
+	$w = $plugin->einstellungen->bereinigen(
+		array(
+			'_tab'                  => 'konfiguration',
+			'login_hintergrundbild' => (string) $bild,
+		)
+	);
+	az_pruefen(
+		$bild === $w['login_hintergrundbild'] && 0 === $plugin->einstellungen->bereinigen(
+			array(
+				'_tab'                  => 'konfiguration',
+				'login_hintergrundbild' => '999999999',
+			)
+		)['login_hintergrundbild'],
+		'Hintergrundbild bereinigt (nur Bilder der Mediathek)'
+	);
+	$GLOBALS['az_einstellungen']['login_hintergrund']     = '';
+	$GLOBALS['az_einstellungen']['login_hintergrundbild'] = 0;
+} else {
+	echo "Hinweis: keine Bilder in der Mediathek, Hintergrundbild nicht geprüft\n";
+}
 
 // Bereinigung.
 $w = $plugin->einstellungen->bereinigen(

@@ -90,6 +90,32 @@ final class Einstellungsseite {
 		wp_enqueue_style( 'wp-color-picker' );
 		wp_enqueue_script( 'wp-color-picker' );
 		wp_add_inline_script( 'wp-color-picker', 'jQuery( function ( $ ) { $( ".hbaes-azuresync-farbe" ).wpColorPicker(); } );' );
+		wp_enqueue_media();
+		wp_add_inline_script(
+			'media-editor',
+			'jQuery( function ( $ ) {
+				var rahmen, feld = $( "#hbaes-azuresync-login-hintergrundbild" ), vorschau = $( "#hbaes-azuresync-hintergrundbild-vorschau" ), entfernen = $( "#hbaes-azuresync-hintergrundbild-entfernen" );
+				$( "#hbaes-azuresync-hintergrundbild-waehlen" ).on( "click", function ( e ) {
+					e.preventDefault();
+					if ( ! rahmen ) {
+						rahmen = wp.media( { title: ' . wp_json_encode( __( 'Hintergrundbild wählen', 'hbaes-azuresync' ) ) . ', button: { text: ' . wp_json_encode( __( 'Verwenden', 'hbaes-azuresync' ) ) . ' }, library: { type: "image" }, multiple: false } );
+						rahmen.on( "select", function () {
+							var bild = rahmen.state().get( "selection" ).first().toJSON(), gross = ( bild.sizes && bild.sizes.medium ) || bild;
+							feld.val( bild.id );
+							vorschau.attr( "src", gross.url ).prop( "hidden", false );
+							entfernen.prop( "hidden", false );
+						} );
+					}
+					rahmen.open();
+				} );
+				entfernen.on( "click", function ( e ) {
+					e.preventDefault();
+					feld.val( "0" );
+					vorschau.attr( "src", "" ).prop( "hidden", true );
+					entfernen.prop( "hidden", true );
+				} );
+			} );'
+		);
 	}
 
 	/**
@@ -393,6 +419,17 @@ final class Einstellungsseite {
 					<th scope="row"><label for="hbaes-azuresync-login-hintergrund"><?php esc_html_e( 'Hintergrundfarbe', 'hbaes-azuresync' ); ?></label></th>
 					<td>
 						<input type="text" class="hbaes-azuresync-farbe" id="hbaes-azuresync-login-hintergrund" name="<?php echo esc_attr( $name ); ?>[login_hintergrund]" value="<?php echo esc_attr( $werte['login_hintergrund'] ); ?>">
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Hintergrundbild', 'hbaes-azuresync' ); ?></th>
+					<td>
+						<?php $bild_url = (int) $werte['login_hintergrundbild'] > 0 ? (string) wp_get_attachment_image_url( (int) $werte['login_hintergrundbild'], 'medium' ) : ''; ?>
+						<input type="hidden" id="hbaes-azuresync-login-hintergrundbild" name="<?php echo esc_attr( $name ); ?>[login_hintergrundbild]" value="<?php echo esc_attr( (string) (int) $werte['login_hintergrundbild'] ); ?>">
+						<p><img id="hbaes-azuresync-hintergrundbild-vorschau" src="<?php echo esc_url( $bild_url ); ?>" alt="" style="max-width:300px;height:auto;border:1px solid #dcdcde" <?php echo '' === $bild_url ? 'hidden' : ''; ?>></p>
+						<button type="button" class="button" id="hbaes-azuresync-hintergrundbild-waehlen"><?php esc_html_e( 'Bild auswählen', 'hbaes-azuresync' ); ?></button>
+						<button type="button" class="button-link button-link-delete" id="hbaes-azuresync-hintergrundbild-entfernen" <?php echo '' === $bild_url ? 'hidden' : ''; ?>><?php esc_html_e( 'Entfernen', 'hbaes-azuresync' ); ?></button>
+						<p class="description"><?php esc_html_e( 'Alternative zur Hintergrundfarbe: Das Bild füllt die Seite, die Hintergrundfarbe liegt darunter. Links unter dem Anmeldekasten bekommen eine helle Fläche, damit sie lesbar bleiben. Empfohlen: mindestens 1920 × 1080 Pixel.', 'hbaes-azuresync' ); ?></p>
 					</td>
 				</tr>
 				<tr>

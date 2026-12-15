@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.14.0, Schema-Version 4. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 1.15.0, Schema-Version 4. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -64,7 +64,7 @@ PSR-4 unter `src/`, Namespace `Hbaes\AzureSync\`. Eigener Autoloader in `src/aut
 | `Profilliste` | Block `hbaes-azuresync/profilliste`: verknüpfte, aktive Benutzer als Tabelle oder Karten, feste Filter (`WP_User_Query`), Suche, Auswahl und Seiten für Besucher (serverseitig über GET-Parameter, `view.js` ohne Neuladen), Details-Button. REST-Route `hbaes-azuresync/v1/filterwerte` für den Editor |
 | `SecretAblauf` | Ablauf des Client-Secrets: Secrets der App über Graph (`Application.Read.All`), das verwendete erkannt am `hint` (erste drei Zeichen), Stand im Transient, täglich über den Aufräum-Cron erneuert, sonst Datum von Hand (`secret_ablauf`). Warnung (`admin_notices`) ab 30 Tagen, liest dabei nur den gespeicherten Stand. Erinnerungsmail (`erinnern()`, im Aufräum-Cron nach der Abfrage) ab 14 Tagen an `secret_erinnerung_an` bzw. `admin_email`, ab 7 Tagen auch an alle Administratoren, höchstens eine je Tag |
 | `Rollenschutz` | Hält die gesperrten Rollen (`Profilfelder::gesperrte_rollen()`) beim Schreiben der Capabilities fest (`update_user_metadata`): Profil, Massenaktionen, WP-CLI und Code. Eigene Änderungen des Plugins über `Rollenschutz::frei()` |
-| `Loginseite` | Erscheinungsbild von `wp-login.php`: Logo der Website (`login_headerurl`, `login_headertext`, CSS), Hintergrund- und Akzentfarbe, CSS des Microsoft-Buttons und der zugeklappten Passwortanmeldung (Inline-Stylesheet bei `login_enqueue_scripts`) |
+| `Loginseite` | Erscheinungsbild von `wp-login.php`: Logo der Website (`login_headerurl`, `login_headertext`, CSS), Hintergrundfarbe oder -bild, Akzentfarbe, CSS des Microsoft-Buttons und der zugeklappten Passwortanmeldung (Inline-Stylesheet bei `login_enqueue_scripts`) |
 | `Sso` | Anmeldung mit Microsoft (OpenID Connect, Authorization-Code-Flow mit PKCE): Button auf `wp-login.php`, Start, Rückruf, Prüfung des ID-Tokens (Claims und Signatur), Abmeldung in beide Richtungen |
 | `Cli` | WP-CLI-Befehl `azuresync` |
 | `Muster` | White-/Blacklists: Mustervergleich mit `*`/`%`, `zugelassen()`, Bereinigung der Listen |

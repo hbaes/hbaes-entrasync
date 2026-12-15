@@ -77,6 +77,19 @@ final class Loginseite {
 	}
 
 	/**
+	 * Adresse des Hintergrundbilds (volle Größe), leer ohne gültiges Bild.
+	 *
+	 * @param int $bild Anhang-ID.
+	 * @return string
+	 */
+	public static function hintergrundbild_url( int $bild ): string {
+		if ( $bild <= 0 || ! wp_attachment_is_image( $bild ) ) {
+			return '';
+		}
+		return (string) wp_get_attachment_image_url( $bild, 'full' );
+	}
+
+	/**
 	 * Hängt das CSS der Anmeldeseite ein.
 	 *
 	 * @return void
@@ -113,7 +126,20 @@ final class Loginseite {
 		}
 
 		$hintergrund = (string) $this->einstellungen->wert( 'login_hintergrund' );
-		if ( '' !== $hintergrund ) {
+		$bild        = self::hintergrundbild_url( (int) $this->einstellungen->wert( 'login_hintergrundbild' ) );
+		if ( '' !== $bild ) {
+			// Bild füllt die Seite, die Farbe liegt darunter (sichtbar, solange das Bild lädt).
+			$css .= 'body.login{background:' . ( '' !== $hintergrund ? $hintergrund : '#1d2327' ) . ' url("' . esc_url( $bild ) . '") center/cover no-repeat fixed}'
+				// Links unter dem Kasten auf einer hellen Fläche, damit sie auf jedem Bild lesbar sind.
+				. '.login #nav,.login #backtoblog,.login .privacy-policy-page-link,.login .language-switcher{box-sizing:border-box;background:rgba(255,255,255,.88);border-radius:2px}'
+				. '.login #nav,.login #backtoblog{margin:12px 0 0;padding:10px 24px}'
+				// „Passwort vergessen?“ und „Zurück zu …“ als eine Fläche (#nav fehlt bei zugeklappter Passwortanmeldung).
+				. '.login #nav{padding-bottom:4px;border-radius:2px 2px 0 0}'
+				. '.login #nav~#backtoblog{margin-top:0;padding-top:4px;border-radius:0 0 2px 2px}'
+				. 'body.js.hbaes-azuresync-zu #backtoblog{margin-top:12px;padding-top:10px;border-radius:2px}'
+				. '.login .privacy-policy-page-link{width:fit-content;margin:16px auto 0;padding:6px 12px}'
+				. '.login .language-switcher{width:fit-content;margin:16px auto 0;padding:8px 12px}';
+		} elseif ( '' !== $hintergrund ) {
 			$css .= 'body.login{background:' . $hintergrund . '}';
 			if ( self::dunkel( $hintergrund ) ) {
 				// Links und Texte außerhalb des weißen Kastens lesbar halten.
@@ -127,7 +153,7 @@ final class Loginseite {
 			$text = self::dunkel( $akzent ) ? '#fff' : '#1d2327';
 			$css .= '.wp-core-ui .button-primary,.wp-core-ui .button-primary:hover,.wp-core-ui .button-primary:focus{background:' . $akzent . ';border-color:' . $akzent . ';color:' . $text . '}'
 				. '.wp-core-ui .button-primary:hover{filter:brightness(.92)}'
-				. '.login form a,.login .button-link,.login .message a,.login .notice a{color:' . $akzent . '}'
+				. '.login form a:not(.hbaes-azuresync-sso-button),.login .button-link,.login .message a,.login .notice a{color:' . $akzent . '}'
 				. '.login input[type=text]:focus,.login input[type=password]:focus,.login input[type=email]:focus,.login input[type=checkbox]:focus{border-color:' . $akzent . ';box-shadow:0 0 0 1px ' . $akzent . '}'
 				. '.hbaes-azuresync-sso-button:focus,.wp-core-ui .button-primary:focus{outline-color:' . $akzent . '}';
 		}

@@ -52,6 +52,7 @@ final class Einstellungen {
 		'sso_abmelden'             => true,
 		'login_logo'               => true,
 		'login_hintergrund'        => '',
+		'login_hintergrundbild'    => 0,
 		'login_akzent'             => '',
 		'foto_intervall_stunden'   => 6,
 		'mail_aktiv'               => false,
@@ -76,7 +77,7 @@ final class Einstellungen {
 
 	/** Felder je Tab der Einstellungsseite (bereinigen() übernimmt nur die Felder des abgeschickten Tabs). */
 	public const TABS = array(
-		'konfiguration'    => array( 'mandant_id', 'client_id', 'client_secret', 'secret_ablauf', 'secret_erinnerung', 'secret_erinnerung_an', 'sso_aktiv', 'sso_abmelden', 'login_logo', 'login_hintergrund', 'login_akzent' ),
+		'konfiguration'    => array( 'mandant_id', 'client_id', 'client_secret', 'secret_ablauf', 'secret_erinnerung', 'secret_erinnerung_an', 'sso_aktiv', 'sso_abmelden', 'login_logo', 'login_hintergrund', 'login_hintergrundbild', 'login_akzent' ),
 		'synchronisierung' => array(
 			'gruppe_id',
 			'benutzer_whitelist',
@@ -232,6 +233,7 @@ final class Einstellungen {
 			'sso_abmelden'             => ! empty( $eingabe['sso_abmelden'] ),
 			'login_logo'               => ! empty( $eingabe['login_logo'] ),
 			'login_hintergrund'        => strtolower( (string) sanitize_hex_color( trim( (string) ( $eingabe['login_hintergrund'] ?? '' ) ) ) ),
+			'login_hintergrundbild'    => wp_attachment_is_image( absint( $eingabe['login_hintergrundbild'] ?? 0 ) ) ? absint( $eingabe['login_hintergrundbild'] ) : 0,
 			'login_akzent'             => strtolower( (string) sanitize_hex_color( trim( (string) ( $eingabe['login_akzent'] ?? '' ) ) ) ),
 			'foto_intervall_stunden'   => isset( $eingabe['foto_intervall_stunden'] ) && '' !== $eingabe['foto_intervall_stunden']
 				? min( self::FOTO_INTERVALL_MAX, absint( $eingabe['foto_intervall_stunden'] ) )

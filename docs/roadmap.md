@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.14.0.
+Stand: Version 1.15.0.
 
 ## Erledigt
 
@@ -179,6 +179,12 @@ Stand: Version 1.14.0.
 - [x] Logo der Website, Hintergrund- und Akzentfarbe einstellbar
 - [x] Tests (`test_loginseite.php`), im Browser (Edge headless) geprüft: zugeklappt, aufklappen, `?passwort=1`,
       Fehlversuch, ohne JavaScript
+
+### 1.15.0 – Hintergrundbild der Anmeldeseite
+
+- [x] Hintergrundbild aus der Mediathek als Alternative zur Farbe, Links unter dem Kasten auf heller Fläche
+- [x] Akzentfarbe färbt den Microsoft-Button nicht mehr
+- [x] Tests (`test_loginseite.php`), im Browser (Edge headless) mit Bild und Akzentfarbe geprüft
 
 ## Offen
 
