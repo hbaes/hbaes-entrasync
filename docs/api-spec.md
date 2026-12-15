@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.13.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.14.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -53,7 +53,7 @@ Alle Backend-Zugriffe erfordern die Capability `manage_options` (die REST-Route 
 
 | Tab | Inhalt |
 |---|---|
-| `konfiguration` | Mandanten-ID, Client-ID, Client-Secret mit Ablauf (Entra ID bzw. Datum von Hand, weitere Secrets der App, „Jetzt prüfen“), Erinnerung per E-Mail, SSO, Abmeldung in beide Richtungen mit Redirect-URI nach Abmeldung und Front-Channel-Logout-URL. Standard-Tab, solange die Zugangsdaten unvollständig sind |
+| `konfiguration` | Mandanten-ID, Client-ID, Client-Secret mit Ablauf (Entra ID bzw. Datum von Hand, weitere Secrets der App, „Jetzt prüfen“), Erinnerung per E-Mail, SSO, Abmeldung in beide Richtungen mit Redirect-URI nach Abmeldung und Front-Channel-Logout-URL, Anmeldeseite (Logo, Hintergrund- und Akzentfarbe mit Farbauswahl). Standard-Tab, solange die Zugangsdaten unvollständig sind |
 | `synchronisierung` | Buttons „Jetzt synchronisieren“ und „Probelauf“ (deaktiviert bei unvollständigen Zugangsdaten), Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall, Optionen, Löschfrist, Rollenzuordnung (Tabelle), Gruppen als Rollen mit Gruppen-White-/Blacklist |
 | `mail` | Versand über Graph an/aus, Absenderpostfach, Gesendete Elemente, Immer CC, Immer BCC, Button „Testmail senden“ (deaktiviert, solange `Mailversand::aktiv()` falsch ist) |
 | `protokoll` | Die letzten 50 Protokolleinträge und der nächste Aufräumtermin |
@@ -255,7 +255,9 @@ Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung
 | `show_user_profile`, `edit_user_profile` | 10 | Abschnitt „Microsoft Entra ID“ im Profil (nur Backend), Skript sperrt verwaltete Rollen in der Rollenauswahl |
 | `update_user_metadata` | 10 | Gesperrte Rollen beim Schreiben von `<prefix>capabilities` festhalten (`Rollenschutz`, überall außer in `Rollenschutz::frei()`) |
 | `wp_login` | 10 | Einzelabgleich, wenn `bei_login_aktualisieren` aktiv ist und die Zugangsdaten vollständig sind |
-| `login_form`, `login_form_azuresync_sso`, `wp_login_errors` | 10 | SSO: Button, Start/Rückruf, Fehlermeldung (nur bei `sso_aktiv`) |
+| `login_form`, `login_form_azuresync_sso`, `wp_login_errors`, `login_body_class` | 10 | SSO: Button, Start/Rückruf, Fehlermeldung, Passwortanmeldung zugeklappt (nur bei `sso_aktiv`) |
+| `login_enqueue_scripts`, `login_headerurl`, `login_headertext` | 10 | Anmeldeseite: CSS (Button, Logo, Farben), Logo-Link und -Text (`login_logo`) |
+| `admin_enqueue_scripts` | 10 | Farbauswahl (`wp-color-picker`) auf der Einstellungsseite |
 | `attach_session_information` | 10 | SSO: `sid` von Microsoft in der neuen Sitzung merken |
 | `logout_redirect` | 100 | Nach der Abmeldung zum Logout von Microsoft (nur bei SSO-Sitzung und `sso_abmelden`) |
 | `login_form_azuresync_abmelden` | 10 | Front-Channel-Logout von Microsoft (nur bei `sso_abmelden`) |
@@ -300,6 +302,9 @@ Option `hbaes_azuresync_einstellungen` (Array, Autoload aus), bereinigt durch `E
 | `profilfoto_uebernehmen` | bool | `true` | Checkbox. Aus: keine Foto-Abfragen, gespeicherte Fotos werden nicht als Avatar verwendet |
 | `sso_aktiv` | bool | `false` | Checkbox (Tab *Konfiguration*). Button „Mit Microsoft anmelden“ auf `wp-login.php` |
 | `sso_abmelden` | bool | `true` | Checkbox (Tab *Konfiguration*). Abmeldung in beide Richtungen (WordPress → Microsoft, Front-Channel-Logout) |
+| `login_logo` | bool | `true` | Checkbox. Logo der Website (sonst Website-Icon) statt des WordPress-Logos auf `wp-login.php`, verlinkt auf die Startseite |
+| `login_hintergrund` | string | `''` | Hintergrundfarbe der Anmeldeseite (`sanitize_hex_color()`, klein, leer = WordPress) |
+| `login_akzent` | string | `''` | Akzentfarbe (Button „Anmelden“, Links, aktive Felder), Textfarbe automatisch hell oder dunkel |
 | `mail_aktiv` | bool | `false` | Checkbox (Tab *E-Mail*). `wp_mail()` über Graph senden |
 | `mail_absender` | string | `''` | Absenderpostfach (`sanitize_email()`, klein). Ohne gültige Adresse ist der Versand über Graph aus |
 | `mail_gesendete_speichern` | bool | `true` | Checkbox. `saveToSentItems` beim Versand |
@@ -367,6 +372,8 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `->secretablauf->erinnern()` / `->empfaenger( int $tage )` | `string[]` | Erinnerungsmail senden (höchstens eine je Tag, Option `hbaes_azuresync_secret_erinnert`), Empfänger zurück, leer wenn nichts zu tun war oder der Versand scheiterte / Empfänger zu einer Restlaufzeit |
 | `->secretablauf->stand( bool $abrufen = true )` / `->aktualisieren()` / `->zuruecksetzen()` | `?array` / `array` / `void` | Gespeicherte Secrets (`secrets`, `fehler`, `zeit`), neu abfragen bzw. verwerfen |
 | `->graph->secrets_abrufen()` | `array[]` | Secrets der eigenen App-Registrierung (`name`, `hinweis`, `start`, `ende`), nach Ablauf sortiert. Wirft `GraphFehler` |
+| `Sso::passwort_zuklappen( string $aktion )` | `bool` | Ob Benutzername und Passwort auf `wp-login.php` zugeklappt starten |
+| `Loginseite::logo_url()` / `->loginseite->css()` / `Loginseite::dunkel( string $farbe )` | `string` / `string` / `bool` | Logo (Website-Logo, sonst -Icon, sonst leer), CSS der Anmeldeseite, ob weißer Text auf der Farbe besser lesbar ist |
 | `Sso::ziel( string $ziel, ?WP_User $benutzer )` | `string` | Ziel nach der SSO-Anmeldung, nie leer (Backend, Profil bzw. Startseite wie `wp-login.php`) |
 | `->graph->code_einloesen( string $code, string $verifier, string $redirect_uri )` | `string` | ID-Token zu einem Autorisierungscode. Wirft `GraphFehler` |
 | `->synchronisierung->gruppen_ausfuehren( string $ausloeser, bool $probelauf = false )` | `array` | Nur Gruppenabgleich, Ergebnis mit `nur_gruppen` = `true` |

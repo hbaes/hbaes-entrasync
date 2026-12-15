@@ -135,6 +135,13 @@ final class Plugin {
 	public readonly SecretAblauf $secretablauf;
 
 	/**
+	 * Erscheinungsbild der Anmeldeseite.
+	 *
+	 * @var Loginseite
+	 */
+	public readonly Loginseite $loginseite;
+
+	/**
 	 * Erzeugt die Dienste (keine Hooks, keine Datenbankzugriffe).
 	 */
 	private function __construct() {
@@ -152,6 +159,7 @@ final class Plugin {
 		$this->profilblock      = new Profilblock();
 		$this->profilliste      = new Profilliste();
 		$this->secretablauf     = new SecretAblauf( $this->einstellungen, $this->graph );
+		$this->loginseite       = new Loginseite( $this->einstellungen );
 	}
 
 	/**
@@ -211,6 +219,7 @@ final class Plugin {
 		$this->profilblock->registrieren();
 		$this->profilliste->registrieren();
 		$this->secretablauf->registrieren();
+		$this->loginseite->registrieren();
 
 		// Übersetzungen aus languages/ (Quellsprache der Texte ist Deutsch).
 		add_action(

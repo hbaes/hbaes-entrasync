@@ -50,6 +50,9 @@ final class Einstellungen {
 		'kontenzuordnung'          => array(),
 		'sso_aktiv'                => false,
 		'sso_abmelden'             => true,
+		'login_logo'               => true,
+		'login_hintergrund'        => '',
+		'login_akzent'             => '',
 		'foto_intervall_stunden'   => 6,
 		'mail_aktiv'               => false,
 		'mail_absender'            => '',
@@ -73,7 +76,7 @@ final class Einstellungen {
 
 	/** Felder je Tab der Einstellungsseite (bereinigen() übernimmt nur die Felder des abgeschickten Tabs). */
 	public const TABS = array(
-		'konfiguration'    => array( 'mandant_id', 'client_id', 'client_secret', 'secret_ablauf', 'secret_erinnerung', 'secret_erinnerung_an', 'sso_aktiv', 'sso_abmelden' ),
+		'konfiguration'    => array( 'mandant_id', 'client_id', 'client_secret', 'secret_ablauf', 'secret_erinnerung', 'secret_erinnerung_an', 'sso_aktiv', 'sso_abmelden', 'login_logo', 'login_hintergrund', 'login_akzent' ),
 		'synchronisierung' => array(
 			'gruppe_id',
 			'benutzer_whitelist',
@@ -227,6 +230,9 @@ final class Einstellungen {
 			'secret_erinnerung_an'     => in_array( 'secret_erinnerung_an', $felder, true ) ? self::adressen_bereinigen( $eingabe['secret_erinnerung_an'] ?? '', __( 'Erinnerung an', 'hbaes-azuresync' ) ) : array(),
 			'sso_aktiv'                => ! empty( $eingabe['sso_aktiv'] ),
 			'sso_abmelden'             => ! empty( $eingabe['sso_abmelden'] ),
+			'login_logo'               => ! empty( $eingabe['login_logo'] ),
+			'login_hintergrund'        => strtolower( (string) sanitize_hex_color( trim( (string) ( $eingabe['login_hintergrund'] ?? '' ) ) ) ),
+			'login_akzent'             => strtolower( (string) sanitize_hex_color( trim( (string) ( $eingabe['login_akzent'] ?? '' ) ) ) ),
 			'foto_intervall_stunden'   => isset( $eingabe['foto_intervall_stunden'] ) && '' !== $eingabe['foto_intervall_stunden']
 				? min( self::FOTO_INTERVALL_MAX, absint( $eingabe['foto_intervall_stunden'] ) )
 				: self::STANDARD['foto_intervall_stunden'],

@@ -6,7 +6,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.13.0 |
+| Version | 1.14.0 |
 | Schema-Version | 4 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
@@ -75,6 +75,9 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   - Wird das Konto in Entra ID wieder aktiv, bekommt er seine vorherigen Rollen zurück.
   - Optional werden Benutzer gelöscht, die seit Ablauf der *Löschfrist* (Standard 30 Tage, einstellbar 1–365) deaktiviert
     sind und keine Beiträge (alle Typen und Status) und keine Kommentare haben. Die Option ist standardmäßig aus.
+- **Anmeldeseite:** Logo der Website statt des WordPress-Logos, Hintergrund- und Akzentfarbe einstellbar. Mit SSO
+  steht „Mit Microsoft anmelden“ (im Stil von Microsoft) oben, Benutzername und Passwort sind darunter aufklappbar
+  (offen nach einem Fehlversuch, ohne JavaScript und mit `?passwort=1`).
 - **Anmeldung mit Microsoft (SSO):** Button „Mit Microsoft anmelden“ auf der Anmeldeseite (OpenID Connect mit PKCE),
   die Passwortanmeldung bleibt bestehen. Fehlt das WordPress-Konto, wird es nach denselben Regeln wie beim Abgleich
   angelegt bzw. verknüpft. Die Signatur des ID-Tokens wird mit den Schlüsseln des Mandanten geprüft (JWKS). Optional
@@ -207,7 +210,7 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
 
 ## Bedienung
 
-**Backend:** *Einstellungen → Azure-Sync* hat fünf Tabs: *Konfiguration* (Zugangsdaten, SSO, Abmeldung),
+**Backend:** *Einstellungen → Azure-Sync* hat fünf Tabs: *Konfiguration* (Zugangsdaten, SSO, Abmeldung, Anmeldeseite),
 *Synchronisierung* (Einstellungen, Listen, Buttons *Jetzt synchronisieren* und *Probelauf*), *E-Mail* (Versand über
 Graph, Testmail), *Protokoll* (die letzten 50 Abgleiche) und *Mail-Protokoll* (die letzten 50 Mails). Zugriff haben nur Benutzer mit `manage_options`.
 
@@ -315,6 +318,15 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.14.0
+
+- Anmeldeseite: Button „Mit Microsoft anmelden“ im Stil von Microsoft (Logo, weiß mit grauem Rand) oben im Formular,
+  Benutzername und Passwort darunter aufklappbar. Offen nach einem Fehlversuch, nach SSO-Fehlern, im Anmeldedialog,
+  ohne JavaScript und mit `?passwort=1`.
+- Logo der Website (sonst Website-Icon) statt des WordPress-Logos, verlinkt auf die Startseite (`login_logo`).
+- Hintergrund- und Akzentfarbe der Anmeldeseite (`login_hintergrund`, `login_akzent`), Textfarben passend hell oder
+  dunkel. Neue Klasse `Loginseite`.
 
 ### 1.13.0
 

@@ -89,6 +89,7 @@ final class Sso {
 			return;
 		}
 		add_action( 'login_form', array( $this, 'button' ) );
+		add_filter( 'login_body_class', array( $this, 'body_klasse' ), 10, 2 );
 		add_action( 'login_form_' . self::AKTION, array( $this, 'behandeln' ) );
 		add_filter( 'wp_login_errors', array( $this, 'fehler_anzeigen' ) );
 		add_filter( 'attach_session_information', array( $this, 'sitzung_ergaenzen' ) );
@@ -278,13 +279,63 @@ final class Sso {
 		$ziel = isset( $_REQUEST['redirect_to'] ) ? esc_url_raw( wp_unslash( $_REQUEST['redirect_to'] ) ) : '';
 		$url  = add_query_arg( 'redirect_to', rawurlencode( $ziel ), self::redirect_uri() );
 		?>
-		<p class="hbaes-azuresync-sso" style="margin:0 0 16px;text-align:center">
-			<a class="button button-large" style="width:100%;text-align:center" href="<?php echo esc_url( '' !== $ziel ? $url : self::redirect_uri() ); ?>">
-				<?php esc_html_e( 'Mit Microsoft anmelden', 'hbaes-azuresync' ); ?>
+		<div class="hbaes-azuresync-sso">
+			<a class="hbaes-azuresync-sso-button" href="<?php echo esc_url( '' !== $ziel ? $url : self::redirect_uri() ); ?>">
+				<svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 21 21" aria-hidden="true" focusable="false"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>
+				<span><?php esc_html_e( 'Mit Microsoft anmelden', 'hbaes-azuresync' ); ?></span>
 			</a>
-		</p>
-		<p style="margin:0 0 16px;text-align:center;color:#646970"><?php esc_html_e( 'oder mit Benutzername und Passwort:', 'hbaes-azuresync' ); ?></p>
+			<div class="hbaes-azuresync-sso-trenner"><?php esc_html_e( 'oder', 'hbaes-azuresync' ); ?></div>
+			<button type="button" class="button-link hbaes-azuresync-passwort-zeigen" aria-expanded="false"><?php esc_html_e( 'Mit Benutzername und Passwort anmelden', 'hbaes-azuresync' ); ?></button>
+		</div>
+		<script>
+		( function () {
+			var block = document.currentScript.previousElementSibling, form = block.parentNode;
+			// Microsoft-Anmeldung an den Anfang des Formulars (ohne JavaScript bleibt sie unter dem Passwort).
+			form.insertBefore( block, form.firstChild );
+			block.querySelector( '.hbaes-azuresync-passwort-zeigen' ).addEventListener( 'click', function () {
+				document.body.classList.remove( 'hbaes-azuresync-zu' );
+				this.setAttribute( 'aria-expanded', 'true' );
+				var feld = document.getElementById( 'user_login' );
+				if ( feld ) {
+					feld.focus();
+				}
+			} );
+		} )();
+		</script>
 		<?php
+	}
+
+	/**
+	 * Body-Klasse der Anmeldeseite: Passwortanmeldung zugeklappt (nur mit JavaScript, siehe CSS in Loginseite), außer
+	 * nach einem gescheiterten Anmeldeversuch, bei Fehlern der SSO-Anmeldung, im Anmeldedialog (interim-login) und mit
+	 * ?passwort=1.
+	 *
+	 * @param string[] $klassen Klassen.
+	 * @param string   $aktion  Aktion von wp-login.php.
+	 * @return string[]
+	 */
+	public function body_klasse( array $klassen, string $aktion ): array {
+		if ( self::passwort_zuklappen( $aktion ) ) {
+			$klassen[] = 'hbaes-azuresync-zu';
+		}
+		return $klassen;
+	}
+
+	/**
+	 * Ob die Passwortanmeldung zugeklappt startet.
+	 *
+	 * @param string $aktion Aktion von wp-login.php.
+	 * @return bool
+	 */
+	public static function passwort_zuklappen( string $aktion ): bool {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Nur Darstellung.
+		$offen = 'login' !== $aktion
+			|| 'POST' === sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) )
+			|| ! empty( $_REQUEST['interim-login'] )
+			|| ! empty( $_GET['passwort'] )
+			|| ! empty( $_GET[ self::FEHLER_PARAMETER ] );
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		return ! $offen;
 	}
 
 	/**

@@ -11,6 +11,7 @@ use Hbaes\AzureSync\Einstellungen;
 use Hbaes\AzureSync\GraphClient;
 use Hbaes\AzureSync\GraphFehler;
 use Hbaes\AzureSync\Gruppen;
+use Hbaes\AzureSync\Loginseite;
 use Hbaes\AzureSync\MailProtokoll;
 use Hbaes\AzureSync\Mailversand;
 use Hbaes\AzureSync\Plugin;
@@ -73,6 +74,22 @@ final class Einstellungsseite {
 		add_action( 'admin_post_' . self::AKTION, array( $this, 'ausfuehren' ) );
 		add_action( 'admin_post_' . self::AKTION_TESTMAIL, array( $this, 'testmail' ) );
 		add_action( 'admin_post_' . self::AKTION_SECRET, array( $this, 'secret_pruefen' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'skripte' ) );
+	}
+
+	/**
+	 * Farbauswahl für die Anmeldeseite (nur auf dieser Seite).
+	 *
+	 * @param string $seite Hook-Suffix der Seite.
+	 * @return void
+	 */
+	public function skripte( string $seite ): void {
+		if ( 'settings_page_' . self::SEITE !== $seite ) {
+			return;
+		}
+		wp_enqueue_style( 'wp-color-picker' );
+		wp_enqueue_script( 'wp-color-picker' );
+		wp_add_inline_script( 'wp-color-picker', 'jQuery( function ( $ ) { $( ".hbaes-azuresync-farbe" ).wpColorPicker(); } );' );
 	}
 
 	/**
@@ -349,6 +366,40 @@ final class Einstellungsseite {
 					<td>
 						<input type="text" class="large-text code" id="hbaes-azuresync-abmelde-uri" readonly value="<?php echo esc_attr( Sso::abmelde_uri() ); ?>" onclick="this.select()">
 						<p class="description"><?php esc_html_e( 'In der App-Registrierung unter „Authentifizierung“ als „URL für Front-Channel-Abmeldung“ eintragen (nur HTTPS).', 'hbaes-azuresync' ); ?></p>
+					</td>
+				</tr>
+			</table>
+
+			<h2><?php esc_html_e( 'Anmeldeseite', 'hbaes-azuresync' ); ?></h2>
+			<p><?php esc_html_e( 'Mit SSO steht „Mit Microsoft anmelden“ oben, die Anmeldung mit Benutzername und Passwort ist darunter aufklappbar (offen nach einem Fehlversuch und mit ?passwort=1 in der Adresse).', 'hbaes-azuresync' ); ?></p>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Logo', 'hbaes-azuresync' ); ?></th>
+					<td>
+						<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[login_logo]" value="1" <?php checked( $werte['login_logo'] ); ?>>
+							<?php esc_html_e( 'Logo der Website statt des WordPress-Logos, verlinkt auf die Startseite', 'hbaes-azuresync' ); ?></label>
+						<p class="description">
+							<?php
+							if ( '' !== Loginseite::logo_url() ) {
+								esc_html_e( 'Verwendet wird das Website-Logo, sonst das Website-Icon.', 'hbaes-azuresync' );
+							} else {
+								esc_html_e( 'Die Website hat weder Logo noch Icon, es bleibt beim WordPress-Logo. Ein Website-Icon lässt sich unter Einstellungen → Allgemein festlegen.', 'hbaes-azuresync' );
+							}
+							?>
+						</p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="hbaes-azuresync-login-hintergrund"><?php esc_html_e( 'Hintergrundfarbe', 'hbaes-azuresync' ); ?></label></th>
+					<td>
+						<input type="text" class="hbaes-azuresync-farbe" id="hbaes-azuresync-login-hintergrund" name="<?php echo esc_attr( $name ); ?>[login_hintergrund]" value="<?php echo esc_attr( $werte['login_hintergrund'] ); ?>">
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="hbaes-azuresync-login-akzent"><?php esc_html_e( 'Akzentfarbe', 'hbaes-azuresync' ); ?></label></th>
+					<td>
+						<input type="text" class="hbaes-azuresync-farbe" id="hbaes-azuresync-login-akzent" name="<?php echo esc_attr( $name ); ?>[login_akzent]" value="<?php echo esc_attr( $werte['login_akzent'] ); ?>">
+						<p class="description"><?php esc_html_e( 'Button „Anmelden“, Links und Rahmen aktiver Felder. Leer = Farben von WordPress. Die Textfarbe wählt das Plugin passend (hell oder dunkel).', 'hbaes-azuresync' ); ?></p>
 					</td>
 				</tr>
 			</table>

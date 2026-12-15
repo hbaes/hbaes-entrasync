@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.13.0.
+Stand: Version 1.14.0.
 
 ## Erledigt
 
@@ -173,9 +173,15 @@ Stand: Version 1.13.0.
       Administratoren, nach Ablauf weiter täglich, höchstens eine Mail je Tag, abschaltbar
 - [x] Tests (`test_secret.php`)
 
+### 1.14.0 – Anmeldeseite
+
+- [x] Button „Mit Microsoft anmelden“ im Stil von Microsoft oben, Benutzername und Passwort aufklappbar
+- [x] Logo der Website, Hintergrund- und Akzentfarbe einstellbar
+- [x] Tests (`test_loginseite.php`), im Browser (Edge headless) geprüft: zugeklappt, aufklappen, `?passwort=1`,
+      Fehlversuch, ohne JavaScript
+
 ## Offen
 
-- [ ] Mache das Login Fenster schöner.
 - [ ] Auto-Retry im Mailversand. Solle die Graph API temporäre Fehler liefern, wiederhole den Versand bis zu 5 (Konfigurierbar) mal im Abstand von 1 bis 60 minuten (Konfigurierbar). Frei konfigurierbarer SMTP Fallback wen ndie Graph API nicht senden kann.
 stored login, zugangsdaten encrypted gespeichert.
 - [ ] Nicht sendbare E-Mail in einem eignen Reiter anzeigen und manuellen versand ermöglichen (click). Auch Review der E-Mail. Dazu die E-Mail in einem PopUp Fenster, Layout ähnlich Outlook, anzeigen. Vergleiche funktion in graphmailer.com

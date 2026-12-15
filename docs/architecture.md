@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.13.0, Schema-Version 4. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 1.14.0, Schema-Version 4. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -64,6 +64,7 @@ PSR-4 unter `src/`, Namespace `Hbaes\AzureSync\`. Eigener Autoloader in `src/aut
 | `Profilliste` | Block `hbaes-azuresync/profilliste`: verknüpfte, aktive Benutzer als Tabelle oder Karten, feste Filter (`WP_User_Query`), Suche, Auswahl und Seiten für Besucher (serverseitig über GET-Parameter, `view.js` ohne Neuladen), Details-Button. REST-Route `hbaes-azuresync/v1/filterwerte` für den Editor |
 | `SecretAblauf` | Ablauf des Client-Secrets: Secrets der App über Graph (`Application.Read.All`), das verwendete erkannt am `hint` (erste drei Zeichen), Stand im Transient, täglich über den Aufräum-Cron erneuert, sonst Datum von Hand (`secret_ablauf`). Warnung (`admin_notices`) ab 30 Tagen, liest dabei nur den gespeicherten Stand. Erinnerungsmail (`erinnern()`, im Aufräum-Cron nach der Abfrage) ab 14 Tagen an `secret_erinnerung_an` bzw. `admin_email`, ab 7 Tagen auch an alle Administratoren, höchstens eine je Tag |
 | `Rollenschutz` | Hält die gesperrten Rollen (`Profilfelder::gesperrte_rollen()`) beim Schreiben der Capabilities fest (`update_user_metadata`): Profil, Massenaktionen, WP-CLI und Code. Eigene Änderungen des Plugins über `Rollenschutz::frei()` |
+| `Loginseite` | Erscheinungsbild von `wp-login.php`: Logo der Website (`login_headerurl`, `login_headertext`, CSS), Hintergrund- und Akzentfarbe, CSS des Microsoft-Buttons und der zugeklappten Passwortanmeldung (Inline-Stylesheet bei `login_enqueue_scripts`) |
 | `Sso` | Anmeldung mit Microsoft (OpenID Connect, Authorization-Code-Flow mit PKCE): Button auf `wp-login.php`, Start, Rückruf, Prüfung des ID-Tokens (Claims und Signatur), Abmeldung in beide Richtungen |
 | `Cli` | WP-CLI-Befehl `azuresync` |
 | `Muster` | White-/Blacklists: Mustervergleich mit `*`/`%`, `zugelassen()`, Bereinigung der Listen |
@@ -272,6 +273,9 @@ Checkboxen an. Rechte für Azure-Rollen vergibt man dort.
 Nur wenn `sso_aktiv` an ist und die Zugangsdaten vollständig sind. Die Passwortanmeldung bleibt daneben bestehen.
 
 1. **Button** „Mit Microsoft anmelden“ (`login_form`) verlinkt auf `wp-login.php?action=azuresync_sso` (mit `redirect_to`).
+   Ein Inline-Skript setzt ihn an den Anfang des Formulars. Die Body-Klasse `hbaes-azuresync-zu` (`login_body_class`,
+   `Sso::passwort_zuklappen()`) klappt Benutzername und Passwort zu (nur mit JavaScript, Klasse `js`), außer bei POST
+   (Fehlversuch), `azuresync_fehler`, `interim-login` und `?passwort=1`.
 2. **Start** (`login_form_azuresync_sso` ohne `code`): `state`, `nonce` und PKCE-Verifier erzeugen, im Transient
    `hbaes_azuresync_sso_<state>` (10 min) mit dem Ziel speichern, Cookie `hbaes_azuresync_sso` = state setzen (HttpOnly,
    SameSite=Lax) und zu `/{mandant}/oauth2/v2.0/authorize` weiterleiten (`scope=openid profile email`,
