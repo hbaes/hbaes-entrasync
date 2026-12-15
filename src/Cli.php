@@ -146,6 +146,8 @@ final class Cli {
 				? 'an, als ' . $werte['mail_absender'] . ( $werte['mail_gesendete_speichern'] ? ', in Gesendete Elemente' : '' )
 				: ( $werte['mail_aktiv'] ? 'eingeschaltet, aber unvollständig (Zugangsdaten bzw. Absenderpostfach)' : 'aus' ) )
 		);
+		$bericht = wp_next_scheduled( Bericht::HOOK );
+		\WP_CLI::log( 'Zusammenfassung: ' . ( 'aus' === $werte['bericht_intervall'] ? 'aus' : $werte['bericht_intervall'] . ', nächste ' . ( $bericht ? wp_date( 'Y-m-d H:i', $bericht ) : '–' ) . ', an ' . implode( ', ', Plugin::instanz()->bericht->empfaenger() ) ) );
 	}
 
 	/**
@@ -189,6 +191,54 @@ final class Cli {
 			\WP_CLI::error( $ergebnis );
 		}
 		\WP_CLI::success( 'Testmail an ' . $args[0] . ' gesendet.' );
+	}
+
+	/**
+	 * Zeigt bzw. sendet die Zusammenfassung per E-Mail.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--zeitraum=<zeitraum>]
+	 * : Zeitraum bis jetzt. Standard: das eingestellte Intervall, sonst taeglich.
+	 * ---
+	 * options:
+	 *   - taeglich
+	 *   - woechentlich
+	 * ---
+	 *
+	 * [--senden]
+	 * : An die eingestellten Empfänger senden (auch ohne Ereignisse), sonst nur anzeigen.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     studio wp azuresync bericht --zeitraum=woechentlich
+	 *     studio wp azuresync bericht --senden
+	 *
+	 * @param array<int, string>   $args  Positionsargumente.
+	 * @param array<string, mixed> $assoc Optionen.
+	 * @return void
+	 */
+	public function bericht( array $args, array $assoc ): void {
+		$zeitraum = (string) ( $assoc['zeitraum'] ?? $this->einstellungen->wert( 'bericht_intervall' ) );
+		$zeitraum = 'woechentlich' === $zeitraum ? 'woechentlich' : 'taeglich';
+		$bis      = time();
+		$von      = $bis - Bericht::dauer( $zeitraum );
+		$bericht  = Plugin::instanz()->bericht;
+		if ( empty( $assoc['senden'] ) ) {
+			$daten = $bericht->daten( $von, $bis );
+			$mail  = Bericht::mail( $daten );
+			\WP_CLI::log( $mail['betreff'] );
+			\WP_CLI::log( '' );
+			\WP_CLI::log( $mail['text'] );
+			\WP_CLI::log( '' );
+			\WP_CLI::log( Bericht::hat_ereignisse( $daten ) ? '(würde gesendet)' : '(keine Ereignisse, würde nicht gesendet)' );
+			return;
+		}
+		$an = $bericht->senden( $von, $bis, true );
+		if ( ! $an ) {
+			\WP_CLI::error( 'Zusammenfassung nicht gesendet (keine Empfänger oder Versand gescheitert, siehe Mail-Protokoll).' );
+		}
+		\WP_CLI::success( 'Zusammenfassung an ' . implode( ', ', $an ) . ' gesendet.' );
 	}
 
 	/**

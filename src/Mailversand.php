@@ -346,6 +346,23 @@ final class Mailversand {
 	}
 
 	/**
+	 * Führt einen Aufruf (z. B. wp_mail()) mit einem eigenen Auslöser für das Mail-Protokoll aus.
+	 *
+	 * @param string   $ausloeser Auslöser (höchstens 20 Zeichen), z. B. 'bericht'.
+	 * @param callable $aufruf    Aufruf.
+	 * @return mixed Rückgabe des Aufrufs.
+	 */
+	public function mit_ausloeser( string $ausloeser, callable $aufruf ): mixed {
+		$vorher          = $this->ausloeser;
+		$this->ausloeser = substr( $ausloeser, 0, 20 );
+		try {
+			return $aufruf();
+		} finally {
+			$this->ausloeser = $vorher;
+		}
+	}
+
+	/**
 	 * Sendet eine Testmail über wp_mail().
 	 *
 	 * @param string $an Empfänger.

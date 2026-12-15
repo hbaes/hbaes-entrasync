@@ -60,7 +60,13 @@ final class Einstellungen {
 		'mail_gesendete_speichern' => true,
 		'mail_immer_cc'            => array(),
 		'mail_immer_bcc'           => array(),
+		'bericht_intervall'        => 'aus',
+		'bericht_stunde'           => 7,
+		'bericht_an'               => array(),
 	);
+
+	/** Gültige Werte für bericht_intervall. */
+	public const BERICHT_INTERVALLE = array( 'aus', 'taeglich', 'woechentlich' );
 
 	/** Höchstwert für foto_intervall_stunden (eine Woche). */
 	public const FOTO_INTERVALL_MAX = 168;
@@ -98,7 +104,7 @@ final class Einstellungen {
 			'gruppen_whitelist',
 			'gruppen_blacklist',
 		),
-		'mail'             => array( 'mail_aktiv', 'mail_absender', 'mail_gesendete_speichern', 'mail_immer_cc', 'mail_immer_bcc' ),
+		'mail'             => array( 'mail_aktiv', 'mail_absender', 'mail_gesendete_speichern', 'mail_immer_cc', 'mail_immer_bcc', 'bericht_intervall', 'bericht_stunde', 'bericht_an' ),
 	);
 
 	/**
@@ -243,6 +249,9 @@ final class Einstellungen {
 			'mail_gesendete_speichern' => ! empty( $eingabe['mail_gesendete_speichern'] ),
 			'mail_immer_cc'            => in_array( 'mail_immer_cc', $felder, true ) ? self::adressen_bereinigen( $eingabe['mail_immer_cc'] ?? '', __( 'Immer CC', 'hbaes-azuresync' ) ) : array(),
 			'mail_immer_bcc'           => in_array( 'mail_immer_bcc', $felder, true ) ? self::adressen_bereinigen( $eingabe['mail_immer_bcc'] ?? '', __( 'Immer BCC', 'hbaes-azuresync' ) ) : array(),
+			'bericht_intervall'        => in_array( (string) ( $eingabe['bericht_intervall'] ?? '' ), self::BERICHT_INTERVALLE, true ) ? (string) $eingabe['bericht_intervall'] : 'aus',
+			'bericht_stunde'           => min( 23, absint( $eingabe['bericht_stunde'] ?? self::STANDARD['bericht_stunde'] ) ),
+			'bericht_an'               => in_array( 'bericht_an', $felder, true ) ? self::adressen_bereinigen( $eingabe['bericht_an'] ?? '', __( 'Zusammenfassung an', 'hbaes-azuresync' ) ) : array(),
 		);
 
 		// Nur die Felder des Tabs übernehmen, den Rest aus dem gespeicherten Stand.

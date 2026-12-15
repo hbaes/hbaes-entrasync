@@ -7,6 +7,7 @@
 
 namespace Hbaes\AzureSync\Admin;
 
+use Hbaes\AzureSync\Bericht;
 use Hbaes\AzureSync\Einstellungen;
 use Hbaes\AzureSync\GraphClient;
 use Hbaes\AzureSync\GraphFehler;
@@ -763,6 +764,52 @@ final class Einstellungsseite {
 							);
 							?>
 						</p>
+					</td>
+				</tr>
+			</table>
+
+			<h2><?php esc_html_e( 'Zusammenfassung per E-Mail', 'hbaes-azuresync' ); ?></h2>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><label for="hbaes-azuresync-bericht-intervall"><?php esc_html_e( 'Zusammenfassung', 'hbaes-azuresync' ); ?></label></th>
+					<td>
+						<select id="hbaes-azuresync-bericht-intervall" name="<?php echo esc_attr( $name ); ?>[bericht_intervall]">
+							<?php
+							$intervalle = array(
+								'aus'          => __( 'Aus', 'hbaes-azuresync' ),
+								'taeglich'     => __( 'Täglich', 'hbaes-azuresync' ),
+								'woechentlich' => __( 'Wöchentlich (montags)', 'hbaes-azuresync' ),
+							);
+							foreach ( $intervalle as $wert => $text ) {
+								printf( '<option value="%1$s" %2$s>%3$s</option>', esc_attr( $wert ), selected( $werte['bericht_intervall'], $wert, false ), esc_html( $text ) );
+							}
+							?>
+						</select>
+						<label for="hbaes-azuresync-bericht-stunde"><?php esc_html_e( 'um', 'hbaes-azuresync' ); ?></label>
+						<select id="hbaes-azuresync-bericht-stunde" name="<?php echo esc_attr( $name ); ?>[bericht_stunde]">
+							<?php
+							for ( $stunde = 0; $stunde < 24; $stunde++ ) {
+								printf( '<option value="%1$d" %2$s>%3$s</option>', (int) $stunde, selected( (int) $werte['bericht_stunde'], $stunde, false ), esc_html( sprintf( '%02d:00', $stunde ) ) );
+							}
+							?>
+						</select>
+						<p class="description">
+							<?php esc_html_e( 'Abgleiche (Läufe, Änderungen, Fehler), angelegte, deaktivierte, reaktivierte und gelöschte Benutzer, gesendete und gescheiterte Mails sowie der Ablauf des Client-Secrets. Gesendet wird nur, wenn im Zeitraum etwas passiert ist. Uhrzeit in der Zeitzone der Website.', 'hbaes-azuresync' ); ?>
+						</p>
+						<?php
+						$naechste = wp_next_scheduled( Bericht::HOOK );
+						if ( $naechste ) {
+							/* translators: %s: Datum und Uhrzeit */
+							echo '<p class="description">' . esc_html( sprintf( __( 'Nächste Zusammenfassung: %s', 'hbaes-azuresync' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $naechste ) ) ) . '</p>';
+						}
+						?>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="hbaes-azuresync-bericht-an"><?php esc_html_e( 'Zusammenfassung an', 'hbaes-azuresync' ); ?></label></th>
+					<td>
+						<input type="text" class="large-text" id="hbaes-azuresync-bericht-an" name="<?php echo esc_attr( $name ); ?>[bericht_an]" value="<?php echo esc_attr( implode( ', ', (array) $werte['bericht_an'] ) ); ?>" placeholder="<?php echo esc_attr( (string) get_option( 'admin_email' ) ); ?>">
+						<p class="description"><?php esc_html_e( 'Mehrere Adressen mit Komma trennen. Leer = Administrator-Adresse der Website.', 'hbaes-azuresync' ); ?></p>
 					</td>
 				</tr>
 			</table>

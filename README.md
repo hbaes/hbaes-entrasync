@@ -6,7 +6,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.17.0 |
+| Version | 1.18.0 |
 | Schema-Version | 4 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
@@ -96,6 +96,10 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   Kopie (*Immer CC*) bzw. Blindkopie (*Immer BCC*). Scheitert der Versand, gibt es keinen Rückfall auf
   den Server. Jede Mail steht im eigenen *Mail-Protokoll* (Empfänger, Betreff, Anhänge, Verfahren, Dauer, Fehler, nie
   der Inhalt). Mit Button *Testmail senden*.
+- **Zusammenfassung per E-Mail:** Täglich oder wöchentlich (montags) zur gewählten Uhrzeit: Abgleiche (Läufe, Zähler,
+  Fehler), angelegte, deaktivierte, reaktivierte und gelöschte Benutzer, gesendete und gescheiterte Mails und der
+  Ablauf des Client-Secrets. Gesendet wird nur, wenn im Zeitraum etwas passiert ist. Empfänger einstellbar (leer =
+  Administrator-Adresse), Vorschau mit `studio wp azuresync bericht`.
 - **Auslöser:**
   - automatisch per WP-Cron (stündlich, zweimal täglich oder täglich),
   - im Backend per Button,
@@ -323,6 +327,12 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.18.0
+
+- Zusammenfassung per E-Mail (Tab *E-Mail*): aus, täglich oder wöchentlich zu einer Uhrzeit, an einstellbare
+  Adressen. Inhalt aus Abgleichs- und Mail-Protokoll (ohne Tests und Probeläufe) und Ablauf des Secrets, nur bei
+  Ereignissen. Neue Klasse `Bericht`, Cron `hbaes_azuresync_bericht`, WP-CLI `azuresync bericht [--senden]`.
 
 ### 1.17.0
 

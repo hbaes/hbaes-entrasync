@@ -152,6 +152,13 @@ final class Plugin {
 	public readonly Loginseite $loginseite;
 
 	/**
+	 * Zusammenfassung per E-Mail.
+	 *
+	 * @var Bericht
+	 */
+	public readonly Bericht $bericht;
+
+	/**
 	 * Erzeugt die Dienste (keine Hooks, keine Datenbankzugriffe).
 	 */
 	private function __construct() {
@@ -171,6 +178,7 @@ final class Plugin {
 		$this->anmeldeblock     = new Anmeldeblock();
 		$this->secretablauf     = new SecretAblauf( $this->einstellungen, $this->graph );
 		$this->loginseite       = new Loginseite( $this->einstellungen );
+		$this->bericht          = new Bericht( $this->einstellungen, $this->protokoll, $this->mailprotokoll, $this->secretablauf, $this->mailversand );
 	}
 
 	/**
@@ -233,6 +241,7 @@ final class Plugin {
 		add_filter( 'block_categories_all', array( self::class, 'blockkategorie' ) );
 		$this->secretablauf->registrieren();
 		$this->loginseite->registrieren();
+		$this->bericht->registrieren();
 
 		// Übersetzungen aus languages/ (Quellsprache der Texte ist Deutsch).
 		add_action(
@@ -262,6 +271,7 @@ final class Plugin {
 		add_option( Einstellungen::OPTION, array(), '', false );
 		$this->cron_planen();
 		$this->aufraeumen_planen();
+		$this->bericht->planen();
 	}
 
 	/**
@@ -274,6 +284,7 @@ final class Plugin {
 		wp_clear_scheduled_hook( self::AUFRAEUMEN_HOOK );
 		wp_clear_scheduled_hook( self::NACHLAUF_HOOK );
 		wp_clear_scheduled_hook( self::NACHLAUF_GRUPPEN_HOOK );
+		wp_clear_scheduled_hook( Bericht::HOOK );
 	}
 
 	/**
@@ -323,6 +334,7 @@ final class Plugin {
 		wp_clear_scheduled_hook( self::AUFRAEUMEN_HOOK );
 		wp_clear_scheduled_hook( self::NACHLAUF_HOOK );
 		wp_clear_scheduled_hook( self::NACHLAUF_GRUPPEN_HOOK );
+		wp_clear_scheduled_hook( Bericht::HOOK );
 		delete_transient( $this->graph->token_schluessel() );
 		delete_transient( $this->graph->signaturschluessel_transient() );
 		delete_transient( Admin\Einstellungsseite::TRANSIENT_GRUPPEN );

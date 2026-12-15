@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.17.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.18.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -55,7 +55,7 @@ Alle Backend-Zugriffe erfordern die Capability `manage_options` (die REST-Route 
 |---|---|
 | `konfiguration` | Mandanten-ID, Client-ID, Client-Secret mit Ablauf (Entra ID bzw. Datum von Hand, weitere Secrets der App, „Jetzt prüfen“), Erinnerung per E-Mail, SSO, Abmeldung in beide Richtungen mit Redirect-URI nach Abmeldung und Front-Channel-Logout-URL, Anmeldeseite (Logo, Hintergrundfarbe, Hintergrundbild aus der Mediathek, Akzentfarbe mit Farbauswahl). Standard-Tab, solange die Zugangsdaten unvollständig sind |
 | `synchronisierung` | Buttons „Jetzt synchronisieren“ und „Probelauf“ (deaktiviert bei unvollständigen Zugangsdaten), Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall, Optionen, Löschfrist, Rollenzuordnung (Tabelle), Gruppen als Rollen mit Gruppen-White-/Blacklist |
-| `mail` | Versand über Graph an/aus, Absenderpostfach, Gesendete Elemente, Immer CC, Immer BCC, Button „Testmail senden“ (deaktiviert, solange `Mailversand::aktiv()` falsch ist) |
+| `mail` | Versand über Graph an/aus, Absenderpostfach, Gesendete Elemente, Immer CC, Immer BCC, Zusammenfassung per E-Mail (Intervall, Uhrzeit, Empfänger, nächster Termin), Button „Testmail senden“ (deaktiviert, solange `Mailversand::aktiv()` falsch ist) |
 | `protokoll` | Die letzten 50 Protokolleinträge und der nächste Aufräumtermin |
 | `mailprotokoll` | Die letzten 50 Mails: Zeitpunkt, Status (Testmail markiert), Empfänger, Betreff, Anhänge mit Größe, Verfahren, Dauer, Meldung |
 
@@ -149,6 +149,12 @@ Nachlauf (Ortszeit), SSO samt Abmeldung, den letzten Protokolleintrag (UTC) und 
 Sendet eine Testmail über `wp_mail()` und Graph (`Mailversand::testmail()`). Exit-Code 1, wenn der Versand aus ist, die
 Adresse ungültig ist oder Graph den Versand ablehnt (mit der Fehlermeldung).
 
+### `studio wp azuresync bericht [--zeitraum=<taeglich|woechentlich>] [--senden]`
+
+Zeigt die Zusammenfassung für die letzten 24 Stunden bzw. 7 Tage bis jetzt (Standard: eingestelltes Intervall, sonst
+täglich) und ob sie gesendet würde. Mit `--senden` geht sie an die Empfänger, auch ohne Ereignisse. Exit-Code 1, wenn
+es keine Empfänger gibt oder der Versand scheitert.
+
 ### `studio wp azuresync mailprotokoll [--anzahl=<n>] [--format=<format>]`
 
 Gibt die letzten Einträge des Mail-Protokolls aus (Standard: 20, `table`). Formate: `table`, `csv`, `json`. Spalten:
@@ -241,6 +247,7 @@ Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung
 | `hbaes_azuresync_secret_warntage` | Filter | `int $tage` (Standard 30) | Ab wie vielen Tagen vor Ablauf des Client-Secrets im Backend gewarnt wird |
 | `hbaes_azuresync_verknuepfte_benutzer` | Filter | `array<int,string> $zuordnung` (Benutzer-ID → Objekt-ID) | Vor „fehlende deaktivieren“. Nur die zurückgegebenen Benutzer werden geprüft |
 | `hbaes_azuresync_cron` | Cron-Action | – | Je nach Intervall. Führt den Abgleich mit Auslöser `cron` aus |
+| `hbaes_azuresync_bericht` | Cron-Action | – | Täglich bzw. wöchentlich (montags) zur Stunde `bericht_stunde` (Zeitzone der Site), neu geplant beim Speichern der Einstellungen. Sendet die Zusammenfassung des abgelaufenen Zeitraums (`Bericht::cron()`) |
 | `hbaes_azuresync_protokoll_aufraeumen` | Cron-Action | – | Täglich. Löscht Protokolleinträge, die älter als 3 Monate sind, fragt den Ablauf des Secrets ab und sendet ggf. die Erinnerungsmail |
 
 ### Vom Plugin genutzt
@@ -314,6 +321,9 @@ Option `hbaes_azuresync_einstellungen` (Array, Autoload aus), bereinigt durch `E
 | `mail_gesendete_speichern` | bool | `true` | Checkbox. `saveToSentItems` beim Versand |
 | `mail_immer_cc` | string[] | `[]` | Adressen, die jede Mail über Graph zusätzlich als Cc bekommen (auch die Testmail). Getrennt durch Komma, Semikolon, Leerzeichen oder Zeilenumbruch, klein, ohne Duplikate, höchstens 20 (`Einstellungen::MAX_IMMER_ADRESSEN`), ungültige werden verworfen (Hinweis). Schon vorhandene Empfänger werden nicht doppelt eingetragen |
 | `mail_immer_bcc` | string[] | `[]` | Wie `mail_immer_cc`, als Bcc |
+| `bericht_intervall` | string | `aus` | `aus`, `taeglich`, `woechentlich` (montags). Zusammenfassung per E-Mail |
+| `bericht_stunde` | int | `7` | 0–23, Stunde in der Zeitzone der Site |
+| `bericht_an` | string[] | `[]` | Empfänger der Zusammenfassung (wie `mail_immer_cc` bereinigt). Leer = `admin_email` |
 
 **Muster** (`Muster::passt()`): Ein Eintrag je Zeile, `*` oder `%` steht für beliebig viele Zeichen, Groß-/Kleinschreibung egal, sonst zählt der
 ganze Wert. Im Formular sind die Listen Textfelder, gespeichert werden sie als Array
@@ -427,6 +437,10 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `->graph->gruppen_abrufen()` / `->gruppenmitglieder( string $gruppe_id )` | `array` | Alle Gruppen bzw. Objekt-IDs der (transitiven) Mitglieder |
 | `->protokoll->letzte( int $anzahl = 20 )` | `object[]` | Protokolleinträge, neueste zuerst |
 | `->protokoll->schreiben( string $ausloeser, array $ergebnis )` | `int` | Eintrag schreiben, gibt die ID zurück (0 bei Fehler) |
+| `->bericht->daten( int $von, int $bis )` / `Bericht::mail( array $daten )` / `Bericht::hat_ereignisse( array $daten )` | `array` / `array` / `bool` | Daten eines Zeitraums (Läufe ohne `test`, `mail` und Probeläufe, Summen, Fehler, Benutzer aus den Einzelheiten, Mails ohne Auslöser `bericht`, Secret) / Betreff und Text / ob gesendet wird (Änderungen, Fehler, Mails, Secret innerhalb der Warntage) |
+| `->bericht->senden( int $von, int $bis, bool $immer = false )` / `->empfaenger()` / `->planen()` | `string[]` / `string[]` / `void` | Zusammenfassung senden (Empfänger zurück, leer wenn nichts gesendet wurde) / Empfänger / Cron neu planen |
+| `Bericht::naechster_termin( string $intervall, int $stunde, int $jetzt )` | `int` | Nächster Termin zur vollen Stunde (Zeitzone der Site, wöchentlich montags) |
+| `->mailversand->mit_ausloeser( string $ausloeser, callable $aufruf )` | `mixed` | Aufruf (z. B. `wp_mail()`) mit eigenem Auslöser im Mail-Protokoll |
 | `->mailversand->aktiv()` | `bool` | Versand über Graph an, Zugangsdaten vollständig und Absenderpostfach gültig |
 | `->mailversand->testmail( string $an )` | `true\|string` | Testmail über `wp_mail()`, sonst die Fehlermeldung |
 | `->mailversand->nachricht( PHPMailer $mailer, string $postfach, bool $mit_anhaengen = true )` | `array` | Graph-Ressource `message` aus einer befüllten PHPMailer-Instanz. Wirft `RuntimeException` bei Anhängen über 3 MB (nur mit `$mit_anhaengen`) |

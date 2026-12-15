@@ -126,6 +126,10 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   Tests: `sendMail` und gesendete Entwürfe landen im Mock in `$GLOBALS['az_mails']`, Entwürfe und Uploads in
   `az_entwuerfe`/`az_uploads`. Ohne aktiven `GraphMailer` blockiert `test_mail.php` jeden Versand, es gehen also keine
   echten Mails raus.
+- Zusammenfassung (`Bericht`): liest nur die Protokolle, schreibt nichts. Eigener Cron `hbaes_azuresync_bericht`,
+  `planen()` nur beim Speichern der Einstellungen bzw. wenn er fehlt, **nie in Tests** (würde den echten Cron ändern).
+  Tests schreiben Einträge mit Zeitpunkt 2001 und löschen sie am Ende. Benutzer kommen aus den Protokoll-Einzelheiten
+  („Art (n): a; b“), neue Arten dort ggf. in `Bericht::ARTEN` ergänzen.
 - Übersetzungen: Quellsprache Deutsch, Englisch in `languages/hbaes-azuresync-en_US.po`, `en_GB` daraus abgeleitet (nur britische Schreibweise, danach
   `make-mo` und `make-json` auch für `en_GB`). Nach Textänderungen die `.pot`
   neu erzeugen, die `.po` abgleichen und neue Texte übersetzen, dann die `.mo` kompilieren (Befehle im README unter
