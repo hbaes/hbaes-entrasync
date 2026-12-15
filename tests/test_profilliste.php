@@ -265,6 +265,12 @@ az_pruefen( array( 'Bernd Albrecht' ) === az_namen( az_liste_get( array( 'liste1
 az_pruefen( in_array( 'AZTEST-Jugend', Profilliste::filterwerte()['abteilungen'], true ) && ! in_array( 'AZTEST-Jugend, AZTEST-Vorstand', Profilliste::filterwerte()['abteilungen'], true ), 'Filterwerte im Editor: Abteilungen einzeln' );
 $text = html_entity_decode( $html, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 az_pruefen( str_contains( $text, '<th class="hbaes-azuresync-feld-email">E-Mail</th>' ) && str_contains( $text, 'href="mailto:aztest_bernd@example.test"' ), 'Spalte E-Mail mit mailto:-Link' );
+az_pruefen( str_contains( $html, '>AZTEST-Jugend, AZTEST-Vorstand</td>' ) && ! str_contains( $html, 'hbaes-azuresync-abteilungen' ), 'Abteilungen standardmäßig mit Komma' );
+$attr['abteilungAlsListe'] = true;
+$html                      = az_liste( $attr );
+az_pruefen( str_contains( $html, '<ul class="hbaes-azuresync-abteilungen"><li>AZTEST-Jugend</li><li>AZTEST-Vorstand</li></ul>' ) && str_contains( $html, '>AZTEST-Vorstand</td>' ), 'Abteilungen als Liste, einzelne bleiben Text' );
+$html = az_liste( $attr + array( 'darstellung' => 'karten' ) );
+az_pruefen( str_contains( $html, 'Abteilung: </span><ul class="hbaes-azuresync-abteilungen">' ), 'Karten: Beschriftung und Liste' );
 update_user_meta( $bernd, Profilfelder::meta_schluessel( 'abteilung' ), 'AZTEST-Jugend' );
 
 // Detailseite.

@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.9.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.10.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -172,9 +172,9 @@ den Attributen, nie Profildaten.
 | Block | Attribute | Kontext | Ausgabe |
 |---|---|---|---|
 | `hbaes-azuresync/profil` („Entra-Profil“) | `benutzerId` (int, 0 = Autor des Beitrags), `ausAdresse` (bool, Benutzer aus `?profil=<ID>`), `sichtbarkeit` (`alle`, `angemeldet`) | stellt `hbaes-azuresync/benutzerId` und `…/ausAdresse` bereit, nutzt `postId` | `<div class="wp-block-hbaes-azuresync-profil">` mit den Unterblöcken. Nichts, wenn es keinen Benutzer gibt, er deaktiviert ist oder alle Unterblöcke leer sind |
-| `hbaes-azuresync/profilfeld` („Entra-Profilfeld“, nur innerhalb von `profil`) | `feld` (`name`, `foto`, `position`, `abteilung`, `telefon`, `mobiltelefon`, `email`, `adresse`, `manager`), `beschriftung` (bool), `groesse` (Foto 16–512 px, Standard 96), `verlinken` (Telefon als `tel:`-, E-Mail als `mailto:`-Link, Standard an) | nutzt `hbaes-azuresync/benutzerId`, `…/ausAdresse`, `postId` | `<div class="… hbaes-azuresync-feld-<feld>">`, optional mit `<span class="hbaes-azuresync-beschriftung">`. Nichts bei leerem Wert |
+| `hbaes-azuresync/profilfeld` („Entra-Profilfeld“, nur innerhalb von `profil`) | `feld` (`name`, `foto`, `position`, `abteilung`, `telefon`, `mobiltelefon`, `email`, `adresse`, `manager`), `beschriftung` (bool), `groesse` (Foto 16–512 px, Standard 96), `verlinken` (Telefon als `tel:`-, E-Mail als `mailto:`-Link, Standard an), `alsListe` (mehrere Abteilungen als `<ul class="hbaes-azuresync-abteilungen">`, Standard aus) | nutzt `hbaes-azuresync/benutzerId`, `…/ausAdresse`, `postId` | `<div class="… hbaes-azuresync-feld-<feld>">`, optional mit `<span class="hbaes-azuresync-beschriftung">`. Nichts bei leerem Wert |
 
-| `hbaes-azuresync/profilliste` („Entra-Profilliste“) | `darstellung` (`tabelle`, `karten`), `spalten` (Felder wie oben), `abteilungen`, `orte` (string[]), `rolle`, `gruppe` (Rollen-Slug bzw. `azure_…`), `sortierung` (`nachname`, `name`, `abteilung`, `position`, `ort`), `anzahl` (0 = alle), `proSeite` (Einträge je Seite, 0 = keine Seiten und höchstens 1000 Einträge, höchstens 100), `suche` (bool), `auswahl` (`abteilung`, `ort`, `position`), `detailseite` (Seiten-ID), `detailText`, `sichtbarkeit`, `fotoGroesse` (16–256, Standard 48), `verlinken` | – | `<div class="wp-block-hbaes-azuresync-profilliste hbaes-azuresync-profilliste-<darstellung>" data-liste="<n>" data-praefix="liste<n>_">` mit Formular `.hbaes-azuresync-profilliste-filter` (GET), Anzahl `.hbaes-azuresync-profilliste-anzahl` (`role="status"`), Ergebnis `.hbaes-azuresync-profilliste-ergebnis` mit `<table>` bzw. `<ul>` und Einträgen `.hbaes-azuresync-profilliste-eintrag` bzw. Hinweis „Keine Einträge gefunden.“ und Seitenlinks `.hbaes-azuresync-profilliste-seiten` |
+| `hbaes-azuresync/profilliste` („Entra-Profilliste“) | `darstellung` (`tabelle`, `karten`), `spalten` (Felder wie oben), `abteilungen`, `orte` (string[]), `rolle`, `gruppe` (Rollen-Slug bzw. `azure_…`), `sortierung` (`nachname`, `name`, `abteilung`, `position`, `ort`), `anzahl` (0 = alle), `proSeite` (Einträge je Seite, 0 = keine Seiten und höchstens 1000 Einträge, höchstens 100), `suche` (bool), `auswahl` (`abteilung`, `ort`, `position`), `detailseite` (Seiten-ID), `detailText`, `sichtbarkeit`, `fotoGroesse` (16–256, Standard 48), `verlinken`, `abteilungAlsListe` (wie `alsListe`) | – | `<div class="wp-block-hbaes-azuresync-profilliste hbaes-azuresync-profilliste-<darstellung>" data-liste="<n>" data-praefix="liste<n>_">` mit Formular `.hbaes-azuresync-profilliste-filter` (GET), Anzahl `.hbaes-azuresync-profilliste-anzahl` (`role="status"`), Ergebnis `.hbaes-azuresync-profilliste-ergebnis` mit `<table>` bzw. `<ul>` und Einträgen `.hbaes-azuresync-profilliste-eintrag` bzw. Hinweis „Keine Einträge gefunden.“ und Seitenlinks `.hbaes-azuresync-profilliste-seiten` |
 
 **Benutzer aus der Adresse:** Mit `ausAdresse` zeigt der Profilblock den Benutzer aus `?profil=<ID>` (Parameter
 `Profilblock::PARAMETER`). Ist er unbekannt, nicht verknüpft oder deaktiviert, gibt der Block nichts aus. Ohne Parameter
@@ -183,7 +183,8 @@ diesem Parameter (nur bei veröffentlichter Seite).
 
 **Felder:** `email` ist die Adresse des WordPress-Kontos (`user_email`, beim Abgleich aus Entra ID übernommen), mit
 `antispambot()` kodiert, ungültige Adressen und `…@azuresync.invalid` erscheinen nie. `abteilung` kann mehrere,
-kommagetrennte Werte haben (`Profilfelder::MEHRFACH`), ausgegeben getrimmt und ohne Duplikate mit „, “ verbunden.
+kommagetrennte Werte haben (`Profilfelder::MEHRFACH`), ausgegeben getrimmt und ohne Duplikate mit „, “ verbunden bzw.
+mit `alsListe` (Profilliste: `abteilungAlsListe`) ab zwei Abteilungen als Aufzählung.
 
 **Profilliste:** Feste Filter laufen in der Abfrage (`WP_User_Query`: verknüpft, nicht deaktiviert, Ort `IN`, Rolle
 und Gruppe müssen beide passen), die Abteilungen danach in PHP: Es reicht, wenn eine Abteilung des Benutzers (oder seine

@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-15T10:50:19+00:00\n"
-"Project-Id-Version: Azure-Sync 1.8.1\n"
+"POT-Creation-Date: 2026-12-15T10:58:27+00:00\n"
+"Project-Id-Version: Azure-Sync 1.9.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-azuresync\n"
 "X-Domain: hbaes-azuresync\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -430,7 +430,7 @@ msgstr ""
 
 #: src/Admin/Einstellungsseite.php:574
 #: src/Admin/Einstellungsseite.php:591
-#: blocks/profilliste/index.js:163
+#: blocks/profilliste/index.js:172
 msgid "WordPress-Rolle"
 msgstr ""
 
@@ -447,7 +447,7 @@ msgid "Entra-Gruppe → WordPress-Rolle"
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:590
-#: blocks/profilliste/index.js:170
+#: blocks/profilliste/index.js:179
 msgid "Entra-Gruppe"
 msgstr ""
 
@@ -630,7 +630,7 @@ msgstr ""
 #: blocks/profil/index.js:22
 #: blocks/profilliste/index.js:23
 #: blocks/profilliste/index.js:35
-#: blocks/profilliste/index.js:184
+#: blocks/profilliste/index.js:193
 msgid "Position"
 msgstr ""
 
@@ -639,7 +639,7 @@ msgstr ""
 #: blocks/profil/index.js:23
 #: blocks/profilliste/index.js:24
 #: blocks/profilliste/index.js:33
-#: blocks/profilliste/index.js:183
+#: blocks/profilliste/index.js:192
 msgid "Abteilung"
 msgstr ""
 
@@ -723,58 +723,58 @@ msgid_plural "%d Azure-Rollen aus den Gruppen, werden ebenfalls beim Abgleich ge
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Profilliste.php:410
-#: blocks/profilliste/index.js:247
+#: src/Profilliste.php:411
+#: blocks/profilliste/index.js:256
 msgid "Details"
 msgstr ""
 
-#: src/Profilliste.php:437
+#: src/Profilliste.php:439
 msgid "Keine Einträge gefunden."
 msgstr ""
 
 #. translators: %d: Anzahl der gefundenen Einträge
-#: src/Profilliste.php:448
+#: src/Profilliste.php:450
 #, php-format
 msgid "%d Eintrag"
 msgid_plural "%d Einträge"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Profilliste.php:504
+#: src/Profilliste.php:506
 msgid "Suchen …"
 msgstr ""
 
-#: src/Profilliste.php:508
+#: src/Profilliste.php:510
 #: blocks/profilliste/index.js:34
-#: blocks/profilliste/index.js:185
+#: blocks/profilliste/index.js:194
 msgid "Ort"
 msgstr ""
 
-#: src/Profilliste.php:510
+#: src/Profilliste.php:512
 msgid "Alle Abteilungen"
 msgstr ""
 
-#: src/Profilliste.php:511
+#: src/Profilliste.php:513
 msgid "Alle Orte"
 msgstr ""
 
-#: src/Profilliste.php:512
+#: src/Profilliste.php:514
 msgid "Alle Positionen"
 msgstr ""
 
-#: src/Profilliste.php:534
+#: src/Profilliste.php:536
 msgid "Suchen"
 msgstr ""
 
-#: src/Profilliste.php:562
+#: src/Profilliste.php:564
 msgid "« Zurück"
 msgstr ""
 
-#: src/Profilliste.php:579
+#: src/Profilliste.php:581
 msgid "Weiter »"
 msgstr ""
 
-#: src/Profilliste.php:583
+#: src/Profilliste.php:585
 msgid "Seiten"
 msgstr ""
 
@@ -823,17 +823,17 @@ msgid "Für die Detailseite der Entra-Profilliste: zeigt den Benutzer, dessen De
 msgstr ""
 
 #: blocks/profil/index.js:142
-#: blocks/profilliste/index.js:254
+#: blocks/profilliste/index.js:263
 msgid "Sichtbar für"
 msgstr ""
 
 #: blocks/profil/index.js:145
-#: blocks/profilliste/index.js:257
+#: blocks/profilliste/index.js:266
 msgid "Alle Besucher"
 msgstr ""
 
 #: blocks/profil/index.js:146
-#: blocks/profilliste/index.js:258
+#: blocks/profilliste/index.js:267
 msgid "Nur angemeldete Besucher"
 msgstr ""
 
@@ -845,19 +845,29 @@ msgstr ""
 msgid "kein Benutzer"
 msgstr ""
 
-#: blocks/profil/index.js:240
+#: blocks/profil/index.js:246
 msgid "Größe (Pixel)"
 msgstr ""
 
-#: blocks/profil/index.js:253
+#: blocks/profil/index.js:259
 msgid "Beschriftung anzeigen"
 msgstr ""
 
-#: blocks/profil/index.js:264
+#: blocks/profil/index.js:270
+#: blocks/profilliste/index.js:137
+msgid "Mehrere Abteilungen als Liste"
+msgstr ""
+
+#: blocks/profil/index.js:271
+#: blocks/profilliste/index.js:138
+msgid "Untereinander als Aufzählung statt mit Komma getrennt."
+msgstr ""
+
+#: blocks/profil/index.js:282
 msgid "Als E-Mail-Link (mailto:)"
 msgstr ""
 
-#: blocks/profil/index.js:264
+#: blocks/profil/index.js:282
 msgid "Als Telefon-Link (tel:)"
 msgstr ""
 
@@ -882,88 +892,88 @@ msgstr ""
 msgid "Fotogröße (Pixel)"
 msgstr ""
 
-#: blocks/profilliste/index.js:136
+#: blocks/profilliste/index.js:145
 msgid "Telefon und E-Mail als Link (tel:, mailto:)"
 msgstr ""
 
-#: blocks/profilliste/index.js:145
+#: blocks/profilliste/index.js:154
 msgid "Feste Filter und Sortierung"
 msgstr ""
 
-#: blocks/profilliste/index.js:147
+#: blocks/profilliste/index.js:156
 msgid "Abteilungen"
 msgstr ""
 
-#: blocks/profilliste/index.js:155
+#: blocks/profilliste/index.js:164
 msgid "Orte"
 msgstr ""
 
-#: blocks/profilliste/index.js:165
-#: blocks/profilliste/index.js:173
+#: blocks/profilliste/index.js:174
+#: blocks/profilliste/index.js:182
 msgid "Alle"
 msgstr ""
 
-#: blocks/profilliste/index.js:171
+#: blocks/profilliste/index.js:180
 msgid "Nur Mitglieder dieser Gruppe (Azure-Rolle, braucht „Gruppen als Rollen“)."
 msgstr ""
 
-#: blocks/profilliste/index.js:178
+#: blocks/profilliste/index.js:187
 msgid "Sortierung"
 msgstr ""
 
-#: blocks/profilliste/index.js:181
+#: blocks/profilliste/index.js:190
 msgid "Nachname"
 msgstr ""
 
-#: blocks/profilliste/index.js:182
+#: blocks/profilliste/index.js:191
 msgid "Anzeigename"
 msgstr ""
 
-#: blocks/profilliste/index.js:191
+#: blocks/profilliste/index.js:200
 msgid "Höchstens (0 = alle)"
 msgstr ""
 
-#: blocks/profilliste/index.js:199
+#: blocks/profilliste/index.js:208
 msgid "Einträge je Seite (0 = alle auf einer Seite)"
 msgstr ""
 
-#: blocks/profilliste/index.js:200
+#: blocks/profilliste/index.js:209
 msgid "Mit Seiten zeigt die Liste Links zum Blättern. Ohne Seiten höchstens 1000 Einträge."
 msgstr ""
 
-#: blocks/profilliste/index.js:211
+#: blocks/profilliste/index.js:220
 msgid "Filter für Besucher"
 msgstr ""
 
-#: blocks/profilliste/index.js:213
+#: blocks/profilliste/index.js:222
 msgid "Suchfeld anzeigen"
 msgstr ""
 
-#: blocks/profilliste/index.js:214
+#: blocks/profilliste/index.js:223
 msgid "Sucht in Name, Position, Abteilung und Ort, ohne die Seite neu zu laden."
 msgstr ""
 
-#: blocks/profilliste/index.js:219
+#: blocks/profilliste/index.js:228
 msgid "Auswahllisten"
 msgstr ""
 
-#: blocks/profilliste/index.js:233
+#: blocks/profilliste/index.js:242
 msgid "Detailseite und Sichtbarkeit"
 msgstr ""
 
-#: blocks/profilliste/index.js:235
+#: blocks/profilliste/index.js:244
 msgid "Detailseite"
 msgstr ""
 
-#: blocks/profilliste/index.js:236
+#: blocks/profilliste/index.js:245
 msgid "Seite mit einem Block „Entra-Profil“, bei dem „Benutzer aus der Adresse“ an ist. Der Button öffnet sie mit ?profil=<ID>."
 msgstr ""
 
-#: blocks/profilliste/index.js:238
+#: blocks/profilliste/index.js:247
 msgid "Keine (kein Button)"
 msgstr ""
 
-#: blocks/profilliste/index.js:246
+#: blocks/profilliste/index.js:255
 msgid "Text des Buttons"
 msgstr ""
 

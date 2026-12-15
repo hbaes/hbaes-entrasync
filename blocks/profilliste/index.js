@@ -132,6 +132,15 @@
 						...neu40,
 				  } )
 				: null,
+			a.spalten.indexOf( 'abteilung' ) !== -1
+				? el( ToggleControl, {
+						label: __( 'Mehrere Abteilungen als Liste', 'hbaes-azuresync' ),
+						help: __( 'Untereinander als Aufzählung statt mit Komma getrennt.', 'hbaes-azuresync' ),
+						checked: a.abteilungAlsListe,
+						onChange: ( wert ) => setAttributes( { abteilungAlsListe: wert } ),
+						__nextHasNoMarginBottom: true,
+				  } )
+				: null,
 			el( ToggleControl, {
 				label: __( 'Telefon und E-Mail als Link (tel:, mailto:)', 'hbaes-azuresync' ),
 				checked: a.verlinken,

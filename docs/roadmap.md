@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.9.0.
+Stand: Version 1.10.0.
 
 ## Erledigt
 
@@ -148,6 +148,11 @@ Stand: Version 1.9.0.
 
 - [x] Feld *E-Mail* im Profilblock und in der Profilliste (`mailto:`, `antispambot()`, keine Sperradressen)
 - [x] Abteilung als 1:n-Feld (kommagetrennt): Filter, Auswahl und Editor-Vorschläge je Abteilung
+- [x] Tests (`test_block.php`, `test_profilliste.php`)
+
+### 1.10.0 – Abteilungen als Liste
+
+- [x] Option „Mehrere Abteilungen als Liste“ im Profil-Unterblock und in der Profilliste
 - [x] Tests (`test_block.php`, `test_profilliste.php`)
 
 ## Offen

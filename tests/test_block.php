@@ -158,6 +158,31 @@ wp_update_user(
 // Mehrere Abteilungen (kommagetrennt) einheitlich verbunden.
 update_user_meta( $anna_id, Profilfelder::meta_schluessel( 'abteilung' ), 'Vorstand,Jugend ,  , Vorstand' );
 az_pruefen( str_contains( az_block( array( array( 'feld' => 'abteilung' ) ) ), '>Vorstand, Jugend</div>' ), 'Abteilungen getrimmt, ohne Leere und Duplikate' );
+az_pruefen(
+	str_contains(
+		az_block(
+			array(
+				array(
+					'feld'     => 'abteilung',
+					'alsListe' => true,
+				),
+			)
+		),
+		'<ul class="hbaes-azuresync-abteilungen"><li>Vorstand</li><li>Jugend</li></ul>'
+	),
+	'Abteilungen wahlweise als Liste'
+);
+update_user_meta( $anna_id, Profilfelder::meta_schluessel( 'abteilung' ), 'Vorstand <b>' );
+$html = az_block(
+	array(
+		array(
+			'feld'     => 'abteilung',
+			'alsListe' => true,
+		),
+	)
+);
+az_pruefen( str_contains( $html, '>Vorstand &lt;b&gt;</div>' ) && ! str_contains( $html, '<ul' ), 'Eine Abteilung bleibt Text (escaped), auch mit Liste' );
+update_user_meta( $anna_id, Profilfelder::meta_schluessel( 'abteilung' ), 'Vorstand,Jugend ,  , Vorstand' );
 az_pruefen( array( 'Vorstand', 'Jugend' ) === Profilfelder::werte_liste( $anna_id, 'abteilung' ) && array( 'A, B' ) === Profilfelder::teilen( 'A, B', 'position' ), 'werte_liste() teilt nur Mehrfachfelder' );
 delete_user_meta( $anna_id, Profilfelder::meta_schluessel( 'abteilung' ) );
 

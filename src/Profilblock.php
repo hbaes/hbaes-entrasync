@@ -263,8 +263,7 @@ final class Profilblock {
 			case 'email':
 				return self::email_html( $benutzer->user_email, ! isset( $attribute['verlinken'] ) || ! empty( $attribute['verlinken'] ) );
 			case 'abteilung':
-				// Mehrere Abteilungen (kommagetrennt) einheitlich mit „, “ verbunden.
-				return esc_html( implode( ', ', Profilfelder::werte_liste( $benutzer->ID, 'abteilung' ) ) );
+				return self::abteilungen_html( Profilfelder::werte_liste( $benutzer->ID, 'abteilung' ), ! empty( $attribute['alsListe'] ) );
 			case 'adresse':
 				$zeilen = array_filter( array( $w( 'strasse' ), trim( $w( 'plz' ) . ' ' . $w( 'ort' ) ), $w( 'bundesland' ), $w( 'land' ) ) );
 				return implode( '<br>', array_map( 'esc_html', $zeilen ) );
@@ -273,6 +272,20 @@ final class Profilblock {
 			default:
 				return esc_html( $w( $feld ) );
 		}
+	}
+
+	/**
+	 * Abteilungen mit „, “ verbunden oder als Aufzählung (<ul>, nur bei mehr als einer Abteilung).
+	 *
+	 * @param string[] $abteilungen Abteilungen (Profilfelder::werte_liste()).
+	 * @param bool     $als_liste   Als Aufzählung ausgeben.
+	 * @return string
+	 */
+	private static function abteilungen_html( array $abteilungen, bool $als_liste ): string {
+		if ( ! $als_liste || count( $abteilungen ) < 2 ) {
+			return esc_html( implode( ', ', $abteilungen ) );
+		}
+		return '<ul class="hbaes-azuresync-abteilungen"><li>' . implode( '</li><li>', array_map( 'esc_html', $abteilungen ) ) . '</li></ul>';
 	}
 
 	/**

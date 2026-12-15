@@ -57,6 +57,11 @@
 	margin-top: auto;
 }
 
+.wp-block-hbaes-azuresync-profilliste .hbaes-azuresync-abteilungen {
+	margin: 0;
+	padding-left: 1.2em;
+}
+
 .wp-block-hbaes-azuresync-profilliste .hbaes-azuresync-profilliste-anzahl {
 	margin: 0 0 0.5em;
 	font-size: 0.9em;

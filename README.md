@@ -6,7 +6,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.9.0 |
+| Version | 1.10.0 |
 | Schema-Version | 4 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
@@ -41,7 +41,8 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   eines gewählten Benutzers. Jede Angabe (Name, Foto, Position, Abteilung, Telefon, Mobiltelefon, E-Mail, Adresse,
   Manager) ist ein eigener Unterblock, den man einfügt, verschiebt oder entfernt, optional mit Beschriftung.
   Telefonnummern werden als `tel:`-Links ausgegeben, die E-Mail-Adresse als `mailto:`-Link (gegen Adresssammler
-  kodiert). Mehrere Abteilungen (kommagetrennt) gelten als einzelne Werte. Deaktivierte Benutzer und leere Angaben erscheinen nicht. Der Editor zeigt die echten Werte
+  kodiert). Mehrere Abteilungen (kommagetrennt) gelten als einzelne Werte und lassen sich wahlweise als Liste
+  (Aufzählung) statt mit Komma anzeigen, auch in der Profilliste. Deaktivierte Benutzer und leere Angaben erscheinen nicht. Der Editor zeigt die echten Werte
   als Vorschau (REST-Route, nur für Benutzer mit `edit_posts`). Mit „Benutzer aus der Adresse“ dient er als
   Detailseite der Profilliste (`?profil=<ID>`). Sichtbar für alle Besucher oder nur für angemeldete.
 - **Block „Entra-Profilliste“:** Tabelle oder Karten der verknüpften, aktiven Benutzer mit wählbaren Angaben. Feste
@@ -308,6 +309,12 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.10.0
+
+- Abteilungen wahlweise als Liste: Option „Mehrere Abteilungen als Liste“ im Unterblock *Abteilung* (`alsListe`) und
+  in der *Entra-Profilliste* (`abteilungAlsListe`). Mehrere Abteilungen erscheinen dann als Aufzählung
+  (`<ul class="hbaes-azuresync-abteilungen">`), eine einzelne bleibt Text.
 
 ### 1.9.0
 

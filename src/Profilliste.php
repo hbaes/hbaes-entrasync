@@ -166,22 +166,23 @@ final class Profilliste {
 		$liste   = static fn( $wert ): array => array_values( array_filter( array_map( 'strval', (array) $wert ), static fn( string $w ): bool => '' !== trim( $w ) ) );
 		$spalten = array_values( array_intersect( $liste( $attribute['spalten'] ?? self::STANDARD_SPALTEN ), Profilblock::FELDER ) );
 		return array(
-			'darstellung'  => in_array( $attribute['darstellung'] ?? '', self::DARSTELLUNGEN, true ) ? $attribute['darstellung'] : 'tabelle',
-			'spalten'      => $spalten ? $spalten : array( 'name' ),
-			'abteilungen'  => $liste( $attribute['abteilungen'] ?? array() ),
-			'orte'         => $liste( $attribute['orte'] ?? array() ),
-			'rolle'        => sanitize_key( (string) ( $attribute['rolle'] ?? '' ) ),
-			'gruppe'       => sanitize_key( (string) ( $attribute['gruppe'] ?? '' ) ),
-			'sortierung'   => in_array( $attribute['sortierung'] ?? '', self::SORTIERUNGEN, true ) ? $attribute['sortierung'] : 'nachname',
-			'anzahl'       => min( self::MAX_ANZAHL, max( 0, (int) ( $attribute['anzahl'] ?? 0 ) ) ),
-			'proSeite'     => min( self::MAX_PRO_SEITE, max( 0, (int) ( $attribute['proSeite'] ?? 0 ) ) ),
-			'suche'        => ! isset( $attribute['suche'] ) || ! empty( $attribute['suche'] ),
-			'auswahl'      => array_values( array_intersect( $liste( $attribute['auswahl'] ?? array() ), self::AUSWAHL ) ),
-			'detailseite'  => max( 0, (int) ( $attribute['detailseite'] ?? 0 ) ),
-			'detailText'   => trim( (string) ( $attribute['detailText'] ?? '' ) ),
-			'sichtbarkeit' => 'angemeldet' === ( $attribute['sichtbarkeit'] ?? 'alle' ) ? 'angemeldet' : 'alle',
-			'fotoGroesse'  => min( 256, max( 16, (int) ( $attribute['fotoGroesse'] ?? 48 ) ) ),
-			'verlinken'    => ! isset( $attribute['verlinken'] ) || ! empty( $attribute['verlinken'] ),
+			'darstellung'       => in_array( $attribute['darstellung'] ?? '', self::DARSTELLUNGEN, true ) ? $attribute['darstellung'] : 'tabelle',
+			'spalten'           => $spalten ? $spalten : array( 'name' ),
+			'abteilungen'       => $liste( $attribute['abteilungen'] ?? array() ),
+			'orte'              => $liste( $attribute['orte'] ?? array() ),
+			'rolle'             => sanitize_key( (string) ( $attribute['rolle'] ?? '' ) ),
+			'gruppe'            => sanitize_key( (string) ( $attribute['gruppe'] ?? '' ) ),
+			'sortierung'        => in_array( $attribute['sortierung'] ?? '', self::SORTIERUNGEN, true ) ? $attribute['sortierung'] : 'nachname',
+			'anzahl'            => min( self::MAX_ANZAHL, max( 0, (int) ( $attribute['anzahl'] ?? 0 ) ) ),
+			'proSeite'          => min( self::MAX_PRO_SEITE, max( 0, (int) ( $attribute['proSeite'] ?? 0 ) ) ),
+			'suche'             => ! isset( $attribute['suche'] ) || ! empty( $attribute['suche'] ),
+			'auswahl'           => array_values( array_intersect( $liste( $attribute['auswahl'] ?? array() ), self::AUSWAHL ) ),
+			'detailseite'       => max( 0, (int) ( $attribute['detailseite'] ?? 0 ) ),
+			'detailText'        => trim( (string) ( $attribute['detailText'] ?? '' ) ),
+			'sichtbarkeit'      => 'angemeldet' === ( $attribute['sichtbarkeit'] ?? 'alle' ) ? 'angemeldet' : 'alle',
+			'fotoGroesse'       => min( 256, max( 16, (int) ( $attribute['fotoGroesse'] ?? 48 ) ) ),
+			'verlinken'         => ! isset( $attribute['verlinken'] ) || ! empty( $attribute['verlinken'] ),
+			'abteilungAlsListe' => ! empty( $attribute['abteilungAlsListe'] ),
 		);
 	}
 
@@ -411,6 +412,7 @@ final class Profilliste {
 		$feld_attribs = array(
 			'groesse'   => $a['fotoGroesse'],
 			'verlinken' => $a['verlinken'],
+			'alsListe'  => $a['abteilungAlsListe'],
 		);
 		$eintraege    = array();
 		foreach ( $treffer as $b ) {

@@ -224,11 +224,17 @@
 				style: { borderRadius: '50%', objectFit: 'cover' },
 			} );
 		} else if ( 'foto' !== feld && '' !== html ) {
+			// Die Vorschau liefert Abteilungen mit „, “ verbunden (Teile schon escaped), als Liste wie im Frontend.
+			const teile = html.split( ', ' );
+			const ausgabe =
+				'abteilung' === feld && attributes.alsListe && teile.length > 1
+					? '<ul class="hbaes-azuresync-abteilungen"><li>' + teile.join( '</li><li>' ) + '</li></ul>'
+					: html;
 			inhalt = el(
 				element.Fragment,
 				null,
 				attributes.beschriftung ? el( 'span', { className: 'hbaes-azuresync-beschriftung' }, t + ': ' ) : null,
-				el( element.RawHTML, null, html )
+				el( element.RawHTML, null, ausgabe )
 			);
 		}
 
@@ -253,6 +259,18 @@
 					label: __( 'Beschriftung anzeigen', 'hbaes-azuresync' ),
 					checked: attributes.beschriftung,
 					onChange: ( wert ) => setAttributes( { beschriftung: wert } ),
+					__nextHasNoMarginBottom: true,
+				} )
+			);
+		}
+		if ( 'abteilung' === feld ) {
+			einstellungen.push(
+				el( ToggleControl, {
+					key: 'alsListe',
+					label: __( 'Mehrere Abteilungen als Liste', 'hbaes-azuresync' ),
+					help: __( 'Untereinander als Aufzählung statt mit Komma getrennt.', 'hbaes-azuresync' ),
+					checked: attributes.alsListe,
+					onChange: ( wert ) => setAttributes( { alsListe: wert } ),
 					__nextHasNoMarginBottom: true,
 				} )
 			);
