@@ -9,6 +9,7 @@
 use Hbaes\AzureSync\Profilblock;
 use Hbaes\AzureSync\Profilfelder;
 use Hbaes\AzureSync\Profilliste;
+use Hbaes\AzureSync\Rollenschutz;
 use Hbaes\AzureSync\Synchronisierung;
 
 require __DIR__ . '/bootstrap.php';
@@ -111,6 +112,7 @@ function az_namen( string $html ): array {
  * @return string
  */
 function az_liste( array $attribute = array() ): string {
+	Profilliste::nummer_zuruecksetzen();
 	return do_blocks( '<!-- wp:hbaes-azuresync/profilliste ' . wp_json_encode( (object) $attribute ) . ' /-->' );
 }
 
@@ -121,7 +123,8 @@ az_pruefen( str_contains( $html, '<table class="hbaes-azuresync-profilliste-tabe
 az_pruefen( str_contains( $html, 'Kassenwartin &lt;b&gt;' ) && ! str_contains( $html, 'Kassenwartin <b>' ), 'Werte escaped' );
 az_pruefen( str_contains( $html, 'href="tel:+49891"' ), 'Telefon als tel:-Link' );
 az_pruefen( str_contains( $html, 'class="hbaes-azuresync-profilliste-suche"' ) && ! str_contains( $html, '<select' ), 'Suchfeld standardmäßig an, keine Auswahllisten' );
-az_pruefen( str_contains( $html, 'data-suche="anna zeller kassenwartin <b> aztest-vorstand schweitenkirchen"' ) === false && str_contains( $html, 'data-suche="anna zeller kassenwartin &lt;b&gt; aztest-vorstand schweitenkirchen"' ), 'Suchtext in Kleinbuchstaben, escaped' );
+az_pruefen( str_contains( $html, 'name="liste1_suche"' ) && str_contains( $html, 'data-liste="1" data-praefix="liste1_"' ), 'Suchfeld mit Parameter je Block' );
+az_pruefen( str_contains( $html, '<p class="hbaes-azuresync-profilliste-anzahl" role="status">3 Einträge</p>' ) && ! str_contains( $html, 'profilliste-seiten' ), 'Anzahl, ohne Seiten keine Seitenlinks' );
 az_pruefen( ! str_contains( $html, 'profilliste-details' ), 'Ohne Detailseite kein Button' );
 
 // Feste Filter.
@@ -129,7 +132,7 @@ az_pruefen( array( 'Clara Meier', 'Anna Zeller' ) === az_namen( az_liste( array(
 az_pruefen( array( 'Bernd Albrecht' ) === az_namen( az_liste( array( 'orte' => array( 'Pfaffenhofen' ) ) ) ), 'Filter Ort' );
 az_pruefen( array( 'Bernd Albrecht' ) === az_namen( az_liste( array( 'rolle' => 'editor' ) ) ), 'Filter WordPress-Rolle' );
 add_role( 'azure_aztestliste', 'Azure: AZTEST-Liste', array() );
-get_userdata( $clara )->add_role( 'azure_aztestliste' );
+Rollenschutz::frei( static fn() => get_userdata( $clara )->add_role( 'azure_aztestliste' ) );
 az_pruefen( array( 'Clara Meier' ) === az_namen( az_liste( array( 'gruppe' => 'azure_aztestliste' ) ) ), 'Filter Entra-Gruppe (Azure-Rolle)' );
 az_pruefen(
 	array() === az_namen(
@@ -161,8 +164,75 @@ $html = az_liste(
 az_pruefen( str_contains( $html, '<ul class="hbaes-azuresync-profilliste-karten">' ) && 3 === substr_count( $html, '<li class="hbaes-azuresync-profilliste-eintrag"' ), 'Karten mit drei Einträgen' );
 az_pruefen( ! str_contains( $html, 'profilliste-suche' ) && str_contains( $html, 'data-filter="abteilung"' ) && str_contains( $html, 'data-filter="ort"' ), 'Auswahllisten statt Suchfeld' );
 az_pruefen( 1 === substr_count( $html, '<option value="AZTEST-Vorstand">' ) && str_contains( $html, '<option value="AZTEST-Jugend">' ), 'Auswahl enthält jeden Wert einmal' );
-az_pruefen( str_contains( $html, 'data-abteilung="AZTEST-Jugend"' ) && str_contains( $html, 'data-ort="Pfaffenhofen"' ), 'Einträge tragen die Auswahlwerte' );
 az_pruefen( str_contains( $html, '<span class="hbaes-azuresync-beschriftung">Abteilung: </span>' ), 'Karten mit Beschriftung' );
+
+// Suche, Auswahl und Seiten für Besucher: serverseitig über GET-Parameter je Block.
+/**
+ * Rendert die Liste mit GET-Parametern unter der Adresse /team/.
+ *
+ * @param array<string, string> $get       Parameter.
+ * @param array<string, mixed>  $attribute Attribute.
+ * @param string                $inhalt    Block-Markup statt einer einzelnen Liste.
+ * @return string
+ */
+function az_liste_get( array $get, array $attribute = array(), string $inhalt = '' ): string {
+	$uri                    = $_SERVER['REQUEST_URI'] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Nur sichern und zurücksetzen.
+	$_SERVER['REQUEST_URI'] = add_query_arg( $get, '/team/' );
+	$_GET                   = $get;
+	if ( '' === $inhalt ) {
+		$html = az_liste( $attribute );
+	} else {
+		Profilliste::nummer_zuruecksetzen();
+		$html = do_blocks( $inhalt );
+	}
+	$_GET = array();
+	if ( null === $uri ) {
+		unset( $_SERVER['REQUEST_URI'] );
+	} else {
+		$_SERVER['REQUEST_URI'] = $uri;
+	}
+	return $html;
+}
+az_pruefen( array( 'Anna Zeller' ) === az_namen( az_liste_get( array( 'liste1_suche' => 'kassen  SCHWEITEN' ) ) ), 'Suche: alle Wörter, Groß-/Kleinschreibung egal' );
+$html = az_liste_get( array( 'liste1_suche' => 'gibtsnicht' ) );
+az_pruefen( array() === az_namen( $html ) && str_contains( $html, 'Keine Einträge gefunden.' ) && str_contains( $html, '>0 Einträge</p>' ), 'Suche ohne Treffer: Hinweis und Anzahl 0' );
+az_pruefen( str_contains( $html, 'value="gibtsnicht"' ), 'Suchfeld behält den Suchtext' );
+az_pruefen( str_contains( az_liste_get( array( 'liste1_suche' => '"><script>x</script>' ) ), 'value="&quot;&gt;' ), 'Suchtext im Feld escaped' );
+az_pruefen( 3 === count( az_namen( az_liste_get( array( 'liste1_suche' => 'kassen' ), array( 'suche' => false ) ) ) ), 'Ohne Suchfeld wird der Parameter ignoriert' );
+az_pruefen( 3 === count( az_namen( az_liste_get( array( 'liste2_suche' => 'kassen' ) ) ) ), 'Parameter einer anderen Liste wirkt nicht' );
+
+$attr = array( 'auswahl' => array( 'abteilung' ) );
+$html = az_liste_get( array( 'liste1_abteilung' => 'AZTEST-Vorstand' ), $attr );
+az_pruefen( array( 'Clara Meier', 'Anna Zeller' ) === az_namen( $html ), 'Auswahl Abteilung filtert serverseitig' );
+az_pruefen( str_contains( $html, '<option value="AZTEST-Vorstand" selected=\'selected\'>' ) && str_contains( $html, '<option value="AZTEST-Jugend">' ), 'Auswahl: gewählter Wert markiert, alle Werte bleiben wählbar' );
+az_pruefen( 3 === count( az_namen( az_liste_get( array( 'liste1_abteilung' => 'Erfunden' ), $attr ) ) ), 'Unbekannter Auswahlwert wird ignoriert' );
+az_pruefen( 3 === count( az_namen( az_liste_get( array( 'liste1_ort' => 'Pfaffenhofen' ), $attr ) ) ), 'Auswahl ohne Liste im Block wird ignoriert' );
+
+$attr = array( 'proSeite' => 2 );
+$html = az_liste_get( array( 'page_id' => '5' ), $attr );
+az_pruefen( array( 'Bernd Albrecht', 'Clara Meier' ) === az_namen( $html ) && str_contains( $html, '>3 Einträge</p>' ), 'Seite 1: zwei Einträge, Anzahl aller Treffer' );
+az_pruefen( str_contains( $html, 'aria-current="page">1</span>' ) && str_contains( $html, 'href="/team/?page_id=5&#038;liste1_seite=2">2</a>' ), 'Seitenlinks behalten andere Parameter' );
+az_pruefen( str_contains( $html, '<input type="hidden" name="page_id" value="5">' ), 'Formular behält andere Parameter' );
+$html = az_liste_get( array( 'liste1_seite' => '2' ), $attr );
+az_pruefen( array( 'Anna Zeller' ) === az_namen( $html ) && str_contains( $html, 'href="/team/">« Zurück</a>' ) && ! str_contains( $html, 'Weiter »' ), 'Seite 2: letzter Eintrag, Zurück ohne Parameter' );
+az_pruefen( ! str_contains( $html, 'name="liste1_seite"' ), 'Neue Suche beginnt auf Seite 1' );
+az_pruefen( array( 'Anna Zeller' ) === az_namen( az_liste_get( array( 'liste1_seite' => '99' ), $attr ) ), 'Zu große Seite: letzte Seite' );
+az_pruefen(
+	array( 'Anna Zeller' ) === az_namen(
+		az_liste_get(
+			array(
+				'liste1_seite' => '2',
+				'liste1_suche' => 'a',
+			),
+			$attr
+		)
+	),
+	'Seiten und Suche zusammen'
+);
+
+$zwei = '<!-- wp:hbaes-azuresync/profilliste /--><!-- wp:hbaes-azuresync/profilliste {"darstellung":"karten"} /-->';
+$html = az_liste_get( array( 'liste2_suche' => 'trainer' ), array(), $zwei );
+az_pruefen( str_contains( $html, 'data-liste="1"' ) && str_contains( $html, 'data-liste="2"' ) && 1 === substr_count( $html, '<li class="hbaes-azuresync-profilliste-eintrag"' ) && 3 === substr_count( $html, '<tr class="hbaes-azuresync-profilliste-eintrag"' ), 'Zwei Listen auf einer Seite filtern getrennt' );
 
 // Detailseite.
 $seite = wp_insert_post(

@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.7.0.
+Stand: Version 1.8.0.
 
 ## Erledigt
 
@@ -131,6 +131,14 @@ Stand: Version 1.7.0.
       `?profil=`), Sichtbarkeit für beide Blöcke
 - [x] Tests (`test_profilliste.php`, `test_sperre.php`, `test_rollenzuordnung.php`, `test_drosselung.php`)
 
+### 1.8.0 – Rollenschutz überall, Profilliste mit Seiten
+
+- [x] Gesperrte Rollen auch gegen Massenaktionen, WP-CLI und Code geschützt (`Rollenschutz`, Filter
+      `update_user_metadata`), Ausweg über `Rollenschutz::frei()` und Filter `hbaes_azuresync_rollenschutz`
+- [x] Profilliste: Suche und Auswahl serverseitig über alle Einträge (GET-Parameter je Block, ohne JavaScript als
+      Formular), Seiten mit Seitenlinks (`proSeite`), Nachladen ohne Neuladen in `view.js`
+- [x] Tests (`test_rollenzuordnung.php`, `test_profilliste.php`)
+
 ## Offen
 
 ### Inbetriebnahme 1.6.0
@@ -163,14 +171,14 @@ Stand: Version 1.7.0.
 
 ### Bekannte Einschränkungen
 
-- [ ] Gesperrte Rollen gelten nur im Profil (Members). Massenaktionen der Benutzerliste und Code (`set_role()`) können
-      sie ändern, der nächste Abgleich setzt sie zurück
 - [ ] Übersetzungen nur Englisch (`en_US`, `en_GB`)
 - [ ] Nach der Deinstallation sind übrige deaktivierte Benutzer gesperrt. Ohne Neuinstallation entsperrt man sie nur
       von Hand (E-Mail-Adresse und Passwort neu setzen). Die ursprüngliche E-Mail-Adresse bleibt dafür als Meta erhalten
 - [ ] Kurze Wartezeiten bei Drosselung (bis 30 s, zusammen höchstens 60 s je Vorgang) blockieren weiterhin (`sleep`).
       Für den Einzelabgleich gibt es keinen Nachlauf
-- [ ] Profilliste: Suche und Auswahl filtern nur die ausgegebenen Einträge (höchstens 1000), kein Blättern
+- [ ] Profilliste: Suche, Auswahl und Seiten laden im Hintergrund die ganze Seite (kein eigener Endpunkt). Bei sehr
+      vielen verknüpften Benutzern (mehrere Tausend) wird die Abfrage je Aufruf teurer, weil Suche und Sortierung in PHP
+      laufen
 - [ ] E-Mail über Graph: Anhänge zusammen höchstens 150 MB (über 3 MB nur mit `Mail.ReadWrite`, dann immer in
       „Gesendete Elemente“), eigene Header nur mit Präfix `X-`, der Anzeigename des Absenders kann von Exchange durch
       den des Postfachs ersetzt werden

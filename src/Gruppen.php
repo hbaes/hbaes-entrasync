@@ -128,13 +128,13 @@ final class Gruppen {
 			foreach ( $neu as $slug ) {
 				++$z['zugewiesen'];
 				if ( ! $probelauf ) {
-					$benutzer->add_role( $slug );
+					Rollenschutz::frei( static fn() => $benutzer->add_role( $slug ) );
 				}
 			}
 			foreach ( $weg as $slug ) {
 				++$z['entzogen'];
 				if ( ! $probelauf ) {
-					$benutzer->remove_role( $slug );
+					Rollenschutz::frei( static fn() => $benutzer->remove_role( $slug ) );
 				}
 			}
 			self::details_rollen( $z['details'], $benutzer->user_login, $neu, $weg, $namen );
@@ -200,13 +200,13 @@ final class Gruppen {
 		foreach ( $neu as $slug ) {
 			++$z['zugewiesen'];
 			if ( ! $probelauf ) {
-				$benutzer->add_role( $slug );
+				Rollenschutz::frei( static fn() => $benutzer->add_role( $slug ) );
 			}
 		}
 		foreach ( $weg as $slug ) {
 			++$z['entzogen'];
 			if ( ! $probelauf ) {
-				$benutzer->remove_role( $slug );
+				Rollenschutz::frei( static fn() => $benutzer->remove_role( $slug ) );
 			}
 		}
 		self::details_rollen( $z['details'], $benutzer->user_login, $neu, $weg, $soll + $vorhanden );
@@ -273,7 +273,7 @@ final class Gruppen {
 	 */
 	private function rolle_entfernen( string $slug ): void {
 		foreach ( get_users( array( 'role' => $slug ) ) as $benutzer ) {
-			$benutzer->remove_role( $slug );
+			Rollenschutz::frei( static fn() => $benutzer->remove_role( $slug ) );
 		}
 		remove_role( $slug );
 	}

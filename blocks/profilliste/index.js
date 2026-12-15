@@ -2,7 +2,7 @@
  * Editor für den Block „Entra-Profilliste“ (ohne Build-Schritt, daher ohne JSX).
  *
  * Der Block ist dynamisch (render.php) und speichert nur Attribute. Die Vorschau im Editor rendert der Server
- * (ServerSideRender), Suche und Auswahl für Besucher funktionieren erst im Frontend (view.js). Die Auswahlwerte für die
+ * (ServerSideRender), Suche, Auswahl und Seiten für Besucher funktionieren erst im Frontend (view.js). Die Auswahlwerte für die
  * festen Filter kommen aus der REST-Route hbaes-azuresync/v1/filterwerte (nur mit edit_posts).
  *
  * @package HbaesAzureSync
@@ -192,6 +192,15 @@
 				max: 200,
 				value: a.anzahl,
 				onChange: ( wert ) => setAttributes( { anzahl: wert || 0 } ),
+				...neu40,
+			} ),
+			el( RangeControl, {
+				label: __( 'Einträge je Seite (0 = alle auf einer Seite)', 'hbaes-azuresync' ),
+				help: __( 'Mit Seiten zeigt die Liste Links zum Blättern. Ohne Seiten höchstens 1000 Einträge.', 'hbaes-azuresync' ),
+				min: 0,
+				max: 100,
+				value: a.proSeite,
+				onChange: ( wert ) => setAttributes( { proSeite: wert || 0 } ),
 				...neu40,
 			} )
 		);

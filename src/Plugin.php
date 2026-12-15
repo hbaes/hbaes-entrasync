@@ -79,6 +79,13 @@ final class Plugin {
 	public readonly Profilfelder $profilfelder;
 
 	/**
+	 * Schutz der gesperrten Rollen (Profil, Massenaktionen, Code).
+	 *
+	 * @var Rollenschutz
+	 */
+	public readonly Rollenschutz $rollenschutz;
+
+	/**
 	 * Profilfoto als Avatar.
 	 *
 	 * @var Profilfoto
@@ -129,6 +136,7 @@ final class Plugin {
 		$this->mailprotokoll    = new MailProtokoll();
 		$this->graph            = new GraphClient( $this->einstellungen );
 		$this->profilfelder     = new Profilfelder( $this->einstellungen );
+		$this->rollenschutz     = new Rollenschutz( $this->profilfelder );
 		$this->profilfoto       = new Profilfoto( $this->einstellungen, $this->graph );
 		$this->gruppen          = new Gruppen( $this->einstellungen, $this->graph );
 		$this->synchronisierung = new Synchronisierung( $this->einstellungen, $this->graph, $this->protokoll, $this->profilfelder, $this->profilfoto, $this->gruppen );
@@ -189,6 +197,7 @@ final class Plugin {
 
 		( new Ereignisse( $this->einstellungen, $this->synchronisierung ) )->registrieren();
 		$this->profilfoto->registrieren();
+		$this->rollenschutz->registrieren();
 		$this->sso->registrieren();
 		$this->mailversand->registrieren();
 		$this->profilblock->registrieren();

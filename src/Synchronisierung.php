@@ -948,7 +948,7 @@ final class Synchronisierung {
 		}
 		if ( ! $probelauf ) {
 			update_user_meta( $benutzer->ID, self::META_ROLLEN, array_values( $benutzer->roles ) );
-			$benutzer->set_role( '' );
+			Rollenschutz::frei( static fn() => $benutzer->set_role( '' ) );
 			update_user_meta( $benutzer->ID, self::META_DEAKTIVIERT, 1 );
 			update_user_meta( $benutzer->ID, self::META_DEAKTIVIERT_SEIT, time() );
 			\WP_Session_Tokens::get_instance( $benutzer->ID )->destroy_all();
@@ -970,13 +970,17 @@ final class Synchronisierung {
 		if ( ! $probelauf ) {
 			$rollen = get_user_meta( $benutzer->ID, self::META_ROLLEN, true );
 			$rollen = is_array( $rollen ) && $rollen ? $rollen : array( (string) $this->einstellungen->wert( 'standardrolle' ) );
-			$benutzer->set_role( '' );
-			foreach ( $rollen as $rolle ) {
-				// Rollen, die es inzwischen nicht mehr gibt (z. B. Azure-Rolle einer gelöschten Gruppe), auslassen.
-				if ( wp_roles()->is_role( (string) $rolle ) ) {
-					$benutzer->add_role( (string) $rolle );
+			Rollenschutz::frei(
+				static function () use ( $benutzer, $rollen ): void {
+					$benutzer->set_role( '' );
+					foreach ( $rollen as $rolle ) {
+						// Rollen, die es inzwischen nicht mehr gibt (z. B. Azure-Rolle einer gelöschten Gruppe), auslassen.
+						if ( wp_roles()->is_role( (string) $rolle ) ) {
+							$benutzer->add_role( (string) $rolle );
+						}
+					}
 				}
-			}
+			);
 			delete_user_meta( $benutzer->ID, self::META_ROLLEN );
 			delete_user_meta( $benutzer->ID, self::META_DEAKTIVIERT );
 			delete_user_meta( $benutzer->ID, self::META_DEAKTIVIERT_SEIT );
@@ -1014,7 +1018,7 @@ final class Synchronisierung {
 				return false;
 			}
 			if ( ! $probelauf ) {
-				$benutzer->add_role( $standard );
+				Rollenschutz::frei( static fn() => $benutzer->add_role( $standard ) );
 			}
 			++$this->rollen_ergaenzt;
 			$this->detail( 'Standardrolle ergänzt', $benutzer->user_login . ': ' . $standard );
@@ -1041,12 +1045,16 @@ final class Synchronisierung {
 			return false;
 		}
 		if ( ! $probelauf ) {
-			foreach ( $neu as $rolle ) {
-				$benutzer->add_role( $rolle );
-			}
-			foreach ( $weg as $rolle ) {
-				$benutzer->remove_role( $rolle );
-			}
+			Rollenschutz::frei(
+				static function () use ( $benutzer, $neu, $weg ): void {
+					foreach ( $neu as $rolle ) {
+						$benutzer->add_role( $rolle );
+					}
+					foreach ( $weg as $rolle ) {
+						$benutzer->remove_role( $rolle );
+					}
+				}
+			);
 		}
 		if ( ! $eigene && array( $standard ) === $neu ) {
 			++$this->rollen_ergaenzt;

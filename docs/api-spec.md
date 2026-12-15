@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.7.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.8.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -174,16 +174,28 @@ den Attributen, nie Profildaten.
 | `hbaes-azuresync/profil` („Entra-Profil“) | `benutzerId` (int, 0 = Autor des Beitrags), `ausAdresse` (bool, Benutzer aus `?profil=<ID>`), `sichtbarkeit` (`alle`, `angemeldet`) | stellt `hbaes-azuresync/benutzerId` und `…/ausAdresse` bereit, nutzt `postId` | `<div class="wp-block-hbaes-azuresync-profil">` mit den Unterblöcken. Nichts, wenn es keinen Benutzer gibt, er deaktiviert ist oder alle Unterblöcke leer sind |
 | `hbaes-azuresync/profilfeld` („Entra-Profilfeld“, nur innerhalb von `profil`) | `feld` (`name`, `foto`, `position`, `abteilung`, `telefon`, `mobiltelefon`, `adresse`, `manager`), `beschriftung` (bool), `groesse` (Foto 16–512 px, Standard 96), `verlinken` (Telefon als `tel:`-Link, Standard an) | nutzt `hbaes-azuresync/benutzerId`, `…/ausAdresse`, `postId` | `<div class="… hbaes-azuresync-feld-<feld>">`, optional mit `<span class="hbaes-azuresync-beschriftung">`. Nichts bei leerem Wert |
 
-| `hbaes-azuresync/profilliste` („Entra-Profilliste“) | `darstellung` (`tabelle`, `karten`), `spalten` (Felder wie oben), `abteilungen`, `orte` (string[]), `rolle`, `gruppe` (Rollen-Slug bzw. `azure_…`), `sortierung` (`nachname`, `name`, `abteilung`, `position`, `ort`), `anzahl` (0 = alle, höchstens 1000), `suche` (bool), `auswahl` (`abteilung`, `ort`, `position`), `detailseite` (Seiten-ID), `detailText`, `sichtbarkeit`, `fotoGroesse` (16–256, Standard 48), `verlinken` | – | `<div class="wp-block-hbaes-azuresync-profilliste hbaes-azuresync-profilliste-<darstellung>">` mit Filterleiste, `<table>` bzw. `<ul>` und Einträgen `.hbaes-azuresync-profilliste-eintrag` (`data-suche`, `data-<feld>`), Hinweis „Keine Einträge gefunden.“ |
+| `hbaes-azuresync/profilliste` („Entra-Profilliste“) | `darstellung` (`tabelle`, `karten`), `spalten` (Felder wie oben), `abteilungen`, `orte` (string[]), `rolle`, `gruppe` (Rollen-Slug bzw. `azure_…`), `sortierung` (`nachname`, `name`, `abteilung`, `position`, `ort`), `anzahl` (0 = alle), `proSeite` (Einträge je Seite, 0 = keine Seiten und höchstens 1000 Einträge, höchstens 100), `suche` (bool), `auswahl` (`abteilung`, `ort`, `position`), `detailseite` (Seiten-ID), `detailText`, `sichtbarkeit`, `fotoGroesse` (16–256, Standard 48), `verlinken` | – | `<div class="wp-block-hbaes-azuresync-profilliste hbaes-azuresync-profilliste-<darstellung>" data-liste="<n>" data-praefix="liste<n>_">` mit Formular `.hbaes-azuresync-profilliste-filter` (GET), Anzahl `.hbaes-azuresync-profilliste-anzahl` (`role="status"`), Ergebnis `.hbaes-azuresync-profilliste-ergebnis` mit `<table>` bzw. `<ul>` und Einträgen `.hbaes-azuresync-profilliste-eintrag` bzw. Hinweis „Keine Einträge gefunden.“ und Seitenlinks `.hbaes-azuresync-profilliste-seiten` |
 
 **Benutzer aus der Adresse:** Mit `ausAdresse` zeigt der Profilblock den Benutzer aus `?profil=<ID>` (Parameter
 `Profilblock::PARAMETER`). Ist er unbekannt, nicht verknüpft oder deaktiviert, gibt der Block nichts aus. Ohne Parameter
 gilt `benutzerId` bzw. der Autor. Die Liste verlinkt Name und Button „Details“ auf `get_permalink( detailseite )` mit
 diesem Parameter (nur bei veröffentlichter Seite).
 
-**Profilliste:** Feste Filter laufen serverseitig (`WP_User_Query`: verknüpft, nicht deaktiviert, Metas `IN`, Rolle und
-Gruppe müssen beide passen), Suche und Auswahllisten im Browser (`view.js`, ohne Neuladen, Werte der Auswahllisten aus
-den ausgegebenen Einträgen). Gespeichert werden nur Attribute.
+**Profilliste:** Feste Filter laufen in der Abfrage (`WP_User_Query`: verknüpft, nicht deaktiviert, Metas `IN`, Rolle
+und Gruppe müssen beide passen). Suche, Auswahl und Seite der Besucher kommen als GET-Parameter je Block, `<n>` ist die
+Nummer des Blocks in der Reihenfolge der Ausgabe:
+
+| Parameter | Bedeutung |
+|---|---|
+| `liste<n>_suche` | Suchtext (höchstens 100 Zeichen). Alle Wörter müssen in Name, Position, Abteilung oder Ort vorkommen, Groß-/Kleinschreibung und Akzente egal. Nur mit `suche` |
+| `liste<n>_abteilung`, `liste<n>_ort`, `liste<n>_position` | Wert einer Auswahlliste, nur wenn das Feld in `auswahl` steht und der Wert vorkommt |
+| `liste<n>_seite` | Seite (ab 1, zu große Werte = letzte Seite), nur mit `proSeite` |
+
+Die Werte der Auswahllisten stammen aus allen Einträgen der festen Filter. Das Formular behält andere Parameter der
+Adresse (z. B. `page_id`, andere Listen) als versteckte Felder, eine neue Suche beginnt auf Seite 1. Ohne JavaScript ist
+es ein normales GET-Formular mit Seitenlinks. `view.js` lädt dieselbe Adresse mit `fetch()` (Suche nach 300 ms,
+Auswahl und Seitenlinks sofort), ersetzt `.hbaes-azuresync-profilliste-ergebnis` und die Anzahl und schreibt die Adresse
+mit `history.replaceState()`. Scheitert das Laden, wird die Adresse normal aufgerufen. Gespeichert werden nur Attribute.
 
 **Vorschau im Editor:** `GET /wp-json/hbaes-azuresync/v1/profil` mit `benutzer` (ID) oder `beitrag` (ID, dann dessen
 Autor, nur wenn der Betrachter den Beitrag bearbeiten darf). Berechtigung `edit_posts`. Antwort
@@ -209,6 +221,7 @@ Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung
 | `hbaes_azuresync_drosselung_budget` | Filter | `int $sekunden` (Standard 60) | Höchste Wartezeit je Vorgang (Abgleich, Einzelabgleich, Mail). Darüber Abbruch statt Warten |
 | `hbaes_azuresync_nachlauf` | Cron-Action (einmalig) | – | Nach einem durch Drosselung abgebrochenen Abgleich (Auslöser `cron`, `admin`, `cli`, `nachlauf`). Abgleich mit Auslöser `nachlauf` |
 | `hbaes_azuresync_nachlauf_gruppen` | Cron-Action (einmalig) | – | Wie oben nach einem abgebrochenen reinen Gruppenabgleich. Gruppenabgleich mit Auslöser `nachlauf` |
+| `hbaes_azuresync_rollenschutz` | Filter | `bool $schuetzen`, `WP_User $benutzer`, `string $rolle` | Bevor eine Änderung an einer gesperrten Rolle zurückgedreht wird. `false` = Änderung zulassen |
 | `hbaes_azuresync_profilliste_abfrage` | Filter | `array $abfrage` (`WP_User_Query`-Argumente), `array $attribute` | Vor der Abfrage der Profilliste |
 | `hbaes_azuresync_foto_intervall` | Filter | `int $sekunden` | Vor jeder Foto-Prüfung. Mindestabstand zwischen zwei Prüfungen (0 = immer) |
 | `hbaes_azuresync_verknuepfte_benutzer` | Filter | `array<int,string> $zuordnung` (Benutzer-ID → Objekt-ID) | Vor „fehlende deaktivieren“. Nur die zurückgegebenen Benutzer werden geprüft |
@@ -226,8 +239,7 @@ Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung
 | `pre_get_avatar_data` | 10 | Profilfoto als Avatar, wenn `profilfoto_uebernehmen` aktiv ist |
 | `delete_user` | 10 | Profilfoto des gelöschten Benutzers entfernen |
 | `show_user_profile`, `edit_user_profile` | 10 | Abschnitt „Microsoft Entra ID“ im Profil (nur Backend), Skript sperrt verwaltete Rollen in der Rollenauswahl |
-| `personal_options_update`, `edit_user_profile_update` | 1 | Rollen vor dem Speichern des Profils merken (nur Backend) |
-| `profile_update` | 20 | Gesperrte Rollen nach dem Speichern wiederherstellen bzw. entziehen (nach Members, nur nach dem Merken) |
+| `update_user_metadata` | 10 | Gesperrte Rollen beim Schreiben von `<prefix>capabilities` festhalten (`Rollenschutz`, überall außer in `Rollenschutz::frei()`) |
 | `wp_login` | 10 | Einzelabgleich, wenn `bei_login_aktualisieren` aktiv ist und die Zugangsdaten vollständig sind |
 | `login_form`, `login_form_azuresync_sso`, `wp_login_errors` | 10 | SSO: Button, Start/Rückruf, Fehlermeldung (nur bei `sso_aktiv`) |
 | `attach_session_information` | 10 | SSO: `sid` von Microsoft in der neuen Sitzung merken |
@@ -346,8 +358,11 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `->synchronisierung->deaktivierte_sperren()` | `string[]` | Bei der Deinstallation: deaktivierte, verknüpfte Benutzer (keine Administratoren) sperren. Zufälliges Passwort, E-Mail `gesperrte_email()`, Sitzungen und Anwendungspasswörter löschen, ohne Benachrichtigungen. Login-Namen zurück |
 | `Synchronisierung::gesperrte( string $objekt_id = '' )` | `array<int,WP_User>` | Bei einer Deinstallation gesperrte, nicht wieder verknüpfte Benutzer (optional zu einer Objekt-ID) |
 | `->synchronisierung->wiederherstellen( WP_User $benutzer )` | `bool` | Gesperrten Benutzer wieder verknüpfen (E-Mail zurück, deaktiviert mit gemerkten Rollen). `false`, wenn keine Spur da ist oder die Objekt-ID schon verknüpft ist |
-| `->profilfelder->gesperrte_rollen( WP_User $benutzer )` | `string[]` | Im Profil gesperrte Rollen (verwaltete und Azure-Rollen), leer bei Administratoren, Deaktivierten und Unverknüpften |
-| `Profilliste::html( array $attribute )` / `::benutzer( array $attribute )` | `string` / `WP_User[]` | Ausgabe bzw. Benutzer der Liste (Attribute vorher mit `Profilliste::attribute()` bereinigen) |
+| `->profilfelder->gesperrte_rollen( WP_User $benutzer )` | `string[]` | Gesperrte Rollen (verwaltete und Azure-Rollen, geschützt durch `Rollenschutz`), leer bei Administratoren, Deaktivierten und Unverknüpften |
+| `Profilliste::html( array $attribute )` / `::benutzer( array $attribute )` | `string` / `WP_User[]` | Ausgabe bzw. Benutzer der festen Filter, sortiert und auf `anzahl` begrenzt (Attribute vorher mit `Profilliste::attribute()` bereinigen) |
+| `Profilliste::eingaben( array $a, int $nummer, array $optionen )` / `::filtern( array $benutzer, array $eingaben )` | `array` / `WP_User[]` | Suche, Seite und Auswahl der Besucher aus `$_GET` bzw. Benutzer danach filtern |
+| `Profilliste::parameter( int $nummer, string $name )` / `::nummer_zuruecksetzen()` | `string` / `void` | Name eines GET-Parameters (`liste<n>_<name>`) bzw. Nummerierung der Blöcke zurücksetzen (Tests) |
+| `Rollenschutz::frei( callable $aufruf )` | `mixed` | Rollenänderung ohne Rollenschutz ausführen (eigene Änderungen des Plugins) |
 | `Profilliste::filterwerte()` | `array` | Auswahlwerte für den Editor |
 | `Profilliste::detail_url( int $seite, int $benutzer_id )` | `string` | Adresse der Detailseite mit `?profil=` |
 | `Profilblock::sichtbar( array $attribute )` | `bool` | Sichtbarkeit `alle` bzw. `angemeldet` |

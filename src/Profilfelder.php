@@ -39,13 +39,6 @@ final class Profilfelder {
 	public const SPALTE = 'hbaes_azuresync';
 
 	/**
-	 * Rollen der gerade gespeicherten Profile vor dem Speichern (Benutzer-ID => Rollen).
-	 *
-	 * @var array<int, string[]>
-	 */
-	private array $rollen_vorher = array();
-
-	/**
 	 * Konstruktor.
 	 *
 	 * @param Einstellungen|null $einstellungen Einstellungen (für den Hinweis auf verwaltete Rollen).
@@ -84,15 +77,10 @@ final class Profilfelder {
 		add_action( 'edit_user_profile', array( $this, 'anzeigen' ) );
 		add_filter( 'manage_users_columns', array( $this, 'spalte_anmelden' ) );
 		add_filter( 'manage_users_custom_column', array( $this, 'spalte_inhalt' ), 10, 3 );
-		// Verwaltete Rollen beim Speichern des Profils schützen: vorher merken, nach Members (profile_update, 10)
-		// und dem Kern wiederherstellen.
-		add_action( 'personal_options_update', array( $this, 'rollen_merken' ), 1 );
-		add_action( 'edit_user_profile_update', array( $this, 'rollen_merken' ), 1 );
-		add_action( 'profile_update', array( $this, 'rollen_schuetzen' ), 20 );
 	}
 
 	/**
-	 * Rollen, die im Profil nicht von Hand geändert werden können, weil der Abgleich sie setzt: die von der
+	 * Rollen, die nur der Abgleich ändern darf (Schutz in Rollenschutz, im Profil gesperrt): die von der
 	 * Rollenzuordnung verwalteten Rollen (zugeordnete und Standardrolle) und, wenn „Gruppen als Rollen“ an ist, alle
 	 * Azure-Rollen. Nur bei verknüpften, aktiven Benutzern ohne Administratorrechte (die überspringt der Abgleich).
 	 *
@@ -125,50 +113,6 @@ final class Profilfelder {
 			&& ! Synchronisierung::ist_deaktiviert( $benutzer->ID )
 			&& ! in_array( 'administrator', $benutzer->roles, true )
 			&& ! is_super_admin( $benutzer->ID );
-	}
-
-	/**
-	 * Merkt sich die Rollen vor dem Speichern eines Profils (personal_options_update, edit_user_profile_update).
-	 *
-	 * @param int $benutzer_id Benutzer-ID.
-	 * @return void
-	 */
-	public function rollen_merken( $benutzer_id ): void {
-		$benutzer = get_userdata( (int) $benutzer_id );
-		if ( $benutzer ) {
-			$this->rollen_vorher[ $benutzer->ID ] = array_values( array_map( 'strval', $benutzer->roles ) );
-		}
-	}
-
-	/**
-	 * Stellt nach dem Speichern eines Profils die gesperrten Rollen wieder her (profile_update, nach Members): fehlt
-	 * eine, die vorher da war, kommt sie zurück, ist eine neu dazugekommen, wird sie wieder entzogen.
-	 *
-	 * @param int $benutzer_id Benutzer-ID.
-	 * @return void
-	 */
-	public function rollen_schuetzen( $benutzer_id ): void {
-		$benutzer_id = (int) $benutzer_id;
-		if ( ! isset( $this->rollen_vorher[ $benutzer_id ] ) ) {
-			return;
-		}
-		$vorher = $this->rollen_vorher[ $benutzer_id ];
-		unset( $this->rollen_vorher[ $benutzer_id ] );
-		clean_user_cache( $benutzer_id );
-		$benutzer = get_userdata( $benutzer_id );
-		if ( ! $benutzer ) {
-			return;
-		}
-		$jetzt = array_map( 'strval', $benutzer->roles );
-		foreach ( $this->gesperrte_rollen( $benutzer ) as $rolle ) {
-			$war = in_array( $rolle, $vorher, true );
-			$ist = in_array( $rolle, $jetzt, true );
-			if ( $war && ! $ist ) {
-				$benutzer->add_role( $rolle );
-			} elseif ( ! $war && $ist ) {
-				$benutzer->remove_role( $rolle );
-			}
-		}
 	}
 
 	/**
@@ -349,7 +293,7 @@ final class Profilfelder {
 
 	/**
 	 * Sperrt die gesperrten Rollen in der Rollenauswahl von Members (Checkboxen members_user_roles[]). Geschützt sind sie
-	 * zusätzlich beim Speichern (rollen_schuetzen()), das Skript ist nur die Anzeige.
+	 * beim Schreiben (Rollenschutz), das Skript ist nur die Anzeige.
 	 *
 	 * @param \WP_User $benutzer Benutzer.
 	 * @return void

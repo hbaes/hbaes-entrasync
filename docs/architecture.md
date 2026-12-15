@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.7.0, Schema-Version 4. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 1.8.0, Schema-Version 4. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -56,12 +56,13 @@ PSR-4 unter `src/`, Namespace `Hbaes\AzureSync\`. Eigener Autoloader in `src/aut
 | `GraphFehler` | `RuntimeException` für Anmelde-, Verbindungs- und API-Fehler. Code = HTTP-Status (0 bei Verbindungsfehlern) |
 | `Synchronisierung` | Vollständiger Abgleich (`ausfuehren()`), Einzelabgleich (`benutzer_aktualisieren()`), Sperre |
 | `Protokoll` | Schema per `dbDelta()`, Einträge schreiben, lesen und aufräumen |
-| `Profilfelder` | Zusätzliche Felder (Telefon, Mobiltelefon, Position, Abteilung, Adresse, Manager) als Benutzer-Metas speichern. Schreibgeschützter Abschnitt „Microsoft Entra ID“ im Benutzerprofil (nur Backend) mit „Verwaltete Rollen“ (Rollenzuordnung, Azure-Rollen), Spalte *Entra ID* in der Benutzerliste. Sperrt verwaltete Rollen in der Rollenauswahl (Members) und schützt sie beim Speichern des Profils |
+| `Profilfelder` | Zusätzliche Felder (Telefon, Mobiltelefon, Position, Abteilung, Adresse, Manager) als Benutzer-Metas speichern. Schreibgeschützter Abschnitt „Microsoft Entra ID“ im Benutzerprofil (nur Backend) mit „Verwaltete Rollen“ (Rollenzuordnung, Azure-Rollen), Spalte *Entra ID* in der Benutzerliste. Bestimmt die gesperrten Rollen und sperrt sie in der Rollenauswahl (Members) |
 | `Profilfoto` | Profilfoto bei geändertem ETag laden, prüfen, auf 256×256 zuschneiden und speichern. Avatar über `pre_get_avatar_data`, Aufräumen bei `delete_user` |
 | `Gruppen` | Alle Entra-Gruppen als Rollen `azure_<Objekt-ID>` / „Azure: <Gruppenname>“ ohne Rechte. Zuweisung an verknüpfte Benutzer (transitiv) zusätzlich zur Hauptrolle, Rollen gelöschter Gruppen entfernen |
 | `Ereignisse` | Anmeldesperre (`authenticate`, Anwendungspasswörter über `wp_authenticate_application_password_errors`) und Abgleich nach `wp_login` |
 | `Profilblock` | Registriert die dynamischen Blöcke `hbaes-azuresync/profil` und `…/profilfeld` aus `blocks/` und rendert sie (Benutzer aus Attribut oder Beitragsautor, Feldwerte aus `Profilfelder`, Foto über `get_avatar()`). REST-Route `hbaes-azuresync/v1/profil` für die Vorschau im Editor. Benutzer aus `?profil=<ID>` (Detailseite), Sichtbarkeit |
-| `Profilliste` | Block `hbaes-azuresync/profilliste`: verknüpfte, aktive Benutzer als Tabelle oder Karten, feste Filter (`WP_User_Query`), Suche und Auswahl für Besucher (`view.js`), Details-Button. REST-Route `hbaes-azuresync/v1/filterwerte` für den Editor |
+| `Profilliste` | Block `hbaes-azuresync/profilliste`: verknüpfte, aktive Benutzer als Tabelle oder Karten, feste Filter (`WP_User_Query`), Suche, Auswahl und Seiten für Besucher (serverseitig über GET-Parameter, `view.js` ohne Neuladen), Details-Button. REST-Route `hbaes-azuresync/v1/filterwerte` für den Editor |
+| `Rollenschutz` | Hält die gesperrten Rollen (`Profilfelder::gesperrte_rollen()`) beim Schreiben der Capabilities fest (`update_user_metadata`): Profil, Massenaktionen, WP-CLI und Code. Eigene Änderungen des Plugins über `Rollenschutz::frei()` |
 | `Sso` | Anmeldung mit Microsoft (OpenID Connect, Authorization-Code-Flow mit PKCE): Button auf `wp-login.php`, Start, Rückruf, Prüfung des ID-Tokens (Claims und Signatur), Abmeldung in beide Richtungen |
 | `Cli` | WP-CLI-Befehl `azuresync` |
 | `Muster` | White-/Blacklists: Mustervergleich mit `*`/`%`, `zugelassen()`, Bereinigung der Listen |
@@ -236,13 +237,20 @@ werden die drei Metas gelöscht.
 
 Kosten: eine Abfrage für die Gruppenliste plus eine je Gruppe (plus Paging).
 
-**Gesperrte Rollen im Profil:** Bei verknüpften, aktiven Benutzern (keine Administratoren) gelten als gesperrt die
+**Gesperrte Rollen:** Bei verknüpften, aktiven Benutzern (keine Administratoren) gelten als gesperrt die
 verwalteten Rollen der Rollenzuordnung (`Einstellungen::verwaltete_rollen()`) und, wenn `gruppen_als_rollen` an ist, alle
 Azure-Rollen (`Profilfelder::gesperrte_rollen()`). Ein Inline-Skript deaktiviert ihre Checkboxen in der Rollenauswahl von
-Members (`members_user_roles[]`) mit dem Zusatz „(aus Entra ID)“. Serverseitig merkt `personal_options_update` /
-`edit_user_profile_update` (Priorität 1) die Rollen vor dem Speichern, `profile_update` (Priorität 20, nach Members)
-stellt entzogene gesperrte Rollen wieder her und entzieht neu vergebene. Andere Rollen bleiben frei. Abgleich,
-Massenaktionen und `set_role()` aus Code sind davon nicht betroffen.
+Members (`members_user_roles[]`) mit dem Zusatz „(aus Entra ID)“.
+
+Serverseitig schützt `Rollenschutz` sie überall: Jede Rollenänderung von WordPress schreibt das Meta
+`<prefix>capabilities`. Der Filter `update_user_metadata` vergleicht den neuen Wert mit dem gespeicherten Stand. Eine
+entzogene gesperrte Rolle kommt zurück, eine neu vergebene fällt weg, alle anderen Änderungen bleiben. Das gilt für das
+Profil (Kern und Members), Massenaktionen der Benutzerliste („Rolle ändern“, Members „Rolle hinzufügen/entfernen“),
+WP-CLI und `set_role()`/`add_role()`/`remove_role()` aus Code. Weil gegen die Datenbank verglichen wird, kann auch ein
+veraltetes `WP_User`-Objekt (Members ändert in einer Schleife am selben Objekt) den Schutz nicht überschreiben. Wird eine
+gesperrte Rolle per „Rolle ändern in …“ ersetzt, bleibt sie, und die neue Rolle kommt nur dazu, wenn sie nicht gesperrt
+ist. Eigene Änderungen (Abgleich, Gruppen, Deaktivieren, Reaktivieren) laufen über `Rollenschutz::frei()`, andere Plugins
+können den Schutz mit dem Filter `hbaes_azuresync_rollenschutz` je Benutzer und Rolle abschalten.
 
 **Nur Gruppenabgleich** (`Synchronisierung::gruppen_ausfuehren()`, Button bzw. `studio wp azuresync gruppen`): dieselben
 Schritte 1–5 für die vorhandenen, verknüpften Benutzer, ohne Benutzerabfrage. Es werden keine Benutzer angelegt,

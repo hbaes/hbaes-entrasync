@@ -68,10 +68,12 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   `administrator` und `azure_…` sind nicht zuordenbar, Administratoren und Deaktivierte werden übersprungen. Fehlen
   Mitgliederdaten (Graph-Fehler, `$gruppen` = `null`), wird nur ergänzt, **nie entzogen**. Das bleibt so. Tests nutzen
   Gruppen `aztest-g-…` und echte Rollen (`editor`, `author`) nur an `aztest_`-Benutzern. Es gibt bewusst kein
-  Zurücksetzen beim Speichern eines Profils, aber verwaltete Rollen und (bei `gruppen_als_rollen`) Azure-Rollen sind im
-  Profil gesperrt (`Profilfelder::gesperrte_rollen()`, Skript für Members, `rollen_merken()` bei
-  `personal_options_update`/`edit_user_profile_update`, `rollen_schuetzen()` bei `profile_update` 20). Der Schutz greift
-  nur nach dem Merken, also nie im Abgleich. Administratoren, Deaktivierte und Unverknüpfte sind ausgenommen.
+  Zurücksetzen beim Speichern eines Profils, aber verwaltete Rollen und (bei `gruppen_als_rollen`) Azure-Rollen sind
+  gesperrt (`Profilfelder::gesperrte_rollen()`, Skript für Members). `Rollenschutz` korrigiert jedes Schreiben von
+  `<prefix>capabilities` (Filter `update_user_metadata`) gegen den gespeicherten Stand, also auch Massenaktionen,
+  WP-CLI und Code. **Jede eigene Rollenänderung des Plugins läuft über `Rollenschutz::frei()`**, sonst wird sie
+  zurückgedreht (auch in Tests, die Rollen verknüpfter Benutzer von Hand setzen). Administratoren, Deaktivierte und
+  Unverknüpfte sind ausgenommen.
 - Drosselung: Wiederholungen nur in `GraphClient::roh_anfrage()`. POST bei 504 nie wiederholen (doppelte Mails). Über
   30 s Retry-After oder 60 s Budget je Vorgang wird abgebrochen (`GraphFehler::wiederholen_nach()`), nie länger
   blockiert. Jeder neue Vorgang ruft zuerst `GraphClient::wartezeit_zuruecksetzen()`. Einen Nachlauf
@@ -85,9 +87,12 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   Eintrag in `Profilblock::FELDER`, der Variation in `index.js` und dem `enum` in `blocks/profilfeld/block.json`. Die
   Editor-Vorschau holt die Werte über die REST-Route (`Profilblock::vorschau()`, gleiche Ausgabe wie `render.php`,
   Berechtigung `edit_posts`, Beitragsautor nur mit `edit_post`). Block *Entra-Profilliste* (`Profilliste`,
-  `blocks/profilliste/`, `view.js` filtert im Browser): nur verknüpfte, nicht deaktivierte Benutzer, Feldwerte über
-  `Profilblock::wert_html()` (escaped). Tests beschränken die Liste per Filter `hbaes_azuresync_profilliste_abfrage` auf
-  `aztest_`-Benutzer. Detailseite: Profilblock mit `ausAdresse` liest `?profil=<ID>`, ungültig = keine Ausgabe.
+  `blocks/profilliste/`): nur verknüpfte, nicht deaktivierte Benutzer, Feldwerte über `Profilblock::wert_html()`
+  (escaped). Suche, Auswahl und Seite kommen als GET-Parameter je Block (`liste<n>_…`, Nummer in Reihenfolge der
+  Ausgabe) und werden serverseitig ausgewertet. `view.js` lädt dieselbe Adresse im Hintergrund und tauscht
+  `.hbaes-azuresync-profilliste-ergebnis` aus, es gibt bewusst keine öffentliche REST-Route (Sichtbarkeit und Attribute
+  bleiben so serverseitig). Tests beschränken die Liste per Filter `hbaes_azuresync_profilliste_abfrage` auf
+  `aztest_`-Benutzer und rufen vor jedem Rendern `Profilliste::nummer_zuruecksetzen()`. Detailseite: Profilblock mit `ausAdresse` liest `?profil=<ID>`, ungültig = keine Ausgabe.
 - Zuordnung bestehender Konten (`Synchronisierung::kandidat()`): Kontenzuordnung → E-Mail → Benutzername (Option).
   Ein schon verknüpftes Konto wird nie umgehängt, ein mehrdeutiger Benutzername nie zugeordnet.
 - White-/Blacklists (`Muster`): Ausgeschlossene Benutzer gelten wie „nicht in Entra ID“. Schließen die Listen **alle**

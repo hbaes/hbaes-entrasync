@@ -16,8 +16,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Registriert den dynamischen Block hbaes-azuresync/profilliste und rendert ihn.
  *
  * Angezeigt werden nur mit Entra ID verknüpfte, nicht deaktivierte Benutzer. Feste Filter (Abteilung, Ort, WordPress-Rolle,
- * Entra-Gruppe) legt der Redakteur im Editor fest. Suche und Auswahl für Besucher filtern ohne Neuladen (view.js) die
- * schon ausgegebenen Einträge. Der Details-Button führt auf eine Seite mit dem Block „Entra-Profil“ und ?profil=<ID>.
+ * Entra-Gruppe) legt der Redakteur im Editor fest. Suche, Auswahl und Seite für Besucher kommen als GET-Parameter je
+ * Block (liste<n>_suche, liste<n>_seite, liste<n>_<feld>) und werden serverseitig ausgewertet. Ohne JavaScript ist das
+ * ein normales Formular mit Seitenlinks, view.js lädt die Seite im Hintergrund und tauscht nur das Ergebnis aus. Der
+ * Details-Button führt auf eine Seite mit dem Block „Entra-Profil“ und ?profil=<ID>.
  */
 final class Profilliste {
 
@@ -33,8 +35,24 @@ final class Profilliste {
 	/** Standardspalten. */
 	public const STANDARD_SPALTEN = array( 'foto', 'name', 'position', 'abteilung', 'telefon' );
 
-	/** Höchstens so viele Einträge je Block. */
+	/** Höchstens so viele Einträge je Block ohne Seiten. */
 	public const MAX_ANZAHL = 1000;
+
+	/** Höchstens so viele Einträge je Seite. */
+	public const MAX_PRO_SEITE = 100;
+
+	/** Präfix der GET-Parameter, dazu die Nummer des Blocks auf der Seite (liste1_suche). */
+	public const PARAMETER_PRAEFIX = 'liste';
+
+	/** Höchstlänge des Suchtexts. */
+	private const MAX_SUCHE = 100;
+
+	/**
+	 * Nummer des zuletzt gerenderten Blocks auf dieser Seite.
+	 *
+	 * @var int
+	 */
+	private static int $nummer = 0;
 
 	/**
 	 * Registriert die Hooks.
@@ -147,6 +165,7 @@ final class Profilliste {
 			'gruppe'       => sanitize_key( (string) ( $attribute['gruppe'] ?? '' ) ),
 			'sortierung'   => in_array( $attribute['sortierung'] ?? '', self::SORTIERUNGEN, true ) ? $attribute['sortierung'] : 'nachname',
 			'anzahl'       => min( self::MAX_ANZAHL, max( 0, (int) ( $attribute['anzahl'] ?? 0 ) ) ),
+			'proSeite'     => min( self::MAX_PRO_SEITE, max( 0, (int) ( $attribute['proSeite'] ?? 0 ) ) ),
 			'suche'        => ! isset( $attribute['suche'] ) || ! empty( $attribute['suche'] ),
 			'auswahl'      => array_values( array_intersect( $liste( $attribute['auswahl'] ?? array() ), self::AUSWAHL ) ),
 			'detailseite'  => max( 0, (int) ( $attribute['detailseite'] ?? 0 ) ),
@@ -158,7 +177,8 @@ final class Profilliste {
 	}
 
 	/**
-	 * Benutzer der Liste: verknüpft, nicht deaktiviert, nach den festen Filtern, sortiert und begrenzt.
+	 * Benutzer der Liste: verknüpft, nicht deaktiviert, nach den festen Filtern, sortiert und auf `anzahl` begrenzt.
+	 * Suche und Auswahl der Besucher wendet filtern() an.
 	 *
 	 * @param array<string, mixed> $a Bereinigte Attribute (attribute()).
 	 * @return \WP_User[]
@@ -218,7 +238,99 @@ final class Profilliste {
 		};
 		usort( $benutzer, static fn( \WP_User $x, \WP_User $y ): int => strnatcmp( $schluessel( $x ), $schluessel( $y ) ) );
 
-		return $a['anzahl'] > 0 ? array_slice( $benutzer, 0, $a['anzahl'] ) : array_slice( $benutzer, 0, self::MAX_ANZAHL );
+		return $a['anzahl'] > 0 ? array_slice( $benutzer, 0, $a['anzahl'] ) : $benutzer;
+	}
+
+	/**
+	 * Setzt die Nummerierung der Blöcke zurück (Tests, mehrere Seiten in einem Aufruf).
+	 *
+	 * @return void
+	 */
+	public static function nummer_zuruecksetzen(): void {
+		self::$nummer = 0;
+	}
+
+	/**
+	 * Name eines GET-Parameters eines Blocks.
+	 *
+	 * @param int    $nummer Nummer des Blocks auf der Seite (ab 1).
+	 * @param string $name   suche, seite oder ein Feld aus AUSWAHL.
+	 * @return string
+	 */
+	public static function parameter( int $nummer, string $name ): string {
+		return self::PARAMETER_PRAEFIX . $nummer . '_' . $name;
+	}
+
+	/**
+	 * Eingaben der Besucher aus der Adresse: Suchtext, Seite und Auswahl (nur bekannte Werte).
+	 *
+	 * @param array<string, mixed>               $a        Bereinigte Attribute.
+	 * @param int                                $nummer   Nummer des Blocks.
+	 * @param array<string, array<string, true>> $optionen Feld => vorhandene Werte.
+	 * @return array{suche: string, seite: int, auswahl: array<string, string>}
+	 */
+	public static function eingaben( array $a, int $nummer, array $optionen ): array {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Öffentliche Suche, nur lesend.
+		$lesen   = static function ( string $name ) use ( $nummer ): string {
+			$parameter = self::parameter( $nummer, $name );
+			return isset( $_GET[ $parameter ] ) && is_string( $_GET[ $parameter ] ) ? sanitize_text_field( wp_unslash( $_GET[ $parameter ] ) ) : '';
+		};
+		$auswahl = array();
+		foreach ( $a['auswahl'] as $feld ) {
+			$wert = $lesen( $feld );
+			if ( '' !== $wert && isset( $optionen[ $feld ][ $wert ] ) ) {
+				$auswahl[ $feld ] = $wert;
+			}
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		return array(
+			'suche'   => $a['suche'] ? mb_substr( $lesen( 'suche' ), 0, self::MAX_SUCHE ) : '',
+			'seite'   => max( 1, absint( $lesen( 'seite' ) ) ),
+			'auswahl' => $auswahl,
+		);
+	}
+
+	/**
+	 * Text für Vergleiche: klein, ohne Akzente.
+	 *
+	 * @param string $text Text.
+	 * @return string
+	 */
+	private static function normalisieren( string $text ): string {
+		return mb_strtolower( remove_accents( $text ) );
+	}
+
+	/**
+	 * Wendet Suche (alle Wörter in Name, Position, Abteilung oder Ort) und Auswahl der Besucher an.
+	 *
+	 * @param \WP_User[]                                                       $benutzer Benutzer aus benutzer().
+	 * @param array{suche: string, seite: int, auswahl: array<string, string>} $eingaben Eingaben aus eingaben().
+	 * @return \WP_User[]
+	 */
+	public static function filtern( array $benutzer, array $eingaben ): array {
+		$woerter = array_filter( (array) preg_split( '/\s+/u', self::normalisieren( $eingaben['suche'] ) ) );
+		if ( ! $woerter && ! $eingaben['auswahl'] ) {
+			return $benutzer;
+		}
+		return array_values(
+			array_filter(
+				$benutzer,
+				static function ( \WP_User $b ) use ( $woerter, $eingaben ): bool {
+					foreach ( $eingaben['auswahl'] as $feld => $wert ) {
+						if ( Profilfelder::wert( $b->ID, $feld ) !== $wert ) {
+							return false;
+						}
+					}
+					$text = self::normalisieren( implode( ' ', array( $b->display_name, Profilfelder::wert( $b->ID, 'position' ), Profilfelder::wert( $b->ID, 'abteilung' ), Profilfelder::wert( $b->ID, 'ort' ) ) ) );
+					foreach ( $woerter as $wort ) {
+						if ( ! str_contains( $text, $wort ) ) {
+							return false;
+						}
+					}
+					return true;
+				}
+			)
+		);
 	}
 
 	/**
@@ -243,21 +355,44 @@ final class Profilliste {
 	 * @return string
 	 */
 	public static function html( array $attribute ): string {
-		$a = self::attribute( $attribute );
+		$nummer = ++self::$nummer;
+		$a      = self::attribute( $attribute );
 		if ( ! Profilblock::sichtbar( $a ) ) {
 			return '';
 		}
-		$benutzer     = self::benutzer( $a );
+		$alle = self::benutzer( $a );
+
+		// Werte der Auswahllisten aus allen Einträgen der festen Filter, nicht nur der aktuellen Seite.
+		$optionen = array_fill_keys( $a['auswahl'], array() );
+		foreach ( $alle as $b ) {
+			foreach ( $a['auswahl'] as $feld ) {
+				$wert = Profilfelder::wert( $b->ID, $feld );
+				if ( '' !== $wert ) {
+					$optionen[ $feld ][ $wert ] = true;
+				}
+			}
+		}
+		$eingaben = self::eingaben( $a, $nummer, $optionen );
+		$treffer  = self::filtern( $alle, $eingaben );
+		$gesamt   = count( $treffer );
+		$seiten   = 1;
+		$seite    = 1;
+		if ( $a['proSeite'] > 0 ) {
+			$seiten  = max( 1, (int) ceil( $gesamt / $a['proSeite'] ) );
+			$seite   = min( $eingaben['seite'], $seiten );
+			$treffer = array_slice( $treffer, ( $seite - 1 ) * $a['proSeite'], $a['proSeite'] );
+		} else {
+			$treffer = array_slice( $treffer, 0, self::MAX_ANZAHL );
+		}
+
 		$bezeichnung  = Profilblock::bezeichnungen();
 		$detail_text  = '' !== $a['detailText'] ? $a['detailText'] : __( 'Details', 'hbaes-azuresync' );
 		$feld_attribs = array(
 			'groesse'   => $a['fotoGroesse'],
 			'verlinken' => $a['verlinken'],
 		);
-
-		$eintraege = array();
-		$optionen  = array_fill_keys( $a['auswahl'], array() );
-		foreach ( $benutzer as $b ) {
+		$eintraege    = array();
+		foreach ( $treffer as $b ) {
 			$werte = array();
 			foreach ( $a['spalten'] as $feld ) {
 				$werte[ $feld ] = Profilblock::wert_html( $b, $feld, $feld_attribs );
@@ -266,58 +401,85 @@ final class Profilliste {
 			if ( '' !== $url && '' !== ( $werte['name'] ?? '' ) ) {
 				$werte['name'] = sprintf( '<a href="%s">%s</a>', esc_url( $url ), $werte['name'] );
 			}
-			$daten = array(
-				'suche' => mb_strtolower( implode( ' ', array( $b->display_name, Profilfelder::wert( $b->ID, 'position' ), Profilfelder::wert( $b->ID, 'abteilung' ), Profilfelder::wert( $b->ID, 'ort' ) ) ) ),
-			);
-			foreach ( $a['auswahl'] as $feld ) {
-				$daten[ $feld ] = Profilfelder::wert( $b->ID, $feld );
-				if ( '' !== $daten[ $feld ] ) {
-					$optionen[ $feld ][ $daten[ $feld ] ] = true;
-				}
-			}
-			$attr = '';
-			foreach ( $daten as $name => $wert ) {
-				$attr .= sprintf( ' data-%s="%s"', esc_attr( $name ), esc_attr( $wert ) );
-			}
 			$eintraege[] = array(
 				'werte' => $werte,
 				'url'   => $url,
-				'attr'  => $attr,
 			);
 		}
 
-		$html  = self::filter_html( $a, $optionen );
-		$html .= 'karten' === $a['darstellung']
-			? self::karten_html( $a, $eintraege, $bezeichnung, $detail_text )
-			: self::tabelle_html( $a, $eintraege, $bezeichnung, $detail_text );
-		$html .= sprintf(
-			'<p class="hbaes-azuresync-profilliste-leer"%s>%s</p>',
-			$eintraege ? ' hidden' : '',
-			esc_html__( 'Keine Einträge gefunden.', 'hbaes-azuresync' )
-		);
+		$ergebnis = '';
+		if ( $eintraege ) {
+			$ergebnis .= 'karten' === $a['darstellung']
+				? self::karten_html( $a, $eintraege, $bezeichnung, $detail_text )
+				: self::tabelle_html( $a, $eintraege, $bezeichnung, $detail_text );
+		} else {
+			$ergebnis .= '<p class="hbaes-azuresync-profilliste-leer">' . esc_html__( 'Keine Einträge gefunden.', 'hbaes-azuresync' ) . '</p>';
+		}
+		$ergebnis .= self::seiten_html( $nummer, $seite, $seiten );
+
+		$html = self::filter_html( $a, $optionen, $eingaben, $nummer );
+		if ( '' !== $html || $seiten > 1 ) {
+			$html .= sprintf(
+				'<p class="hbaes-azuresync-profilliste-anzahl" role="status">%s</p>',
+				esc_html(
+					sprintf(
+						/* translators: %d: Anzahl der gefundenen Einträge */
+						_n( '%d Eintrag', '%d Einträge', $gesamt, 'hbaes-azuresync' ),
+						$gesamt
+					)
+				)
+			);
+		}
+		$html .= '<div class="hbaes-azuresync-profilliste-ergebnis">' . $ergebnis . '</div>';
 
 		return sprintf(
-			'<div %s>%s</div>',
+			'<div %s data-liste="%d" data-praefix="%s">%s</div>',
 			get_block_wrapper_attributes( array( 'class' => 'hbaes-azuresync-profilliste-' . $a['darstellung'] ) ),
+			$nummer,
+			esc_attr( self::parameter( $nummer, '' ) ),
 			$html
 		);
 	}
 
 	/**
-	 * Suchfeld und Auswahllisten für Besucher.
+	 * Aktuelle Adresse (relativ), Grundlage für Formular und Seitenlinks.
 	 *
-	 * @param array<string, mixed>               $a        Bereinigte Attribute.
-	 * @param array<string, array<string, true>> $optionen Feld => vorhandene Werte.
 	 * @return string
 	 */
-	private static function filter_html( array $a, array $optionen ): string {
+	private static function adresse(): string {
+		$uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		return '' !== $uri ? $uri : '/';
+	}
+
+	/**
+	 * Formular mit Suchfeld und Auswahllisten für Besucher. Andere Parameter der Adresse (z. B. page_id, andere Listen)
+	 * bleiben als versteckte Felder erhalten, die Seite dieser Liste fällt weg (neue Suche = Seite 1).
+	 *
+	 * @param array<string, mixed>                                             $a        Bereinigte Attribute.
+	 * @param array<string, array<string, true>>                               $optionen Feld => vorhandene Werte.
+	 * @param array{suche: string, seite: int, auswahl: array<string, string>} $eingaben Eingaben.
+	 * @param int                                                              $nummer   Nummer des Blocks.
+	 * @return string
+	 */
+	private static function filter_html( array $a, array $optionen, array $eingaben, int $nummer ): string {
 		if ( ! $a['suche'] && ! $a['auswahl'] ) {
 			return '';
 		}
-		$html = '';
+		$eigene = array_map( static fn( string $n ): string => self::parameter( $nummer, $n ), array_merge( array( 'suche', 'seite' ), self::AUSWAHL ) );
+		$html   = '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nur zum Weiterreichen der Adresse.
+		foreach ( $_GET as $name => $wert ) {
+			if ( ! is_string( $wert ) || in_array( (string) $name, $eigene, true ) ) {
+				continue;
+			}
+			$html .= sprintf( '<input type="hidden" name="%s" value="%s">', esc_attr( (string) $name ), esc_attr( wp_unslash( $wert ) ) );
+		}
 		if ( $a['suche'] ) {
 			$html .= sprintf(
-				'<input type="search" class="hbaes-azuresync-profilliste-suche" placeholder="%1$s" aria-label="%1$s">',
+				'<input type="search" class="hbaes-azuresync-profilliste-suche" name="%1$s" value="%2$s" maxlength="%3$d" placeholder="%4$s" aria-label="%4$s">',
+				esc_attr( self::parameter( $nummer, 'suche' ) ),
+				esc_attr( $eingaben['suche'] ),
+				self::MAX_SUCHE,
 				esc_attr__( 'Suchen …', 'hbaes-azuresync' )
 			);
 		}
@@ -327,27 +489,84 @@ final class Profilliste {
 			'position'  => __( 'Alle Positionen', 'hbaes-azuresync' ),
 		);
 		foreach ( $a['auswahl'] as $feld ) {
-			$werte = array_keys( $optionen[ $feld ] ?? array() );
+			$werte = array_map( 'strval', array_keys( $optionen[ $feld ] ?? array() ) );
 			natcasesort( $werte );
 			$html .= sprintf(
-				'<select class="hbaes-azuresync-profilliste-auswahl" data-filter="%s" aria-label="%s"><option value="">%s</option>',
+				'<select class="hbaes-azuresync-profilliste-auswahl" name="%s" data-filter="%s" aria-label="%s"><option value="">%s</option>',
+				esc_attr( self::parameter( $nummer, $feld ) ),
 				esc_attr( $feld ),
 				esc_attr( Profilblock::bezeichnungen()[ $feld ] ),
 				esc_html( $alle[ $feld ] )
 			);
 			foreach ( $werte as $wert ) {
-				$html .= sprintf( '<option value="%1$s">%2$s</option>', esc_attr( (string) $wert ), esc_html( (string) $wert ) );
+				$html .= sprintf(
+					'<option value="%1$s"%2$s>%3$s</option>',
+					esc_attr( $wert ),
+					selected( $eingaben['auswahl'][ $feld ] ?? '', $wert, false ),
+					esc_html( $wert )
+				);
 			}
 			$html .= '</select>';
 		}
-		return '<div class="hbaes-azuresync-profilliste-filter">' . $html . '</div>';
+		$html .= '<button type="submit" class="wp-element-button hbaes-azuresync-profilliste-senden">' . esc_html__( 'Suchen', 'hbaes-azuresync' ) . '</button>';
+		return sprintf(
+			'<form class="hbaes-azuresync-profilliste-filter" method="get" action="%s" role="search">%s</form>',
+			esc_url( strtok( self::adresse(), '?' ) ),
+			$html
+		);
+	}
+
+	/**
+	 * Seitenlinks: Zurück, erste, letzte und die Seiten um die aktuelle, Weiter ('' bei nur einer Seite).
+	 *
+	 * @param int $nummer Nummer des Blocks.
+	 * @param int $seite  Aktuelle Seite.
+	 * @param int $seiten Anzahl der Seiten.
+	 * @return string
+	 */
+	private static function seiten_html( int $nummer, int $seite, int $seiten ): string {
+		if ( $seiten <= 1 ) {
+			return '';
+		}
+		$parameter = self::parameter( $nummer, 'seite' );
+		$adresse   = remove_query_arg( $parameter, self::adresse() );
+		$link      = static function ( int $n, string $text, string $klasse = '' ) use ( $parameter, $adresse ): string {
+			$url = 1 === $n ? $adresse : add_query_arg( $parameter, $n, $adresse );
+			return sprintf( '<a class="hbaes-azuresync-profilliste-seite%s" href="%s">%s</a>', $klasse, esc_url( $url ), $text );
+		};
+		$teile     = array();
+		if ( $seite > 1 ) {
+			$teile[] = $link( $seite - 1, esc_html__( '« Zurück', 'hbaes-azuresync' ), ' hbaes-azuresync-profilliste-zurueck' );
+		}
+		$luecke = false;
+		for ( $n = 1; $n <= $seiten; $n++ ) {
+			if ( 1 !== $n && $seiten !== $n && abs( $n - $seite ) > 1 ) {
+				if ( ! $luecke ) {
+					$teile[] = '<span class="hbaes-azuresync-profilliste-luecke">…</span>';
+					$luecke  = true;
+				}
+				continue;
+			}
+			$luecke  = false;
+			$teile[] = $n === $seite
+				? '<span class="hbaes-azuresync-profilliste-seite" aria-current="page">' . $n . '</span>'
+				: $link( $n, (string) $n );
+		}
+		if ( $seite < $seiten ) {
+			$teile[] = $link( $seite + 1, esc_html__( 'Weiter »', 'hbaes-azuresync' ), ' hbaes-azuresync-profilliste-weiter' );
+		}
+		return sprintf(
+			'<nav class="hbaes-azuresync-profilliste-seiten" aria-label="%s">%s</nav>',
+			esc_attr__( 'Seiten', 'hbaes-azuresync' ),
+			implode( ' ', $teile )
+		);
 	}
 
 	/**
 	 * Darstellung als Tabelle.
 	 *
 	 * @param array<string, mixed>             $a           Bereinigte Attribute.
-	 * @param array<int, array<string, mixed>> $eintraege   Einträge (werte, url, attr).
+	 * @param array<int, array<string, mixed>> $eintraege   Einträge (werte, url).
 	 * @param array<string, string>            $bezeichnung Feldbezeichnungen.
 	 * @param string                           $detail_text Text des Buttons.
 	 * @return string
@@ -364,7 +583,7 @@ final class Profilliste {
 		}
 		$zeilen = '';
 		foreach ( $eintraege as $e ) {
-			$zeilen .= '<tr class="hbaes-azuresync-profilliste-eintrag"' . $e['attr'] . '>';
+			$zeilen .= '<tr class="hbaes-azuresync-profilliste-eintrag">';
 			foreach ( $a['spalten'] as $feld ) {
 				// Werte sind in Profilblock::wert_html() escaped.
 				$zeilen .= '<td class="hbaes-azuresync-feld-' . esc_attr( $feld ) . '">' . $e['werte'][ $feld ] . '</td>';
@@ -381,7 +600,7 @@ final class Profilliste {
 	 * Darstellung als Karten.
 	 *
 	 * @param array<string, mixed>             $a           Bereinigte Attribute.
-	 * @param array<int, array<string, mixed>> $eintraege   Einträge (werte, url, attr).
+	 * @param array<int, array<string, mixed>> $eintraege   Einträge (werte, url).
 	 * @param array<string, string>            $bezeichnung Feldbezeichnungen.
 	 * @param string                           $detail_text Text des Buttons.
 	 * @return string
@@ -389,7 +608,7 @@ final class Profilliste {
 	private static function karten_html( array $a, array $eintraege, array $bezeichnung, string $detail_text ): string {
 		$html = '';
 		foreach ( $eintraege as $e ) {
-			$html .= '<li class="hbaes-azuresync-profilliste-eintrag"' . $e['attr'] . '>';
+			$html .= '<li class="hbaes-azuresync-profilliste-eintrag">';
 			foreach ( $a['spalten'] as $feld ) {
 				if ( '' === $e['werte'][ $feld ] ) {
 					continue;

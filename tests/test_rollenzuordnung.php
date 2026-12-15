@@ -8,6 +8,7 @@
 use Hbaes\AzureSync\Einstellungen;
 use Hbaes\AzureSync\Plugin;
 use Hbaes\AzureSync\Profilfelder;
+use Hbaes\AzureSync\Rollenschutz;
 use Hbaes\AzureSync\Synchronisierung;
 
 require __DIR__ . '/bootstrap.php';
@@ -173,44 +174,59 @@ az_pruefen( array( 'editor', 'author', 'subscriber' ) === $profilfelder->gesperr
 az_pruefen( str_contains( $profil, 'members_user_roles[]' ) && str_contains( $profil, '["editor","author","subscriber"]' ), 'Profil: Skript sperrt die Checkboxen' );
 
 /**
- * Simuliert das Speichern eines Profils, bei dem Members bzw. der Kern die Rollen setzt.
+ * Simuliert das Speichern eines Profils, bei dem Members bzw. der Kern die Rollen setzt (mit demselben, danach
+ * veralteten Objekt wie Members).
  *
  * @param WP_User  $benutzer Benutzer.
  * @param string[] $rollen   Rollen nach dem Formular.
  * @return string[] Rollen nach dem Speichern.
  */
 function az_profil_speichern( WP_User $benutzer, array $rollen ): array {
-	do_action( 'edit_user_profile_update', $benutzer->ID );
-	$alt = get_userdata( $benutzer->ID );
 	$benutzer->set_role( '' );
 	foreach ( $rollen as $rolle ) {
 		$benutzer->add_role( $rolle );
 	}
-	do_action( 'profile_update', $benutzer->ID, $alt, array() );
-	clean_user_cache( $benutzer->ID );
-	$rollen = get_userdata( $benutzer->ID )->roles;
-	sort( $rollen );
-	return $rollen;
+	return az_rollen( 'fritz' );
 }
-// Die Profil-Hooks registriert das Plugin nur im Backend (is_admin()), unter WP-CLI also hier.
-$profilfelder->registrieren();
 $vorher = $fritz->roles;
 sort( $vorher );
 az_pruefen( array( 'author', 'contributor' ) === $vorher, 'Fritz vorher: author (Zuordnung) und contributor (von Hand)' );
 az_pruefen( array( 'author', 'contributor' ) === az_profil_speichern( $fritz, array( 'contributor', 'editor' ) ), 'Speichern: author bleibt, editor wird nicht vergeben' );
-az_pruefen( array( 'author' ) === az_profil_speichern( get_userdata( $fritz->ID ), array( 'author' ) ), 'Nicht verwaltete Rolle (contributor) lässt sich entziehen' );
-az_pruefen( array( 'author', 'contributor' ) === az_profil_speichern( get_userdata( $fritz->ID ), array( 'author', 'contributor' ) ), 'Nicht verwaltete Rolle lässt sich vergeben' );
-// Ohne vorheriges Merken (z. B. Abgleich, Massenaktion) greift der Schutz nicht.
-$fritz = get_userdata( $fritz->ID );
-$fritz->remove_role( 'author' );
-do_action( 'profile_update', $fritz->ID, $fritz, array() );
-clean_user_cache( $fritz->ID );
-az_pruefen( ! in_array( 'author', get_userdata( $fritz->ID )->roles, true ), 'Schutz nur beim Speichern des Profils' );
-get_userdata( $fritz->ID )->add_role( 'author' );
+az_pruefen( array( 'author' ) === az_profil_speichern( az_wp_benutzer( 'fritz' ), array( 'author' ) ), 'Nicht verwaltete Rolle (contributor) lässt sich entziehen' );
+az_pruefen( array( 'author', 'contributor' ) === az_profil_speichern( az_wp_benutzer( 'fritz' ), array( 'author', 'contributor' ) ), 'Nicht verwaltete Rolle lässt sich vergeben' );
+
+// Auch Massenaktionen und Code (set_role(), remove_role()) ändern gesperrte Rollen nicht.
+az_wp_benutzer( 'fritz' )->remove_role( 'author' );
+az_pruefen( array( 'author', 'contributor' ) === az_rollen( 'fritz' ), 'remove_role() aus Code: author bleibt' );
+az_wp_benutzer( 'fritz' )->set_role( 'editor' );
+az_pruefen( array( 'author' ) === az_rollen( 'fritz' ), 'Massenaktion „Rolle ändern in editor“: author bleibt, editor nicht vergeben' );
+$bulk = new WP_User( az_wp_benutzer( 'fritz' )->ID );
+$bulk->add_role( 'contributor' );
+$bulk->remove_role( 'author' );
+az_pruefen( array( 'author', 'contributor' ) === az_rollen( 'fritz' ), 'Veraltetes Objekt (Members-Schleife) überschreibt den Schutz nicht' );
+
+// Ausweg für Code: Rollenschutz::frei() und Filter hbaes_azuresync_rollenschutz.
+Rollenschutz::frei( static fn() => az_wp_benutzer( 'fritz' )->add_role( 'editor' ) );
+az_pruefen( in_array( 'editor', az_rollen( 'fritz' ), true ), 'Rollenschutz::frei() lässt die Änderung zu' );
+Rollenschutz::frei( static fn() => az_wp_benutzer( 'fritz' )->remove_role( 'editor' ) );
+add_filter( 'hbaes_azuresync_rollenschutz', '__return_false' );
+az_wp_benutzer( 'fritz' )->remove_role( 'author' );
+remove_filter( 'hbaes_azuresync_rollenschutz', '__return_false' );
+az_pruefen( array( 'contributor' ) === az_rollen( 'fritz' ), 'Filter hbaes_azuresync_rollenschutz schaltet den Schutz ab' );
+Rollenschutz::frei( static fn() => az_wp_benutzer( 'fritz' )->add_role( 'author' ) );
+
+// Administratoren, Deaktivierte und Unverknüpfte sind ausgenommen.
 $admin_test = az_wp_benutzer( 'fritz' );
 $admin_test->add_role( 'administrator' );
 az_pruefen( array() === $profilfelder->gesperrte_rollen( get_userdata( $admin_test->ID ) ), 'Administratoren: keine gesperrten Rollen' );
 get_userdata( $admin_test->ID )->remove_role( 'administrator' );
+az_pruefen( array( 'author', 'contributor' ) === az_rollen( 'fritz' ), 'Administrator-Rolle lässt sich vergeben und entziehen' );
+$carl = az_wp_benutzer( 'carl' );
+update_user_meta( $carl->ID, Synchronisierung::META_DEAKTIVIERT, 1 );
+az_wp_benutzer( 'carl' )->remove_role( 'subscriber' );
+az_pruefen( array() === az_rollen( 'carl' ), 'Deaktivierte: kein Schutz' );
+Rollenschutz::frei( static fn() => az_wp_benutzer( 'carl' )->add_role( 'subscriber' ) );
+delete_user_meta( $carl->ID, Synchronisierung::META_DEAKTIVIERT );
 
 // Austritte.
 $GLOBALS['az_gruppen']['aztest-g-vorstand']['mitglieder'] = array( 'aztest-dora' );

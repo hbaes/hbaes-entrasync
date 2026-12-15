@@ -57,6 +57,33 @@
 	margin-top: auto;
 }
 
+.wp-block-hbaes-azuresync-profilliste .hbaes-azuresync-profilliste-anzahl {
+	margin: 0 0 0.5em;
+	font-size: 0.9em;
+	opacity: 0.8;
+}
+
+/* Mit JavaScript aktualisiert die Liste sofort, der Button ist dann überflüssig (Enter sucht weiter). */
+.wp-block-hbaes-azuresync-profilliste.hbaes-azuresync-profilliste-js .hbaes-azuresync-profilliste-senden {
+	display: none;
+}
+
+.wp-block-hbaes-azuresync-profilliste[aria-busy="true"] .hbaes-azuresync-profilliste-ergebnis {
+	opacity: 0.5;
+	transition: opacity 0.2s;
+}
+
+.wp-block-hbaes-azuresync-profilliste .hbaes-azuresync-profilliste-seiten {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25em 0.75em;
+	margin-top: 1em;
+}
+
+.wp-block-hbaes-azuresync-profilliste .hbaes-azuresync-profilliste-seite[aria-current="page"] {
+	font-weight: 600;
+}
+
 .wp-block-hbaes-azuresync-profilliste [hidden] {
 	display: none !important;
 }

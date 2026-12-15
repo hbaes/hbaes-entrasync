@@ -1,13 +1,12 @@
-# Copyright (C) 2026 Harald Bäs-Fischlmair
-# This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Content-Type: text/plain; charset=UTF-8\n"
+"Language: \n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-15 07:09+0000\n"
+"PO-Revision-Date: 2026-12-15T09:40:32+00:00\n"
 "POT-Creation-Date: 2026-12-15T07:09:09+00:00\n"
 "Project-Id-Version: Azure-Sync 1.7.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-azuresync\n"
@@ -623,7 +622,7 @@ msgid "Foto"
 msgstr "Photo"
 
 #: src/Profilblock.php:136
-#: src/Profilfelder.php:328
+#: src/Profilfelder.php:272
 #: blocks/profil/index.js:22
 #: blocks/profilliste/index.js:23
 #: blocks/profilliste/index.js:34
@@ -632,7 +631,7 @@ msgid "Position"
 msgstr "Job title"
 
 #: src/Profilblock.php:137
-#: src/Profilfelder.php:329
+#: src/Profilfelder.php:273
 #: blocks/profil/index.js:23
 #: blocks/profilliste/index.js:24
 #: blocks/profilliste/index.js:32
@@ -641,109 +640,133 @@ msgid "Abteilung"
 msgstr "Department"
 
 #: src/Profilblock.php:138
-#: src/Profilfelder.php:330
+#: src/Profilfelder.php:274
 #: blocks/profil/index.js:24
 #: blocks/profilliste/index.js:25
 msgid "Telefon"
 msgstr "Phone"
 
 #: src/Profilblock.php:139
-#: src/Profilfelder.php:331
+#: src/Profilfelder.php:275
 #: blocks/profil/index.js:25
 #: blocks/profilliste/index.js:26
 msgid "Mobiltelefon"
 msgstr "Mobile phone"
 
 #: src/Profilblock.php:140
-#: src/Profilfelder.php:332
+#: src/Profilfelder.php:276
 #: blocks/profil/index.js:26
 #: blocks/profilliste/index.js:27
 msgid "Adresse"
 msgstr "Address"
 
 #: src/Profilblock.php:141
-#: src/Profilfelder.php:333
+#: src/Profilfelder.php:277
 #: blocks/profil/index.js:27
 #: blocks/profilliste/index.js:28
 msgid "Manager"
 msgstr "Manager"
 
-#: src/Profilfelder.php:219
+#: src/Profilfelder.php:163
 msgid "Entra ID"
 msgstr "Entra ID"
 
-#: src/Profilfelder.php:239
+#: src/Profilfelder.php:183
 msgid "deaktiviert"
 msgstr "deactivated"
 
-#: src/Profilfelder.php:239
+#: src/Profilfelder.php:183
 msgid "verknüpft"
 msgstr "linked"
 
 #. translators: %s: Rollen
-#: src/Profilfelder.php:245
+#: src/Profilfelder.php:189
 #, php-format
 msgid "Rollen per Zuordnung: %s"
 msgstr "Roles by mapping: %s"
 
-#: src/Profilfelder.php:327
+#: src/Profilfelder.php:271
 msgid "Verwaltete Rollen"
 msgstr "Managed roles"
 
-#: src/Profilfelder.php:336
+#: src/Profilfelder.php:280
 msgid "Microsoft Entra ID"
 msgstr "Microsoft Entra ID"
 
-#: src/Profilfelder.php:337
+#: src/Profilfelder.php:281
 msgid "Diese Angaben werden aus Microsoft Entra ID übernommen und beim nächsten Abgleich überschrieben."
 msgstr "These details are taken from Microsoft Entra ID and will be overwritten on the next synchronization."
 
-#: src/Profilfelder.php:365
+#: src/Profilfelder.php:309
 msgid "(aus Entra ID)"
 msgstr "(from Entra ID)"
 
 #. translators: 1: Rollen des Benutzers, 2: alle verwalteten Rollen
-#: src/Profilfelder.php:384
+#: src/Profilfelder.php:328
 #, php-format
 msgid "Per Rollenzuordnung: %1$s. Verwaltet werden %2$s. Diese Rollen setzt der Abgleich nach den Gruppen in Entra ID, in der Rollenauswahl sind sie deshalb gesperrt."
 msgstr "By role mapping: %1$s. Managed roles: %2$s. The synchronization sets these roles according to the groups in Entra ID, so they are locked in the role selection."
 
-#: src/Profilfelder.php:385
+#: src/Profilfelder.php:329
 msgid "keine"
 msgstr "none"
 
 #. translators: %d: Anzahl Azure-Rollen
-#: src/Profilfelder.php:394
+#: src/Profilfelder.php:338
 #, php-format
 msgid "%d Azure-Rolle aus den Gruppen, wird ebenfalls beim Abgleich gesetzt."
 msgid_plural "%d Azure-Rollen aus den Gruppen, werden ebenfalls beim Abgleich gesetzt."
 msgstr[0] "%d Azure role from the groups, also set by the synchronization."
 msgstr[1] "%d Azure roles from the groups, also set by the synchronization."
 
-#: src/Profilliste.php:252
-#: blocks/profilliste/index.js:237
+#: src/Profilliste.php:389
+#: blocks/profilliste/index.js:246
 msgid "Details"
 msgstr "Details"
 
-#: src/Profilliste.php:296
+#: src/Profilliste.php:416
 msgid "Keine Einträge gefunden."
 msgstr "No entries found."
 
-#: src/Profilliste.php:321
+#. translators: %d: Anzahl der gefundenen Einträge
+#: src/Profilliste.php:427
+#, php-format
+msgid "%d Eintrag"
+msgid_plural "%d Einträge"
+msgstr[0] "%d entry"
+msgstr[1] "%d entries"
+
+#: src/Profilliste.php:483
 msgid "Suchen …"
 msgstr "Search …"
 
-#: src/Profilliste.php:325
+#: src/Profilliste.php:487
 msgid "Alle Abteilungen"
 msgstr "All departments"
 
-#: src/Profilliste.php:326
+#: src/Profilliste.php:488
 msgid "Alle Orte"
 msgstr "All cities"
 
-#: src/Profilliste.php:327
+#: src/Profilliste.php:489
 msgid "Alle Positionen"
 msgstr "All job titles"
+
+#: src/Profilliste.php:511
+msgid "Suchen"
+msgstr "Search"
+
+#: src/Profilliste.php:539
+msgid "« Zurück"
+msgstr "« Previous"
+
+#: src/Profilliste.php:556
+msgid "Weiter »"
+msgstr "Next »"
+
+#: src/Profilliste.php:560
+msgid "Seiten"
+msgstr "Pages"
 
 #: src/Sso.php:283
 msgid "Mit Microsoft anmelden"
@@ -790,17 +813,17 @@ msgid "Für die Detailseite der Entra-Profilliste: zeigt den Benutzer, dessen De
 msgstr "For the detail page of the Entra profile list: shows the user whose details button was clicked. Without the parameter, the selection above applies."
 
 #: blocks/profil/index.js:141
-#: blocks/profilliste/index.js:244
+#: blocks/profilliste/index.js:253
 msgid "Sichtbar für"
 msgstr "Visible to"
 
 #: blocks/profil/index.js:144
-#: blocks/profilliste/index.js:247
+#: blocks/profilliste/index.js:256
 msgid "Alle Besucher"
 msgstr "All visitors"
 
 #: blocks/profil/index.js:145
-#: blocks/profilliste/index.js:248
+#: blocks/profilliste/index.js:257
 msgid "Nur angemeldete Besucher"
 msgstr "Logged-in visitors only"
 
@@ -891,39 +914,47 @@ msgstr "Display name"
 msgid "Höchstens (0 = alle)"
 msgstr "At most (0 = all)"
 
-#: blocks/profilliste/index.js:201
+#: blocks/profilliste/index.js:198
+msgid "Einträge je Seite (0 = alle auf einer Seite)"
+msgstr "Entries per page (0 = all on one page)"
+
+#: blocks/profilliste/index.js:199
+msgid "Mit Seiten zeigt die Liste Links zum Blättern. Ohne Seiten höchstens 1000 Einträge."
+msgstr "With pages, the list shows links to browse. Without pages, at most 1000 entries."
+
+#: blocks/profilliste/index.js:210
 msgid "Filter für Besucher"
 msgstr "Filters for visitors"
 
-#: blocks/profilliste/index.js:203
+#: blocks/profilliste/index.js:212
 msgid "Suchfeld anzeigen"
 msgstr "Show search field"
 
-#: blocks/profilliste/index.js:204
+#: blocks/profilliste/index.js:213
 msgid "Sucht in Name, Position, Abteilung und Ort, ohne die Seite neu zu laden."
 msgstr "Searches name, job title, department and city without reloading the page."
 
-#: blocks/profilliste/index.js:209
+#: blocks/profilliste/index.js:218
 msgid "Auswahllisten"
 msgstr "Drop-down lists"
 
-#: blocks/profilliste/index.js:223
+#: blocks/profilliste/index.js:232
 msgid "Detailseite und Sichtbarkeit"
 msgstr "Detail page and visibility"
 
-#: blocks/profilliste/index.js:225
+#: blocks/profilliste/index.js:234
 msgid "Detailseite"
 msgstr "Detail page"
 
-#: blocks/profilliste/index.js:226
+#: blocks/profilliste/index.js:235
 msgid "Seite mit einem Block „Entra-Profil“, bei dem „Benutzer aus der Adresse“ an ist. Der Button öffnet sie mit ?profil=<ID>."
 msgstr "Page with an “Entra profile” block that has “User from the address” turned on. The button opens it with ?profil=<ID>."
 
-#: blocks/profilliste/index.js:228
+#: blocks/profilliste/index.js:237
 msgid "Keine (kein Button)"
 msgstr "None (no button)"
 
-#: blocks/profilliste/index.js:236
+#: blocks/profilliste/index.js:245
 msgid "Text des Buttons"
 msgstr "Button text"
 
@@ -982,8 +1013,8 @@ msgstr "Entra profile list"
 
 #: blocks/profilliste/block.json
 msgctxt "block description"
-msgid "Tabelle oder Karten der Profile aus Microsoft Entra ID mit festen Filtern, Suche und Auswahl für Besucher und Link zur Detailseite."
-msgstr "Table or cards of the Microsoft Entra ID profiles with fixed filters, search and drop-downs for visitors and a link to the detail page."
+msgid "Tabelle oder Karten der Profile aus Microsoft Entra ID mit festen Filtern, Suche, Auswahl und Seiten für Besucher und Link zur Detailseite."
+msgstr "Table or cards of the profiles from Microsoft Entra ID with fixed filters, search, selection and pages for visitors and a link to the detail page."
 
 #: blocks/profilliste/block.json
 msgctxt "block keyword"

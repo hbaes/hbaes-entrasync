@@ -6,7 +6,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.7.0 |
+| Version | 1.8.0 |
 | Schema-Version | 4 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
@@ -32,7 +32,8 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   vergebene andere Rollen, Azure-Rollen und Administratoren bleiben unverändert. Ohne Zuordnung werden vorhandene Rollen
   nicht angepasst. Im Benutzerprofil („Verwaltete Rollen“) und in der Spalte *Entra ID* der Benutzerliste steht, welche
   Rollen der Abgleich setzt. In der Rollenauswahl des Profils (Members) sind diese Rollen und die Azure-Rollen gesperrt
-  („aus Entra ID“), auch beim Speichern lassen sie sich nicht von Hand vergeben oder entziehen. Andere Rollen bleiben frei.
+  („aus Entra ID“). Auch beim Speichern, über Massenaktionen der Benutzerliste, WP-CLI oder Code (`set_role()`) lassen
+  sie sich nicht vergeben oder entziehen, nur der Abgleich ändert sie. Andere Rollen bleiben frei.
 - **Profilfelder:** Position, Abteilung, Telefon, Mobiltelefon, Adresse (Straße, PLZ, Ort, Bundesland, Land) und
   Manager werden übernommen. Sie stehen schreibgeschützt im Benutzerprofil unter „Microsoft Entra ID“, der Manager mit
   Link auf sein WordPress-Konto.
@@ -44,8 +45,10 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   Detailseite der Profilliste (`?profil=<ID>`). Sichtbar für alle Besucher oder nur für angemeldete.
 - **Block „Entra-Profilliste“:** Tabelle oder Karten der verknüpften, aktiven Benutzer mit wählbaren Angaben. Feste
   Filter im Editor (Abteilungen, Orte, WordPress-Rolle, Entra-Gruppe), Sortierung und Höchstzahl. Für Besucher ein
-  Suchfeld und Auswahllisten (Abteilung, Ort, Position), die ohne Neuladen filtern. Optional ein Button „Details“ zu einer
-  Seite mit dem Block *Entra-Profil*. Sichtbar für alle oder nur für angemeldete Besucher.
+  Suchfeld und Auswahllisten (Abteilung, Ort, Position). Gefiltert wird auf dem Server über alle Einträge, mit
+  JavaScript ohne Neuladen, ohne JavaScript als normales Formular. Optional Seiten („Einträge je Seite“) mit Links zum
+  Blättern und ein Button „Details“ zu einer Seite mit dem Block *Entra-Profil*. Sichtbar für alle oder nur für
+  angemeldete Besucher.
 - **Profilfoto als Profilbild** (Prüfung bei Graph höchstens alle 6 Stunden, einstellbar): Das Foto aus Entra ID wird als WordPress-Profilbild (Avatar) verwendet, also überall,
   wo WordPress Avatare zeigt (Kommentare, Autorenboxen, Backend). Es wird auf 256×256 zugeschnitten und nur neu geladen,
   wenn es sich in Entra ID geändert hat. Abschaltbar in den Einstellungen.
@@ -304,6 +307,14 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.8.0
+
+- Gesperrte Rollen (Rollenzuordnung, Azure-Rollen) sind jetzt überall geschützt, nicht nur im Profil: Massenaktionen
+  des Kerns und von Members, WP-CLI und Code (`set_role()`, `add_role()`, `remove_role()`) können sie nicht mehr ändern
+  (Klasse `Rollenschutz`, Filter `hbaes_azuresync_rollenschutz`).
+- Profilliste: Suche und Auswahl laufen auf dem Server über alle Einträge (GET-Parameter je Block, ohne JavaScript als
+  Formular), optional mit Seiten (`proSeite`) und Seitenlinks. Die Grenze von 1000 Einträgen gilt nur noch ohne Seiten.
 
 ### 1.7.0
 
