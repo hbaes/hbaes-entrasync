@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.4.0, Schema-Version 3. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 1.5.0, Schema-Version 3. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -93,8 +93,9 @@ PSR-4 unter `src/`, Namespace `Hbaes\AzureSync\`. Eigener Autoloader in `src/aut
    Ein Graph-Fehler hier macht den Lauf nur `teilweise`, der Benutzerabgleich bleibt gültig.
 8. **Status bestimmen**: `erfolg`, `teilweise` (Fehler bei einzelnen Benutzern) oder `fehler` (`GraphFehler`, nichts
    geändert).
-9. **Sperre lösen** (`finally`), **Protokolleintrag schreiben** (alle Zähler einschließlich `unveraendert`) und die
-   Action `hbaes_azuresync_abgeschlossen` auslösen.
+9. **Sperre lösen** (`finally`), **Protokolleintrag schreiben** (alle Zähler einschließlich `unveraendert`, dazu die
+   Einzelheiten, siehe [Protokoll-Einzelheiten](#protokoll-einzelheiten)) und die Action
+   `hbaes_azuresync_abgeschlossen` auslösen.
 
 Vor Schritt 4 holt der Abgleich bei eingetragener [Rollenzuordnung](#rollenzuordnung) die Mitglieder jeder zugeordneten
 Gruppe (`transitiveMembers`). Jede Graph-Anfrage wiederholt `GraphClient` bei Drosselung (429, 503, bei `GET` auch 504)
@@ -348,9 +349,30 @@ Ein Eintrag je Abgleich bzw. je geändertem Einzelabgleich.
 | `geloescht` | `INT NOT NULL DEFAULT 0` | Anzahl gelöschter Benutzer (deaktiviert, ohne Inhalte) |
 | `unveraendert` | `INT NOT NULL DEFAULT 0` | Anzahl unveränderter Benutzer |
 | `probelauf` | `TINYINT NOT NULL DEFAULT 0` | 1 = Probelauf, nichts geändert |
-| `meldung` | `TEXT NULL` | Fehler bzw. Hinweise, zeilenweise (max. 10 000 Zeichen) |
+| `meldung` | `TEXT NULL` | Fehler, Hinweise, dann Einzelheiten, zeilenweise (max. 60 000 Bytes, `Protokoll::MAX_MELDUNG_BYTES`, sonst gekürzt mit „… (gekürzt)“) |
 
 Indizes: `PRIMARY KEY (id)`, `KEY zeitpunkt (zeitpunkt)`.
+
+#### Protokoll-Einzelheiten
+
+Jeder Lauf sammelt Einzelheiten (`Synchronisierung::detail()`, Azure-Rollen aus `Gruppen`, Schlüssel `details`) und
+schreibt sie nach Fehlern und Hinweisen in `meldung`, je Art eine Zeile „Art (Anzahl): Eintrag; Eintrag …“ (höchstens
+`Synchronisierung::MAX_DETAILS` = 100 Einträge, sonst „… und n weitere“). Benutzer erscheinen mit ihrem Login, im
+Probelauf neue Benutzer mit dem UPN.
+
+| Art | Eintrag |
+|---|---|
+| `Angelegt` | Login (Probelauf: UPN) |
+| `Reaktiviert` | Login |
+| `Aktualisiert` | Login mit Grund: `Vorname`, `Nachname`, `Anzeigename`, `E-Mail`, `Profilfelder`, `Foto`, `Rollen` |
+| `Deaktiviert` | Login mit Grund `(in Entra ID deaktiviert)` oder `(fehlt in Entra ID)` |
+| `Standardrolle ergänzt` | `login: rolle` |
+| `Rollen zugewiesen` / `Rollen entzogen` | `login: rolle, rolle` (Rollenzuordnung) |
+| `Azure-Rollen zugewiesen` / `Azure-Rollen entzogen` | `login: Azure: Gruppe, …` |
+| `Azure-Rollen angelegt` / `… umbenannt` / `… gelöscht` | Rollenname, beim Umbenennen `alt → neu` |
+
+Gelöschte Benutzer stehen weiter als Hinweis „Gelöscht (…): login, …“. Backend-Hinweis und WP-CLI zeigen nur Fehler und
+Hinweise, die Einzelheiten stehen nur im Protokoll.
 
 Aufbewahrung: Der tägliche Cron `hbaes_azuresync_protokoll_aufraeumen` löscht Einträge, die älter als 3 Monate sind
 (`Protokoll::AUFBEWAHRUNG_MONATE`). Er läuft unabhängig vom Sync-Intervall und wird bei `init` nachgeplant, falls er fehlt.

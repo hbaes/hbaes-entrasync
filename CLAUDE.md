@@ -94,6 +94,9 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
 - Profilfoto: Das Format der gespeicherten Datei ist nicht fest. Diese Site wandelt JPEG beim Speichern in AVIF um
   (`webp-uploads`, Filter `image_editor_output_format`), maßgeblich ist der Pfad aus `$editor->save()`. Fotos nur über
   `Profilfoto::datei()`/`pfad()` ansprechen.
+- Protokoll-Einzelheiten: Jede neue Änderung an Benutzern oder Rollen mit `Synchronisierung::detail()` (bzw. in `Gruppen`
+  über `$z['details']`) melden, damit im Protokoll steht, wen sie betrifft. Benutzer immer mit Login nennen, nie mit
+  Mailinhalt oder Secrets.
 - Zeitpunkte im Protokoll in UTC. **Bei jeder Schemaänderung `Protokoll::SCHEMA_VERSION` erhöhen** (wird bei
   `plugins_loaded` nachgezogen).
 - Bei Änderungen an Schema, Schnittstellen oder Umfang die passende Datei in `docs/` mitpflegen.

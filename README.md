@@ -6,7 +6,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.4.0 |
+| Version | 1.5.0 |
 | Schema-Version | 3 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
@@ -74,7 +74,8 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   - bei jeder Anmeldung (nur der angemeldete Benutzer).
 - **Probelauf:** Zeigt, was angelegt, geändert, deaktiviert oder gelöscht würde, ohne etwas zu ändern.
 - **Protokoll:** Jeder Lauf wird mit Auslöser, Status, Zählern (auch der Zahl unveränderter Benutzer) und Meldungen
-  festgehalten. Einträge werden nach 3 Monaten automatisch gelöscht (täglicher Cron).
+  festgehalten. Dazu kommen Einzelheiten: wer angelegt, aktualisiert (mit Grund, z. B. „Nachname, Foto, Rollen“),
+  deaktiviert, reaktiviert oder gelöscht wurde und wem welche Rollen bzw. Azure-Rollen zugewiesen oder entzogen wurden. Einträge werden nach 3 Monaten automatisch gelöscht (täglicher Cron).
 - **Drosselung:** Antwortet Graph mit 429 (zu viele Anfragen) oder 503, wartet das Plugin die verlangte Zeit
   (`Retry-After`, höchstens 30 Sekunden, sonst 2, 4, 8 Sekunden) und versucht es bis zu dreimal erneut. Bei 504 nur für
   Abfragen, nicht beim Mailversand.
@@ -237,6 +238,14 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.5.0
+
+- Protokoll mit Einzelheiten je Lauf, auch im Probelauf und beim Einzelabgleich: angelegte, aktualisierte (mit
+  geänderten Feldern bzw. Foto/Rollen), deaktivierte (Grund: in Entra ID deaktiviert oder fehlt) und reaktivierte
+  Benutzer, zugewiesene und entzogene Rollen (Rollenzuordnung, Standardrolle) und Azure-Rollen sowie angelegte,
+  umbenannte und gelöschte Azure-Rollen. Je Zeile höchstens 100 Einträge, Meldung höchstens 60 000 Bytes.
+- Ergebnis eines Abgleichs mit neuem Schlüssel `details` (Backend-Hinweis und WP-CLI bleiben kurz).
 
 ### 1.4.0
 

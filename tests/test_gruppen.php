@@ -62,6 +62,9 @@ $GLOBALS['az_gruppen']['aztest-redaktion'] = array(
 $e = az_sync();
 az_pruefen( ! in_array( $redaktion, $rollen( 'anna' ), true ) && in_array( $redaktion, $rollen( 'carl' ), true ), 'Mitgliedschaft von Anna zu Carl gewechselt' );
 az_pruefen( 'Azure: Online-Redaktion' === ( wp_roles()->get_names()[ $redaktion ] ?? '' ) && 1 === $e['gruppen']['umbenannt'], 'Rolle umbenannt, Slug unverändert' );
+$details = implode( "\n", $e['details'] );
+az_pruefen( str_contains( $details, 'Azure-Rollen entzogen (1): aztest_anna@example.test: Azure: Online-Redaktion' ) && str_contains( $details, 'Azure-Rollen zugewiesen (1): aztest_carl@example.test: Azure: Online-Redaktion' ), 'Details: wem welche Azure-Rolle entzogen bzw. zugewiesen wurde' );
+az_pruefen( str_contains( $details, 'Azure-Rollen umbenannt (1): Azure: Redaktion → Azure: Online-Redaktion' ) && ! isset( $e['gruppen']['details'] ), 'Details: umbenannte Rolle, nicht in den Gruppenzählern' );
 
 // Deaktivierte Benutzer bekommen keine Azure-Rollen.
 $GLOBALS['az_entra'][2] = az_entra_benutzer( 'carl', array( 'accountEnabled' => false ) );
@@ -74,6 +77,7 @@ unset( $GLOBALS['az_gruppen']['aztest-redaktion'] );
 $GLOBALS['az_entra'][2] = az_entra_benutzer( 'carl' );
 $e                      = az_sync();
 az_pruefen( 1 === $e['gruppen']['geloescht'] && ! wp_roles()->is_role( $redaktion ), 'Rolle der gelöschten Gruppe entfernt' );
+az_pruefen( str_contains( implode( "\n", $e['details'] ), 'Azure-Rollen gelöscht (1): Azure: Online-Redaktion' ) && str_contains( implode( "\n", $e['details'] ), 'Reaktiviert (1): aztest_carl@example.test' ), 'Details: gelöschte Rolle und reaktivierter Benutzer' );
 az_pruefen( array( 'subscriber' ) === $rollen( 'carl' ), 'Reaktivierter Carl ohne Rolle der gelöschten Gruppe' );
 
 // Leere Gruppenliste löscht nichts.

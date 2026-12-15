@@ -25,6 +25,9 @@ final class Protokoll {
 	/** Einträge älter als diese Anzahl Monate löscht aufraeumen() (täglicher Cron). */
 	public const AUFBEWAHRUNG_MONATE = 3;
 
+	/** Höchstlänge der Spalte meldung in Bytes (Spaltentyp TEXT fasst 65 535 Bytes). */
+	public const MAX_MELDUNG_BYTES = 60000;
+
 	/**
 	 * Tabellenname mit Präfix.
 	 *
@@ -99,11 +102,33 @@ final class Protokoll {
 				'geloescht'    => (int) ( $ergebnis['geloescht'] ?? 0 ),
 				'unveraendert' => (int) ( $ergebnis['unveraendert'] ?? 0 ),
 				'probelauf'    => empty( $ergebnis['probelauf'] ) ? 0 : 1,
-				'meldung'      => mb_substr( implode( "\n", array_merge( (array) ( $ergebnis['fehler'] ?? array() ), (array) ( $ergebnis['hinweise'] ?? array() ) ) ), 0, 10000 ),
+				'meldung'      => self::meldung( $ergebnis ),
 			),
 			array( '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%d', '%d', '%s' )
 		);
 		return $ok ? (int) $wpdb->insert_id : 0;
+	}
+
+	/**
+	 * Text der Spalte meldung: Fehler, Hinweise, dann die Einzelheiten. Gekürzt auf MAX_MELDUNG_BYTES (TEXT fasst
+	 * 65 535 Bytes), abgeschnitten werden also zuerst die Einzelheiten.
+	 *
+	 * @param array<string, mixed> $ergebnis Ergebnis des Laufs.
+	 * @return string
+	 */
+	public static function meldung( array $ergebnis ): string {
+		$text = implode(
+			"\n",
+			array_merge(
+				(array) ( $ergebnis['fehler'] ?? array() ),
+				(array) ( $ergebnis['hinweise'] ?? array() ),
+				(array) ( $ergebnis['details'] ?? array() )
+			)
+		);
+		if ( strlen( $text ) <= self::MAX_MELDUNG_BYTES ) {
+			return $text;
+		}
+		return mb_strcut( $text, 0, self::MAX_MELDUNG_BYTES - 20, 'UTF-8' ) . ' … (gekürzt)';
 	}
 
 	/**

@@ -52,7 +52,7 @@ final class Gruppen {
 	 *
 	 * @param array<int, string> $verknuepft  Verknüpfte Benutzer: Benutzer-ID => Objekt-ID.
 	 * @param bool               $probelauf   Nur zählen, nichts ändern.
-	 * @return array{angelegt: int, umbenannt: int, geloescht: int, zugewiesen: int, entzogen: int, gruppen: int, ausgeschlossen: int, warnungen: string[]}
+	 * @return array{angelegt: int, umbenannt: int, geloescht: int, zugewiesen: int, entzogen: int, gruppen: int, ausgeschlossen: int, warnungen: string[], details: array<string, string[]>}
 	 * @throws GraphFehler Wenn Gruppen oder Mitglieder nicht gelesen werden können.
 	 */
 	public function abgleichen( array $verknuepft, bool $probelauf ): array {
@@ -65,6 +65,7 @@ final class Gruppen {
 			'gruppen'        => 0,
 			'ausgeschlossen' => 0,
 			'warnungen'      => array(),
+			'details'        => array(), // Art => Einträge für das Protokoll.
 		);
 
 		$alle                = $this->graph->gruppen_abrufen();
@@ -101,11 +102,13 @@ final class Gruppen {
 		foreach ( $soll_rollen as $slug => $name ) {
 			if ( ! isset( $vorhanden[ $slug ] ) ) {
 				++$z['angelegt'];
+				$z['details']['Azure-Rollen angelegt'][] = $name;
 				if ( ! $probelauf ) {
 					add_role( $slug, $name, array() );
 				}
 			} elseif ( $vorhanden[ $slug ] !== $name ) {
 				++$z['umbenannt'];
+				$z['details']['Azure-Rollen umbenannt'][] = $vorhanden[ $slug ] . ' → ' . $name;
 				if ( ! $probelauf ) {
 					$this->umbenennen( $slug, $name );
 				}
@@ -118,24 +121,29 @@ final class Gruppen {
 			if ( ! $benutzer || Synchronisierung::ist_deaktiviert( $benutzer_id ) ) {
 				continue;
 			}
-			$ist = array_values( array_filter( $benutzer->roles, static fn( $r ) => isset( $vorhanden[ $r ] ) || isset( $soll_rollen[ $r ] ) ) );
-			foreach ( array_diff( $soll, $ist ) as $slug ) {
+			$ist   = array_values( array_filter( $benutzer->roles, static fn( $r ) => isset( $vorhanden[ $r ] ) || isset( $soll_rollen[ $r ] ) ) );
+			$namen = $soll_rollen + $vorhanden;
+			$neu   = array_values( array_diff( $soll, $ist ) );
+			$weg   = array_values( array_diff( $ist, $soll ) );
+			foreach ( $neu as $slug ) {
 				++$z['zugewiesen'];
 				if ( ! $probelauf ) {
 					$benutzer->add_role( $slug );
 				}
 			}
-			foreach ( array_diff( $ist, $soll ) as $slug ) {
+			foreach ( $weg as $slug ) {
 				++$z['entzogen'];
 				if ( ! $probelauf ) {
 					$benutzer->remove_role( $slug );
 				}
 			}
+			self::details_rollen( $z['details'], $benutzer->user_login, $neu, $weg, $namen );
 		}
 
 		// Rollen gelöschter Gruppen entziehen und entfernen.
 		foreach ( array_diff_key( $vorhanden, $soll_rollen ) as $slug => $name ) {
 			++$z['geloescht'];
+			$z['details']['Azure-Rollen gelöscht'][] = $name;
 			if ( ! $probelauf ) {
 				$this->rolle_entfernen( $slug );
 			}
@@ -155,7 +163,7 @@ final class Gruppen {
 	 * @param bool                                                    $probelauf Nur zählen, nichts ändern.
 	 * @param array<int, array{objekt_id: string, name: string}>|null $gruppen   Schon gelesene Gruppen des Benutzers
 	 *                                                                     (GraphClient::benutzer_gruppen()), null = lesen.
-	 * @return array{angelegt: int, zugewiesen: int, entzogen: int}
+	 * @return array{angelegt: int, zugewiesen: int, entzogen: int, details: array<string, string[]>}
 	 * @throws GraphFehler Wenn die Gruppen nicht gelesen werden können.
 	 */
 	public function benutzer_abgleichen( \WP_User $benutzer, string $objekt_id, bool $probelauf, ?array $gruppen = null ): array {
@@ -163,6 +171,7 @@ final class Gruppen {
 			'angelegt'   => 0,
 			'zugewiesen' => 0,
 			'entzogen'   => 0,
+			'details'    => array(), // Art => Einträge für das Protokoll.
 		);
 		if ( Synchronisierung::ist_deaktiviert( $benutzer->ID ) ) {
 			return $z;
@@ -175,29 +184,53 @@ final class Gruppen {
 				continue;
 			}
 			$slug          = self::rollen_slug( $gruppe['objekt_id'] );
-			$soll[ $slug ] = true;
+			$soll[ $slug ] = self::NAMEN_PRAEFIX . ( '' !== $gruppe['name'] ? $gruppe['name'] : $gruppe['objekt_id'] );
 			if ( ! wp_roles()->is_role( $slug ) ) {
 				++$z['angelegt'];
+				$z['details']['Azure-Rollen angelegt'][] = $soll[ $slug ];
 				if ( ! $probelauf ) {
-					add_role( $slug, self::NAMEN_PRAEFIX . ( '' !== $gruppe['name'] ? $gruppe['name'] : $gruppe['objekt_id'] ), array() );
+					add_role( $slug, $soll[ $slug ], array() );
 				}
 			}
 		}
 
 		$ist = array_values( array_filter( $benutzer->roles, static fn( $r ) => isset( $vorhanden[ $r ] ) || isset( $soll[ $r ] ) ) );
-		foreach ( array_diff( array_keys( $soll ), $ist ) as $slug ) {
+		$neu = array_values( array_diff( array_keys( $soll ), $ist ) );
+		$weg = array_values( array_diff( $ist, array_keys( $soll ) ) );
+		foreach ( $neu as $slug ) {
 			++$z['zugewiesen'];
 			if ( ! $probelauf ) {
 				$benutzer->add_role( $slug );
 			}
 		}
-		foreach ( array_diff( $ist, array_keys( $soll ) ) as $slug ) {
+		foreach ( $weg as $slug ) {
 			++$z['entzogen'];
 			if ( ! $probelauf ) {
 				$benutzer->remove_role( $slug );
 			}
 		}
+		self::details_rollen( $z['details'], $benutzer->user_login, $neu, $weg, $soll + $vorhanden );
 		return $z;
+	}
+
+	/**
+	 * Merkt sich zugewiesene und entzogene Azure-Rollen eines Benutzers für das Protokoll („login: Azure: A, Azure: B“).
+	 *
+	 * @param array<string, string[]> $details Details (werden ergänzt).
+	 * @param string                  $login   Login des Benutzers.
+	 * @param string[]                $neu     Zugewiesene Slugs.
+	 * @param string[]                $weg     Entzogene Slugs.
+	 * @param array<string, string>   $namen   Slug => Rollenname.
+	 * @return void
+	 */
+	private static function details_rollen( array &$details, string $login, array $neu, array $weg, array $namen ): void {
+		$name = static fn( string $slug ): string => $namen[ $slug ] ?? $slug;
+		if ( $neu ) {
+			$details['Azure-Rollen zugewiesen'][] = $login . ': ' . implode( ', ', array_map( $name, $neu ) );
+		}
+		if ( $weg ) {
+			$details['Azure-Rollen entzogen'][] = $login . ': ' . implode( ', ', array_map( $name, $weg ) );
+		}
 	}
 
 	/**

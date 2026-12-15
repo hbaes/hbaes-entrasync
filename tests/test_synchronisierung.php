@@ -44,6 +44,7 @@ $GLOBALS['az_entra'][0] = az_entra_benutzer(
 $e                      = az_sync();
 $anna                   = az_wp_benutzer( 'anna' );
 az_pruefen( 1 === $e['aktualisiert'] && 'Neu' === $anna->last_name && 'Anna Neu' === $anna->display_name, 'Namensänderung übernommen' );
+az_pruefen( in_array( 'Aktualisiert (1): aztest_anna@example.test (Nachname, Anzeigename)', $e['details'], true ), 'Details: geänderte Felder' );
 
 // Verknüpfen über die E-Mail statt Duplikat.
 $dora_id               = wp_insert_user(
@@ -64,6 +65,7 @@ $GLOBALS['az_entra'][3] = az_entra_benutzer( 'dora', array( 'accountEnabled' => 
 $e                      = az_sync();
 $dora                   = az_wp_benutzer( 'dora' );
 az_pruefen( 1 === $e['deaktiviert'] && array() === $dora->roles, 'Dora deaktiviert, keine Rolle mehr' );
+az_pruefen( in_array( 'Deaktiviert (1): aztest_dora_alt (in Entra ID deaktiviert)', $e['details'], true ), 'Details: deaktiviert mit Grund' );
 az_pruefen( Synchronisierung::ist_deaktiviert( $dora_id ), 'Deaktiviert-Markierung gesetzt' );
 az_pruefen( is_wp_error( apply_filters( 'authenticate', $dora, 'aztest_dora_alt', 'x' ) ), 'Anmeldung deaktivierter Benutzer verweigert' );
 az_pruefen( apply_filters( 'authenticate', $anna, 'aztest_anna', 'x' ) instanceof WP_User, 'Anmeldung aktiver Benutzer nicht beeinflusst' );
@@ -88,6 +90,7 @@ update_user_meta( $admin_id, Synchronisierung::META_OBJEKT_ID, 'aztest-admin-weg
 unset( $GLOBALS['az_entra'][0] ); // Anna fehlt.
 $e = az_sync();
 az_pruefen( 1 === $e['deaktiviert'] && Synchronisierung::ist_deaktiviert( $anna->ID ), 'Fehlende Anna deaktiviert' );
+az_pruefen( in_array( 'Deaktiviert (1): aztest_anna@example.test (fehlt in Entra ID)', $e['details'], true ), 'Details: fehlender Benutzer deaktiviert' );
 az_pruefen( in_array( 'administrator', az_wp_benutzer( 'admin' )->roles, true ), 'Fehlender Administrator bleibt Administrator' );
 
 // Option aus: fehlende bleiben aktiv.

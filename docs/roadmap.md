@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.4.0.
+Stand: Version 1.5.0.
 
 ## Erledigt
 
@@ -102,6 +102,13 @@ Stand: Version 1.4.0.
       Sitzungen, Anwendungspasswörter)
 - [x] Protokollspalte `unveraendert` (Schema-Version 3)
 - [x] Tests (`tests/test_drosselung.php`, `test_rollenzuordnung.php`, `test_sperre.php`, `test_block.php`)
+
+### 1.5.0 – Protokoll mit Einzelheiten
+
+- [x] Einzelheiten im Protokoll: wer angelegt, aktualisiert (mit Grund), deaktiviert (mit Grund), reaktiviert, wem welche
+      Rollen und Azure-Rollen zugewiesen bzw. entzogen wurden, welche Azure-Rollen angelegt, umbenannt, gelöscht wurden
+- [x] Meldung bis 60 000 Bytes statt 10 000 Zeichen, je Detailzeile höchstens 100 Einträge
+- [x] Tests (`test_rollenzuordnung.php`, `test_gruppen.php`, `test_synchronisierung.php`)
 
 ## Offen
 

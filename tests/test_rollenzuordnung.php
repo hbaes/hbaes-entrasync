@@ -134,6 +134,9 @@ $e = az_sync( true );
 az_pruefen( 3 === $e['angelegt'] && false === get_user_by( 'login', 'aztest_anna' ), 'Probelauf: 3 würden angelegt, nichts geändert' );
 az_pruefen( array( 'contributor', 'subscriber' ) === az_rollen( 'fritz' ), 'Probelauf ändert keine Rollen' );
 az_pruefen( str_contains( implode( ' ', $e['hinweise'] ), 'Rollenzuordnung: 1 Rollen zugewiesen, 1 entzogen' ), 'Probelauf nennt die Rollenänderungen (Fritz)' );
+$details = implode( "\n", $e['details'] );
+az_pruefen( str_contains( $details, 'Angelegt (3): aztest_anna@example.test' ), 'Probelauf-Details: anzulegende Benutzer mit UPN' );
+az_pruefen( str_contains( $details, 'Rollen entzogen (1): aztest_fritz: subscriber' ) && str_contains( $details, 'Rollen zugewiesen (1): aztest_fritz: author' ), 'Probelauf-Details: wem welche Rolle zugewiesen bzw. entzogen würde' );
 
 $e = az_sync();
 az_pruefen( 'erfolg' === $e['status'] && 3 === $e['angelegt'], 'Abgleich: 3 angelegt' );
@@ -157,11 +160,32 @@ $e = az_sync();
 az_pruefen( array( 'author' ) === az_rollen( 'anna' ), 'Anna verlässt den Vorstand: editor entzogen' );
 az_pruefen( array( 'subscriber' ) === az_rollen( 'ben' ), 'Ben verlässt Trainer: author entzogen, Standardrolle' );
 az_pruefen( 2 === $e['aktualisiert'], 'Zwei Benutzer aktualisiert' );
+$details = implode( "\n", $e['details'] );
+az_pruefen( str_contains( $details, 'Rollen entzogen (2): aztest_anna@example.test: editor; aztest_ben@example.test: author' ), 'Details: wem welche Rolle entzogen wurde' );
+az_pruefen( str_contains( $details, 'Aktualisiert (2): aztest_anna@example.test (Rollen); aztest_ben@example.test (Rollen)' ), 'Details: aktualisierte Benutzer mit Grund' );
+az_pruefen( str_contains( $details, 'Standardrolle ergänzt (1): aztest_ben@example.test: subscriber' ) || str_contains( $details, 'Rollen zugewiesen (1): aztest_ben@example.test: subscriber' ), 'Details: Ben bekommt die Standardrolle' );
+$zeile = Plugin::instanz()->protokoll->letzte( 1 )[0] ?? null;
+az_pruefen( $zeile && str_contains( (string) $zeile->meldung, 'Rollen entzogen (2): aztest_anna@example.test: editor' ), 'Protokoll speichert die Details' );
 
 // Einzelabgleich bei der Anmeldung.
 $GLOBALS['az_gruppen']['aztest-g-vorstand']['mitglieder'][] = 'aztest-ben';
 $aktion = $sync->benutzer_aktualisieren( az_wp_benutzer( 'ben' ), 'test' );
 az_pruefen( 'aktualisiert' === $aktion && array( 'editor' ) === az_rollen( 'ben' ), 'Einzelabgleich: Ben im Vorstand wird editor' );
+$zeile = Plugin::instanz()->protokoll->letzte( 1 )[0] ?? null;
+az_pruefen( $zeile && str_contains( (string) $zeile->meldung, 'Rollen zugewiesen (1): aztest_ben@example.test: editor' ) && str_contains( (string) $zeile->meldung, 'Rollen entzogen (1): aztest_ben@example.test: subscriber' ), 'Einzelabgleich: Details im Protokoll' );
+
+// Formatierung: höchstens MAX_DETAILS Einträge je Zeile, Duplikate nur einmal, feste Reihenfolge zuerst.
+$viele  = array_map( static fn( int $i ): string => 'b' . $i, range( 1, Synchronisierung::MAX_DETAILS + 5 ) );
+$zeilen = Synchronisierung::details_formatieren(
+	array(
+		'Extra'    => array( 'x', 'x' ),
+		'Angelegt' => $viele,
+	),
+	array( 'Angelegt' )
+);
+az_pruefen( 2 === count( $zeilen ) && str_starts_with( $zeilen[0], 'Angelegt (' . ( Synchronisierung::MAX_DETAILS + 5 ) . '): b1; b2' ) && str_ends_with( $zeilen[0], ' … und 5 weitere' ) && 'Extra (1): x' === $zeilen[1], 'Details: gekürzt, ohne Duplikate, Reihenfolge' );
+$lang = \Hbaes\AzureSync\Protokoll::meldung( array( 'details' => array( str_repeat( 'ä', 40000 ) ) ) );
+az_pruefen( strlen( $lang ) <= \Hbaes\AzureSync\Protokoll::MAX_MELDUNG_BYTES && str_ends_with( $lang, '(gekürzt)' ) && mb_check_encoding( $lang, 'UTF-8' ), 'Meldung wird auf MAX_MELDUNG_BYTES gekürzt (gültiges UTF-8)' );
 
 // Mitglieder einer Gruppe nicht lesbar: Rollen werden nicht entzogen.
 $GLOBALS['az_einstellungen']['rollenzuordnung'][]         = array(

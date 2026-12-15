@@ -36,6 +36,12 @@ final class Synchronisierung {
 	/** Nach dieser Zeit gilt eine Sperre als verwaist. */
 	private const SPERRE_DAUER = 15 * MINUTE_IN_SECONDS;
 
+	/** Höchstens so viele Einträge je Detailzeile im Protokoll, der Rest wird nur gezählt. */
+	public const MAX_DETAILS = 100;
+
+	/** Reihenfolge der Detailzeilen im Protokoll (weitere Arten, z. B. aus Gruppen, folgen danach). */
+	private const DETAIL_ARTEN = array( 'Angelegt', 'Reaktiviert', 'Aktualisiert', 'Deaktiviert', 'Standardrolle ergänzt', 'Rollen zugewiesen', 'Rollen entzogen' );
+
 	/**
 	 * Anzahl der Benutzer, denen im laufenden Abgleich die Standardrolle ergänzt wurde (für den Hinweis).
 	 *
@@ -52,6 +58,13 @@ final class Synchronisierung {
 		'zugewiesen' => 0,
 		'entzogen'   => 0,
 	);
+
+	/**
+	 * Einzelheiten des laufenden Abgleichs für das Protokoll: Art (z. B. „Rollen entzogen“) => Einträge.
+	 *
+	 * @var array<string, string[]>
+	 */
+	private array $details = array();
 
 	/**
 	 * Konstruktor.
@@ -130,8 +143,10 @@ final class Synchronisierung {
 						: 'White-/Blacklist schließt alle Benutzer aus – Deaktivierung fehlender Benutzer übersprungen.';
 				} else {
 					foreach ( $this->verknuepfte_benutzer() as $benutzer_id => $objekt_id ) {
-						if ( ! isset( $gesehen[ $objekt_id ] ) && $this->deaktivieren( get_userdata( $benutzer_id ), $probelauf ) ) {
+						$benutzer = get_userdata( $benutzer_id );
+						if ( ! isset( $gesehen[ $objekt_id ] ) && $this->deaktivieren( $benutzer, $probelauf ) ) {
 							++$ergebnis['deaktiviert'];
+							$this->detail( 'Deaktiviert', $benutzer->user_login . ' (fehlt in Entra ID)' );
 						}
 					}
 				}
@@ -161,6 +176,7 @@ final class Synchronisierung {
 			$this->sperre_loesen();
 		}
 
+		$ergebnis['details'] = $this->details_zeilen();
 		$this->protokoll->schreiben( $ausloeser, $ergebnis );
 
 		/**
@@ -221,6 +237,7 @@ final class Synchronisierung {
 			$this->sperre_loesen();
 		}
 
+		$ergebnis['details'] = $this->details_zeilen();
 		$this->protokoll->schreiben( $ausloeser, $ergebnis );
 		return $ergebnis;
 	}
@@ -292,6 +309,65 @@ final class Synchronisierung {
 			'zugewiesen' => 0,
 			'entzogen'   => 0,
 		);
+		$this->details         = array();
+	}
+
+	/**
+	 * Merkt sich eine Einzelheit für das Protokoll.
+	 *
+	 * @param string $art     Art, z. B. „Rollen entzogen“.
+	 * @param string $eintrag Eintrag, z. B. „max: editor“.
+	 * @return void
+	 */
+	private function detail( string $art, string $eintrag ): void {
+		$this->details[ $art ][] = $eintrag;
+	}
+
+	/**
+	 * Übernimmt Einzelheiten aus einem anderen Dienst (z. B. Gruppen).
+	 *
+	 * @param array<string, string[]> $details Art => Einträge.
+	 * @return void
+	 */
+	private function details_uebernehmen( array $details ): void {
+		foreach ( $details as $art => $eintraege ) {
+			foreach ( $eintraege as $eintrag ) {
+				$this->detail( (string) $art, (string) $eintrag );
+			}
+		}
+	}
+
+	/**
+	 * Detailzeilen des laufenden Abgleichs, je Art eine Zeile.
+	 *
+	 * @return string[]
+	 */
+	private function details_zeilen(): array {
+		return self::details_formatieren( $this->details, self::DETAIL_ARTEN );
+	}
+
+	/**
+	 * Formatiert Einzelheiten zu Protokollzeilen: „Art (n): a; b; c … und m weitere“.
+	 *
+	 * @param array<string, string[]> $details     Art => Einträge.
+	 * @param string[]                $reihenfolge Diese Arten zuerst, die übrigen in der gemerkten Reihenfolge.
+	 * @return string[]
+	 */
+	public static function details_formatieren( array $details, array $reihenfolge = array() ): array {
+		$arten  = array_merge( array_intersect( $reihenfolge, array_keys( $details ) ), array_diff( array_keys( $details ), $reihenfolge ) );
+		$zeilen = array();
+		foreach ( $arten as $art ) {
+			$eintraege = array_values( array_unique( $details[ $art ] ) );
+			if ( ! $eintraege ) {
+				continue;
+			}
+			$zeile = sprintf( '%s (%d): %s', $art, count( $eintraege ), implode( '; ', array_slice( $eintraege, 0, self::MAX_DETAILS ) ) );
+			if ( count( $eintraege ) > self::MAX_DETAILS ) {
+				$zeile .= sprintf( ' … und %d weitere', count( $eintraege ) - self::MAX_DETAILS );
+			}
+			$zeilen[] = $zeile;
+		}
+		return $zeilen;
 	}
 
 	/**
@@ -326,6 +402,7 @@ final class Synchronisierung {
 			'unveraendert' => 0,
 			'fehler'       => array(),
 			'hinweise'     => array(),
+			'details'      => array(), // string[]: Einzelheiten für das Protokoll (wer, welche Rollen).
 			'gruppen'      => null, // Zähler des Gruppenabgleichs, null wenn ausgeschaltet oder nicht gelaufen.
 			'nur_gruppen'  => false,
 			'probelauf'    => $probelauf,
@@ -343,7 +420,14 @@ final class Synchronisierung {
 		try {
 			$gruppen             = $this->gruppen->abgleichen( $this->verknuepfte_benutzer(), $probelauf );
 			$ergebnis['fehler']  = array_merge( $ergebnis['fehler'], $gruppen['warnungen'] );
-			$ergebnis['gruppen'] = array_diff_key( $gruppen, array( 'warnungen' => true ) );
+			$ergebnis['gruppen'] = array_diff_key(
+				$gruppen,
+				array(
+					'warnungen' => true,
+					'details'   => true,
+				)
+			);
+			$this->details_uebernehmen( $gruppen['details'] );
 			if ( $gruppen['ausgeschlossen'] > 0 ) {
 				$ergebnis['hinweise'][] = sprintf( 'Gruppen: %d durch White-/Blacklist ausgeschlossen.', $gruppen['ausgeschlossen'] );
 			}
@@ -386,10 +470,14 @@ final class Synchronisierung {
 		}
 
 		$hinweise = array();
+		$this->rollen_zaehler_zuruecksetzen();
 		if ( null === $eintrag ) {
 			$aktion = $this->einstellungen->wert( 'fehlende_deaktivieren' ) && $this->deaktivieren( $benutzer, false )
 				? 'deaktiviert'
 				: 'unveraendert';
+			if ( 'deaktiviert' === $aktion ) {
+				$this->detail( 'Deaktiviert', $benutzer->user_login . ' (fehlt in Entra ID)' );
+			}
 		} else {
 			// Gruppen dieses Benutzers (transitiveMemberOf), einmal für Azure-Rollen und Rollenzuordnung. Fehler dürfen die
 			// Anmeldung nicht stören: Rollen werden dann nur ergänzt, der nächste vollständige Abgleich holt den Rest nach.
@@ -409,7 +497,8 @@ final class Synchronisierung {
 				$z = $this->gruppen->benutzer_abgleichen( get_userdata( $benutzer->ID ), $objekt_id, false, $gruppen );
 				if ( $z['angelegt'] + $z['zugewiesen'] + $z['entzogen'] > 0 ) {
 					$hinweise[] = sprintf( 'Gruppen: Azure-Rollen %d angelegt; %d zugewiesen, %d entzogen.', $z['angelegt'], $z['zugewiesen'], $z['entzogen'] );
-					$aktion     = 'unveraendert' === $aktion ? 'aktualisiert' : $aktion;
+					$this->details_uebernehmen( $z['details'] );
+					$aktion = 'unveraendert' === $aktion ? 'aktualisiert' : $aktion;
 				}
 			}
 		}
@@ -420,6 +509,7 @@ final class Synchronisierung {
 				$aktion    => 1,
 				'fehler'   => array( $benutzer->user_login . ': ' . $aktion ),
 				'hinweise' => $hinweise,
+				'details'  => $this->details_zeilen(),
 			);
 			$this->protokoll->schreiben( $ausloeser, $ergebnis );
 		}
@@ -544,8 +634,11 @@ final class Synchronisierung {
 			if ( ! is_email( $eintrag['email'] ) ) {
 				throw new \RuntimeException( 'keine gültige E-Mail-Adresse' );
 			}
-			if ( ! $probelauf ) {
+			if ( $probelauf ) {
+				$this->detail( 'Angelegt', $eintrag['upn'] );
+			} else {
 				$id = $this->anlegen( $eintrag );
+				$this->detail( 'Angelegt', get_userdata( $id )->user_login );
 				$this->rollen_anpassen( get_userdata( $id ), $gruppen, false );
 				$this->zusatz_aktualisieren( $id, $eintrag, false );
 			}
@@ -553,19 +646,28 @@ final class Synchronisierung {
 		}
 
 		if ( ! $eintrag['aktiv'] ) {
-			return $this->deaktivieren( $benutzer, $probelauf ) ? 'deaktiviert' : 'unveraendert';
+			if ( ! $this->deaktivieren( $benutzer, $probelauf ) ) {
+				return 'unveraendert';
+			}
+			$this->detail( 'Deaktiviert', $benutzer->user_login . ' (in Entra ID deaktiviert)' );
+			return 'deaktiviert';
 		}
 
 		$reaktiviert = $this->reaktivieren( $benutzer, $probelauf );
 		// Im Probelauf hat ein (noch) deaktivierter Benutzer keine Rollen, die Reaktivierung stellt sie erst her.
-		$rolle     = ! ( $reaktiviert && $probelauf ) && $this->rollen_anpassen( $benutzer, $gruppen, $probelauf );
-		$profil    = $this->profil_aktualisieren( $benutzer, $eintrag, $probelauf );
-		$zusatz    = $this->zusatz_aktualisieren( $benutzer->ID, $eintrag, $probelauf );
-		$geaendert = $rolle || $profil || $zusatz;
+		$rolle   = ! ( $reaktiviert && $probelauf ) && $this->rollen_anpassen( $benutzer, $gruppen, $probelauf );
+		$profil  = $this->profil_aktualisieren( $benutzer, $eintrag, $probelauf );
+		$zusatz  = $this->zusatz_aktualisieren( $benutzer->ID, $eintrag, $probelauf );
+		$gruende = array_merge( $profil, $zusatz, $rolle ? array( 'Rollen' ) : array() );
 		if ( $reaktiviert ) {
+			$this->detail( 'Reaktiviert', $benutzer->user_login );
 			return 'reaktiviert';
 		}
-		return $geaendert ? 'aktualisiert' : 'unveraendert';
+		if ( ! $gruende ) {
+			return 'unveraendert';
+		}
+		$this->detail( 'Aktualisiert', $benutzer->user_login . ' (' . implode( ', ', $gruende ) . ')' );
+		return 'aktualisiert';
 	}
 
 	/**
@@ -574,16 +676,19 @@ final class Synchronisierung {
 	 * @param int                  $benutzer_id Benutzer-ID.
 	 * @param array<string, mixed> $eintrag     Normalisierter Eintrag.
 	 * @param bool                 $probelauf   Nichts ändern.
-	 * @return bool Ob sich etwas geändert hat (bzw. ändern würde).
+	 * @return string[] Was sich geändert hat (bzw. ändern würde): „Profilfelder“, „Foto“.
 	 * @throws \RuntimeException Wenn das Profilfoto nicht übernommen werden kann (Profilfelder sind dann schon gespeichert).
 	 */
-	private function zusatz_aktualisieren( int $benutzer_id, array $eintrag, bool $probelauf ): bool {
-		$geaendert = $this->profilfelder->aktualisieren( $benutzer_id, $eintrag, $probelauf );
+	private function zusatz_aktualisieren( int $benutzer_id, array $eintrag, bool $probelauf ): array {
+		$gruende = $this->profilfelder->aktualisieren( $benutzer_id, $eintrag, $probelauf ) ? array( 'Profilfelder' ) : array();
 		if ( ! $this->einstellungen->wert( 'profilfoto_uebernehmen' ) ) {
-			return $geaendert;
+			return $gruende;
 		}
 		try {
-			return $this->profilfoto->aktualisieren( $benutzer_id, $eintrag['objekt_id'], $probelauf ) || $geaendert;
+			if ( $this->profilfoto->aktualisieren( $benutzer_id, $eintrag['objekt_id'], $probelauf ) ) {
+				$gruende[] = 'Foto';
+			}
+			return $gruende;
 		} catch ( \RuntimeException $fehler ) {
 			throw new \RuntimeException( esc_html( 'Profilfoto: ' . $fehler->getMessage() ), 0, $fehler ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- $fehler ist nur die Ursache.
 		}
@@ -706,10 +811,10 @@ final class Synchronisierung {
 	 * @param \WP_User             $benutzer  WordPress-Benutzer.
 	 * @param array<string, mixed> $eintrag   Normalisierter Eintrag.
 	 * @param bool                 $probelauf Nichts ändern.
-	 * @return bool Ob sich etwas geändert hat (bzw. ändern würde).
+	 * @return string[] Geänderte Felder (bzw. die sich ändern würden): Vorname, Nachname, Anzeigename, E-Mail.
 	 * @throws \RuntimeException Wenn die E-Mail schon einem anderen Benutzer gehört oder das Speichern scheitert.
 	 */
-	private function profil_aktualisieren( \WP_User $benutzer, array $eintrag, bool $probelauf ): bool {
+	private function profil_aktualisieren( \WP_User $benutzer, array $eintrag, bool $probelauf ): array {
 		$soll = array(
 			'first_name'   => $eintrag['vorname'],
 			'last_name'    => $eintrag['nachname'],
@@ -725,8 +830,15 @@ final class Synchronisierung {
 				$aenderungen[ $feld ] = $wert;
 			}
 		}
+		$namen  = array(
+			'first_name'   => 'Vorname',
+			'last_name'    => 'Nachname',
+			'display_name' => 'Anzeigename',
+			'user_email'   => 'E-Mail',
+		);
+		$felder = array_values( array_intersect_key( $namen, $aenderungen ) );
 		if ( ! $aenderungen || $probelauf ) {
-			return (bool) $aenderungen;
+			return $felder;
 		}
 
 		if ( isset( $aenderungen['user_email'] ) ) {
@@ -743,7 +855,7 @@ final class Synchronisierung {
 		if ( is_wp_error( $ergebnis ) ) {
 			throw new \RuntimeException( esc_html( $ergebnis->get_error_message() ) );
 		}
-		return true;
+		return $felder;
 	}
 
 	/**
@@ -828,6 +940,7 @@ final class Synchronisierung {
 				$benutzer->add_role( $standard );
 			}
 			++$this->rollen_ergaenzt;
+			$this->detail( 'Standardrolle ergänzt', $benutzer->user_login . ': ' . $standard );
 			return true;
 		}
 
@@ -860,9 +973,16 @@ final class Synchronisierung {
 		}
 		if ( ! $eigene && array( $standard ) === $neu ) {
 			++$this->rollen_ergaenzt;
+			$this->detail( 'Standardrolle ergänzt', $benutzer->user_login . ': ' . $standard );
 		} else {
 			$this->rollen_zaehler['zugewiesen'] += count( $neu );
 			$this->rollen_zaehler['entzogen']   += count( $weg );
+			if ( $neu ) {
+				$this->detail( 'Rollen zugewiesen', $benutzer->user_login . ': ' . implode( ', ', $neu ) );
+			}
+			if ( $weg ) {
+				$this->detail( 'Rollen entzogen', $benutzer->user_login . ': ' . implode( ', ', $weg ) );
+			}
 		}
 		return true;
 	}

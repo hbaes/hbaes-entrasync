@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.4.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.5.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -251,6 +251,7 @@ array(
 	'unveraendert' => 0,
 	'fehler'       => array(),   // string[]: "upn: Meldung" bzw. allgemeine Meldungen
 	'hinweise'     => array(),   // string[]: z. B. Zusammenfassung des Gruppenabgleichs (kein Fehler)
+	'details'      => array(),   // string[]: Einzelheiten je Art, z. B. "Rollen entzogen (2): max: editor; anna: author" (ab 1.5.0)
 	'gruppen'      => null,      // null oder array( 'gruppen', 'angelegt', 'umbenannt', 'geloescht', 'zugewiesen', 'entzogen' => int )
 	'nur_gruppen'  => false,     // true bei gruppen_ausfuehren()
 	'probelauf'    => false,
@@ -278,7 +279,7 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `Sso::ziel( string $ziel, ?WP_User $benutzer )` | `string` | Ziel nach der SSO-Anmeldung, nie leer (Backend, Profil bzw. Startseite wie `wp-login.php`) |
 | `->graph->code_einloesen( string $code, string $verifier, string $redirect_uri )` | `string` | ID-Token zu einem Autorisierungscode. Wirft `GraphFehler` |
 | `->synchronisierung->gruppen_ausfuehren( string $ausloeser, bool $probelauf = false )` | `array` | Nur Gruppenabgleich, Ergebnis mit `nur_gruppen` = `true` |
-| `->gruppen->benutzer_abgleichen( WP_User $benutzer, string $objekt_id, bool $probelauf, ?array $gruppen = null )` | `array` | Azure-Rollen eines Benutzers (`angelegt`, `zugewiesen`, `entzogen`). `$gruppen`: schon abgefragte Gruppen (sonst eigene Abfrage). Wirft `GraphFehler` |
+| `->gruppen->benutzer_abgleichen( WP_User $benutzer, string $objekt_id, bool $probelauf, ?array $gruppen = null )` | `array` | Azure-Rollen eines Benutzers (`angelegt`, `zugewiesen`, `entzogen`, `details`). `$gruppen`: schon abgefragte Gruppen (sonst eigene Abfrage). Wirft `GraphFehler` |
 | `->graph->benutzer_gruppen( string $objekt_id )` | `array` | Gruppen eines Benutzers (transitiv) |
 | `->einstellungen->kontenzuordnung()` | `array` | Kontenzuordnung: Ziel (klein) → WP-Benutzername |
 | `->einstellungen->rollenzuordnung()` | `array<string,string[]>` | Rollenzuordnung: Gruppen-ID (klein) → Rollen-Slugs |
@@ -302,7 +303,9 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `Profilfelder::wert( int $benutzer_id, string $feld )` | `string` | Gespeichertes Profilfeld (`position`, `abteilung`, `telefon` …, siehe [architecture.md](architecture.md#zuordnung-und-zustände-eines-benutzers)) |
 | `Profilfelder::benutzer_zu_objekt_id( string $objekt_id )` | `?WP_User` | WordPress-Konto zu einer Objekt-ID, z. B. des Managers |
 | `->profilfoto->datei( int $benutzer_id )` / `->pfad( string $relativ )` | `string` | Gespeichertes Foto (relativ zu uploads) bzw. absoluter Pfad |
-| `->gruppen->abgleichen( array $verknuepft, bool $probelauf )` | `array` | Gruppenabgleich allein (`$verknuepft`: Benutzer-ID → Objekt-ID). Wirft `GraphFehler` |
+| `->gruppen->abgleichen( array $verknuepft, bool $probelauf )` | `array` | Gruppenabgleich allein (`$verknuepft`: Benutzer-ID → Objekt-ID), Zähler plus `warnungen` und `details` (Art → Einträge). Wirft `GraphFehler` |
+| `Synchronisierung::details_formatieren( array $details, array $reihenfolge = array() )` | `string[]` | Einzelheiten (Art → Einträge) als Protokollzeilen, höchstens `MAX_DETAILS` Einträge je Zeile |
+| `Protokoll::meldung( array $ergebnis )` | `string` | Text der Spalte `meldung` (Fehler, Hinweise, Einzelheiten), höchstens `MAX_MELDUNG_BYTES` |
 | `Gruppen::rollen_slug( string $objekt_id )` | `string` | Rollen-Slug `azure_…` zu einer Gruppe |
 | `->gruppen->verwaltete_rollen()` | `array` | Vorhandene Azure-Rollen (Slug → Name), gefiltert |
 | `->graph->gruppen_abrufen()` / `->gruppenmitglieder( string $gruppe_id )` | `array` | Alle Gruppen bzw. Objekt-IDs der (transitiven) Mitglieder |
