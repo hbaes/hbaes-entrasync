@@ -124,9 +124,12 @@ Stand: Version 1.6.0.
 
 ### Inbetriebnahme 1.6.0
 
-- [ ] `Mail.ReadWrite` per RBAC for Applications nur für das Absenderpostfach zuweisen (Rolle `Application Mail.ReadWrite`
+- [x] `Mail.ReadWrite` per RBAC for Applications nur für das Absenderpostfach zuweisen (Rolle `Application Mail.ReadWrite`
       mit dem Bereich von `Mail.Send`), nicht in Entra ID erteilen
-- [ ] Redirect-URI nach Abmeldung und Front-Channel-Logout-URL in der App-Registrierung eintragen
+- [x] Testmail mit Anhang über 3 MB (Upload-Session) erfolgreich (4 MB, 4,3 s)
+- [x] Redirect-URI nach Abmeldung in der App-Registrierung eingetragen
+- [ ] Front-Channel-Logout-URL eintragen, sobald die Site über HTTPS läuft (Studio lokal nur HTTP, Entra ID verlangt
+      HTTPS). Bis dahin wirkt nur die Richtung WordPress → Microsoft
 
 ### Inbetriebnahme E-Mail
 
