@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.8.1, Schema-Version 4. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 1.9.0, Schema-Version 4. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -183,7 +183,7 @@ Meta:
 | Entra ID (Graph) | Feld | Meta-Schlüssel |
 |---|---|---|
 | `jobTitle` | Position | `hbaes_azuresync_position` |
-| `department` | Abteilung | `hbaes_azuresync_abteilung` |
+| `department` | Abteilung (mehrere kommagetrennt möglich, `Profilfelder::MEHRFACH`) | `hbaes_azuresync_abteilung` |
 | `businessPhones` (alle, mit „, “ verbunden) | Telefon | `hbaes_azuresync_telefon` |
 | `mobilePhone` | Mobiltelefon | `hbaes_azuresync_mobiltelefon` |
 | `streetAddress` | Straße | `hbaes_azuresync_strasse` |

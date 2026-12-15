@@ -24,6 +24,7 @@
 		{ value: 'abteilung', label: __( 'Abteilung', 'hbaes-azuresync' ) },
 		{ value: 'telefon', label: __( 'Telefon', 'hbaes-azuresync' ) },
 		{ value: 'mobiltelefon', label: __( 'Mobiltelefon', 'hbaes-azuresync' ) },
+		{ value: 'email', label: __( 'E-Mail', 'hbaes-azuresync' ) },
 		{ value: 'adresse', label: __( 'Adresse', 'hbaes-azuresync' ) },
 		{ value: 'manager', label: __( 'Manager', 'hbaes-azuresync' ) },
 	];
@@ -132,7 +133,7 @@
 				  } )
 				: null,
 			el( ToggleControl, {
-				label: __( 'Telefonnummern als Link (tel:)', 'hbaes-azuresync' ),
+				label: __( 'Telefon und E-Mail als Link (tel:, mailto:)', 'hbaes-azuresync' ),
 				checked: a.verlinken,
 				onChange: ( wert ) => setAttributes( { verlinken: wert } ),
 				__nextHasNoMarginBottom: true,

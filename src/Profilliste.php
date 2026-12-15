@@ -15,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Registriert den dynamischen Block hbaes-azuresync/profilliste und rendert ihn.
  *
+ * Die Abteilung kann mehrere, kommagetrennte Werte haben (Profilfelder::MEHRFACH): Filter und Auswahl prüfen, ob eine
+ * davon passt, die Auswahllisten zeigen jede Abteilung einzeln.
+ *
  * Angezeigt werden nur mit Entra ID verknüpfte, nicht deaktivierte Benutzer. Feste Filter (Abteilung, Ort, WordPress-Rolle,
  * Entra-Gruppe) legt der Redakteur im Editor fest. Suche, Auswahl und Seite für Besucher kommen als GET-Parameter je
  * Block (liste<n>_suche, liste<n>_seite, liste<n>_<feld>) und werden serverseitig ausgewertet. Ohne JavaScript ist das
@@ -124,7 +127,7 @@ final class Profilliste {
 	}
 
 	/**
-	 * Vorhandene Werte eines Profilfelds bei verknüpften Benutzern.
+	 * Vorhandene Werte eines Profilfelds bei verknüpften Benutzern (Mehrfachfelder wie die Abteilung einzeln).
 	 *
 	 * @param string $feld Feld aus Profilfelder::FELDER.
 	 * @return string[]
@@ -142,7 +145,13 @@ final class Profilliste {
 				''
 			)
 		);
-		$werte = array_values( array_unique( array_map( 'strval', $werte ) ) );
+		$liste = array();
+		foreach ( $werte as $wert ) {
+			foreach ( Profilfelder::teilen( (string) $wert, $feld ) as $teil ) {
+				$liste[ $teil ] = true;
+			}
+		}
+		$werte = array_map( 'strval', array_keys( $liste ) );
 		natcasesort( $werte );
 		return array_values( $werte );
 	}
@@ -195,17 +204,13 @@ final class Profilliste {
 				'compare' => 'NOT EXISTS',
 			),
 		);
-		foreach ( array(
-			'abteilung' => $a['abteilungen'],
-			'ort'       => $a['orte'],
-		) as $feld => $werte ) {
-			if ( $werte ) {
-				$meta[] = array(
-					'key'     => Profilfelder::meta_schluessel( $feld ),
-					'value'   => $werte,
-					'compare' => 'IN',
-				);
-			}
+		// Die Abteilung hat mehrere Werte und wird deshalb nach der Abfrage gefiltert.
+		if ( $a['orte'] ) {
+			$meta[] = array(
+				'key'     => Profilfelder::meta_schluessel( 'ort' ),
+				'value'   => $a['orte'],
+				'compare' => 'IN',
+			);
 		}
 		$abfrage = array(
 			'fields'     => 'all_with_meta',
@@ -225,6 +230,9 @@ final class Profilliste {
 		 */
 		$abfrage  = (array) apply_filters( 'hbaes_azuresync_profilliste_abfrage', $abfrage, $a );
 		$benutzer = array_values( ( new \WP_User_Query( $abfrage ) )->get_results() );
+		if ( $a['abteilungen'] ) {
+			$benutzer = array_values( array_filter( $benutzer, static fn( \WP_User $b ): bool => self::abteilung_passt( $b, $a['abteilungen'] ) ) );
+		}
 
 		$schluessel = static function ( \WP_User $b ) use ( $a ): string {
 			$nachname = trim( $b->last_name . ' ' . $b->first_name );
@@ -239,6 +247,20 @@ final class Profilliste {
 		usort( $benutzer, static fn( \WP_User $x, \WP_User $y ): int => strnatcmp( $schluessel( $x ), $schluessel( $y ) ) );
 
 		return $a['anzahl'] > 0 ? array_slice( $benutzer, 0, $a['anzahl'] ) : $benutzer;
+	}
+
+	/**
+	 * Ob eine der Abteilungen eines Benutzers im festen Filter steht. Ein Filterwert darf auch die ganze, kommagetrennte
+	 * Angabe sein (so gespeichert vor 1.9.0).
+	 *
+	 * @param \WP_User $benutzer Benutzer.
+	 * @param string[] $filter   Abteilungen aus dem Attribut.
+	 * @return bool
+	 */
+	private static function abteilung_passt( \WP_User $benutzer, array $filter ): bool {
+		$werte   = Profilfelder::werte_liste( $benutzer->ID, 'abteilung' );
+		$werte[] = Profilfelder::wert( $benutzer->ID, 'abteilung' );
+		return (bool) array_intersect( array_map( 'trim', $filter ), $werte );
 	}
 
 	/**
@@ -317,7 +339,7 @@ final class Profilliste {
 				$benutzer,
 				static function ( \WP_User $b ) use ( $woerter, $eingaben ): bool {
 					foreach ( $eingaben['auswahl'] as $feld => $wert ) {
-						if ( Profilfelder::wert( $b->ID, $feld ) !== $wert ) {
+						if ( ! in_array( $wert, Profilfelder::werte_liste( $b->ID, $feld ), true ) ) {
 							return false;
 						}
 					}
@@ -366,8 +388,7 @@ final class Profilliste {
 		$optionen = array_fill_keys( $a['auswahl'], array() );
 		foreach ( $alle as $b ) {
 			foreach ( $a['auswahl'] as $feld ) {
-				$wert = Profilfelder::wert( $b->ID, $feld );
-				if ( '' !== $wert ) {
+				foreach ( Profilfelder::werte_liste( $b->ID, $feld ) as $wert ) {
 					$optionen[ $feld ][ $wert ] = true;
 				}
 			}

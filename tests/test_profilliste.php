@@ -250,6 +250,23 @@ $zwei = '<!-- wp:hbaes-azuresync/profilliste /--><!-- wp:hbaes-azuresync/profill
 $html = az_liste_get( array( 'liste2_suche' => 'trainer' ), array(), $zwei );
 az_pruefen( str_contains( $html, 'data-liste="1"' ) && str_contains( $html, 'data-liste="2"' ) && 1 === substr_count( $html, '<li class="hbaes-azuresync-profilliste-eintrag"' ) && 3 === substr_count( $html, '<tr class="hbaes-azuresync-profilliste-eintrag"' ), 'Zwei Listen auf einer Seite filtern getrennt' );
 
+// Abteilung mit mehreren Werten (kommagetrennt).
+update_user_meta( $bernd, Profilfelder::meta_schluessel( 'abteilung' ), 'AZTEST-Jugend, AZTEST-Vorstand' );
+az_pruefen( array( 'Bernd Albrecht', 'Clara Meier', 'Anna Zeller' ) === az_namen( az_liste( array( 'abteilungen' => array( 'AZTEST-Vorstand' ) ) ) ), 'Fester Filter: eine von mehreren Abteilungen passt' );
+az_pruefen( array( 'Bernd Albrecht' ) === az_namen( az_liste( array( 'abteilungen' => array( 'AZTEST-Jugend, AZTEST-Vorstand' ) ) ) ), 'Fester Filter mit ganzer Angabe (vor 1.9.0) passt weiter' );
+$attr = array(
+	'auswahl' => array( 'abteilung' ),
+	'spalten' => array( 'name', 'abteilung', 'email' ),
+);
+$html = az_liste( $attr );
+az_pruefen( 1 === substr_count( $html, '<option value="AZTEST-Vorstand">' ) && 1 === substr_count( $html, '<option value="AZTEST-Jugend">' ) && ! str_contains( $html, '<option value="AZTEST-Jugend, AZTEST-Vorstand">' ), 'Auswahl listet Abteilungen einzeln' );
+az_pruefen( array( 'Bernd Albrecht', 'Clara Meier', 'Anna Zeller' ) === az_namen( az_liste_get( array( 'liste1_abteilung' => 'AZTEST-Vorstand' ), $attr ) ), 'Auswahl: eine von mehreren Abteilungen passt' );
+az_pruefen( array( 'Bernd Albrecht' ) === az_namen( az_liste_get( array( 'liste1_abteilung' => 'AZTEST-Jugend' ), $attr ) ), 'Auswahl: zweite Abteilung passt' );
+az_pruefen( in_array( 'AZTEST-Jugend', Profilliste::filterwerte()['abteilungen'], true ) && ! in_array( 'AZTEST-Jugend, AZTEST-Vorstand', Profilliste::filterwerte()['abteilungen'], true ), 'Filterwerte im Editor: Abteilungen einzeln' );
+$text = html_entity_decode( $html, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+az_pruefen( str_contains( $text, '<th class="hbaes-azuresync-feld-email">E-Mail</th>' ) && str_contains( $text, 'href="mailto:aztest_bernd@example.test"' ), 'Spalte E-Mail mit mailto:-Link' );
+update_user_meta( $bernd, Profilfelder::meta_schluessel( 'abteilung' ), 'AZTEST-Jugend' );
+
 // Detailseite.
 $seite = wp_insert_post(
 	array(

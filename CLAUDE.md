@@ -58,7 +58,9 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
 - Neue Benutzer und Profiländerungen verschicken keine E-Mails.
 - Profilfelder: Ein neues Feld braucht einen Eintrag in `GraphClient::FELDER` (`$select`), in `normalisieren()` und in
   `Profilfelder::FELDER`. Speichern, Löschen und Deinstallation laufen dann automatisch. Der Manager wird als
-  Objekt-ID gespeichert, nie als WordPress-ID.
+  Objekt-ID gespeichert, nie als WordPress-ID. Die Abteilung ist ein 1:n-Feld (kommagetrennt, `Profilfelder::MEHRFACH`):
+  Filter und Auswahl immer über `Profilfelder::werte_liste()`, nie über den Rohwert. Das Blockfeld `email` kommt aus
+  `user_email` (kein Profilfeld) und wird nur mit `antispambot()` ausgegeben.
 - Gruppen als Rollen: Das Plugin fasst nur Rollen mit dem Präfix `azure_` an (Slug aus der Objekt-ID der Gruppe,
   Name „Azure: …“). Azure-Rollen haben **keine Capabilities**, das bleibt so. Tests sehen per Filter
   `hbaes_azuresync_verwaltete_rollen` nur `azure_aztest…`, damit ein Testlauf keine echten Azure-Rollen löscht.

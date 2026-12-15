@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.8.1. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.9.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -172,7 +172,7 @@ den Attributen, nie Profildaten.
 | Block | Attribute | Kontext | Ausgabe |
 |---|---|---|---|
 | `hbaes-azuresync/profil` („Entra-Profil“) | `benutzerId` (int, 0 = Autor des Beitrags), `ausAdresse` (bool, Benutzer aus `?profil=<ID>`), `sichtbarkeit` (`alle`, `angemeldet`) | stellt `hbaes-azuresync/benutzerId` und `…/ausAdresse` bereit, nutzt `postId` | `<div class="wp-block-hbaes-azuresync-profil">` mit den Unterblöcken. Nichts, wenn es keinen Benutzer gibt, er deaktiviert ist oder alle Unterblöcke leer sind |
-| `hbaes-azuresync/profilfeld` („Entra-Profilfeld“, nur innerhalb von `profil`) | `feld` (`name`, `foto`, `position`, `abteilung`, `telefon`, `mobiltelefon`, `adresse`, `manager`), `beschriftung` (bool), `groesse` (Foto 16–512 px, Standard 96), `verlinken` (Telefon als `tel:`-Link, Standard an) | nutzt `hbaes-azuresync/benutzerId`, `…/ausAdresse`, `postId` | `<div class="… hbaes-azuresync-feld-<feld>">`, optional mit `<span class="hbaes-azuresync-beschriftung">`. Nichts bei leerem Wert |
+| `hbaes-azuresync/profilfeld` („Entra-Profilfeld“, nur innerhalb von `profil`) | `feld` (`name`, `foto`, `position`, `abteilung`, `telefon`, `mobiltelefon`, `email`, `adresse`, `manager`), `beschriftung` (bool), `groesse` (Foto 16–512 px, Standard 96), `verlinken` (Telefon als `tel:`-, E-Mail als `mailto:`-Link, Standard an) | nutzt `hbaes-azuresync/benutzerId`, `…/ausAdresse`, `postId` | `<div class="… hbaes-azuresync-feld-<feld>">`, optional mit `<span class="hbaes-azuresync-beschriftung">`. Nichts bei leerem Wert |
 
 | `hbaes-azuresync/profilliste` („Entra-Profilliste“) | `darstellung` (`tabelle`, `karten`), `spalten` (Felder wie oben), `abteilungen`, `orte` (string[]), `rolle`, `gruppe` (Rollen-Slug bzw. `azure_…`), `sortierung` (`nachname`, `name`, `abteilung`, `position`, `ort`), `anzahl` (0 = alle), `proSeite` (Einträge je Seite, 0 = keine Seiten und höchstens 1000 Einträge, höchstens 100), `suche` (bool), `auswahl` (`abteilung`, `ort`, `position`), `detailseite` (Seiten-ID), `detailText`, `sichtbarkeit`, `fotoGroesse` (16–256, Standard 48), `verlinken` | – | `<div class="wp-block-hbaes-azuresync-profilliste hbaes-azuresync-profilliste-<darstellung>" data-liste="<n>" data-praefix="liste<n>_">` mit Formular `.hbaes-azuresync-profilliste-filter` (GET), Anzahl `.hbaes-azuresync-profilliste-anzahl` (`role="status"`), Ergebnis `.hbaes-azuresync-profilliste-ergebnis` mit `<table>` bzw. `<ul>` und Einträgen `.hbaes-azuresync-profilliste-eintrag` bzw. Hinweis „Keine Einträge gefunden.“ und Seitenlinks `.hbaes-azuresync-profilliste-seiten` |
 
@@ -181,8 +181,14 @@ den Attributen, nie Profildaten.
 gilt `benutzerId` bzw. der Autor. Die Liste verlinkt Name und Button „Details“ auf `get_permalink( detailseite )` mit
 diesem Parameter (nur bei veröffentlichter Seite).
 
-**Profilliste:** Feste Filter laufen in der Abfrage (`WP_User_Query`: verknüpft, nicht deaktiviert, Metas `IN`, Rolle
-und Gruppe müssen beide passen). Suche, Auswahl und Seite der Besucher kommen als GET-Parameter je Block, `<n>` ist die
+**Felder:** `email` ist die Adresse des WordPress-Kontos (`user_email`, beim Abgleich aus Entra ID übernommen), mit
+`antispambot()` kodiert, ungültige Adressen und `…@azuresync.invalid` erscheinen nie. `abteilung` kann mehrere,
+kommagetrennte Werte haben (`Profilfelder::MEHRFACH`), ausgegeben getrimmt und ohne Duplikate mit „, “ verbunden.
+
+**Profilliste:** Feste Filter laufen in der Abfrage (`WP_User_Query`: verknüpft, nicht deaktiviert, Ort `IN`, Rolle
+und Gruppe müssen beide passen), die Abteilungen danach in PHP: Es reicht, wenn eine Abteilung des Benutzers (oder seine
+ganze Angabe, wie vor 1.9.0 gespeichert) im Filter steht. Auswahllisten und Editor-Vorschläge zeigen jede Abteilung
+einzeln. Suche, Auswahl und Seite der Besucher kommen als GET-Parameter je Block, `<n>` ist die
 Nummer des Blocks in der Reihenfolge der Ausgabe:
 
 | Parameter | Bedeutung |
@@ -379,6 +385,7 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `->graph->foto_etag( string $objekt_id )` | `?string` | ETag des Profilfotos, `null` bei 404. Wirft `GraphFehler` |
 | `->graph->foto_laden( string $objekt_id )` | `string` | Bilddaten (höchstens 5 MB). Wirft `GraphFehler` |
 | `Profilfelder::wert( int $benutzer_id, string $feld )` | `string` | Gespeichertes Profilfeld (`position`, `abteilung`, `telefon` …, siehe [architecture.md](architecture.md#zuordnung-und-zustände-eines-benutzers)) |
+| `Profilfelder::werte_liste( int $benutzer_id, string $feld )` / `::teilen( string $wert, string $feld )` | `string[]` | Werte als Liste: Felder aus `MEHRFACH` (Abteilung) an Kommas getrennt, getrimmt, ohne Duplikate, sonst der einzelne Wert |
 | `Profilfelder::benutzer_zu_objekt_id( string $objekt_id )` | `?WP_User` | WordPress-Konto zu einer Objekt-ID, z. B. des Managers |
 | `->profilfoto->datei( int $benutzer_id )` / `->pfad( string $relativ )` | `string` | Gespeichertes Foto (relativ zu uploads) bzw. absoluter Pfad |
 | `->gruppen->abgleichen( array $verknuepft, bool $probelauf )` | `array` | Gruppenabgleich allein (`$verknuepft`: Benutzer-ID → Objekt-ID), Zähler plus `warnungen` und `details` (Art → Einträge). Wirft `GraphFehler` |

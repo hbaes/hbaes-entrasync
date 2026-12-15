@@ -23,6 +23,7 @@
 		{ name: 'abteilung', title: __( 'Abteilung', 'hbaes-azuresync' ), icon: 'groups' },
 		{ name: 'telefon', title: __( 'Telefon', 'hbaes-azuresync' ), icon: 'phone' },
 		{ name: 'mobiltelefon', title: __( 'Mobiltelefon', 'hbaes-azuresync' ), icon: 'smartphone' },
+		{ name: 'email', title: __( 'E-Mail', 'hbaes-azuresync' ), icon: 'email' },
 		{ name: 'adresse', title: __( 'Adresse', 'hbaes-azuresync' ), icon: 'location' },
 		{ name: 'manager', title: __( 'Manager', 'hbaes-azuresync' ), icon: 'networking' },
 	];
@@ -256,11 +257,11 @@
 				} )
 			);
 		}
-		if ( 'telefon' === feld || 'mobiltelefon' === feld ) {
+		if ( 'telefon' === feld || 'mobiltelefon' === feld || 'email' === feld ) {
 			einstellungen.push(
 				el( ToggleControl, {
 					key: 'verlinken',
-					label: __( 'Als Telefon-Link (tel:)', 'hbaes-azuresync' ),
+					label: 'email' === feld ? __( 'Als E-Mail-Link (mailto:)', 'hbaes-azuresync' ) : __( 'Als Telefon-Link (tel:)', 'hbaes-azuresync' ),
 					checked: attributes.verlinken,
 					onChange: ( wert ) => setAttributes( { verlinken: wert } ),
 					__nextHasNoMarginBottom: true,

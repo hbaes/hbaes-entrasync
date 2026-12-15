@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.8.1.
+Stand: Version 1.9.0.
 
 ## Erledigt
 
@@ -143,6 +143,12 @@ Stand: Version 1.8.1.
 
 - [x] PHP-Warnung bei der Auswahlliste *Ort* behoben, im Browser (Edge headless) getestet: Blättern, Suche, Auswahl,
       Neuladen, ohne JavaScript
+
+### 1.9.0 – E-Mail in den Profilblöcken, mehrere Abteilungen
+
+- [x] Feld *E-Mail* im Profilblock und in der Profilliste (`mailto:`, `antispambot()`, keine Sperradressen)
+- [x] Abteilung als 1:n-Feld (kommagetrennt): Filter, Auswahl und Editor-Vorschläge je Abteilung
+- [x] Tests (`test_block.php`, `test_profilliste.php`)
 
 ## Offen
 

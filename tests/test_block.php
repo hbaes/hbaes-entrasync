@@ -116,6 +116,51 @@ az_pruefen( str_contains( $html, 'Bernd &lt;Boss&gt;' ) && ! str_contains( $html
 az_pruefen( ! str_contains( $html, 'hbaes-azuresync-feld-abteilung' ), 'Leere Abteilung gibt nichts aus' );
 az_pruefen( (bool) preg_match( '#hbaes-azuresync-feld-foto[^>]*>\s*<img[^>]+(width|height)=.64.#', $html ), 'Foto als Avatar mit 64 Pixeln' );
 
+// E-Mail (user_email): mailto:-Link, gegen Adresssammler kodiert, wahlweise ohne Link.
+$html = az_block(
+	array(
+		array(
+			'feld'         => 'email',
+			'beschriftung' => true,
+		),
+	)
+);
+$text = html_entity_decode( $html, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+az_pruefen( str_contains( $text, '<a href="mailto:aztest_anna@example.test">aztest_anna@example.test</a>' ) && str_contains( $text, 'E-Mail: ' ), 'E-Mail als mailto:-Link mit Beschriftung' );
+az_pruefen( ! str_contains( $html, 'aztest_anna@example.test' ), 'E-Mail im HTML kodiert (antispambot)' );
+$text = html_entity_decode(
+	az_block(
+		array(
+			array(
+				'feld'      => 'email',
+				'verlinken' => false,
+			),
+		)
+	),
+	ENT_QUOTES | ENT_HTML5,
+	'UTF-8'
+);
+az_pruefen( str_contains( $text, 'aztest_anna@example.test' ) && ! str_contains( $text, 'mailto:' ), 'E-Mail ohne Link (verlinken aus)' );
+wp_update_user(
+	array(
+		'ID'         => $ben_id,
+		'user_email' => Synchronisierung::gesperrte_email( $ben_id ),
+	)
+);
+az_pruefen( ! str_contains( az_block( array( array( 'feld' => 'email' ) ), $ben_id ), 'hbaes-azuresync-feld-email' ), 'Sperradresse (…@azuresync.invalid) wird nicht ausgegeben' );
+wp_update_user(
+	array(
+		'ID'         => $ben_id,
+		'user_email' => 'aztest_ben@example.test',
+	)
+);
+
+// Mehrere Abteilungen (kommagetrennt) einheitlich verbunden.
+update_user_meta( $anna_id, Profilfelder::meta_schluessel( 'abteilung' ), 'Vorstand,Jugend ,  , Vorstand' );
+az_pruefen( str_contains( az_block( array( array( 'feld' => 'abteilung' ) ) ), '>Vorstand, Jugend</div>' ), 'Abteilungen getrimmt, ohne Leere und Duplikate' );
+az_pruefen( array( 'Vorstand', 'Jugend' ) === Profilfelder::werte_liste( $anna_id, 'abteilung' ) && array( 'A, B' ) === Profilfelder::teilen( 'A, B', 'position' ), 'werte_liste() teilt nur Mehrfachfelder' );
+delete_user_meta( $anna_id, Profilfelder::meta_schluessel( 'abteilung' ) );
+
 // Gewählter Benutzer.
 $html = az_block( array( array( 'feld' => 'name' ), array( 'feld' => 'position' ) ), $ben_id );
 az_pruefen( str_contains( $html, 'Ben Test' ) && str_contains( $html, 'Trainer' ) && ! str_contains( $html, 'Anna' ), 'Gewählter Benutzer Ben statt Autor' );
@@ -142,6 +187,7 @@ wp_set_current_user( $ben_id ); // Autor (edit_posts), darf Annas Beitrag aber n
 $daten = $rest( array( 'benutzer' => $anna_id ) )->get_data();
 az_pruefen( true === $daten['gefunden'] && 'Kassenwartin' === $daten['felder']['position'] && str_contains( $daten['felder']['telefon'], 'tel:+4989123' ), 'REST-Vorschau: Felder wie im Frontend' );
 az_pruefen( 'Bernd &lt;Boss&gt;' === $daten['felder']['manager'] && '' === $daten['felder']['abteilung'] && '' !== $daten['foto'], 'REST-Vorschau: escaped, leere Felder leer, Foto-URL' );
+az_pruefen( str_contains( html_entity_decode( $daten['felder']['email'], ENT_QUOTES | ENT_HTML5, 'UTF-8' ), 'mailto:aztest_anna@example.test' ), 'REST-Vorschau: E-Mail' );
 az_pruefen( false === $rest( array( 'beitrag' => $beitrag_id ) )->get_data()['gefunden'], 'REST-Vorschau: Autor fremder Beiträge nur mit edit_post' );
 wp_set_current_user( $anna_id );
 az_pruefen( 'Anna Test' === $rest( array( 'beitrag' => $beitrag_id ) )->get_data()['felder']['name'], 'REST-Vorschau: ohne Benutzer der Autor des eigenen Beitrags' );

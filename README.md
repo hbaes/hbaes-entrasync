@@ -6,7 +6,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.8.1 |
+| Version | 1.9.0 |
 | Schema-Version | 4 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
@@ -38,9 +38,10 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   Manager werden übernommen. Sie stehen schreibgeschützt im Benutzerprofil unter „Microsoft Entra ID“, der Manager mit
   Link auf sein WordPress-Konto.
 - **Block „Entra-Profil“:** Zeigt das Profil eines Benutzers im Frontend, standardmäßig das des Beitragsautors oder das
-  eines gewählten Benutzers. Jede Angabe (Name, Foto, Position, Abteilung, Telefon, Mobiltelefon, Adresse, Manager) ist
-  ein eigener Unterblock, den man einfügt, verschiebt oder entfernt, optional mit Beschriftung. Telefonnummern werden als
-  `tel:`-Links ausgegeben. Deaktivierte Benutzer und leere Angaben erscheinen nicht. Der Editor zeigt die echten Werte
+  eines gewählten Benutzers. Jede Angabe (Name, Foto, Position, Abteilung, Telefon, Mobiltelefon, E-Mail, Adresse,
+  Manager) ist ein eigener Unterblock, den man einfügt, verschiebt oder entfernt, optional mit Beschriftung.
+  Telefonnummern werden als `tel:`-Links ausgegeben, die E-Mail-Adresse als `mailto:`-Link (gegen Adresssammler
+  kodiert). Mehrere Abteilungen (kommagetrennt) gelten als einzelne Werte. Deaktivierte Benutzer und leere Angaben erscheinen nicht. Der Editor zeigt die echten Werte
   als Vorschau (REST-Route, nur für Benutzer mit `edit_posts`). Mit „Benutzer aus der Adresse“ dient er als
   Detailseite der Profilliste (`?profil=<ID>`). Sichtbar für alle Besucher oder nur für angemeldete.
 - **Block „Entra-Profilliste“:** Tabelle oder Karten der verknüpften, aktiven Benutzer mit wählbaren Angaben. Feste
@@ -307,6 +308,14 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.9.0
+
+- Neues Feld *E-Mail* im Block *Entra-Profil* (Unterblock) und als Spalte der *Entra-Profilliste*: Adresse des
+  WordPress-Kontos (aus Entra ID abgeglichen), als `mailto:`-Link (abschaltbar), mit `antispambot()` kodiert. Die
+  Sperradresse `…@azuresync.invalid` wird nie ausgegeben.
+- Abteilung mit mehreren, kommagetrennten Werten: Fester Filter und Auswahl für Besucher prüfen jede Abteilung
+  einzeln, Auswahllisten und Editor-Vorschläge zeigen sie einzeln. Feste Filter mit der ganzen Angabe passen weiter.
 
 ### 1.8.1
 

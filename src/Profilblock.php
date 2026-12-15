@@ -14,13 +14,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Registriert die dynamischen Blöcke hbaes-azuresync/profil (Benutzer wählen, ohne Auswahl der Autor des Beitrags) und
- * hbaes-azuresync/profilfeld (ein Feld: Name, Foto, Position, Abteilung, Telefon, Mobiltelefon, Adresse, Manager).
+ * hbaes-azuresync/profilfeld (ein Feld: Name, Foto, Position, Abteilung, Telefon, Mobiltelefon, E-Mail, Adresse, Manager).
  * Ausgegeben wird nur, was gespeichert ist. Deaktivierte Benutzer werden nie angezeigt.
  */
 final class Profilblock {
 
 	/** Felder der Unterblöcke. */
-	public const FELDER = array( 'name', 'foto', 'position', 'abteilung', 'telefon', 'mobiltelefon', 'adresse', 'manager' );
+	public const FELDER = array( 'name', 'foto', 'position', 'abteilung', 'telefon', 'mobiltelefon', 'email', 'adresse', 'manager' );
 
 	/** Namensraum der REST-Route für die Vorschau im Editor. */
 	public const REST_NAMENSRAUM = 'hbaes-azuresync/v1';
@@ -137,6 +137,7 @@ final class Profilblock {
 			'abteilung'    => __( 'Abteilung', 'hbaes-azuresync' ),
 			'telefon'      => __( 'Telefon', 'hbaes-azuresync' ),
 			'mobiltelefon' => __( 'Mobiltelefon', 'hbaes-azuresync' ),
+			'email'        => __( 'E-Mail', 'hbaes-azuresync' ),
 			'adresse'      => __( 'Adresse', 'hbaes-azuresync' ),
 			'manager'      => __( 'Manager', 'hbaes-azuresync' ),
 		);
@@ -259,6 +260,11 @@ final class Profilblock {
 			case 'telefon':
 			case 'mobiltelefon':
 				return self::telefon_html( $w( $feld ), ! isset( $attribute['verlinken'] ) || ! empty( $attribute['verlinken'] ) );
+			case 'email':
+				return self::email_html( $benutzer->user_email, ! isset( $attribute['verlinken'] ) || ! empty( $attribute['verlinken'] ) );
+			case 'abteilung':
+				// Mehrere Abteilungen (kommagetrennt) einheitlich mit „, “ verbunden.
+				return esc_html( implode( ', ', Profilfelder::werte_liste( $benutzer->ID, 'abteilung' ) ) );
 			case 'adresse':
 				$zeilen = array_filter( array( $w( 'strasse' ), trim( $w( 'plz' ) . ' ' . $w( 'ort' ) ), $w( 'bundesland' ), $w( 'land' ) ) );
 				return implode( '<br>', array_map( 'esc_html', $zeilen ) );
@@ -267,6 +273,24 @@ final class Profilblock {
 			default:
 				return esc_html( $w( $feld ) );
 		}
+	}
+
+	/**
+	 * E-Mail-Adresse, wahlweise als mailto:-Link. Gegen Adresssammler mit antispambot() als HTML-Entitäten kodiert.
+	 * Ungültige Adressen und die Adresse gesperrter Benutzer (…@azuresync.invalid) werden nicht ausgegeben.
+	 *
+	 * @param string $email     Adresse (user_email).
+	 * @param bool   $verlinken Als Link ausgeben.
+	 * @return string
+	 */
+	private static function email_html( string $email, bool $verlinken ): string {
+		if ( ! is_email( $email ) || str_ends_with( strtolower( $email ), '@azuresync.invalid' ) ) {
+			return '';
+		}
+		// antispambot() liefert nur Zeichen der (geprüften) Adresse und Entitäten, esc_html()/esc_attr() kodieren
+		// vorhandene Entitäten nicht doppelt.
+		$text = esc_html( antispambot( $email ) );
+		return $verlinken ? sprintf( '<a href="%s">%s</a>', esc_attr( 'mailto:' . antispambot( $email ) ), $text ) : $text;
 	}
 
 	/**

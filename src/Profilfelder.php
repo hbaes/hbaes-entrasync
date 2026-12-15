@@ -35,6 +35,9 @@ final class Profilfelder {
 		'manager_name'      => 'Manager',
 	);
 
+	/** Felder mit mehreren, kommagetrennten Werten (z. B. „Vorstand, Jugend“). */
+	public const MEHRFACH = array( 'abteilung' );
+
 	/** Spalte „Entra ID“ in der Benutzerliste. */
 	public const SPALTE = 'hbaes_azuresync';
 
@@ -65,6 +68,30 @@ final class Profilfelder {
 	 */
 	public static function wert( int $benutzer_id, string $feld ): string {
 		return (string) get_user_meta( $benutzer_id, self::meta_schluessel( $feld ), true );
+	}
+
+	/**
+	 * Werte eines Felds als Liste: bei Feldern aus MEHRFACH an Kommas getrennt, getrimmt und ohne Duplikate, sonst der
+	 * einzelne Wert (leer = keine Werte).
+	 *
+	 * @param int    $benutzer_id Benutzer-ID.
+	 * @param string $feld        Schlüssel aus FELDER.
+	 * @return string[]
+	 */
+	public static function werte_liste( int $benutzer_id, string $feld ): array {
+		return self::teilen( self::wert( $benutzer_id, $feld ), $feld );
+	}
+
+	/**
+	 * Teilt einen gespeicherten Wert wie werte_liste().
+	 *
+	 * @param string $wert Gespeicherter Wert.
+	 * @param string $feld Schlüssel aus FELDER.
+	 * @return string[]
+	 */
+	public static function teilen( string $wert, string $feld ): array {
+		$teile = in_array( $feld, self::MEHRFACH, true ) ? explode( ',', $wert ) : array( $wert );
+		return array_values( array_unique( array_filter( array_map( 'trim', $teile ), static fn( string $t ): bool => '' !== $t ) ) );
 	}
 
 	/**
