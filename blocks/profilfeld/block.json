@@ -4,7 +4,7 @@
 	"name": "hbaes-azuresync/profilfeld",
 	"version": "1.10.0",
 	"title": "Entra-Profilfeld",
-	"category": "widgets",
+	"category": "hbaes-azuresync",
 	"icon": "id-alt",
 	"description": "Eine Angabe aus dem Entra-Profil (Name, Foto, Position, Abteilung, Telefon, Mobiltelefon, E-Mail, Adresse oder Manager).",
 	"parent": [ "hbaes-azuresync/profil" ],

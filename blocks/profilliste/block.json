@@ -4,7 +4,7 @@
 	"name": "hbaes-azuresync/profilliste",
 	"version": "1.10.0",
 	"title": "Entra-Profilliste",
-	"category": "widgets",
+	"category": "hbaes-azuresync",
 	"icon": "list-view",
 	"description": "Tabelle oder Karten der Profile aus Microsoft Entra ID mit festen Filtern, Suche, Auswahl und Seiten für Besucher und Link zur Detailseite.",
 	"keywords": [ "entra", "azure", "team", "mitarbeiter", "telefonliste", "verzeichnis", "profil" ],

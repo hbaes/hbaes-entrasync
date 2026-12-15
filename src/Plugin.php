@@ -29,6 +29,9 @@ final class Plugin {
 	/** Einmaliger Cron: Nachlauf eines Gruppenabgleichs, den Graph wegen Drosselung abgebrochen hat. */
 	public const NACHLAUF_GRUPPEN_HOOK = 'hbaes_azuresync_nachlauf_gruppen';
 
+	/** Slug der Blockkategorie für alle Blöcke des Plugins. */
+	public const BLOCKKATEGORIE = 'hbaes-azuresync';
+
 	/**
 	 * Einzige Instanz.
 	 *
@@ -128,6 +131,13 @@ final class Plugin {
 	public readonly Profilliste $profilliste;
 
 	/**
+	 * Block „Entra-Anmeldung“.
+	 *
+	 * @var Anmeldeblock
+	 */
+	public readonly Anmeldeblock $anmeldeblock;
+
+	/**
 	 * Ablauf des Client-Secrets.
 	 *
 	 * @var SecretAblauf
@@ -158,6 +168,7 @@ final class Plugin {
 		$this->mailversand      = new Mailversand( $this->einstellungen, $this->graph, $this->mailprotokoll );
 		$this->profilblock      = new Profilblock();
 		$this->profilliste      = new Profilliste();
+		$this->anmeldeblock     = new Anmeldeblock();
 		$this->secretablauf     = new SecretAblauf( $this->einstellungen, $this->graph );
 		$this->loginseite       = new Loginseite( $this->einstellungen );
 	}
@@ -218,6 +229,8 @@ final class Plugin {
 		$this->mailversand->registrieren();
 		$this->profilblock->registrieren();
 		$this->profilliste->registrieren();
+		$this->anmeldeblock->registrieren();
+		add_filter( 'block_categories_all', array( self::class, 'blockkategorie' ) );
 		$this->secretablauf->registrieren();
 		$this->loginseite->registrieren();
 
@@ -338,5 +351,23 @@ final class Plugin {
 		foreach ( $metas as $schluessel ) {
 			delete_metadata( 'user', 0, $schluessel, '', true );
 		}
+	}
+
+	/**
+	 * Eigene Kategorie „Azure-Sync“ im Block-Inserter für alle Blöcke des Plugins.
+	 *
+	 * @param array<int, array<string, mixed>> $kategorien Vorhandene Kategorien.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function blockkategorie( array $kategorien ): array {
+		if ( in_array( self::BLOCKKATEGORIE, array_column( $kategorien, 'slug' ), true ) ) {
+			return $kategorien;
+		}
+		$kategorien[] = array(
+			'slug'  => self::BLOCKKATEGORIE,
+			'title' => __( 'Azure-Sync', 'hbaes-azuresync' ),
+			'icon'  => null,
+		);
+		return $kategorien;
 	}
 }

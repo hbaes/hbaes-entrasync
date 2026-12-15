@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-15T15:19:29+00:00\n"
-"Project-Id-Version: Azure-Sync 1.14.0\n"
+"POT-Creation-Date: 2026-12-15T15:26:38+00:00\n"
+"Project-Id-Version: Azure-Sync 1.15.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-azuresync\n"
 "X-Domain: hbaes-azuresync\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -18,6 +18,7 @@ msgstr ""
 #: hbaes-azuresync.php:3
 #: src/Admin/Einstellungsseite.php:176
 #: src/Admin/Einstellungsseite.php:177
+#: src/Plugin.php:368
 msgid "Azure-Sync"
 msgstr ""
 
@@ -164,6 +165,7 @@ msgid "In der App-Registrierung unter „Authentifizierung“ → Plattform „W
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:376
+#: src/Anmeldeblock.php:115
 msgid "Abmelden"
 msgstr ""
 
@@ -736,6 +738,35 @@ msgstr ""
 msgid "(Probelauf)"
 msgstr ""
 
+#. translators: %s: Anzeigename
+#: src/Anmeldeblock.php:111
+#, php-format
+msgid "Angemeldet als %s."
+msgstr ""
+
+#: src/Anmeldeblock.php:127
+#: src/Sso.php:285
+msgid "Mit Microsoft anmelden"
+msgstr ""
+
+#: src/Anmeldeblock.php:144
+msgid "Benutzername oder E-Mail-Adresse"
+msgstr ""
+
+#: src/Anmeldeblock.php:150
+msgid "Passwort vergessen?"
+msgstr ""
+
+#: src/Anmeldeblock.php:153
+#: src/Sso.php:287
+msgid "oder"
+msgstr ""
+
+#: src/Anmeldeblock.php:156
+#: src/Sso.php:288
+msgid "Mit Benutzername und Passwort anmelden"
+msgstr ""
+
 #: src/Einstellungen.php:231
 msgid "Erinnerung an"
 msgstr ""
@@ -1015,18 +1046,6 @@ msgstr[1] ""
 msgid "Neues Secret in Entra ID anlegen und hier eintragen"
 msgstr ""
 
-#: src/Sso.php:285
-msgid "Mit Microsoft anmelden"
-msgstr ""
-
-#: src/Sso.php:287
-msgid "oder"
-msgstr ""
-
-#: src/Sso.php:288
-msgid "Mit Benutzername und Passwort anmelden"
-msgstr ""
-
 #: src/Sso.php:571
 msgid "Die Anmeldung mit Microsoft ist abgelaufen oder ungültig. Bitte erneut versuchen."
 msgstr ""
@@ -1045,6 +1064,58 @@ msgstr ""
 
 #: src/Sso.php:576
 msgid "Microsoft Entra ID ist gerade nicht erreichbar. Bitte später erneut versuchen."
+msgstr ""
+
+#: blocks/anmeldung/index.js:31
+msgid "Anmeldung"
+msgstr ""
+
+#: blocks/anmeldung/index.js:33
+msgid "Benutzername und Passwort"
+msgstr ""
+
+#: blocks/anmeldung/index.js:36
+msgid "Aufklappbar unter dem Microsoft-Button"
+msgstr ""
+
+#: blocks/anmeldung/index.js:37
+msgid "Immer sichtbar"
+msgstr ""
+
+#: blocks/anmeldung/index.js:38
+msgid "Nicht anzeigen (nur Microsoft)"
+msgstr ""
+
+#: blocks/anmeldung/index.js:40
+msgid "Ist die Anmeldung mit Microsoft ausgeschaltet, zeigt der Block immer Benutzername und Passwort."
+msgstr ""
+
+#: blocks/anmeldung/index.js:45
+msgid "„Angemeldet bleiben“ anbieten"
+msgstr ""
+
+#: blocks/anmeldung/index.js:50
+msgid "Ziel nach der Anmeldung"
+msgstr ""
+
+#: blocks/anmeldung/index.js:52
+msgid "aktuelle Seite"
+msgstr ""
+
+#: blocks/anmeldung/index.js:53
+msgid "Adresse auf dieser Website, leer = die Seite mit dem Block."
+msgstr ""
+
+#: blocks/anmeldung/index.js:57
+msgid "Für Angemeldete"
+msgstr ""
+
+#: blocks/anmeldung/index.js:60
+msgid "Name und Link „Abmelden“ zeigen"
+msgstr ""
+
+#: blocks/anmeldung/index.js:61
+msgid "Nichts anzeigen"
 msgstr ""
 
 #: blocks/profil/index.js:125
@@ -1218,6 +1289,50 @@ msgstr ""
 msgid "Text des Buttons"
 msgstr ""
 
+#: blocks/anmeldung/block.json
+msgctxt "block title"
+msgid "Entra-Anmeldung"
+msgstr ""
+
+#: blocks/anmeldung/block.json
+msgctxt "block description"
+msgid "Anmeldung auf einer Seite: Button „Mit Microsoft anmelden“ und wahlweise Benutzername und Passwort. Angemeldete sehen ihren Namen und einen Link zum Abmelden."
+msgstr ""
+
+#: blocks/anmeldung/block.json
+#: blocks/profil/block.json
+#: blocks/profilliste/block.json
+msgctxt "block keyword"
+msgid "entra"
+msgstr ""
+
+#: blocks/anmeldung/block.json
+#: blocks/profil/block.json
+#: blocks/profilliste/block.json
+msgctxt "block keyword"
+msgid "azure"
+msgstr ""
+
+#: blocks/anmeldung/block.json
+msgctxt "block keyword"
+msgid "login"
+msgstr ""
+
+#: blocks/anmeldung/block.json
+msgctxt "block keyword"
+msgid "anmelden"
+msgstr ""
+
+#: blocks/anmeldung/block.json
+msgctxt "block keyword"
+msgid "microsoft"
+msgstr ""
+
+#: blocks/anmeldung/block.json
+msgctxt "block keyword"
+msgid "sso"
+msgstr ""
+
 #: blocks/profil/block.json
 msgctxt "block title"
 msgid "Entra-Profil"
@@ -1226,18 +1341,6 @@ msgstr ""
 #: blocks/profil/block.json
 msgctxt "block description"
 msgid "Profil eines Benutzers aus Microsoft Entra ID. Die angezeigten Angaben wählst du als Unterblöcke."
-msgstr ""
-
-#: blocks/profil/block.json
-#: blocks/profilliste/block.json
-msgctxt "block keyword"
-msgid "entra"
-msgstr ""
-
-#: blocks/profil/block.json
-#: blocks/profilliste/block.json
-msgctxt "block keyword"
-msgid "azure"
 msgstr ""
 
 #: blocks/profil/block.json

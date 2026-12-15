@@ -1,0 +1,96 @@
+/* Block „Entra-Anmeldung“: Button im Stil von Microsoft, Trenner, Passwortanmeldung (aufklappbar über <details>). */
+.wp-block-hbaes-azuresync-anmeldung {
+	max-width: 360px;
+}
+
+.wp-block-hbaes-azuresync-anmeldung.alignwide,
+.wp-block-hbaes-azuresync-anmeldung.alignfull {
+	max-width: none;
+}
+
+.wp-block-hbaes-azuresync-anmeldung a.hbaes-azuresync-sso-button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 41px;
+	padding: 0 12px;
+	background: #fff;
+	border: 1px solid #8c8c8c;
+	border-radius: 2px;
+	color: #5e5e5e;
+	font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.2;
+	/* Themes unterstreichen Links im Inhalt oft mit hoher Spezifität. */
+	text-decoration: none !important;
+	box-shadow: none;
+}
+
+.wp-block-hbaes-azuresync-anmeldung a.hbaes-azuresync-sso-button:hover,
+.wp-block-hbaes-azuresync-anmeldung a.hbaes-azuresync-sso-button:focus {
+	background: #f3f3f3;
+	color: #5e5e5e;
+}
+
+.wp-block-hbaes-azuresync-anmeldung .hbaes-azuresync-sso-button:focus-visible {
+	outline: 2px solid currentcolor;
+	outline-offset: 2px;
+}
+
+.wp-block-hbaes-azuresync-anmeldung .hbaes-azuresync-sso-button svg {
+	flex: 0 0 auto;
+}
+
+.wp-block-hbaes-azuresync-anmeldung .hbaes-azuresync-sso-trenner {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 16px 0;
+	opacity: 0.75;
+	font-size: 0.875em;
+}
+
+.wp-block-hbaes-azuresync-anmeldung .hbaes-azuresync-sso-trenner::before,
+.wp-block-hbaes-azuresync-anmeldung .hbaes-azuresync-sso-trenner::after {
+	content: "";
+	flex: 1;
+	border-top: 1px solid currentcolor;
+	opacity: 0.4;
+}
+
+.wp-block-hbaes-azuresync-anmeldung summary {
+	cursor: pointer;
+	text-align: center;
+	text-decoration: underline;
+}
+
+.wp-block-hbaes-azuresync-anmeldung details[open] summary {
+	margin-bottom: 12px;
+}
+
+.wp-block-hbaes-azuresync-anmeldung form p {
+	margin: 0 0 12px;
+}
+
+.wp-block-hbaes-azuresync-anmeldung form label {
+	display: block;
+}
+
+.wp-block-hbaes-azuresync-anmeldung form .login-remember label {
+	display: inline;
+}
+
+.wp-block-hbaes-azuresync-anmeldung form input[type="text"],
+.wp-block-hbaes-azuresync-anmeldung form input[type="password"] {
+	box-sizing: border-box;
+	width: 100%;
+}
+
+.wp-block-hbaes-azuresync-anmeldung .hbaes-azuresync-anmeldung-vergessen {
+	margin: 0;
+	font-size: 0.875em;
+}

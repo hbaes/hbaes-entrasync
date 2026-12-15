@@ -4,7 +4,7 @@
 	"name": "hbaes-azuresync/profil",
 	"version": "1.10.0",
 	"title": "Entra-Profil",
-	"category": "widgets",
+	"category": "hbaes-azuresync",
 	"icon": "id",
 	"description": "Profil eines Benutzers aus Microsoft Entra ID. Die angezeigten Angaben wählst du als Unterblöcke.",
 	"keywords": [ "entra", "azure", "profil", "kontakt", "ansprechpartner" ],

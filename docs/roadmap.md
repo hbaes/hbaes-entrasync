@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.15.0.
+Stand: Version 1.16.0.
 
 ## Erledigt
 
@@ -186,6 +186,13 @@ Stand: Version 1.15.0.
 - [x] Akzentfarbe färbt den Microsoft-Button nicht mehr
 - [x] Tests (`test_loginseite.php`), im Browser (Edge headless) mit Bild und Akzentfarbe geprüft
 
+### 1.16.0 – Block „Entra-Anmeldung“, Blockkategorie
+
+- [x] Block *Entra-Anmeldung*: Microsoft-Button, Passwort aufklappbar/immer/nie, Ziel, Ansicht für Angemeldete
+- [x] Alle Blöcke in der Kategorie „Azure-Sync“
+- [x] Tests (`test_anmeldeblock.php`), im Browser (Edge headless) geprüft: Besucheransicht, Aufklappen, Rücksprung,
+      Kategorie und Vorschau im Editor
+
 ## Offen
 
 - [ ] Auto-Retry im Mailversand. Solle die Graph API temporäre Fehler liefern, wiederhole den Versand bis zu 5 (Konfigurierbar) mal im Abstand von 1 bis 60 minuten (Konfigurierbar). Frei konfigurierbarer SMTP Fallback wen ndie Graph API nicht senden kann.
@@ -223,6 +230,9 @@ stored login, zugangsdaten encrypted gespeichert.
 - [x] Remote auf GitHub (`hbaes/hbaes_azuresync`)
 
 ### Bekannte Einschränkungen
+
+- [ ] Block *Entra-Anmeldung*: Ein falsches Passwort führt wie bei `wp_login_form()` auf `wp-login.php` mit der
+      Fehlermeldung, nicht zurück auf die Seite mit dem Block
 
 - [ ] Erinnerungsmail nach Ablauf des Secrets: Läuft der Versand über Graph, scheitert er, weil auch er das Secret
       braucht (steht im Mail-Protokoll). Die Mails vor dem Ablauf sind deshalb die wichtigen

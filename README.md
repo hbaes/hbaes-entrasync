@@ -6,7 +6,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.15.0 |
+| Version | 1.16.0 |
 | Schema-Version | 4 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
@@ -54,6 +54,10 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   JavaScript ohne Neuladen, ohne JavaScript als normales Formular. Optional Seiten („Einträge je Seite“) mit Links zum
   Blättern und ein Button „Details“ zu einer Seite mit dem Block *Entra-Profil*. Sichtbar für alle oder nur für
   angemeldete Besucher.
+- **Block „Entra-Anmeldung“:** Anmeldung auf einer beliebigen Seite: Button „Mit Microsoft anmelden“ (bei aktivem SSO)
+  und Benutzername/Passwort (aufklappbar, immer sichtbar oder gar nicht), wahlweise mit „Angemeldet bleiben“ und
+  eigenem Ziel nach der Anmeldung (sonst dieselbe Seite). Angemeldete sehen ihren Namen und „Abmelden“ (oder nichts).
+- **Blockkategorie „Azure-Sync“:** Alle Blöcke des Plugins stehen im Inserter in einer eigenen Gruppe.
 - **Profilfoto als Profilbild** (Prüfung bei Graph höchstens alle 6 Stunden, einstellbar): Das Foto aus Entra ID wird als WordPress-Profilbild (Avatar) verwendet, also überall,
   wo WordPress Avatare zeigt (Kommentare, Autorenboxen, Backend). Es wird auf 256×256 zugeschnitten und nur neu geladen,
   wenn es sich in Entra ID geändert hat. Abschaltbar in den Einstellungen.
@@ -308,7 +312,7 @@ studio wp eval-file wp-content\plugins\hbaes-azuresync\tests\en_gb_erzeugen.php 
 studio wp i18n make-mo wp-content\plugins\hbaes-azuresync\languages\hbaes-azuresync-en_GB.po
 ```
 
-Die `make-json`-Befehle erzeugen die JSON-Übersetzung für die Editor-Skripte der Blöcke (`blocks/profil/index.js`, `blocks/profilliste/index.js`). Er entfernt
+Die `make-json`-Befehle erzeugen die JSON-Übersetzung für die Editor-Skripte der Blöcke (`blocks/profil/index.js`, `blocks/profilliste/index.js`, `blocks/anmeldung/index.js`). Er entfernt
 die Texte, die nur im Skript vorkommen, aus der `.po`. Deshalb läuft er nach `make-mo`, `update-po` holt sie beim
 nächsten Mal wieder aus der Vorlage. Die
 Textdomain muss dort als String in jedem `__()` stehen, sonst findet `make-pot` die Texte nicht. Der Block braucht
@@ -318,6 +322,13 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.16.0
+
+- Neuer Block *Entra-Anmeldung* (`hbaes-azuresync/anmeldung`): Microsoft-Button, Benutzername und Passwort
+  (aufklappbar über `<details>`, immer oder nie), „Angemeldet bleiben“, Ziel nach der Anmeldung, Ansicht für
+  Angemeldete. Die Vorschau im Editor zeigt die Ansicht für Besucher. Neue Klasse `Anmeldeblock`.
+- Alle Blöcke des Plugins in der eigenen Blockkategorie „Azure-Sync“ (`block_categories_all`).
 
 ### 1.15.0
 

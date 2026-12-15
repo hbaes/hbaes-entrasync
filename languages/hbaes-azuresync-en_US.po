@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-15T15:19:30+00:00\n"
+"PO-Revision-Date: 2026-12-15T15:27:09+00:00\n"
 "POT-Creation-Date: 2026-12-15T07:09:09+00:00\n"
 "Project-Id-Version: Azure-Sync 1.7.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-azuresync\n"
@@ -17,6 +17,7 @@ msgstr ""
 #: hbaes-azuresync.php:3
 #: src/Admin/Einstellungsseite.php:176
 #: src/Admin/Einstellungsseite.php:177
+#: src/Plugin.php:368
 msgid "Azure-Sync"
 msgstr "Azure-Sync"
 
@@ -163,6 +164,7 @@ msgid "In der App-Registrierung unter „Authentifizierung“ → Plattform „W
 msgstr "Add it in the app registration under “Authentication” → platform “Web”. Required delegated permissions: openid, profile, email."
 
 #: src/Admin/Einstellungsseite.php:376
+#: src/Anmeldeblock.php:115
 msgid "Abmelden"
 msgstr "Sign out"
 
@@ -735,6 +737,35 @@ msgstr "Unchanged"
 msgid "(Probelauf)"
 msgstr "(dry run)"
 
+#. translators: %s: Anzeigename
+#: src/Anmeldeblock.php:111
+#, php-format
+msgid "Angemeldet als %s."
+msgstr "Logged in as %s."
+
+#: src/Anmeldeblock.php:127
+#: src/Sso.php:285
+msgid "Mit Microsoft anmelden"
+msgstr "Sign in with Microsoft"
+
+#: src/Anmeldeblock.php:144
+msgid "Benutzername oder E-Mail-Adresse"
+msgstr "Username or email address"
+
+#: src/Anmeldeblock.php:150
+msgid "Passwort vergessen?"
+msgstr "Lost your password?"
+
+#: src/Anmeldeblock.php:153
+#: src/Sso.php:287
+msgid "oder"
+msgstr "or"
+
+#: src/Anmeldeblock.php:156
+#: src/Sso.php:288
+msgid "Mit Benutzername und Passwort anmelden"
+msgstr "Sign in with username and password"
+
 #: src/Einstellungen.php:231
 msgid "Erinnerung an"
 msgstr "Reminder to"
@@ -1014,18 +1045,6 @@ msgstr[1] "Azure-Sync: The client secret expires on %1$s (in %2$d days)."
 msgid "Neues Secret in Entra ID anlegen und hier eintragen"
 msgstr "Create a new secret in Entra ID and enter it here"
 
-#: src/Sso.php:285
-msgid "Mit Microsoft anmelden"
-msgstr "Sign in with Microsoft"
-
-#: src/Sso.php:287
-msgid "oder"
-msgstr "or"
-
-#: src/Sso.php:288
-msgid "Mit Benutzername und Passwort anmelden"
-msgstr "Sign in with username and password"
-
 #: src/Sso.php:571
 msgid "Die Anmeldung mit Microsoft ist abgelaufen oder ungültig. Bitte erneut versuchen."
 msgstr "The Microsoft sign-in has expired or is invalid. Please try again."
@@ -1045,6 +1064,58 @@ msgstr "There is no WordPress account for this Microsoft account."
 #: src/Sso.php:576
 msgid "Microsoft Entra ID ist gerade nicht erreichbar. Bitte später erneut versuchen."
 msgstr "Microsoft Entra ID is currently unavailable. Please try again later."
+
+#: blocks/anmeldung/index.js:31
+msgid "Anmeldung"
+msgstr "Login"
+
+#: blocks/anmeldung/index.js:33
+msgid "Benutzername und Passwort"
+msgstr "Username and password"
+
+#: blocks/anmeldung/index.js:36
+msgid "Aufklappbar unter dem Microsoft-Button"
+msgstr "Expandable below the Microsoft button"
+
+#: blocks/anmeldung/index.js:37
+msgid "Immer sichtbar"
+msgstr "Always visible"
+
+#: blocks/anmeldung/index.js:38
+msgid "Nicht anzeigen (nur Microsoft)"
+msgstr "Do not show (Microsoft only)"
+
+#: blocks/anmeldung/index.js:40
+msgid "Ist die Anmeldung mit Microsoft ausgeschaltet, zeigt der Block immer Benutzername und Passwort."
+msgstr "If sign-in with Microsoft is turned off, the block always shows username and password."
+
+#: blocks/anmeldung/index.js:45
+msgid "„Angemeldet bleiben“ anbieten"
+msgstr "Offer \"Remember me\""
+
+#: blocks/anmeldung/index.js:50
+msgid "Ziel nach der Anmeldung"
+msgstr "Destination after login"
+
+#: blocks/anmeldung/index.js:52
+msgid "aktuelle Seite"
+msgstr "current page"
+
+#: blocks/anmeldung/index.js:53
+msgid "Adresse auf dieser Website, leer = die Seite mit dem Block."
+msgstr "Address on this site, empty = the page containing the block."
+
+#: blocks/anmeldung/index.js:57
+msgid "Für Angemeldete"
+msgstr "For logged-in users"
+
+#: blocks/anmeldung/index.js:60
+msgid "Name und Link „Abmelden“ zeigen"
+msgstr "Show name and \"Log out\" link"
+
+#: blocks/anmeldung/index.js:61
+msgid "Nichts anzeigen"
+msgstr "Show nothing"
 
 #: blocks/profil/index.js:125
 msgid "Profil von"
@@ -1217,6 +1288,50 @@ msgstr "None (no button)"
 msgid "Text des Buttons"
 msgstr "Button text"
 
+#: blocks/anmeldung/block.json
+msgctxt "block title"
+msgid "Entra-Anmeldung"
+msgstr "Entra login"
+
+#: blocks/anmeldung/block.json
+msgctxt "block description"
+msgid "Anmeldung auf einer Seite: Button „Mit Microsoft anmelden“ und wahlweise Benutzername und Passwort. Angemeldete sehen ihren Namen und einen Link zum Abmelden."
+msgstr "Login on any page: \"Sign in with Microsoft\" button and optionally username and password. Logged-in users see their name and a link to log out."
+
+#: blocks/anmeldung/block.json
+#: blocks/profil/block.json
+#: blocks/profilliste/block.json
+msgctxt "block keyword"
+msgid "entra"
+msgstr "entra"
+
+#: blocks/anmeldung/block.json
+#: blocks/profil/block.json
+#: blocks/profilliste/block.json
+msgctxt "block keyword"
+msgid "azure"
+msgstr "azure"
+
+#: blocks/anmeldung/block.json
+msgctxt "block keyword"
+msgid "login"
+msgstr "login"
+
+#: blocks/anmeldung/block.json
+msgctxt "block keyword"
+msgid "anmelden"
+msgstr "sign in"
+
+#: blocks/anmeldung/block.json
+msgctxt "block keyword"
+msgid "microsoft"
+msgstr "microsoft"
+
+#: blocks/anmeldung/block.json
+msgctxt "block keyword"
+msgid "sso"
+msgstr "sso"
+
 #: blocks/profil/block.json
 msgctxt "block title"
 msgid "Entra-Profil"
@@ -1226,18 +1341,6 @@ msgstr "Entra profile"
 msgctxt "block description"
 msgid "Profil eines Benutzers aus Microsoft Entra ID. Die angezeigten Angaben wählst du als Unterblöcke."
 msgstr "Profile of a user from Microsoft Entra ID. Choose the details to show as inner blocks."
-
-#: blocks/profil/block.json
-#: blocks/profilliste/block.json
-msgctxt "block keyword"
-msgid "entra"
-msgstr "entra"
-
-#: blocks/profil/block.json
-#: blocks/profilliste/block.json
-msgctxt "block keyword"
-msgid "azure"
-msgstr "azure"
 
 #: blocks/profil/block.json
 #: blocks/profilliste/block.json

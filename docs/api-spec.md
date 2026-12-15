@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.15.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.16.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -42,7 +42,7 @@ Für das Frontend gibt es den dynamischen Block *Entra-Profil*.
 | E-Mail-Versand | `wp_mail()` über `pre_wp_mail` (nur bei `mail_aktiv`) | `true` bzw. `false` + `wp_mail_failed`, Eintrag im Mail-Protokoll |
 | Testmail | `wp-admin/admin-post.php` (POST, `action=hbaes_azuresync_testmail`) | Redirect (302) auf den Tab `mail` |
 | Ablauf des Secrets prüfen | `wp-admin/admin-post.php?action=hbaes_azuresync_secret_pruefen&_wpnonce=…` (GET) | Redirect (302) auf den Tab `konfiguration` |
-| Block | `hbaes-azuresync/profil` mit Unterblöcken `hbaes-azuresync/profilfeld`, `hbaes-azuresync/profilliste` (serverseitig gerendert) | HTML |
+| Block | `hbaes-azuresync/profil` mit Unterblöcken `hbaes-azuresync/profilfeld`, `hbaes-azuresync/profilliste`, `hbaes-azuresync/anmeldung` (serverseitig gerendert, Kategorie „Azure-Sync“) | HTML |
 | Erweiterung | Action `hbaes_azuresync_abgeschlossen`, Filter `hbaes_azuresync_verknuepfte_benutzer` | – |
 
 Alle Backend-Zugriffe erfordern die Capability `manage_options` (die REST-Route `edit_posts`).
@@ -171,7 +171,7 @@ Gibt die letzten Protokolleinträge aus (Standard: 20, `table`). Formate: `table
 
 ## Blöcke
 
-Dynamische Blöcke ohne Build-Schritt (`blocks/`, registriert über `block.json` bei `init` durch `Profilblock`). Der
+Dynamische Blöcke ohne Build-Schritt (`blocks/`, registriert über `block.json` bei `init` durch `Profilblock`, `Profilliste` und `Anmeldeblock`), alle in der Blockkategorie `hbaes-azuresync` („Azure-Sync“, `Plugin::BLOCKKATEGORIE`, Filter `block_categories_all`). Der
 Editor zeigt Platzhalter, die Ausgabe entsteht serverseitig in `render.php`. Gespeichert wird nur das Block-Markup mit
 den Attributen, nie Profildaten.
 
@@ -181,6 +181,7 @@ den Attributen, nie Profildaten.
 | `hbaes-azuresync/profilfeld` („Entra-Profilfeld“, nur innerhalb von `profil`) | `feld` (`name`, `foto`, `position`, `abteilung`, `telefon`, `mobiltelefon`, `email`, `adresse`, `manager`), `beschriftung` (bool), `groesse` (Foto 16–512 px, Standard 96), `verlinken` (Telefon als `tel:`-, E-Mail als `mailto:`-Link, Standard an), `alsListe` (mehrere Abteilungen als `<ul class="hbaes-azuresync-abteilungen">`, Standard aus) | nutzt `hbaes-azuresync/benutzerId`, `…/ausAdresse`, `postId` | `<div class="… hbaes-azuresync-feld-<feld>">`, optional mit `<span class="hbaes-azuresync-beschriftung">`. Nichts bei leerem Wert |
 
 | `hbaes-azuresync/profilliste` („Entra-Profilliste“) | `darstellung` (`tabelle`, `karten`), `spalten` (Felder wie oben), `abteilungen`, `orte` (string[]), `rolle`, `gruppe` (Rollen-Slug bzw. `azure_…`), `sortierung` (`nachname`, `name`, `abteilung`, `position`, `ort`), `anzahl` (0 = alle), `proSeite` (Einträge je Seite, 0 = keine Seiten und höchstens 1000 Einträge, höchstens 100), `suche` (bool), `auswahl` (`abteilung`, `ort`, `position`), `detailseite` (Seiten-ID), `detailText`, `sichtbarkeit`, `fotoGroesse` (16–256, Standard 48), `verlinken`, `abteilungAlsListe` (wie `alsListe`) | – | `<div class="wp-block-hbaes-azuresync-profilliste hbaes-azuresync-profilliste-<darstellung>" data-liste="<n>" data-praefix="liste<n>_">` mit Formular `.hbaes-azuresync-profilliste-filter` (GET), Anzahl `.hbaes-azuresync-profilliste-anzahl` (`role="status"`), Ergebnis `.hbaes-azuresync-profilliste-ergebnis` mit `<table>` bzw. `<ul>` und Einträgen `.hbaes-azuresync-profilliste-eintrag` bzw. Hinweis „Keine Einträge gefunden.“ und Seitenlinks `.hbaes-azuresync-profilliste-seiten` |
+| `hbaes-azuresync/anmeldung` („Entra-Anmeldung“) | `passwort` (`aufklappbar`, `immer`, `nie`; ohne SSO immer `immer`), `merken` (bool, „Angemeldet bleiben“, Standard an), `ziel` (Adresse auf der eigenen Site nach `wp_validate_redirect()`, leer = aktuelle Seite), `angemeldet` (`abmelden`, `nichts`) | – | Besucher: `<div class="wp-block-hbaes-azuresync-anmeldung">` mit `a.hbaes-azuresync-sso-button` (SSO-Start mit `redirect_to`, nur bei aktivem SSO), Trenner `.hbaes-azuresync-sso-trenner` und `wp_login_form()` (IDs je Block nummeriert, `hbaes-azuresync-anmeldung-<n>`) samt „Passwort vergessen?“, bei `aufklappbar` in `<details class="hbaes-azuresync-anmeldung-passwort">`. Angemeldet: „Angemeldet als …“ mit `wp_logout_url()` bzw. nichts. Vorschau im Editor (REST, `context=edit`): Ansicht für Besucher |
 
 **Benutzer aus der Adresse:** Mit `ausAdresse` zeigt der Profilblock den Benutzer aus `?profil=<ID>` (Parameter
 `Profilblock::PARAMETER`). Ist er unbekannt, nicht verknüpft oder deaktiviert, gibt der Block nichts aus. Ohne Parameter
@@ -262,6 +263,7 @@ Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung
 | `logout_redirect` | 100 | Nach der Abmeldung zum Logout von Microsoft (nur bei SSO-Sitzung und `sso_abmelden`) |
 | `login_form_azuresync_abmelden` | 10 | Front-Channel-Logout von Microsoft (nur bei `sso_abmelden`) |
 | `rest_api_init` | 10 | REST-Routen `hbaes-azuresync/v1/profil` und `…/filterwerte` |
+| `block_categories_all` | 10 | Blockkategorie „Azure-Sync“ (`Plugin::blockkategorie()`) |
 | `manage_users_columns`, `manage_users_custom_column` | 10 | Spalte *Entra ID* in der Benutzerliste |
 | `init` | 10 | Textdomain `hbaes-azuresync` aus `languages/` laden |
 | `add_option_hbaes_azuresync_einstellungen`, `update_option_hbaes_azuresync_einstellungen` | 10 | Cron neu planen |
@@ -373,6 +375,7 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `->secretablauf->erinnern()` / `->empfaenger( int $tage )` | `string[]` | Erinnerungsmail senden (höchstens eine je Tag, Option `hbaes_azuresync_secret_erinnert`), Empfänger zurück, leer wenn nichts zu tun war oder der Versand scheiterte / Empfänger zu einer Restlaufzeit |
 | `->secretablauf->stand( bool $abrufen = true )` / `->aktualisieren()` / `->zuruecksetzen()` | `?array` / `array` / `void` | Gespeicherte Secrets (`secrets`, `fehler`, `zeit`), neu abfragen bzw. verwerfen |
 | `->graph->secrets_abrufen()` | `array[]` | Secrets der eigenen App-Registrierung (`name`, `hinweis`, `start`, `ende`), nach Ablauf sortiert. Wirft `GraphFehler` |
+| `Anmeldeblock::html( array $attribute )` / `::attribute( array $a )` / `::ziel( string $ziel )` / `::nummer_zuruecksetzen()` | `string` / `array` / `string` / `void` | Ausgabe des Blocks *Entra-Anmeldung*, bereinigte Attribute, Ziel nach der Anmeldung (eigene Site, sonst aktuelle Seite), Nummerierung zurücksetzen (Tests) |
 | `Sso::passwort_zuklappen( string $aktion )` | `bool` | Ob Benutzername und Passwort auf `wp-login.php` zugeklappt starten |
 | `Loginseite::logo_url()` / `::hintergrundbild_url( int $bild )` / `->loginseite->css()` / `Loginseite::dunkel( string $farbe )` | `string` / `string` / `string` / `bool` | Logo (Website-Logo, sonst -Icon, sonst leer), Hintergrundbild (volle Größe, leer ohne gültiges Bild), CSS der Anmeldeseite, ob weißer Text auf der Farbe besser lesbar ist |
 | `Sso::ziel( string $ziel, ?WP_User $benutzer )` | `string` | Ziel nach der SSO-Anmeldung, nie leer (Backend, Profil bzw. Startseite wie `wp-login.php`) |
