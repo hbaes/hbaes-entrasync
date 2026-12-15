@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.18.0, Schema-Version 4. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 1.19.0, Schema-Version 5. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -73,6 +73,8 @@ PSR-4 unter `src/`, Namespace `Hbaes\AzureSync\`. Eigener Autoloader in `src/aut
 | `Mailversand` | E-Mail-Versand über Graph: setzt bei `pre_wp_mail` die globale PHPMailer-Instanz auf `GraphMailer`, baut die Graph-Nachricht, wählt `sendMail` oder Upload-Session, schreibt jede Mail ins Mail-Protokoll, Testmail |
 | `MailProtokoll` | Tabelle `hbaes_azuresync_mail_protokoll`: Einträge schreiben, lesen und aufräumen |
 | `GraphMailer` | Unterklasse von `WP_PHPMailer` (ab WordPress 6.8). `postSend()` ruft `Mailversand::senden()` statt `mail()`/SMTP |
+| `Tresor` | Verschlüsselung gespeicherter Daten mit AES-256-GCM (OpenSSL), vorher komprimiert. Schlüssel aus `HBAES_AZURESYNC_SCHLUESSEL`, sonst aus den Salts (`wp_salt( 'auth' )`, `wp_salt( 'secure_auth' )`) abgeleitet. Format `v1:` + Base64 (IV, Tag, Chiffre) |
+| `Admin\NichtZugestellt` | Tab *Nicht zugestellt*: Liste, Popup (`<dialog>`) mit der Ansicht (`admin-post.php`, iframe), Erneut senden, Verwerfen |
 | `Admin\Einstellungsseite` | *Einstellungen → Azure-Sync* mit den Tabs Konfiguration, Synchronisierung (Formular über die Settings API, Buttons), E-Mail (Versand, Testmail), Protokoll und Mail-Protokoll. Wird nur bei `is_admin()` geladen |
 
 ## Ablauf eines Abgleichs
@@ -352,6 +354,17 @@ Applications als Exchange-Rolle nur für das Absenderpostfach (nicht in Entra ID
    `fehler`, Verfahren `sendMail` oder `upload`, Empfänger, Betreff, Zahl und Größe der Anhänge, Dauer, Fehlertext), nie
    den Inhalt. Fehler vor dem Versand (z. B. ungültige Adresse) kommen über `wp_mail_failed` dazu („Vor dem Versand: …“),
    wenn der Versand über Graph aktiv ist. Die Testmail hat den Auslöser `test`, sonst `wp_mail`.
+9. **Nicht zugestellt:** Scheitert `senden()`, speichert `Mailversand::ablage_packen()` die Mail im selben Eintrag (Spalte
+   `inhalt`, verschlüsselt mit `Tresor`): die Graph-Nachricht ohne Anhänge, die Anhänge (zusammen bis 5 MB,
+   `MAX_ABLAGE_BYTES`, sonst nur ihre Namen, dann nicht erneut sendbar) und `saveToSentItems`. Fehler vor dem Versand
+   (`wp_mail_failed`) werden nicht gespeichert. Der Tab *Nicht zugestellt* listet die Einträge mit Inhalt. Die Ansicht
+   (`admin-post.php?action=hbaes_azuresync_mail_ansehen`, Nonce, `manage_options`) ist ein eigenes Dokument im iframe
+   des Popups mit strenger Content-Security-Policy, der HTML-Inhalt steht darin in einem iframe mit `sandbox=""`
+   (keine Skripte, keine Formulare), eingebettete Bilder werden zu `data:`-URLs, externe Bilder nicht geladen.
+   `erneut_senden()` schickt die gespeicherte Nachricht vom aktuellen Postfach (`sendMail` bzw. Upload-Session), schreibt
+   einen Eintrag mit Auslöser `erneut` und löscht bei Erfolg den Inhalt (Vermerk in der Meldung des alten Eintrags).
+   `verwerfen()` löscht nur den Inhalt. Der tägliche Aufräum-Cron löscht Inhalte älter als 30 Tage
+   (`MailProtokoll::ABLAGE_TAGE`), die Einträge bleiben 3 Monate.
 
 `Mail.Send` als Anwendungsberechtigung erlaubt das Senden als jedes Postfach des Mandanten. Einschränken lässt sich das
 nur in Exchange Online (RBAC for Applications bzw. Application Access Policy), nicht im Plugin.
@@ -387,6 +400,7 @@ sie sind Daten und keine Oberfläche.
 | Mail-Versand als beliebiges Postfach | Absender ist immer das eingestellte Postfach, fremde From-Adressen werden nur Reply-To. `Mail.Send` zusätzlich in Exchange Online auf das Postfach beschränken |
 | Mails gehen still verloren | Graph-Fehler machen `wp_mail()` zu `false` (`wp_mail_failed`), jede Mail steht im Mail-Protokoll (Empfänger, Betreff, kein Inhalt) |
 | Halbe Mails bei großen Anhängen | Der Entwurf wird erst nach allen Anhängen gesendet und bei jedem Fehler gelöscht |
+| Gespeicherte Mailinhalte in der Datenbank | Nur nicht zugestellte Mails, höchstens 30 Tage, verschlüsselt (AES-256-GCM, Schlüssel nicht in der Datenbank). Ansicht nur mit `manage_options` und Nonce, Inhalt ohne Skripte, Formulare und externe Bilder |
 | Gefälschtes ID-Token | Signatur RS256 mit dem Schlüssel des Mandanten (JWKS), andere Algorithmen und unbekannte Schlüssel werden abgelehnt |
 | Fremde beenden Sitzungen per Front-Channel-Logout | Nur mit der geheimen `sid` aus dem ID-Token, nur Sitzungen mit genau dieser `sid`, `iss` nur von `login.microsoftonline.com` |
 | Lange Drosselung blockiert Cron oder Backend | Abbruch bei Retry-After über 30 s bzw. mehr als 60 s Wartezeit je Vorgang, Nachlauf per WP-Cron |
@@ -455,7 +469,7 @@ Ein Eintrag je Mail über Graph (ab Version 1.6.0, Klasse `MailProtokoll`).
 |---|---|---|
 | `id` | `INT NOT NULL AUTO_INCREMENT` | Primärschlüssel |
 | `zeitpunkt` | `DATETIME NOT NULL` | Ende des Versands (UTC) |
-| `ausloeser` | `VARCHAR(20) NOT NULL DEFAULT ''` | `wp_mail`, `test` (Testmail) oder `bericht` (Zusammenfassung) |
+| `ausloeser` | `VARCHAR(20) NOT NULL DEFAULT ''` | `wp_mail`, `test` (Testmail), `bericht` (Zusammenfassung) oder `erneut` (erneut gesendete Mail) |
 | `status` | `VARCHAR(20) NOT NULL DEFAULT ''` | `gesendet`, `fehler` |
 | `verfahren` | `VARCHAR(20) NOT NULL DEFAULT ''` | `sendMail`, `upload` (Entwurf mit Upload-Session) bzw. leer bei Fehlern vor dem Versand |
 | `absender` | `VARCHAR(190) NOT NULL DEFAULT ''` | Absenderpostfach |
@@ -465,6 +479,7 @@ Ein Eintrag je Mail über Graph (ab Version 1.6.0, Klasse `MailProtokoll`).
 | `groesse` | `INT NOT NULL DEFAULT 0` | Größe aller Anhänge in Bytes |
 | `dauer_ms` | `INT NOT NULL DEFAULT 0` | Dauer des Versands in Millisekunden |
 | `meldung` | `TEXT NULL` | Fehlertext bzw. Hinweis, nie der Inhalt |
+| `inhalt` | `LONGTEXT NULL` | Nur bei nicht zugestellten Mails: Nachricht und Anhänge als JSON, komprimiert und verschlüsselt (`Tresor`). Nach 30 Tagen, nach erneutem Senden oder Verwerfen `NULL` |
 
 Indizes: `PRIMARY KEY (id)`, `KEY zeitpunkt (zeitpunkt)`. Aufbewahrung wie beim Abgleichsprotokoll (3 Monate, derselbe
 tägliche Cron).
@@ -525,6 +540,7 @@ tägliche Cron).
 | 2 | Spalte `geloescht` (Version 1.2.0) |
 | 3 | Spalte `unveraendert` (Version 1.4.0) |
 | 4 | Tabelle `hbaes_azuresync_mail_protokoll` (Version 1.6.0) |
+| 5 | Spalte `inhalt` im Mail-Protokoll (Version 1.19.0) |
 
 Bei jeder Schemaänderung muss `Protokoll::SCHEMA_VERSION` erhöht werden. Bei `plugins_loaded` wird sie mit der Option
 `hbaes_azuresync_schema_version` verglichen und `dbDelta()` nachgezogen, weil der Aktivierungs-Hook bei Updates nicht läuft.

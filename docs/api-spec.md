@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.18.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.19.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -41,6 +41,8 @@ Für das Frontend gibt es den dynamischen Block *Entra-Profil*.
 | Detailseite | Seite mit Block *Entra-Profil* (`ausAdresse`) und `?profil=<Benutzer-ID>` | HTML |
 | E-Mail-Versand | `wp_mail()` über `pre_wp_mail` (nur bei `mail_aktiv`) | `true` bzw. `false` + `wp_mail_failed`, Eintrag im Mail-Protokoll |
 | Testmail | `wp-admin/admin-post.php` (POST, `action=hbaes_azuresync_testmail`) | Redirect (302) auf den Tab `mail` |
+| Nicht zugestellte Mail ansehen | `wp-admin/admin-post.php?action=hbaes_azuresync_mail_ansehen&id=<id>&_wpnonce=…` (GET, im iframe des Popups) | HTML-Dokument (CSP, Inhalt im sandbox-iframe) |
+| Erneut senden / Verwerfen | `wp-admin/admin-post.php` (POST, `action=hbaes_azuresync_mail_erneut` bzw. `…_mail_verwerfen`, `id`) | Redirect (302) auf den Tab `nichtzugestellt` |
 | Ablauf des Secrets prüfen | `wp-admin/admin-post.php?action=hbaes_azuresync_secret_pruefen&_wpnonce=…` (GET) | Redirect (302) auf den Tab `konfiguration` |
 | Block | `hbaes-azuresync/profil` mit Unterblöcken `hbaes-azuresync/profilfeld`, `hbaes-azuresync/profilliste`, `hbaes-azuresync/anmeldung` (serverseitig gerendert, Kategorie „Azure-Sync“) | HTML |
 | Erweiterung | Action `hbaes_azuresync_abgeschlossen`, Filter `hbaes_azuresync_verknuepfte_benutzer` | – |
@@ -49,7 +51,7 @@ Alle Backend-Zugriffe erfordern die Capability `manage_options` (die REST-Route 
 
 ## Seite im Backend
 
-**Einstellungen → Azure-Sync** (`options-general.php?page=hbaes-azuresync&tab=<tab>`) mit fünf Tabs:
+**Einstellungen → Azure-Sync** (`options-general.php?page=hbaes-azuresync&tab=<tab>`) mit sechs Tabs:
 
 | Tab | Inhalt |
 |---|---|
@@ -57,7 +59,8 @@ Alle Backend-Zugriffe erfordern die Capability `manage_options` (die REST-Route 
 | `synchronisierung` | Buttons „Jetzt synchronisieren“ und „Probelauf“ (deaktiviert bei unvollständigen Zugangsdaten), Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall, Optionen, Löschfrist, Rollenzuordnung (Tabelle), Gruppen als Rollen mit Gruppen-White-/Blacklist |
 | `mail` | Versand über Graph an/aus, Absenderpostfach, Gesendete Elemente, Immer CC, Immer BCC, Zusammenfassung per E-Mail (Intervall, Uhrzeit, Empfänger, nächster Termin), Button „Testmail senden“ (deaktiviert, solange `Mailversand::aktiv()` falsch ist) |
 | `protokoll` | Die letzten 50 Protokolleinträge und der nächste Aufräumtermin |
-| `mailprotokoll` | Die letzten 50 Mails: Zeitpunkt, Status (Testmail markiert), Empfänger, Betreff, Anhänge mit Größe, Verfahren, Dauer, Meldung |
+| `mailprotokoll` | Die letzten 50 Mails: Zeitpunkt, Status (Testmail und erneut gesendete markiert, Link zu gespeicherten), Empfänger, Betreff, Anhänge mit Größe, Verfahren, Dauer, Meldung |
+| `nichtzugestellt` | „Nicht zugestellt (n)“: gespeicherte, nicht zugestellte Mails (Zeitpunkt, Empfänger, Betreff, Anhänge, Fehler) mit *Ansehen* (Popup), *Erneut senden* (deaktiviert, solange `Mailversand::aktiv()` falsch ist) und *Verwerfen* (mit Rückfrage) |
 
 Jeder Tab ist ein eigenes Formular für dieselbe Option. Das versteckte Feld `_tab` sorgt dafür, dass
 `Einstellungen::bereinigen()` nur die Felder dieses Tabs übernimmt (`Einstellungen::TABS`), alle anderen bleiben
@@ -100,6 +103,19 @@ Redirect auf die Einstellungsseite.
 
 GET mit `_wpnonce` (Link „Jetzt prüfen“ auf dem Tab *Konfiguration*). Rechteprüfung (`manage_options`, sonst 403),
 `check_admin_referer()`, dann `SecretAblauf::aktualisieren()` und Redirect auf den Tab `konfiguration`.
+
+### `hbaes_azuresync_mail_ansehen`, `hbaes_azuresync_mail_erneut`, `hbaes_azuresync_mail_verwerfen`
+
+| Parameter | Pflicht | Bedeutung |
+|---|---|---|
+| `action` | ja | Aktion (ansehen per GET, die anderen per POST) |
+| `_wpnonce` | ja | Nonce zur jeweiligen Aktion |
+| `id` | ja | ID im Mail-Protokoll |
+
+Rechteprüfung (`manage_options`, sonst 403), `check_admin_referer()`. *Ansehen* gibt ein eigenständiges HTML-Dokument aus
+(`NichtZugestellt::html()`, Header `Content-Security-Policy` ohne Skripte und externe Quellen, `X-Frame-Options:
+SAMEORIGIN`). *Erneut senden* ruft `Mailversand::erneut_senden()`, *Verwerfen* `Mailversand::verwerfen()`, danach
+Redirect auf den Tab `nichtzugestellt` mit einem Hinweis (Transient `hbaes_azuresync_ablage_<user_id>`, 60 s).
 
 ### `hbaes_azuresync_testmail`
 
@@ -339,6 +355,7 @@ Weitere Optionen und Transients: siehe [architecture.md](architecture.md#optione
 | Konstante | Ort | Bedeutung |
 |---|---|---|
 | `HBAES_AZURESYNC_CLIENT_SECRET` | `wp-config.php` | Client-Secret. Hat Vorrang vor der Option (empfohlen) |
+| `HBAES_AZURESYNC_SCHLUESSEL` | `wp-config.php` | Optional: Schlüssel (beliebiger langer Text) für gespeicherte, nicht zugestellte Mails. Ohne ihn wird er aus den Salts abgeleitet. Wird er geändert, sind gespeicherte Inhalte nicht mehr lesbar |
 | `HBAES_AZURESYNC_VERSION` | Plugin | Plugin-Version |
 | `HBAES_AZURESYNC_FILE`, `HBAES_AZURESYNC_DIR` | Plugin | Pfad der Hauptdatei bzw. des Plugin-Ordners |
 
@@ -445,7 +462,12 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `->mailversand->testmail( string $an )` | `true\|string` | Testmail über `wp_mail()`, sonst die Fehlermeldung |
 | `->mailversand->nachricht( PHPMailer $mailer, string $postfach, bool $mit_anhaengen = true )` | `array` | Graph-Ressource `message` aus einer befüllten PHPMailer-Instanz. Wirft `RuntimeException` bei Anhängen über 3 MB (nur mit `$mit_anhaengen`) |
 | `->graph->mail_mit_upload_senden( string $postfach, array $nachricht, array $anhaenge )` | `void` | Entwurf, Anhänge (direkt bzw. Upload-Session), senden, bei Fehler Entwurf löschen. `$anhaenge`: `name`, `typ`, `daten`, `inline`, `cid`. Wirft `GraphFehler` |
-| `->mailprotokoll->schreiben( array $eintrag )` / `->letzte( int $anzahl = 50 )` | `int` / `object[]` | Mail-Protokoll schreiben bzw. lesen (neueste zuerst) |
+| `->mailprotokoll->schreiben( array $eintrag )` / `->letzte( int $anzahl = 50 )` | `int` / `object[]` | Mail-Protokoll schreiben bzw. lesen (neueste zuerst, ohne Inhalt, Feld `gespeichert`) |
+| `->mailprotokoll->nicht_zugestellt( int $anzahl = 100 )` / `->anzahl_nicht_zugestellt()` / `->ablage( int $id )` / `->ablage_loeschen( int $id, string $zusatz = '' )` | `object[]` / `int` / `?object` / `bool` | Einträge mit gespeichertem Inhalt, ihre Zahl, ein Eintrag samt verschlüsseltem Inhalt, Inhalt löschen (Zusatz an die Meldung) |
+| `->mailversand->ablage( int $id )` | `?array` | Entschlüsselter Inhalt: `nachricht` (Graph-Ressource ohne Anhänge), `anhaenge` (`name`, `typ`, `inline`, `cid`, `groesse`, `daten` Base64), `anhaenge_fehlen`, `anhaenge_namen`, `speichern`. `null`, wenn nicht vorhanden oder nicht lesbar |
+| `->mailversand->erneut_senden( int $id )` / `->verwerfen( int $id )` | `true\|string` / `bool` | Gespeicherte Mail vom aktuellen Postfach erneut senden (Fehlermeldung zurück) bzw. Inhalt verwerfen |
+| `Tresor::verschluesseln( string $text )` / `::entschluesseln( string $gespeichert )` / `::verfuegbar()` / `::eigener_schluessel()` | `string` / `?string` / `bool` / `bool` | AES-256-GCM mit Schlüssel aus `HBAES_AZURESYNC_SCHLUESSEL` bzw. den Salts. Leer bzw. `null` bei Fehlern |
+| `NichtZugestellt::html( ?array $daten, ?object $zeile )` | `string` | Ansicht einer nicht zugestellten Mail als HTML-Dokument |
 | `->graph->wartezeit_zuruecksetzen()` | `void` | Wartezeit-Budget für einen neuen Vorgang zurücksetzen |
 | `GraphFehler::wiederholen_nach()` | `int` | Sekunden bis zu einem neuen Versuch (nur bei Abbruch wegen Drosselung, sonst 0) |
 | `Synchronisierung::nachlauf_planen( int $sekunden, bool $nur_gruppen = false )` | `int` | Nachlauf planen (mindestens 60 s, nur einer zugleich, mit `$nur_gruppen` den Gruppen-Nachlauf, ein geplanter vollständiger deckt ihn ab), Zeitpunkt zurück |

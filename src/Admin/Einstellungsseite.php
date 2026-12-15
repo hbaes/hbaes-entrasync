@@ -43,15 +43,22 @@ final class Einstellungsseite {
 	public const TRANSIENT_GRUPPEN = 'hbaes_azuresync_gruppenliste';
 
 	/**
+	 * Tab „Nicht zugestellt“.
+	 *
+	 * @var NichtZugestellt
+	 */
+	private readonly NichtZugestellt $nichtzugestellt;
+
+	/**
 	 * Konstruktor.
 	 *
 	 * @param Einstellungen    $einstellungen    Einstellungen.
 	 * @param Synchronisierung $synchronisierung Synchronisierung.
 	 * @param Protokoll        $protokoll        Protokoll.
-	 * @param Mailversand      $mailversand      E-Mail-Versand über Graph.
-	 * @param GraphClient      $graph            Graph-Client (Gruppenliste für die Rollenzuordnung).
+	 * @param Mailversand      $mailversand      Mailversand.
+	 * @param GraphClient      $graph            Graph-Client.
 	 * @param MailProtokoll    $mailprotokoll    Mail-Protokoll.
-	 * @param SecretAblauf     $secretablauf     Ablauf des Client-Secrets.
+	 * @param SecretAblauf     $secretablauf     Ablauf des Secrets.
 	 */
 	public function __construct(
 		private readonly Einstellungen $einstellungen,
@@ -62,6 +69,7 @@ final class Einstellungsseite {
 		private readonly MailProtokoll $mailprotokoll,
 		private readonly SecretAblauf $secretablauf
 	) {
+		$this->nichtzugestellt = new NichtZugestellt( $mailversand, $mailprotokoll );
 	}
 
 	/**
@@ -76,6 +84,7 @@ final class Einstellungsseite {
 		add_action( 'admin_post_' . self::AKTION_TESTMAIL, array( $this, 'testmail' ) );
 		add_action( 'admin_post_' . self::AKTION_SECRET, array( $this, 'secret_pruefen' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'skripte' ) );
+		$this->nichtzugestellt->registrieren();
 	}
 
 	/**
@@ -235,6 +244,7 @@ final class Einstellungsseite {
 			'mail'             => __( 'E-Mail', 'hbaes-azuresync' ),
 			'protokoll'        => __( 'Protokoll', 'hbaes-azuresync' ),
 			'mailprotokoll'    => __( 'Mail-Protokoll', 'hbaes-azuresync' ),
+			'nichtzugestellt'  => $this->nichtzugestellt->tab_titel(),
 		);
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nur Anzeige.
 		$tab = sanitize_key( wp_unslash( $_GET['tab'] ?? '' ) );
@@ -259,6 +269,7 @@ final class Einstellungsseite {
 				'synchronisierung' => $this->tab_synchronisierung(),
 				'mail'             => $this->tab_mail(),
 				'mailprotokoll'    => $this->tab_mailprotokoll(),
+				'nichtzugestellt'  => $this->nichtzugestellt->tab(),
 				default            => $this->tab_protokoll(),
 			};
 		?>
@@ -272,7 +283,7 @@ final class Einstellungsseite {
 	 * @param string $tab Tab-Schlüssel.
 	 * @return string
 	 */
-	private static function url( string $tab ): string {
+	public static function url( string $tab ): string {
 		return add_query_arg(
 			array(
 				'page' => self::SEITE,
@@ -1007,7 +1018,7 @@ final class Einstellungsseite {
 		echo '<p>' . esc_html(
 			sprintf(
 				/* translators: %d: Anzahl Monate */
-				__( 'Jede über Microsoft Graph gesendete oder gescheiterte Mail, ohne Inhalt. Einträge werden nach %d Monaten automatisch gelöscht.', 'hbaes-azuresync' ),
+				__( 'Jede über Microsoft Graph gesendete oder gescheiterte Mail, ohne Inhalt (nur nicht zugestellte Mails bleiben 30 Tage verschlüsselt gespeichert, Tab „Nicht zugestellt“). Einträge werden nach %d Monaten automatisch gelöscht.', 'hbaes-azuresync' ),
 				Protokoll::AUFBEWAHRUNG_MONATE
 			)
 		) . '</p>';
@@ -1034,7 +1045,11 @@ final class Einstellungsseite {
 				<?php foreach ( $zeilen as $zeile ) : ?>
 					<tr>
 						<td><?php echo esc_html( get_date_from_gmt( $zeile->zeitpunkt, 'd.m.Y H:i:s' ) ); ?></td>
-						<td><?php echo esc_html( $zeile->status . ( 'test' === $zeile->ausloeser ? ' ' . __( '(Testmail)', 'hbaes-azuresync' ) : '' ) ); ?></td>
+						<td><?php echo esc_html( $zeile->status . ( 'test' === $zeile->ausloeser ? ' ' . __( '(Testmail)', 'hbaes-azuresync' ) : '' ) . ( Mailversand::AUSLOESER_ERNEUT === $zeile->ausloeser ? ' ' . __( '(erneut gesendet)', 'hbaes-azuresync' ) : '' ) ); ?>
+							<?php if ( ! empty( $zeile->gespeichert ) ) : ?>
+								<br><a href="<?php echo esc_url( self::url( 'nichtzugestellt' ) ); ?>"><?php esc_html_e( 'Ansehen / erneut senden', 'hbaes-azuresync' ); ?></a>
+							<?php endif; ?>
+						</td>
 						<td><?php echo esc_html( (string) $zeile->empfaenger ); ?></td>
 						<td><?php echo esc_html( (string) $zeile->betreff ); ?></td>
 						<td><?php echo (int) $zeile->anhaenge ? esc_html( (int) $zeile->anhaenge . ' (' . size_format( (int) $zeile->groesse ) . ')' ) : '0'; ?></td>

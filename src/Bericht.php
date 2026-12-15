@@ -199,7 +199,7 @@ final class Bericht {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$mails = (array) $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT * FROM %i WHERE zeitpunkt >= %s AND zeitpunkt < %s AND ausloeser <> %s ORDER BY id',
+				'SELECT id, zeitpunkt, ausloeser, status, empfaenger, betreff, meldung FROM %i WHERE zeitpunkt >= %s AND zeitpunkt < %s AND ausloeser <> %s ORDER BY id',
 				MailProtokoll::tabelle(),
 				$v,
 				$b,

@@ -6,7 +6,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.18.0 |
+| Version | 1.19.0 |
 | Schema-Version | 4 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
@@ -96,6 +96,11 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   Kopie (*Immer CC*) bzw. Blindkopie (*Immer BCC*). Scheitert der Versand, gibt es keinen Rückfall auf
   den Server. Jede Mail steht im eigenen *Mail-Protokoll* (Empfänger, Betreff, Anhänge, Verfahren, Dauer, Fehler, nie
   der Inhalt). Mit Button *Testmail senden*.
+- **Nicht zugestellte Mails:** Scheitert der Versand über Graph, bleibt die Mail samt Inhalt und Anhängen (zusammen bis
+  5 MB) 30 Tage verschlüsselt gespeichert (AES-256-GCM). Der Tab *Nicht zugestellt* zeigt sie in einer Liste, *Ansehen*
+  öffnet sie in einem Popup im Stil eines Mailprogramms (Betreff, Absender, Empfänger, Fehler, Anhänge, Inhalt ohne
+  Skripte und externe Bilder). *Erneut senden* schickt sie vom aktuellen Absenderpostfach, *Verwerfen* löscht den
+  Inhalt. Der Eintrag im Mail-Protokoll bleibt.
 - **Zusammenfassung per E-Mail:** Täglich oder wöchentlich (montags) zur gewählten Uhrzeit: Abgleiche (Läufe, Zähler,
   Fehler), angelegte, deaktivierte, reaktivierte und gelöschte Benutzer, gesendete und gescheiterte Mails und der
   Ablauf des Client-Secrets. Gesendet wird nur, wenn im Zeitraum etwas passiert ist. Empfänger einstellbar (leer =
@@ -164,6 +169,13 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
    define( 'HBAES_AZURESYNC_CLIENT_SECRET', '…' );
    ```
 
+   Optional ein eigener Schlüssel für gespeicherte, nicht zugestellte Mails (sonst aus den Salts abgeleitet; ändern sich
+   Schlüssel bzw. Salts, sind gespeicherte Inhalte nicht mehr lesbar):
+
+   ```php
+   define( 'HBAES_AZURESYNC_SCHLUESSEL', '…langer Zufallstext…' );
+   ```
+
 5. **Einstellungen → Azure-Sync** öffnen:
    - Tab *Konfiguration*: Mandanten-ID, Client-ID und das Secret, falls es nicht in `wp-config.php` steht.
    - Tab *Synchronisierung*: optional Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall, Optionen,
@@ -219,9 +231,10 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
 
 ## Bedienung
 
-**Backend:** *Einstellungen → Azure-Sync* hat fünf Tabs: *Konfiguration* (Zugangsdaten, SSO, Abmeldung, Anmeldeseite),
+**Backend:** *Einstellungen → Azure-Sync* hat sechs Tabs: *Konfiguration* (Zugangsdaten, SSO, Abmeldung, Anmeldeseite),
 *Synchronisierung* (Einstellungen, Listen, Buttons *Jetzt synchronisieren* und *Probelauf*), *E-Mail* (Versand über
-Graph, Testmail), *Protokoll* (die letzten 50 Abgleiche) und *Mail-Protokoll* (die letzten 50 Mails). Zugriff haben nur Benutzer mit `manage_options`.
+Graph, Testmail, Zusammenfassung), *Protokoll* (die letzten 50 Abgleiche), *Mail-Protokoll* (die letzten 50 Mails) und
+*Nicht zugestellt* (gespeicherte, nicht zugestellte Mails: ansehen, erneut senden, verwerfen). Zugriff haben nur Benutzer mit `manage_options`.
 
 **Block:** Im Editor *Entra-Profil* einfügen (Suche „Entra“ oder „Profil“). In der Seitenleiste wählt man den
 Benutzer, leer bedeutet „Autor des Beitrags“ (auch in Vorlagen wie *Einzelner Beitrag*). Vorbelegt sind Foto, Name,
@@ -327,6 +340,13 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.19.0
+
+- Nicht zugestellte Mails: Inhalt und Anhänge (bis 5 MB) 30 Tage verschlüsselt gespeichert (AES-256-GCM, Schlüssel aus
+  `HBAES_AZURESYNC_SCHLUESSEL` oder den Salts, neue Klasse `Tresor`). Neuer Tab *Nicht zugestellt* mit Ansicht im Popup,
+  *Erneut senden* (Auslöser `erneut` im Mail-Protokoll) und *Verwerfen*. Spalte `inhalt` im Mail-Protokoll
+  (Schema-Version 5), Aufräumen im täglichen Cron.
 
 ### 1.18.0
 

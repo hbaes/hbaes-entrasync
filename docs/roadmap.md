@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.18.0.
+Stand: Version 1.19.0.
 
 ## Erledigt
 
@@ -204,13 +204,19 @@ Stand: Version 1.18.0.
 - [x] Nur bei Ereignissen, Empfänger einstellbar, WP-CLI `azuresync bericht` (Vorschau, `--senden`)
 - [x] Tests (`test_bericht.php`)
 
+### 1.19.0 – Nicht zugestellte Mails
+
+- [x] Nicht zugestellte Mails 30 Tage verschlüsselt gespeichert (Inhalt und Anhänge bis 5 MB, AES-256-GCM)
+- [x] Tab *Nicht zugestellt* mit Ansicht im Popup (Layout wie ein Lesebereich), erneut senden per Klick, verwerfen
+- [x] Tests (`test_ablage.php`), im Browser (Edge headless) geprüft: Liste, Popup, Schließen, Verwerfen, Nonce
+
 ## Offen
 
+- [ ] E-Mail zusammenfassung option: nur bei Fehler senden
 - [ ] Modernisiere das Aussehen der Konfiguration.
 - [ ] Füge einen "ÜBer" Abschnitt in die Konfiguration mit ein. Beschreibe den Autor, das Plugin und die Funktionen.
 - [ ] Auto-Retry im Mailversand. Solle die Graph API temporäre Fehler liefern, wiederhole den Versand bis zu 5 (Konfigurierbar) mal im Abstand von 1 bis 60 minuten (Konfigurierbar). Frei konfigurierbarer SMTP Fallback wen ndie Graph API nicht senden kann.
 stored login, zugangsdaten encrypted gespeichert.
-- [ ] Nicht sendbare E-Mail in einem eignen Reiter anzeigen und manuellen versand ermöglichen (click). Auch Review der E-Mail. Dazu die E-Mail in einem PopUp Fenster, Layout ähnlich Outlook, anzeigen. Vergleiche funktion in graphmailer.com
 
 
 ### Inbetriebnahme 1.6.0

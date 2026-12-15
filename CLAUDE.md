@@ -121,7 +121,11 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
 - Mailversand (`Mailversand`, `GraphMailer`): `pre_wp_mail` tauscht nur die globale `$phpmailer` aus und gibt den Wert
   unverändert zurück, damit `wp_mail()` und `phpmailer_init` normal laufen. Absender ist immer `mail_absender`, eine
   fremde From-Adresse wird nur Reply-To. Jede Mail (gesendet oder Fehler) kommt ins Mail-Protokoll (`MailProtokoll`,
-  eigene Tabelle) **ohne Mailinhalt**, nie ins Abgleichsprotokoll. Fehler führen zu `false`, nie zum Rückfall auf
+  eigene Tabelle) **ohne Mailinhalt**, nie ins Abgleichsprotokoll. Einzige Ausnahme: Scheitert `senden()`, landet die
+  Mail in der Spalte `inhalt`, nur über `Tresor` verschlüsselt (nie Klartext), höchstens 30 Tage
+  (`MailProtokoll::ABLAGE_TAGE`, Aufräum-Cron), nach erneutem Senden oder Verwerfen wieder `NULL`. Listen lesen nie
+  `inhalt` (`letzte()`, `nicht_zugestellt()`, `Bericht` mit fester Spaltenliste). Die Ansicht (`Admin\NichtZugestellt`)
+  zeigt HTML nur im iframe mit `sandbox=""` unter strenger CSP. Fehler führen zu `false`, nie zum Rückfall auf
   `mail()`. Über 3 MB Anhänge: Entwurf + Upload-Session (`mail_mit_upload_senden()`), bei Fehlern den Entwurf löschen.
   Tests: `sendMail` und gesendete Entwürfe landen im Mock in `$GLOBALS['az_mails']`, Entwürfe und Uploads in
   `az_entwuerfe`/`az_uploads`. Ohne aktiven `GraphMailer` blockiert `test_mail.php` jeden Versand, es gehen also keine

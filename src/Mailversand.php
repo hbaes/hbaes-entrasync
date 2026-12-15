@@ -20,8 +20,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Absender ist immer das eingestellte Postfach. Eine abweichende From-Adresse (z. B. Besucher eines Kontaktformulars)
  * wird zum Reply-To, sofern keins gesetzt ist. Jede Mail steht im Mail-Protokoll (Empfänger, Betreff, Anhänge,
- * Verfahren, Fehler, nie der Inhalt). Scheitert Graph, liefert wp_mail() false (wp_mail_failed). Es gibt keinen
- * Rückfall auf mail().
+ * Verfahren, Fehler). Scheitert Graph, liefert wp_mail() false (wp_mail_failed). Es gibt keinen Rückfall auf mail().
+ * Nur nicht zugestellte Mails werden samt Inhalt verschlüsselt gespeichert (Tresor, MailProtokoll::ABLAGE_TAGE), damit
+ * man sie ansehen und erneut senden kann (erneut_senden()).
  */
 final class Mailversand {
 	// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Eigenschaften von PHPMailer.
@@ -31,6 +32,12 @@ final class Mailversand {
 
 	/** Größte Summe aller Anhänge (Grenze von Exchange Online für eine Nachricht). */
 	public const MAX_GESAMT_BYTES = 150 * MB_IN_BYTES;
+
+	/** Anhänge nicht zugestellter Mails werden nur bis zu dieser Summe gespeichert (sonst ohne Anhänge, nicht erneut sendbar). */
+	public const MAX_ABLAGE_BYTES = 5 * MB_IN_BYTES;
+
+	/** Auslöser im Mail-Protokoll für das erneute Senden einer nicht zugestellten Mail. */
+	public const AUSLOESER_ERNEUT = 'erneut';
 
 	/**
 	 * Auslöser für das Mail-Protokoll ('wp_mail', bei der Testmail 'test').
@@ -156,6 +163,7 @@ final class Mailversand {
 			'betreff'    => (string) $mailer->Subject,
 		);
 		$this->graph->wartezeit_zuruecksetzen();
+		$anhaenge = null;
 		try {
 			$anhaenge             = $this->anhaenge_lesen( $mailer );
 			$summe                = array_sum( array_map( static fn( array $a ): int => strlen( $a['daten'] ), $anhaenge ) );
@@ -176,6 +184,7 @@ final class Mailversand {
 					'status'   => MailProtokoll::FEHLER,
 					'dauer_ms' => (int) round( ( microtime( true ) - $start ) * 1000 ),
 					'meldung'  => $fehler->getMessage(),
+					'inhalt'   => $this->ablage_packen( $mailer, $postfach, $anhaenge ),
 				) + $eintrag
 			);
 			throw new PhpMailerFehler( esc_html( $fehler->getMessage() ), (int) $fehler->getCode(), $fehler ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- $fehler ist nur die Ursache.
@@ -302,19 +311,181 @@ final class Mailversand {
 			if ( $summe > self::MAX_ANHAENGE_BYTES ) {
 				throw new \RuntimeException( 'Anhänge sind größer als 3 MB (Grenze von sendMail).' );
 			}
-			$eintrag = array(
-				'@odata.type'  => '#microsoft.graph.fileAttachment',
-				'name'         => $anhang['name'],
-				'contentType'  => $anhang['typ'],
-				'contentBytes' => base64_encode( $anhang['daten'] ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Format von Graph.
-			);
-			if ( $anhang['inline'] ) {
-				$eintrag['isInline']  = true;
-				$eintrag['contentId'] = $anhang['cid'];
-			}
-			$anhaenge[] = $eintrag;
+			$anhaenge[] = self::anhang_graph( $anhang );
 		}
 		return $anhaenge;
+	}
+
+	/**
+	 * Ein Anhang als fileAttachment von Graph.
+	 *
+	 * @param array{name: string, typ: string, daten: string, inline: bool, cid: string} $anhang Anhang.
+	 * @return array<string, mixed>
+	 */
+	private static function anhang_graph( array $anhang ): array {
+		$eintrag = array(
+			'@odata.type'  => '#microsoft.graph.fileAttachment',
+			'name'         => $anhang['name'],
+			'contentType'  => $anhang['typ'],
+			'contentBytes' => base64_encode( $anhang['daten'] ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Format von Graph.
+		);
+		if ( $anhang['inline'] ) {
+			$eintrag['isInline']  = true;
+			$eintrag['contentId'] = $anhang['cid'];
+		}
+		return $eintrag;
+	}
+
+	/**
+	 * Packt eine nicht zugestellte Mail für die Ablage: Graph-Nachricht ohne Anhänge, Anhänge (bis MAX_ABLAGE_BYTES)
+	 * und deren Namen, verschlüsselt mit Tresor.
+	 *
+	 * @param \PHPMailer\PHPMailer\PHPMailer        $mailer   Befüllte Instanz.
+	 * @param string                                $postfach Absenderpostfach.
+	 * @param array<int, array<string, mixed>>|null $anhaenge Gelesene Anhänge (null = nicht lesbar).
+	 * @return string Verschlüsselter Inhalt, leer wenn nicht gespeichert werden kann.
+	 */
+	private function ablage_packen( \PHPMailer\PHPMailer\PHPMailer $mailer, string $postfach, ?array $anhaenge ): string {
+		try {
+			$nachricht = $this->nachricht( $mailer, $postfach, false );
+		} catch ( \RuntimeException $e ) {
+			return '';
+		}
+		$summe  = null === $anhaenge ? 0 : array_sum( array_map( static fn( array $a ): int => strlen( $a['daten'] ), $anhaenge ) );
+		$fehlen = null === $anhaenge || $summe > self::MAX_ABLAGE_BYTES;
+		$namen  = array();
+		foreach ( $mailer->getAttachments() as $anhang ) {
+			$namen[] = array(
+				'name'   => (string) $anhang[2],
+				'inline' => 'inline' === $anhang[6] && '' !== (string) $anhang[7],
+			);
+		}
+		$daten = array(
+			'version'         => 1,
+			'nachricht'       => $nachricht,
+			'speichern'       => (bool) $this->einstellungen->wert( 'mail_gesendete_speichern' ),
+			'anhaenge_fehlen' => $fehlen && $namen,
+			'anhaenge_namen'  => $namen,
+			'anhaenge'        => array(),
+		);
+		if ( ! $fehlen ) {
+			foreach ( (array) $anhaenge as $anhang ) {
+				$daten['anhaenge'][] = array(
+					'name'    => $anhang['name'],
+					'typ'     => $anhang['typ'],
+					'inline'  => $anhang['inline'],
+					'cid'     => $anhang['cid'],
+					'groesse' => strlen( $anhang['daten'] ),
+					'daten'   => base64_encode( $anhang['daten'] ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- JSON kann keine Binärdaten.
+				);
+			}
+		}
+		$json = wp_json_encode( $daten, JSON_INVALID_UTF8_SUBSTITUTE );
+		return false === $json ? '' : Tresor::verschluesseln( $json );
+	}
+
+	/**
+	 * Gespeicherter Inhalt einer nicht zugestellten Mail.
+	 *
+	 * @param int $id ID im Mail-Protokoll.
+	 * @return array<string, mixed>|null null, wenn es keinen Inhalt gibt oder er nicht lesbar ist (anderer Schlüssel).
+	 */
+	public function ablage( int $id ): ?array {
+		$zeile = $this->protokoll->ablage( $id );
+		if ( null === $zeile ) {
+			return null;
+		}
+		$json  = Tresor::entschluesseln( (string) $zeile->inhalt );
+		$daten = null === $json ? null : json_decode( $json, true );
+		return is_array( $daten ) && isset( $daten['nachricht'] ) ? $daten : null;
+	}
+
+	/**
+	 * Sendet eine nicht zugestellte Mail erneut über Graph (vom aktuellen Absenderpostfach). Bei Erfolg wird der
+	 * gespeicherte Inhalt gelöscht und der ursprüngliche Eintrag ergänzt. Neuer Protokolleintrag mit Auslöser „erneut“.
+	 *
+	 * @param int $id ID im Mail-Protokoll.
+	 * @return true|string true oder Fehlermeldung.
+	 */
+	public function erneut_senden( int $id ): true|string {
+		if ( ! $this->aktiv() ) {
+			return __( 'Der Versand über Microsoft Graph ist nicht eingeschaltet oder das Absenderpostfach fehlt.', 'hbaes-azuresync' );
+		}
+		$zeile = $this->protokoll->ablage( $id );
+		if ( null === $zeile ) {
+			return __( 'Zu dieser Mail ist kein Inhalt mehr gespeichert.', 'hbaes-azuresync' );
+		}
+		$daten = $this->ablage( $id );
+		if ( null === $daten ) {
+			return __( 'Der gespeicherte Inhalt ist nicht lesbar (Schlüssel geändert?).', 'hbaes-azuresync' );
+		}
+		if ( ! empty( $daten['anhaenge_fehlen'] ) ) {
+			return __( 'Die Anhänge dieser Mail wurden nicht gespeichert (zu groß oder nicht lesbar). Sie kann nicht erneut gesendet werden.', 'hbaes-azuresync' );
+		}
+
+		$postfach                                     = strtolower( (string) $this->einstellungen->wert( 'mail_absender' ) );
+		$nachricht                                    = (array) $daten['nachricht'];
+		$nachricht['from']['emailAddress']['address'] = $postfach;
+		$anhaenge                                     = array();
+		foreach ( (array) $daten['anhaenge'] as $anhang ) {
+			$anhaenge[] = array(
+				'name'   => (string) $anhang['name'],
+				'typ'    => (string) $anhang['typ'],
+				'daten'  => (string) base64_decode( (string) $anhang['daten'] ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Gespeicherte Anhänge.
+				'inline' => (bool) $anhang['inline'],
+				'cid'    => (string) $anhang['cid'],
+			);
+		}
+		$summe   = array_sum( array_map( static fn( array $a ): int => strlen( $a['daten'] ), $anhaenge ) );
+		$eintrag = array(
+			'ausloeser'  => self::AUSLOESER_ERNEUT,
+			'verfahren'  => $summe > self::MAX_ANHAENGE_BYTES ? 'upload' : 'sendMail',
+			'absender'   => $postfach,
+			'empfaenger' => array( (string) $zeile->empfaenger ),
+			'betreff'    => (string) $zeile->betreff,
+			'anhaenge'   => count( $anhaenge ),
+			'groesse'    => $summe,
+		);
+		$start   = microtime( true );
+		$this->graph->wartezeit_zuruecksetzen();
+		try {
+			if ( 'upload' === $eintrag['verfahren'] ) {
+				$this->graph->mail_mit_upload_senden( $postfach, $nachricht, $anhaenge );
+			} else {
+				if ( $anhaenge ) {
+					$nachricht['attachments'] = array_map( array( self::class, 'anhang_graph' ), $anhaenge );
+				}
+				$this->graph->mail_senden( $postfach, $nachricht, (bool) ( $daten['speichern'] ?? true ) );
+			}
+		} catch ( GraphFehler | \RuntimeException $fehler ) {
+			$this->protokoll->schreiben(
+				array(
+					'status'   => MailProtokoll::FEHLER,
+					'dauer_ms' => (int) round( ( microtime( true ) - $start ) * 1000 ),
+					'meldung'  => sprintf( 'Erneuter Versand von Eintrag %d: ', $id ) . $fehler->getMessage(),
+				) + $eintrag
+			);
+			return $fehler->getMessage();
+		}
+		$neu = $this->protokoll->schreiben(
+			array(
+				'status'   => MailProtokoll::GESENDET,
+				'dauer_ms' => (int) round( ( microtime( true ) - $start ) * 1000 ),
+				'meldung'  => sprintf( 'Erneut gesendet (Eintrag %d).', $id ),
+			) + $eintrag
+		);
+		$this->protokoll->ablage_loeschen( $id, sprintf( 'Erneut gesendet am %s UTC (Eintrag %d).', gmdate( 'Y-m-d H:i:s' ), $neu ) );
+		return true;
+	}
+
+	/**
+	 * Verwirft den gespeicherten Inhalt einer nicht zugestellten Mail (der Protokolleintrag bleibt).
+	 *
+	 * @param int $id ID im Mail-Protokoll.
+	 * @return bool
+	 */
+	public function verwerfen( int $id ): bool {
+		return $this->protokoll->ablage_loeschen( $id, sprintf( 'Inhalt verworfen am %s UTC.', gmdate( 'Y-m-d H:i:s' ) ) );
 	}
 
 	/**
