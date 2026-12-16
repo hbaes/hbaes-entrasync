@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.21.0.
+Stand: Version 1.22.0.
 
 ## Erledigt
 
@@ -243,6 +243,11 @@ Stand: Version 1.21.0.
       `hbaes_azuresync_nachlauf_benutzer`), WP-CLI `status` zeigt ihn
 - [x] Tests (`test_drosselung.php`)
 
+### 1.22.0 – Entsperren ohne Plugin
+
+- [x] Skript `werkzeuge/entsperren.php` (auflisten, alle oder einzelne, Mail „Passwort zurücksetzen“, Probelauf)
+- [x] Tests (`test_entsperren.php`), ohne Plugin (`--skip-plugins`) aufgerufen
+
 ## Offen
 
 - [ ] (keine offenen Wünsche)
@@ -287,8 +292,8 @@ Stand: Version 1.21.0.
       (ab 1.20.3)
 
 - [ ] Übersetzungen nur Englisch (`en_US`, `en_GB`)
-- [ ] Nach der Deinstallation sind übrige deaktivierte Benutzer gesperrt. Ohne Neuinstallation entsperrt man sie nur
-      von Hand (E-Mail-Adresse und Passwort neu setzen). Die ursprüngliche E-Mail-Adresse bleibt dafür als Meta erhalten
+- [ ] Nach der Deinstallation sind übrige deaktivierte Benutzer gesperrt. Entsperren ohne Neuinstallation geht mit
+      `werkzeuge/entsperren.php` (ab 1.22.0), die Datei muss vor der Deinstallation kopiert werden
 - [ ] Kurze Wartezeiten bei Drosselung blockieren weiterhin (`sleep`): bis 30 s, zusammen höchstens 60 s je Abgleich
       bzw. 10 s beim Einzelabgleich (Anmeldung)
 - [ ] Profilliste: Suche, Auswahl und Seiten laden im Hintergrund die ganze Seite (kein eigener Endpunkt). Bei sehr

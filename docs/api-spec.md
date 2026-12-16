@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.21.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.22.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -191,6 +191,15 @@ Benutzer, die bei einer früheren Deinstallation gesperrt wurden und noch nicht 
 `csv`, `json`). Mit Logins bzw. `--alle` werden sie wiederhergestellt (`wiederherstellen()`): verknüpft, ursprüngliche
 E-Mail-Adresse, weiterhin deaktiviert. Der nächste Abgleich reaktiviert sie, wenn sie in Entra ID aktiv sind. Exit-Code 1,
 wenn ein Benutzer nicht wiederhergestellt werden konnte (z. B. Objekt-ID schon an einem anderen Konto).
+
+### `studio wp eval-file entsperren.php [<login>...] [alle] [mail] [probelauf]`
+
+Eigenständiges Skript `werkzeuge/entsperren.php` für die Zeit **nach** der Deinstallation (vorher kopieren, die
+Deinstallation löscht den Plugin-Ordner). Läuft nur über WP-CLI und bricht ab, solange Azure-Sync aktiv ist. Ohne
+Argumente: Liste der gesperrten Benutzer (`login`, `email`, `rollen`, `seit`). Mit Logins bzw. `alle`: E-Mail-Adresse
+und Rollen zurück, Spur löschen. `mail` sendet die Mail „Passwort zurücksetzen“ (`retrieve_password()`), `probelauf`
+ändert nichts. Exit-Code 1, wenn ein Benutzer nicht entsperrt werden konnte (unbekannt, ursprüngliche Adresse vergeben
+oder ungültig). Funktionen: `hbaes_azuresync_entsperren_gesperrte()`, `…_rollen()`, `…_benutzer()`, `…_ausfuehren()`.
 
 ### `studio wp azuresync protokoll [--anzahl=<n>] [--format=<format>]`
 

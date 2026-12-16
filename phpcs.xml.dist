@@ -8,6 +8,7 @@
 	<file>uninstall.php</file>
 	<file>src</file>
 	<file>tests</file>
+	<file>werkzeuge</file>
 
 	<exclude-pattern>/vendor/*</exclude-pattern>
 

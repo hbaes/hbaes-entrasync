@@ -55,6 +55,8 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   Neuinstallation Duplikate an. `benutzer_finden()` stellt solche Benutzer über `wiederherstellen()` wieder her.
   Ohne Rollenzuordnung wird die Hauptrolle nur ergänzt, vorhandene Rollen werden nicht geändert. Bei der
   Deinstallation sperrt `deaktivierte_sperren()` übrige deaktivierte Benutzer, weil die Anmeldesperre wegfällt.
+  `werkzeuge/entsperren.php` hebt das ohne Plugin wieder auf (eigenständig, kein Autoloader, eigene Kopie der
+  Meta-Schlüssel, `test_entsperren.php` prüft, dass sie zu `META_GESPERRT_*` passen).
 - Neue Benutzer und Profiländerungen verschicken keine E-Mails.
 - Ablauf des Client-Secrets (`SecretAblauf`): Die Warnung bei `admin_notices` liest nur den Transient (`ablauf( false )`),
   nie Graph bei jedem Seitenaufruf. Abgefragt wird täglich im Aufräum-Cron und auf dem Tab *Entra ID*. Das

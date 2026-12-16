@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.21.0, Schema-Version 6. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 1.22.0, Schema-Version 6. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -591,3 +591,4 @@ bearbeitbar und vergibt Rechte an sie.
 | Deaktivierung | Alle Crons (Abgleich, Aufräumen, Nachläufe, Zusammenfassung, Mail-Wiederholung) entfernen, alle Daten bleiben |
 | Deinstallation (`uninstall.php`) | Alle Crons, Token-, JWKS- und Secret-Transient, beide Tabellen, Optionen, alle Benutzer-Metas des Plugins, den Fotoordner und alle Azure-Rollen löschen. **Die WP-Benutzer bleiben bestehen**, außer mit der Option `deaktivierte_loeschen`: Dann werden seit Ablauf der Löschfrist deaktivierte Benutzer ohne Inhalte vorher gelöscht. Übrige deaktivierte Benutzer werden gesperrt (`deaktivierte_sperren()`: zufälliges Passwort, E-Mail `deaktiviert-<ID>@azuresync.invalid`, keine Sitzungen und Anwendungspasswörter), weil die Anmeldesperre des Plugins wegfällt. Sie behalten die Metas `hbaes_azuresync_gesperrt_*` (Spur) |
 | Neuinstallation | Der Abgleich findet gesperrte Benutzer über `hbaes_azuresync_gesperrt_objekt_id` (`Synchronisierung::gesperrte()`) und stellt sie wieder her (`wiederherstellen()`): Objekt-ID, ursprüngliche E-Mail (nur wenn noch `deaktiviert-<ID>@azuresync.invalid` gesetzt und frei), Deaktivierung mit Zeitpunkt und gemerkten Rollen. Danach gilt die normale Entscheidung (reaktivieren, wenn aktiv). Detail „Wiederhergestellt“ |
+| Entsperren ohne Plugin | `werkzeuge/entsperren.php` per `wp eval-file` (nur WP-CLI, nicht bei aktivem Plugin): ursprüngliche E-Mail (nur wenn noch die Sperradresse gesetzt und die Adresse frei ist), gemerkte Rollen ohne `azure_…` und `administrator` (sonst `default_role`), Metas `hbaes_azuresync_gesperrt_*` löschen, optional `retrieve_password()`. Gleiche Meta-Schlüssel wie `Synchronisierung::META_GESPERRT_*` (geprüft in `test_entsperren.php`) |

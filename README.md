@@ -6,7 +6,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.21.0 |
+| Version | 1.22.0 |
 | Schema-Version | 4 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
@@ -307,6 +307,21 @@ sie in Entra ID aktiv sind (Protokoll „Wiederhergestellt“). Von Hand geht da
 Datenschutz: Die ursprüngliche E-Mail-Adresse bleibt dafür in der Benutzer-Meta gespeichert. Wer das nicht möchte,
 löscht diese Metas nach der Deinstallation (`wp user meta delete <ID> hbaes_azuresync_gesperrt_email`) oder die Benutzer.
 
+**Entsperren ohne Neuinstallation:** Das Skript `werkzeuge/entsperren.php` läuft ohne das Plugin. Weil die
+Deinstallation den Plugin-Ordner löscht, die Datei **vorher** an einen anderen Ort kopieren (z. B. in den Site-Ordner)
+oder später aus dem Repository laden. Es setzt die ursprüngliche E-Mail-Adresse (nur wenn sie noch frei ist) und die
+gemerkten Rollen zurück (ohne Azure-Rollen, sonst die Standardrolle der Site) und löscht die Spur. Das Passwort bleibt
+zufällig, mit `mail` bekommen die Benutzer die WordPress-Mail „Passwort zurücksetzen“.
+
+```powershell
+studio wp eval-file entsperren.php                    # gesperrte Benutzer auflisten
+studio wp eval-file entsperren.php alle probelauf     # nur anzeigen, was passieren würde
+studio wp eval-file entsperren.php alle mail          # alle entsperren und Mail „Passwort zurücksetzen“ senden
+studio wp eval-file entsperren.php max anna           # einzelne entsperren
+```
+
+Solange Azure-Sync aktiv ist, verweigert das Skript die Arbeit (dann übernimmt `studio wp azuresync gesperrte`).
+
 ## Entwicklung
 
 Entwickelt mit [WordPress Studio](https://wordpress.studio/) (lokal SQLite, PHP 8.2). Hinweise für Claude Code stehen in
@@ -355,6 +370,11 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.22.0
+
+- Skript `werkzeuge/entsperren.php`: entsperrt nach der Deinstallation gesperrte Benutzer ohne das Plugin
+  (E-Mail-Adresse und Rollen zurück, Spur löschen, optional Mail „Passwort zurücksetzen“, Probelauf).
 
 ### 1.21.0
 
