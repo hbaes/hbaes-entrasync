@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.20.2, Schema-Version 6. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 1.20.3, Schema-Version 6. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -378,7 +378,8 @@ Applications als Exchange-Rolle nur für das Absenderpostfach (nicht in Entra ID
     bis `mail_wiederholungen` (1–5, Standard 3) erreicht ist. `wp_mail()` liefert für die ursprüngliche Mail trotzdem
     `false`.
 11. **SMTP als Ausweichweg** (`smtp_aktiv`, `SmtpVersand`): Ohne geplante Wiederholung (dauerhafter Fehler, z. B.
-    abgelaufenes Secret, oder Wiederholung aus) versucht `senden()` sofort SMTP. Klappt es, steht die Mail als
+    abgelaufenes Secret, oder Wiederholung aus) versucht `senden()` sofort SMTP, mit `smtp_sofort` auch bei
+    vorübergehenden Fehlern (scheitert SMTP, bleibt die Wiederholung über Graph geplant). Klappt es, steht die Mail als
     `gesendet` mit Verfahren `smtp` und SMTP-Absender im Protokoll, `wp_mail()` liefert `true`. Sonst nach dem letzten
     gescheiterten Versuch in `wiederholen()`. Scheitert auch SMTP, bleibt die Mail im Tab *Nicht zugestellt* (Meldung
     mit beiden Fehlern). Ohne gespeicherte Anhänge (über 5 MB) gibt es keinen SMTP-Versand. Zertifikate werden

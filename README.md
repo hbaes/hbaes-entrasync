@@ -6,7 +6,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.20.2 |
+| Version | 1.20.3 |
 | Schema-Version | 4 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
@@ -106,7 +106,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   WP-Cron erneut gesendet. Dauerhafte Fehler werden nicht wiederholt.
 - **SMTP als Ausweichweg:** Frei einstellbarer SMTP-Server (STARTTLS, SSL/TLS oder ohne, mit oder ohne Anmeldung). Er
   springt ein, wenn Graph eine Mail auch nach allen Wiederholungen nicht zustellt, bei dauerhaften Fehlern (z. B.
-  abgelaufenes Client-Secret) sofort. Das Passwort wird verschlüsselt gespeichert oder kommt aus
+  abgelaufenes Client-Secret) sofort, auf Wunsch (`smtp_sofort`) auch bei vorübergehenden Fehlern sofort. Das Passwort wird verschlüsselt gespeichert oder kommt aus
   `HBAES_AZURESYNC_SMTP_PASSWORT` in `wp-config.php`. Für Server mit selbstsigniertem oder nicht zum Namen passendem
   Zertifikat gibt es „Alle Zertifikate akzeptieren“. Der Knopf „SMTP-Testmail senden“ (bzw.
   `studio wp azuresync testmail <an> --smtp`) prüft den Ausweichweg direkt, ohne Graph.
@@ -354,6 +354,11 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.20.3
+
+- Option „SMTP auch bei vorübergehenden Fehlern sofort verwenden“ (`smtp_sofort`): Die Mail geht ohne Wartezeit per
+  SMTP raus und `wp_mail()` meldet Erfolg, erst wenn auch SMTP scheitert, folgen die Wiederholungen über Graph.
 
 ### 1.20.2
 

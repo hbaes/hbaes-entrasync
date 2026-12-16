@@ -864,6 +864,11 @@ final class Einstellungsseite {
 							<?php esc_html_e( 'Mails per SMTP senden, wenn Graph sie auch nach allen Wiederholungen nicht zustellen kann', 'hbaes-azuresync' ); ?>
 						</label>
 						<p class="description"><?php esc_html_e( 'Bei dauerhaften Fehlern (z. B. abgelaufenes Client-Secret) sofort, sonst nach dem letzten Versuch.', 'hbaes-azuresync' ); ?></p>
+						<p>
+							<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[smtp_sofort]" value="1" <?php checked( ! empty( $werte['smtp_sofort'] ) ); ?>>
+								<?php esc_html_e( 'SMTP auch bei vorübergehenden Fehlern sofort verwenden', 'hbaes-azuresync' ); ?></label>
+						</p>
+						<p class="description"><?php esc_html_e( 'Die Mail kommt dann ohne Wartezeit an und wp_mail() meldet Erfolg (z. B. beim Passwort-Reset). Scheitert auch SMTP, folgen die automatischen Wiederholungen über Graph.', 'hbaes-azuresync' ); ?></p>
 					</td>
 				</tr>
 				<tr>

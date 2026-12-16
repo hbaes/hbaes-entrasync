@@ -225,6 +225,27 @@ az_pruefen( is_string( $fehler ) && str_contains( $fehler, 'Alle Zertifikate akz
 $GLOBALS['az_einstellungen']['smtp_host'] = 'smtp.example.test';
 $GLOBALS['az_einstellungen']['smtp_port'] = 465;
 
+// SMTP sofort: vorübergehender Fehler geht gleich per SMTP raus.
+$GLOBALS['az_einstellungen']['smtp_sofort'] = true;
+$GLOBALS['az_smtp']                         = array();
+$GLOBALS['az_fehler']                       = array( '#/sendMail$#' => 503 );
+$ok = wp_mail( $an, 'AZTEST Sofort', 'Text' );
+$z  = az_zeile( (int) $protokoll->letzte( 1 )[0]->id );
+az_pruefen( $ok && 1 === count( $GLOBALS['az_smtp'] ) && MailProtokoll::GESENDET === $z->status && 'smtp' === $z->verfahren && null === $z->naechster_versuch && null === $z->inhalt, 'SMTP sofort: 503 → per SMTP zugestellt, wp_mail() true, keine Wiederholung' );
+// SMTP scheitert: Wiederholung über Graph bleibt geplant.
+$GLOBALS['az_smtp_ergebnis'] = 'SMTP: abgelehnt';
+$ok                          = wp_mail( $an, 'AZTEST Sofort 2', 'Text' );
+$GLOBALS['az_smtp_ergebnis'] = true;
+$z                           = az_zeile( (int) $protokoll->letzte( 1 )[0]->id );
+az_pruefen( ! $ok && MailProtokoll::FEHLER === $z->status && null !== $z->naechster_versuch && null !== $z->inhalt && str_contains( (string) $z->meldung, 'SMTP: abgelehnt' ), 'SMTP sofort scheitert: Wiederholung geplant' );
+$wpdb->update( MailProtokoll::tabelle(), array( 'naechster_versuch' => null ), array( 'id' => (int) $z->id ) );
+$GLOBALS['az_einstellungen']['smtp_sofort'] = false;
+$GLOBALS['az_smtp']                         = array();
+wp_mail( $an, 'AZTEST Nicht sofort', 'Text' );
+$GLOBALS['az_fehler'] = array();
+az_pruefen( array() === $GLOBALS['az_smtp'] && null !== az_zeile( (int) $protokoll->letzte( 1 )[0]->id )->naechster_versuch, 'Ohne SMTP sofort: erst Wiederholung' );
+$wpdb->update( MailProtokoll::tabelle(), array( 'naechster_versuch' => null ), array( 'id' => (int) $protokoll->letzte( 1 )[0]->id ) );
+
 // Erneut senden von Hand: Graph scheitert → SMTP.
 $GLOBALS['az_einstellungen']['smtp_verschluesselung'] = 'tls';
 $GLOBALS['az_fehler']                                 = array( '#/sendMail$#' => 404 );

@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.20.2.
+Stand: Version 1.20.3.
 
 ## Erledigt
 
@@ -232,6 +232,11 @@ Stand: Version 1.20.2.
 - [x] Tab *Konfiguration* geteilt in *Entra ID* und *SSO*
 - [x] Tests (`test_wiederholung.php`)
 
+### 1.20.3 – SMTP sofort
+
+- [x] Option „SMTP auch bei vorübergehenden Fehlern sofort verwenden“
+- [x] Tests (`test_wiederholung.php`)
+
 ## Offen
 
 - [ ] (keine offenen Wünsche)
@@ -272,7 +277,8 @@ Stand: Version 1.20.2.
 - [ ] Erinnerungsmail nach Ablauf des Secrets: Läuft der Versand über Graph, scheitert er, weil auch er das Secret
       braucht. Abhilfe ist der SMTP-Ausweichweg (ab 1.20.0), ohne ihn sind die Mails vor dem Ablauf die wichtigen
 - [ ] Automatische Wiederholung: `wp_mail()` meldet die ursprüngliche Mail als gescheitert, auch wenn sie später
-      zugestellt wird (z. B. Hinweis „konnte nicht gesendet werden“ beim Passwort-Reset)
+      zugestellt wird (z. B. Hinweis „konnte nicht gesendet werden“ beim Passwort-Reset). Abhilfe: „SMTP sofort“
+      (ab 1.20.3)
 
 - [ ] Übersetzungen nur Englisch (`en_US`, `en_GB`)
 - [ ] Nach der Deinstallation sind übrige deaktivierte Benutzer gesperrt. Ohne Neuinstallation entsperrt man sie nur

@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-15T17:25:06+00:00\n"
-"Project-Id-Version: Azure-Sync 1.20.2\n"
+"POT-Creation-Date: 2026-12-15T22:36:01+00:00\n"
+"Project-Id-Version: Azure-Sync 1.20.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-azuresync\n"
 "X-Domain: hbaes-azuresync\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -91,7 +91,7 @@ msgid "Synchronisierung"
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:256
-#: src/Admin/Einstellungsseite.php:1293
+#: src/Admin/Einstellungsseite.php:1298
 #: src/Profilblock.php:140
 #: blocks/profil/index.js:26
 #: blocks/profilliste/index.js:27
@@ -131,7 +131,7 @@ msgid "Client-ID (Anwendungs-ID)"
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:349
-#: src/Admin/Einstellungsseite.php:1260
+#: src/Admin/Einstellungsseite.php:1265
 msgid "Client-Secret"
 msgstr ""
 
@@ -269,7 +269,7 @@ msgid "Bild auswählen"
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:488
-#: src/Admin/Einstellungsseite.php:1041
+#: src/Admin/Einstellungsseite.php:1046
 msgid "Entfernen"
 msgstr ""
 
@@ -361,7 +361,7 @@ msgid "Zweimal täglich"
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:602
-#: src/Admin/Einstellungsseite.php:932
+#: src/Admin/Einstellungsseite.php:937
 msgid "Täglich"
 msgstr ""
 
@@ -589,12 +589,12 @@ msgid "Gesendete E-Mails im Ordner „Gesendete Elemente“ des Postfachs ablege
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:816
-#: src/Einstellungen.php:280
+#: src/Einstellungen.php:281
 msgid "Immer CC"
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:822
-#: src/Einstellungen.php:281
+#: src/Einstellungen.php:282
 msgid "Immer BCC"
 msgstr ""
 
@@ -644,449 +644,457 @@ msgstr ""
 msgid "Bei dauerhaften Fehlern (z. B. abgelaufenes Client-Secret) sofort, sonst nach dem letzten Versuch."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:870
-msgid "SMTP-Server"
+#: src/Admin/Einstellungsseite.php:869
+msgid "SMTP auch bei vorübergehenden Fehlern sofort verwenden"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:873
-msgid "Port"
+#: src/Admin/Einstellungsseite.php:871
+msgid "Die Mail kommt dann ohne Wartezeit an und wp_mail() meldet Erfolg (z. B. beim Passwort-Reset). Scheitert auch SMTP, folgen die automatischen Wiederholungen über Graph."
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:875
-msgid "Verschlüsselung"
+msgid "SMTP-Server"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:879
-msgid "STARTTLS (587)"
+#: src/Admin/Einstellungsseite.php:878
+msgid "Port"
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:880
+msgid "Verschlüsselung"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:884
+msgid "STARTTLS (587)"
+msgstr ""
+
+#: src/Admin/Einstellungsseite.php:885
 msgid "SSL/TLS (465)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:881
-#: src/Admin/Einstellungsseite.php:1311
+#: src/Admin/Einstellungsseite.php:886
+#: src/Admin/Einstellungsseite.php:1316
 msgid "Keine"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:889
+#: src/Admin/Einstellungsseite.php:894
 msgid "Alle Zertifikate akzeptieren"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:891
+#: src/Admin/Einstellungsseite.php:896
 msgid "Nur wenn das Zertifikat des Servers selbstsigniert ist oder nicht zum eingetragenen Namen passt. Die Verbindung bleibt verschlüsselt, der Server wird aber nicht mehr geprüft. Besser: den Namen aus dem Zertifikat als Server eintragen."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:895
+#: src/Admin/Einstellungsseite.php:900
 msgid "SMTP-Anmeldung"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:897
+#: src/Admin/Einstellungsseite.php:902
 msgid "Benutzername (leer = ohne Anmeldung)"
 msgstr ""
 
 #. translators: %s: Name der Konstante
-#: src/Admin/Einstellungsseite.php:899
+#: src/Admin/Einstellungsseite.php:904
 #, php-format
 msgid "Das Passwort kommt aus %s in wp-config.php."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:902
+#: src/Admin/Einstellungsseite.php:907
 msgid "SMTP-Passwort"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:903
+#: src/Admin/Einstellungsseite.php:908
 msgid "gespeichert, leer lassen zum Behalten"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:903
+#: src/Admin/Einstellungsseite.php:908
 msgid "Passwort"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:905
+#: src/Admin/Einstellungsseite.php:910
 msgid "Passwort löschen"
 msgstr ""
 
 #. translators: %s: Name der Konstante
-#: src/Admin/Einstellungsseite.php:908
+#: src/Admin/Einstellungsseite.php:913
 #, php-format
 msgid "Wird verschlüsselt gespeichert und nie angezeigt. Alternativ in wp-config.php: %s."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:913
+#: src/Admin/Einstellungsseite.php:918
 msgid "SMTP-Absender"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:916
+#: src/Admin/Einstellungsseite.php:921
 msgid "Leer = Absenderpostfach von Graph. Der SMTP-Server muss diese Adresse als Absender erlauben."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:923
+#: src/Admin/Einstellungsseite.php:928
 msgid "Zusammenfassung per E-Mail"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:926
+#: src/Admin/Einstellungsseite.php:931
 msgid "Zusammenfassung"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:931
+#: src/Admin/Einstellungsseite.php:936
 msgid "Aus"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:933
+#: src/Admin/Einstellungsseite.php:938
 msgid "Wöchentlich (montags)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:940
+#: src/Admin/Einstellungsseite.php:945
 msgid "um"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:949
+#: src/Admin/Einstellungsseite.php:954
 msgid "Abgleiche (Läufe, Änderungen, Fehler), angelegte, deaktivierte, reaktivierte und gelöschte Benutzer, gesendete und gescheiterte Mails sowie der Ablauf des Client-Secrets. Gesendet wird nur, wenn im Zeitraum etwas passiert ist. Uhrzeit in der Zeitzone der Website."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:954
+#: src/Admin/Einstellungsseite.php:959
 msgid "Nur bei Problemen senden (Abgleich mit Fehler, gescheiterte Mail, Client-Secret läuft bald ab)"
 msgstr ""
 
 #. translators: %s: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:961
+#: src/Admin/Einstellungsseite.php:966
 #, php-format
 msgid "Nächste Zusammenfassung: %s"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:967
-#: src/Einstellungen.php:284
+#: src/Admin/Einstellungsseite.php:972
+#: src/Einstellungen.php:285
 msgid "Zusammenfassung an"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:970
+#: src/Admin/Einstellungsseite.php:975
 msgid "Mehrere Adressen mit Komma trennen. Leer = Administrator-Adresse der Website."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:979
+#: src/Admin/Einstellungsseite.php:984
 msgid "Testmail"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:983
-#: src/Admin/Einstellungsseite.php:994
-#: src/Admin/Einstellungsseite.php:1201
+#: src/Admin/Einstellungsseite.php:988
+#: src/Admin/Einstellungsseite.php:999
+#: src/Admin/Einstellungsseite.php:1206
 #: src/Admin/NichtZugestellt.php:203
 msgid "Empfänger"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:985
+#: src/Admin/Einstellungsseite.php:990
 msgid "Testmail senden"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:987
+#: src/Admin/Einstellungsseite.php:992
 msgid "Erst den Versand einschalten, ein Absenderpostfach eintragen und speichern."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:996
+#: src/Admin/Einstellungsseite.php:1001
 msgid "SMTP-Testmail senden"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1000
+#: src/Admin/Einstellungsseite.php:1005
 msgid "Sendet direkt über den SMTP-Ausweichweg, ohne Graph. Zum Prüfen von Server, Anmeldung und Absender."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1001
+#: src/Admin/Einstellungsseite.php:1006
 msgid "Erst SMTP als Ausweichweg einschalten, Server und Absender eintragen und speichern."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1031
+#: src/Admin/Einstellungsseite.php:1036
 msgid "Entra-Gruppe (Objekt-ID)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1034
+#: src/Admin/Einstellungsseite.php:1039
 msgid "(Gruppe nicht in der Liste)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1036
-#: src/Admin/Einstellungsseite.php:1053
+#: src/Admin/Einstellungsseite.php:1041
+#: src/Admin/Einstellungsseite.php:1058
 #: blocks/profilliste/index.js:172
 msgid "WordPress-Rolle"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1037
+#: src/Admin/Einstellungsseite.php:1042
 msgid "– Rolle wählen –"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1047
+#: src/Admin/Einstellungsseite.php:1052
 msgid "Entra-Gruppe → WordPress-Rolle"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1052
+#: src/Admin/Einstellungsseite.php:1057
 #: blocks/profilliste/index.js:179
 msgid "Entra-Gruppe"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1054
+#: src/Admin/Einstellungsseite.php:1059
 msgid "Aktion"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1071
+#: src/Admin/Einstellungsseite.php:1076
 msgid "Zeile hinzufügen"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1073
+#: src/Admin/Einstellungsseite.php:1078
 msgid "Mitglieder einer Gruppe (auch über verschachtelte Gruppen) bekommen die zugeordnete Rolle, beim Austritt wird sie entzogen. Wer keine zugeordnete Rolle hat, bekommt die Standardrolle. Von Hand vergebene andere Rollen, Azure-Rollen und Administratoren bleiben unverändert. Vor dem ersten Abgleich einen Probelauf machen."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1076
+#: src/Admin/Einstellungsseite.php:1081
 msgid "Die Gruppenliste aus Entra ID ist nicht verfügbar. Die Objekt-ID steht in Entra ID in der Übersicht der Gruppe."
 msgstr ""
 
 #. translators: 1: Anzahl Monate, 2: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:1166
+#: src/Admin/Einstellungsseite.php:1171
 #, php-format
 msgid "Einträge werden nach %1$d Monaten automatisch gelöscht. Nächstes Aufräumen: %2$s"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1168
+#: src/Admin/Einstellungsseite.php:1173
 msgid "nicht geplant"
 msgstr ""
 
 #. translators: %d: Anzahl Monate
-#: src/Admin/Einstellungsseite.php:1186
+#: src/Admin/Einstellungsseite.php:1191
 #, php-format
 msgid "Jede über Microsoft Graph gesendete oder gescheiterte Mail, ohne Inhalt (nur nicht zugestellte Mails bleiben 30 Tage verschlüsselt gespeichert, Tab „Nicht zugestellt“). Einträge werden nach %d Monaten automatisch gelöscht."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1192
-#: src/Admin/Einstellungsseite.php:1422
+#: src/Admin/Einstellungsseite.php:1197
+#: src/Admin/Einstellungsseite.php:1427
 msgid "Noch keine Einträge."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1199
-#: src/Admin/Einstellungsseite.php:1429
+#: src/Admin/Einstellungsseite.php:1204
+#: src/Admin/Einstellungsseite.php:1434
 #: src/Admin/NichtZugestellt.php:202
 msgid "Zeitpunkt"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1200
-#: src/Admin/Einstellungsseite.php:1353
-#: src/Admin/Einstellungsseite.php:1431
+#: src/Admin/Einstellungsseite.php:1205
+#: src/Admin/Einstellungsseite.php:1358
+#: src/Admin/Einstellungsseite.php:1436
 msgid "Status"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1202
+#: src/Admin/Einstellungsseite.php:1207
 #: src/Admin/NichtZugestellt.php:204
 msgid "Betreff"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1203
+#: src/Admin/Einstellungsseite.php:1208
 #: src/Admin/NichtZugestellt.php:205
 msgid "Anhänge"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1204
+#: src/Admin/Einstellungsseite.php:1209
 msgid "Verfahren"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1205
+#: src/Admin/Einstellungsseite.php:1210
 msgid "Dauer"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1206
-#: src/Admin/Einstellungsseite.php:1438
+#: src/Admin/Einstellungsseite.php:1211
+#: src/Admin/Einstellungsseite.php:1443
 msgid "Meldung"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1213
+#: src/Admin/Einstellungsseite.php:1218
 msgid "(Testmail)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1213
+#: src/Admin/Einstellungsseite.php:1218
 msgid "(erneut gesendet)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1215
+#: src/Admin/Einstellungsseite.php:1220
 msgid "Ansehen / erneut senden"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1243
+#: src/Admin/Einstellungsseite.php:1248
 msgid "Verbindung"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1244
+#: src/Admin/Einstellungsseite.php:1249
 msgid "Eingerichtet"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1244
+#: src/Admin/Einstellungsseite.php:1249
 msgid "Zugangsdaten fehlen"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1245
+#: src/Admin/Einstellungsseite.php:1250
 msgid "Anmeldung mit Microsoft an"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1245
+#: src/Admin/Einstellungsseite.php:1250
 msgid "Anmeldung mit Microsoft aus"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1252
+#: src/Admin/Einstellungsseite.php:1257
 msgid "Ablauf unbekannt"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1254
+#: src/Admin/Einstellungsseite.php:1259
 msgid "Abgelaufen"
 msgstr ""
 
 #. translators: %d: Anzahl Tage
-#: src/Admin/Einstellungsseite.php:1257
+#: src/Admin/Einstellungsseite.php:1262
 #, php-format
 msgid "Noch %d Tag"
 msgid_plural "Noch %d Tage"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Einstellungsseite.php:1269
+#: src/Admin/Einstellungsseite.php:1274
 msgid "Noch keiner"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1270
+#: src/Admin/Einstellungsseite.php:1275
 msgid "Kein Intervall eingestellt"
 msgstr ""
 
 #. translators: %s: Zeitspanne, z. B. „5 Minuten“
-#: src/Admin/Einstellungsseite.php:1273
+#: src/Admin/Einstellungsseite.php:1278
 #, php-format
 msgid "vor %s"
 msgstr ""
 
 #. translators: %s: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:1277
+#: src/Admin/Einstellungsseite.php:1282
 #, php-format
 msgid "Nächster: %s"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1280
+#: src/Admin/Einstellungsseite.php:1285
 msgid "Letzter Abgleich"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1294
+#: src/Admin/Einstellungsseite.php:1299
 msgid "Über Microsoft Graph"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1294
+#: src/Admin/Einstellungsseite.php:1299
 msgid "Server (WordPress)"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1300
+#: src/Admin/Einstellungsseite.php:1305
 msgid "Wiederholung an"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1301
+#: src/Admin/Einstellungsseite.php:1306
 msgid "SMTP-Ausweichweg"
 msgstr ""
 
 #. translators: %d: Anzahl Mails
-#: src/Admin/Einstellungsseite.php:1314
+#: src/Admin/Einstellungsseite.php:1319
 #, php-format
 msgid "%d Mail"
 msgid_plural "%d Mails"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Einstellungsseite.php:1317
+#: src/Admin/Einstellungsseite.php:1322
 #: src/Admin/NichtZugestellt.php:158
 msgid "Nicht zugestellt"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1319
+#: src/Admin/Einstellungsseite.php:1324
 msgid "Ansehen und erneut senden"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1334
+#: src/Admin/Einstellungsseite.php:1339
 msgid "erfolgreich"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1335
+#: src/Admin/Einstellungsseite.php:1340
 msgid "teilweise"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1336
+#: src/Admin/Einstellungsseite.php:1341
 #: src/Admin/NichtZugestellt.php:206
 msgid "Fehler"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1337
+#: src/Admin/Einstellungsseite.php:1342
 msgid "übersprungen"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1348
+#: src/Admin/Einstellungsseite.php:1353
 msgid "In Ordnung"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1349
+#: src/Admin/Einstellungsseite.php:1354
 msgid "Achtung"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1350
+#: src/Admin/Einstellungsseite.php:1355
 msgid "Problem"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1351
+#: src/Admin/Einstellungsseite.php:1356
 msgid "Hinweis"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1392
+#: src/Admin/Einstellungsseite.php:1397
 msgid "Probelauf (nur Gruppen):"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1392
+#: src/Admin/Einstellungsseite.php:1397
 msgid "Gruppenabgleich:"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1393
+#: src/Admin/Einstellungsseite.php:1398
 msgid "Probelauf:"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1393
+#: src/Admin/Einstellungsseite.php:1398
 msgid "Synchronisierung:"
 msgstr ""
 
 #. translators: 1: angelegt, 2: aktualisiert, 3: deaktiviert, 4: reaktiviert, 5: gelöscht, 6: unverändert
-#: src/Admin/Einstellungsseite.php:1398
+#: src/Admin/Einstellungsseite.php:1403
 #, php-format
 msgid "%1$d angelegt, %2$d aktualisiert, %3$d deaktiviert, %4$d reaktiviert, %5$d gelöscht, %6$d unverändert."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1430
+#: src/Admin/Einstellungsseite.php:1435
 msgid "Auslöser"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1432
+#: src/Admin/Einstellungsseite.php:1437
 #: src/Bericht.php:327
 msgid "Angelegt"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1433
+#: src/Admin/Einstellungsseite.php:1438
 msgid "Aktualisiert"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1434
+#: src/Admin/Einstellungsseite.php:1439
 #: src/Bericht.php:329
 msgid "Deaktiviert"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1435
+#: src/Admin/Einstellungsseite.php:1440
 #: src/Bericht.php:328
 msgid "Reaktiviert"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1436
+#: src/Admin/Einstellungsseite.php:1441
 #: src/Bericht.php:330
 msgid "Gelöscht"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1437
+#: src/Admin/Einstellungsseite.php:1442
 msgid "Unverändert"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1446
+#: src/Admin/Einstellungsseite.php:1451
 msgid "(Probelauf)"
 msgstr ""
 
@@ -1106,7 +1114,7 @@ msgstr ""
 
 #: src/Admin/NichtZugestellt.php:128
 #: src/Admin/NichtZugestellt.php:378
-#: src/Mailversand.php:462
+#: src/Mailversand.php:463
 msgid "Zu dieser Mail ist kein Inhalt mehr gespeichert."
 msgstr ""
 
@@ -1182,7 +1190,7 @@ msgid "Diese Mail endgültig verwerfen? Der Inhalt wird gelöscht, der Eintrag i
 msgstr ""
 
 #: src/Admin/NichtZugestellt.php:381
-#: src/Mailversand.php:466
+#: src/Mailversand.php:467
 msgid "Der gespeicherte Inhalt ist nicht lesbar (Schlüssel geändert?)."
 msgstr ""
 
@@ -1460,74 +1468,74 @@ msgstr ""
 msgid "Diese Zusammenfassung kommt nur, wenn im Zeitraum etwas passiert ist. Einstellen bzw. abschalten lässt sie sich auf dem Tab „E-Mail“."
 msgstr ""
 
-#: src/Einstellungen.php:231
+#: src/Einstellungen.php:232
 msgid "Das SMTP-Passwort konnte nicht verschlüsselt werden (OpenSSL fehlt) und wurde nicht gespeichert."
 msgstr ""
 
-#: src/Einstellungen.php:267
+#: src/Einstellungen.php:268
 msgid "Erinnerung an"
 msgstr ""
 
 #. translators: 1: Feld (Immer CC/BCC), 2: verworfene Einträge
-#: src/Einstellungen.php:335
+#: src/Einstellungen.php:337
 #, php-format
 msgid "%1$s: ungültige Adressen verworfen: %2$s"
 msgstr ""
 
 #. translators: %d: Anzahl Zeilen
-#: src/Einstellungen.php:415
+#: src/Einstellungen.php:417
 #, php-format
 msgid "Rollenzuordnung: %d ungültige Zeile verworfen (die Gruppe muss eine Objekt-ID sein, die Rolle muss existieren, Administrator ist nicht erlaubt)."
 msgid_plural "Rollenzuordnung: %d ungültige Zeilen verworfen (die Gruppe muss eine Objekt-ID sein, die Rolle muss existieren, Administrator ist nicht erlaubt)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Mailversand.php:458
+#: src/Mailversand.php:459
 msgid "Weder der Versand über Microsoft Graph noch SMTP als Ausweichweg ist eingerichtet."
 msgstr ""
 
-#: src/Mailversand.php:469
+#: src/Mailversand.php:470
 msgid "Die Anhänge dieser Mail wurden nicht gespeichert (zu groß oder nicht lesbar). Sie kann nicht erneut gesendet werden."
 msgstr ""
 
-#: src/Mailversand.php:767
+#: src/Mailversand.php:768
 msgid "Der Versand über Microsoft Graph ist nicht eingeschaltet oder das Absenderpostfach fehlt."
 msgstr ""
 
-#: src/Mailversand.php:770
-#: src/Mailversand.php:807
+#: src/Mailversand.php:771
+#: src/Mailversand.php:808
 msgid "Ungültige Empfängeradresse."
 msgstr ""
 
-#: src/Mailversand.php:780
+#: src/Mailversand.php:781
 msgid "Azure-Sync: Testmail"
 msgstr ""
 
 #. translators: 1: Website-Name, 2: Absenderpostfach
-#: src/Mailversand.php:783
+#: src/Mailversand.php:784
 #, php-format
 msgid "Diese Testmail von %1$s wurde über Microsoft Graph als %2$s gesendet."
 msgstr ""
 
-#: src/Mailversand.php:793
+#: src/Mailversand.php:794
 msgid "Unbekannter Fehler."
 msgstr ""
 
-#: src/Mailversand.php:804
+#: src/Mailversand.php:805
 msgid "SMTP ist nicht eingeschaltet oder Server bzw. Absender fehlen."
 msgstr ""
 
-#: src/Mailversand.php:810
+#: src/Mailversand.php:811
 msgid "Azure-Sync: SMTP-Testmail"
 msgstr ""
 
 #. translators: 1: Website-Name, 2: SMTP-Server, 3: Absender
-#: src/Mailversand.php:818
+#: src/Mailversand.php:819
 #, php-format
 msgid "Diese Testmail von %1$s wurde über den SMTP-Ausweichweg (%2$s) als %3$s gesendet."
 msgstr ""
 
-#: src/Mailversand.php:840
+#: src/Mailversand.php:841
 msgid "SMTP-Testmail (ohne Graph)."
 msgstr ""
 

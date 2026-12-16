@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.20.2. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.20.3. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -360,6 +360,7 @@ Option `hbaes_azuresync_einstellungen` (Array, Autoload aus), bereinigt durch `E
 | `smtp_benutzer` | string | `''` | Leer = ohne Anmeldung |
 | `smtp_passwort` | string | `''` | Verschlüsselt (`Tresor`, `v1:…`). Leeres Feld behält, `smtp_passwort_loeschen` löscht. Die Konstante hat Vorrang |
 | `smtp_absender` | string | `''` | Absenderadresse für SMTP, leer = `mail_absender` |
+| `smtp_sofort` | bool | `false` | Checkbox. SMTP auch bei vorübergehenden Graph-Fehlern sofort versuchen (`wp_mail()` liefert dann `true`), scheitert SMTP, folgen die Wiederholungen |
 | `smtp_alle_zertifikate` | bool | `false` | Checkbox. Zertifikat und Servernamen nicht prüfen (selbstsigniert, anderer Name). Verbindung bleibt verschlüsselt |
 
 **Muster** (`Muster::passt()`): Ein Eintrag je Zeile, `*` oder `%` steht für beliebig viele Zeichen, Groß-/Kleinschreibung egal, sonst zählt der

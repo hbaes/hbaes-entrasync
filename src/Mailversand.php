@@ -191,8 +191,9 @@ final class Mailversand {
 			$daten   = $this->ablage_daten( $mailer, $postfach, $anhaenge );
 			$planen  = null !== $daten && empty( $daten['anhaenge_fehlen'] ) && self::voruebergehend( $fehler ) && $this->wiederholen_aktiv();
 			$meldung = $fehler->getMessage();
-			// Ohne geplante Wiederholung (dauerhafter Fehler, z. B. abgelaufenes Secret) gleich der Ausweichweg.
-			if ( ! $planen && null !== $daten && $this->smtp->aktiv() ) {
+			// Ohne geplante Wiederholung (dauerhafter Fehler, z. B. abgelaufenes Secret) gleich der Ausweichweg, mit
+			// „SMTP sofort“ auch bei vorübergehenden Fehlern. Scheitert SMTP, bleibt es bei der geplanten Wiederholung.
+			if ( ( ! $planen || $this->einstellungen->wert( 'smtp_sofort' ) ) && null !== $daten && $this->smtp->aktiv() ) {
 				$smtp = $this->smtp->senden( $daten );
 				if ( true === $smtp ) {
 					$this->protokoll->schreiben(

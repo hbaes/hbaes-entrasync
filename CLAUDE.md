@@ -126,7 +126,8 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   (`MailProtokoll::ABLAGE_TAGE`, Aufräum-Cron), nach erneutem Senden oder Verwerfen wieder `NULL`. Listen lesen nie
   `inhalt` (`letzte()`, `nicht_zugestellt()`, `Bericht` mit fester Spaltenliste). Die Ansicht (`Admin\NichtZugestellt`)
   zeigt HTML nur im iframe mit `sandbox=""` unter strenger CSP. Wiederholt werden nur vorübergehende Fehler
-  (`Mailversand::voruebergehend()`), SMTP (`SmtpVersand`) erst nach allen Versuchen bzw. sofort bei dauerhaften Fehlern.
+  (`Mailversand::voruebergehend()`), SMTP (`SmtpVersand`) erst nach allen Versuchen bzw. sofort bei dauerhaften Fehlern
+  (mit `smtp_sofort` auch bei vorübergehenden).
   Das SMTP-Passwort nur verschlüsselt speichern, nie ausgeben. Tests: `bootstrap.php` schaltet Wiederholung und SMTP
   aus und stellt den Cron `hbaes_azuresync_mail_wiederholen` am Ende wieder her, SMTP nur über den Filter
   `hbaes_azuresync_smtp_versand` (nie echte Verbindung).
