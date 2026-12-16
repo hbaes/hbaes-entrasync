@@ -65,6 +65,13 @@ final class GraphClient {
 	private int $gewartet = 0;
 
 	/**
+	 * Höchste Wartezeit des laufenden Vorgangs in Sekunden (vor dem Filter hbaes_azuresync_drosselung_budget).
+	 *
+	 * @var int
+	 */
+	private int $budget = self::MAX_WARTEZEIT_GESAMT;
+
+	/**
 	 * Konstruktor.
 	 *
 	 * @param Einstellungen $einstellungen Einstellungen.
@@ -75,10 +82,12 @@ final class GraphClient {
 	/**
 	 * Beginnt einen neuen Vorgang (Abgleich, Anmeldung, Mail): Die Wartezeit bei Drosselung zählt wieder ab 0.
 	 *
+	 * @param int $budget Höchste Wartezeit des Vorgangs in Sekunden (Standard MAX_WARTEZEIT_GESAMT).
 	 * @return void
 	 */
-	public function wartezeit_zuruecksetzen(): void {
+	public function wartezeit_zuruecksetzen( int $budget = self::MAX_WARTEZEIT_GESAMT ): void {
 		$this->gewartet = 0;
+		$this->budget   = max( 0, $budget );
 	}
 
 	/**
@@ -646,9 +655,10 @@ final class GraphClient {
 		/**
 		 * Filtert die längste Wartezeit eines Vorgangs (Abgleich, Anmeldung, Mail) bei Drosselung in Sekunden.
 		 *
-		 * @param int $budget Sekunden (Standard MAX_WARTEZEIT_GESAMT).
+		 * @param int $budget Sekunden (Standard MAX_WARTEZEIT_GESAMT, beim Einzelabgleich
+		 *                    Synchronisierung::EINZEL_WARTEZEIT).
 		 */
-		$budget = (int) apply_filters( 'hbaes_azuresync_drosselung_budget', self::MAX_WARTEZEIT_GESAMT );
+		$budget = (int) apply_filters( 'hbaes_azuresync_drosselung_budget', $this->budget );
 		if ( $sekunden > self::MAX_WARTEZEIT || $this->gewartet + $sekunden > $budget ) {
 			throw new GraphFehler(
 				esc_html( sprintf( 'Graph-Fehler %d: Microsoft Graph drosselt die Anfragen (Retry-After %d s, schon %d s gewartet) – abgebrochen statt zu warten.', $code, $sekunden, $this->gewartet ) ),

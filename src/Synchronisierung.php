@@ -51,6 +51,12 @@ final class Synchronisierung {
 	/** Auslöser, nach deren Abbruch wegen Drosselung ein Nachlauf geplant wird (nicht bei Tests und Anmeldung). */
 	public const NACHLAUF_AUSLOESER = array( 'cron', 'admin', 'cli', 'nachlauf' );
 
+	/** Auslöser des Einzelabgleichs, die nach Drosselung einen Nachlauf je Benutzer planen (nie test). */
+	public const EINZEL_NACHLAUF_AUSLOESER = array( 'login', 'nachlauf' );
+
+	/** Höchste Wartezeit des Einzelabgleichs bei Drosselung in Sekunden (die Anmeldung soll nicht lange hängen). */
+	public const EINZEL_WARTEZEIT = 10;
+
 	/** Reihenfolge der Detailzeilen im Protokoll (weitere Arten, z. B. aus Gruppen, folgen danach). */
 	private const DETAIL_ARTEN = array( 'Angelegt', 'Wiederhergestellt', 'Reaktiviert', 'Aktualisiert', 'Deaktiviert', 'Standardrolle ergänzt', 'Rollen zugewiesen', 'Rollen entzogen' );
 
@@ -377,6 +383,57 @@ final class Synchronisierung {
 	}
 
 	/**
+	 * Plant einen einmaligen Einzelabgleich für einen Benutzer (Plugin::NACHLAUF_BENUTZER_HOOK), frühestens nach
+	 * $sekunden, mindestens eine Minute. Ist für ihn schon einer geplant, bleibt es dabei. Ein geplanter vollständiger
+	 * Nachlauf deckt ihn ab.
+	 *
+	 * @param int $benutzer_id Benutzer-ID.
+	 * @param int $sekunden    Wartezeit aus Retry-After.
+	 * @return int Unix-Zeit des (geplanten bzw. schon vorhandenen) Nachlaufs.
+	 */
+	public static function benutzer_nachlauf_planen( int $benutzer_id, int $sekunden ): int {
+		foreach ( array( wp_next_scheduled( Plugin::NACHLAUF_HOOK ), wp_next_scheduled( Plugin::NACHLAUF_BENUTZER_HOOK, array( $benutzer_id ) ) ) as $geplant ) {
+			if ( $geplant ) {
+				return (int) $geplant;
+			}
+		}
+		$zeitpunkt = time() + max( MINUTE_IN_SECONDS, $sekunden );
+		wp_schedule_single_event( $zeitpunkt, Plugin::NACHLAUF_BENUTZER_HOOK, array( $benutzer_id ) );
+		return $zeitpunkt;
+	}
+
+	/**
+	 * Geplante Einzel-Nachläufe (für Status und Tests).
+	 *
+	 * @return array<int,int> Benutzer-ID => Unix-Zeit.
+	 */
+	public static function benutzer_nachlaeufe(): array {
+		$liste = array();
+		foreach ( (array) _get_cron_array() as $zeit => $hooks ) {
+			foreach ( (array) ( $hooks[ Plugin::NACHLAUF_BENUTZER_HOOK ] ?? array() ) as $ereignis ) {
+				$id = (int) ( $ereignis['args'][0] ?? 0 );
+				if ( $id > 0 ) {
+					$liste[ $id ] = (int) $zeit;
+				}
+			}
+		}
+		return $liste;
+	}
+
+	/**
+	 * Cron: Einzelabgleich nach Drosselung (Auslöser nachlauf). Nicht mehr vorhandene Benutzer werden übersprungen.
+	 *
+	 * @param int $benutzer_id Benutzer-ID.
+	 * @return void
+	 */
+	public function benutzer_nachlauf( int $benutzer_id ): void {
+		$benutzer = get_userdata( $benutzer_id );
+		if ( $benutzer ) {
+			$this->benutzer_aktualisieren( $benutzer, 'nachlauf' );
+		}
+	}
+
+	/**
 	 * Merkt sich eine Einzelheit für das Protokoll.
 	 *
 	 * @param string $art     Art, z. B. „Rollen entzogen“.
@@ -512,7 +569,9 @@ final class Synchronisierung {
 
 	/**
 	 * Gleicht einen einzelnen, bereits verknüpften Benutzer ab (z. B. bei der Anmeldung).
-	 * Graph-Fehler werden geschluckt, damit die Anmeldung nicht davon abhängt.
+	 * Graph-Fehler werden geschluckt, damit die Anmeldung nicht davon abhängt. Bei Drosselung wird höchstens
+	 * EINZEL_WARTEZEIT Sekunden gewartet. Bricht der Abgleich deshalb ab (Benutzer oder Gruppen), planen die Auslöser
+	 * aus EINZEL_NACHLAUF_AUSLOESER einen Nachlauf für diesen Benutzer.
 	 *
 	 * @param \WP_User $benutzer  WordPress-Benutzer.
 	 * @param string   $ausloeser Auslöser fürs Protokoll.
@@ -523,10 +582,14 @@ final class Synchronisierung {
 		if ( '' === $objekt_id ) {
 			return '';
 		}
-		$this->graph->wartezeit_zuruecksetzen();
+		$this->graph->wartezeit_zuruecksetzen( self::EINZEL_WARTEZEIT );
+		$nachlauf = in_array( $ausloeser, self::EINZEL_NACHLAUF_AUSLOESER, true );
 		try {
 			$eintrag = $this->graph->benutzer_holen( $objekt_id );
-		} catch ( GraphFehler ) {
+		} catch ( GraphFehler $fehler ) {
+			if ( $nachlauf && $fehler->wiederholen_nach() > 0 ) {
+				self::benutzer_nachlauf_planen( $benutzer->ID, $fehler->wiederholen_nach() );
+			}
 			return '';
 		}
 
@@ -552,8 +615,11 @@ final class Synchronisierung {
 			if ( $als_rollen || $this->einstellungen->rollenzuordnung() ) {
 				try {
 					$gruppen = $this->graph->benutzer_gruppen( $objekt_id );
-				} catch ( GraphFehler ) {
+				} catch ( GraphFehler $fehler ) {
 					$gruppen = null;
+					if ( $nachlauf && $fehler->wiederholen_nach() > 0 ) {
+						self::benutzer_nachlauf_planen( $benutzer->ID, $fehler->wiederholen_nach() );
+					}
 				}
 			}
 			$ids    = null === $gruppen ? null : array_map( static fn( array $g ): string => strtolower( $g['objekt_id'] ), $gruppen );

@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.20.3. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 1.21.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -164,7 +164,7 @@ aus und Rollenzuordnung leer) oder `uebersprungen`.
 
 Zeigt, ob die Zugangsdaten vollständig sind, die Herkunft und den Ablauf des Secrets (`wp-config.php` oder Option), Gruppe,
 Standardrolle, Listen, Rollenzuordnung, Löschen samt Löschfrist, Intervall, den nächsten Cron-Lauf und einen geplanten
-Nachlauf (Ortszeit), SSO samt Abmeldung, den letzten Protokolleintrag (UTC) und den Stand des E-Mail-Versands.
+Nachlauf (Ortszeit, auch Einzel-Nachläufe), SSO samt Abmeldung, den letzten Protokolleintrag (UTC) und den Stand des E-Mail-Versands.
 
 ### `studio wp azuresync testmail <an> [--smtp]`
 
@@ -261,9 +261,10 @@ Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung
 | `hbaes_azuresync_hat_inhalte` | Filter | `bool $inhalte`, `int $benutzer_id` | Vor dem Löschen eines deaktivierten Benutzers (`deaktivierte_loeschen`). `true` = hat Inhalte, wird nicht gelöscht |
 | `hbaes_azuresync_loeschfrist` | Filter | `int $sekunden` (aus `loeschfrist_tage`, Standard 30 Tage) | Vor dem Löschen deaktivierter Benutzer. Mindestdauer seit der Deaktivierung |
 | `hbaes_azuresync_drosselung_wartezeit` | Filter | `int $sekunden`, `int $code`, `int $versuch`, `string $url` | Vor jeder Wiederholung nach 429/503/504. Wartezeit (1–30 s), 0 = sofort wiederholen (Tests) |
-| `hbaes_azuresync_drosselung_budget` | Filter | `int $sekunden` (Standard 60) | Höchste Wartezeit je Vorgang (Abgleich, Einzelabgleich, Mail). Darüber Abbruch statt Warten |
+| `hbaes_azuresync_drosselung_budget` | Filter | `int $sekunden` (Standard 60, Einzelabgleich 10) | Höchste Wartezeit je Vorgang (Abgleich, Einzelabgleich, Mail). Darüber Abbruch statt Warten |
 | `hbaes_azuresync_nachlauf` | Cron-Action (einmalig) | – | Nach einem durch Drosselung abgebrochenen Abgleich (Auslöser `cron`, `admin`, `cli`, `nachlauf`). Abgleich mit Auslöser `nachlauf` |
 | `hbaes_azuresync_nachlauf_gruppen` | Cron-Action (einmalig) | – | Wie oben nach einem abgebrochenen reinen Gruppenabgleich. Gruppenabgleich mit Auslöser `nachlauf` |
+| `hbaes_azuresync_nachlauf_benutzer` | Cron-Action (einmalig) | `int $benutzer_id` | Nach einem durch Drosselung abgebrochenen Einzelabgleich (Auslöser `login`, `nachlauf`). Einzelabgleich mit Auslöser `nachlauf` |
 | `hbaes_azuresync_rollenschutz` | Filter | `bool $schuetzen`, `WP_User $benutzer`, `string $rolle` | Bevor eine Änderung an einer gesperrten Rolle zurückgedreht wird. `false` = Änderung zulassen |
 | `hbaes_azuresync_profilliste_abfrage` | Filter | `array $abfrage` (`WP_User_Query`-Argumente), `array $attribute` | Vor der Abfrage der Profilliste |
 | `hbaes_azuresync_foto_intervall` | Filter | `int $sekunden` | Vor jeder Foto-Prüfung. Mindestabstand zwischen zwei Prüfungen (0 = immer) |
@@ -496,7 +497,8 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `Bericht::hat_probleme( array $daten )` / `::hat_ereignisse( array $daten, bool $nur_fehler = false )` | `bool` | Probleme im Zeitraum / ob gesendet wird |
 | `Tresor::verschluesseln( string $text )` / `::entschluesseln( string $gespeichert )` / `::verfuegbar()` / `::eigener_schluessel()` | `string` / `?string` / `bool` / `bool` | AES-256-GCM mit Schlüssel aus `HBAES_AZURESYNC_SCHLUESSEL` bzw. den Salts. Leer bzw. `null` bei Fehlern |
 | `NichtZugestellt::html( ?array $daten, ?object $zeile )` | `string` | Ansicht einer nicht zugestellten Mail als HTML-Dokument |
-| `->graph->wartezeit_zuruecksetzen()` | `void` | Wartezeit-Budget für einen neuen Vorgang zurücksetzen |
+| `->graph->wartezeit_zuruecksetzen( int $budget = 60 )` | `void` | Wartezeit-Budget für einen neuen Vorgang zurücksetzen (Einzelabgleich: `Synchronisierung::EINZEL_WARTEZEIT`) |
+| `Synchronisierung::benutzer_nachlauf_planen( int $benutzer_id, int $sekunden )` / `::benutzer_nachlaeufe()` / `->synchronisierung->benutzer_nachlauf( int $benutzer_id )` | `int` / `array<int,int>` / `void` | Einzel-Nachlauf planen (mindestens 60 s, einer je Benutzer, entfällt bei geplantem vollständigem Nachlauf, Zeitpunkt zurück) / geplante Einzel-Nachläufe (Benutzer-ID → Zeit) / Cron-Callback |
 | `GraphFehler::wiederholen_nach()` | `int` | Sekunden bis zu einem neuen Versuch (nur bei Abbruch wegen Drosselung, sonst 0) |
 | `Synchronisierung::nachlauf_planen( int $sekunden, bool $nur_gruppen = false )` | `int` | Nachlauf planen (mindestens 60 s, nur einer zugleich, mit `$nur_gruppen` den Gruppen-Nachlauf, ein geplanter vollständiger deckt ihn ab), Zeitpunkt zurück |
 | `->graph->signaturschluessel( bool $neu = false )` | `array<string,string>` | Signaturschlüssel des Mandanten (kid → PEM), Cache 1 Tag. Wirft `GraphFehler` |

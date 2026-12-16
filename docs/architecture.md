@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Azure-Sync“ mit dem vollständigen Datenbankschema.
-Stand: Version 1.20.3, Schema-Version 6. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 1.21.0, Schema-Version 6. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -122,6 +122,10 @@ plant `Synchronisierung::nachlauf_planen()` einen einmaligen Cron `hbaes_azuresy
 Minute, nur einer zugleich), der den Abgleich mit Auslöser `nachlauf` wiederholt. Hinweis im Ergebnis: „Graph drosselt:
 Nachlauf geplant für … UTC.“ Der reine Gruppenabgleich plant entsprechend `hbaes_azuresync_nachlauf_gruppen`
 (Gruppenabgleich mit Auslöser `nachlauf`), außer ein vollständiger Nachlauf ist schon geplant, der die Gruppen abdeckt.
+Der Einzelabgleich (`benutzer_aktualisieren()`) wartet höchstens `Synchronisierung::EINZEL_WARTEZEIT` (10 s). Bricht er
+beim Benutzer oder bei seinen Gruppen ab, plant er bei den Auslösern `login` und `nachlauf`
+(`EINZEL_NACHLAUF_AUSLOESER`) mit `benutzer_nachlauf_planen()` den Cron `hbaes_azuresync_nachlauf_benutzer` mit der
+Benutzer-ID (einer je Benutzer, entfällt bei geplantem vollständigem Nachlauf), der `benutzer_nachlauf()` aufruft.
 
 Im **Probelauf** laufen alle Schritte, nur ohne Schreibzugriffe auf Benutzer. Die Zähler zeigen, was passieren würde.
 
@@ -554,6 +558,7 @@ tägliche Cron).
 | `hbaes_azuresync_secret_erinnert` | Option (Autoload aus) | Datum (JJJJ-MM-TT, Zeitzone der Site) der letzten Erinnerungsmail zum Secret-Ablauf, nur gesetzt, wenn der Versand klappte |
 | `hbaes_azuresync_nachlauf` | Cron (einmalig) | Nachlauf nach Drosselung |
 | `hbaes_azuresync_nachlauf_gruppen` | Cron (einmalig) | Nachlauf nach Drosselung im reinen Gruppenabgleich |
+| `hbaes_azuresync_nachlauf_benutzer` | Cron (einmalig, Argument Benutzer-ID) | Einzelabgleich nach Drosselung bei der Anmeldung |
 | `hbaes_azuresync_bericht` | Cron (täglich bzw. wöchentlich) | Zusammenfassung per E-Mail, nur bei `bericht_intervall` ≠ `aus` |
 | `hbaes_azuresync_mail_wiederholen` | Cron (einmalig) | Nächste fällige automatische Wiederholung einer nicht zugestellten Mail |
 
@@ -583,6 +588,6 @@ bearbeitbar und vergibt Rechte an sie.
 | Aktivierung | Beide Tabellen anlegen, Option ohne Autoload anlegen, Cron je nach Intervall und täglichen Aufräum-Cron planen |
 | `plugins_loaded` | Schema-Version prüfen, ggf. `dbDelta()` |
 | Einstellungen gespeichert | `cron_planen()`: Cron mit neuem Intervall neu planen oder entfernen (`aus`) |
-| Deaktivierung | Alle Crons (Abgleich, Aufräumen, beide Nachläufe, Zusammenfassung) entfernen, alle Daten bleiben |
+| Deaktivierung | Alle Crons (Abgleich, Aufräumen, Nachläufe, Zusammenfassung, Mail-Wiederholung) entfernen, alle Daten bleiben |
 | Deinstallation (`uninstall.php`) | Alle Crons, Token-, JWKS- und Secret-Transient, beide Tabellen, Optionen, alle Benutzer-Metas des Plugins, den Fotoordner und alle Azure-Rollen löschen. **Die WP-Benutzer bleiben bestehen**, außer mit der Option `deaktivierte_loeschen`: Dann werden seit Ablauf der Löschfrist deaktivierte Benutzer ohne Inhalte vorher gelöscht. Übrige deaktivierte Benutzer werden gesperrt (`deaktivierte_sperren()`: zufälliges Passwort, E-Mail `deaktiviert-<ID>@azuresync.invalid`, keine Sitzungen und Anwendungspasswörter), weil die Anmeldesperre des Plugins wegfällt. Sie behalten die Metas `hbaes_azuresync_gesperrt_*` (Spur) |
 | Neuinstallation | Der Abgleich findet gesperrte Benutzer über `hbaes_azuresync_gesperrt_objekt_id` (`Synchronisierung::gesperrte()`) und stellt sie wieder her (`wiederherstellen()`): Objekt-ID, ursprüngliche E-Mail (nur wenn noch `deaktiviert-<ID>@azuresync.invalid` gesetzt und frei), Deaktivierung mit Zeitpunkt und gemerkten Rollen. Danach gilt die normale Entscheidung (reaktivieren, wenn aktiv). Detail „Wiederhergestellt“ |

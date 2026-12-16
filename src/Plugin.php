@@ -29,6 +29,9 @@ final class Plugin {
 	/** Einmaliger Cron: Nachlauf eines Gruppenabgleichs, den Graph wegen Drosselung abgebrochen hat. */
 	public const NACHLAUF_GRUPPEN_HOOK = 'hbaes_azuresync_nachlauf_gruppen';
 
+	/** Cron-Hook (einmalig, Argument Benutzer-ID): Einzelabgleich nach Abbruch wegen Drosselung. */
+	public const NACHLAUF_BENUTZER_HOOK = 'hbaes_azuresync_nachlauf_benutzer';
+
 	/** Slug der Blockkategorie für alle Blöcke des Plugins. */
 	public const BLOCKKATEGORIE = 'hbaes-azuresync';
 
@@ -233,6 +236,7 @@ final class Plugin {
 				$this->synchronisierung->gruppen_ausfuehren( 'nachlauf' );
 			}
 		);
+		add_action( self::NACHLAUF_BENUTZER_HOOK, array( $this->synchronisierung, 'benutzer_nachlauf' ) );
 		add_action( 'init', array( $this, 'aufraeumen_planen' ) );
 
 		// Intervall geändert → Cron neu planen.
@@ -293,6 +297,7 @@ final class Plugin {
 		wp_clear_scheduled_hook( self::AUFRAEUMEN_HOOK );
 		wp_clear_scheduled_hook( self::NACHLAUF_HOOK );
 		wp_clear_scheduled_hook( self::NACHLAUF_GRUPPEN_HOOK );
+		wp_unschedule_hook( self::NACHLAUF_BENUTZER_HOOK );
 		wp_clear_scheduled_hook( Bericht::HOOK );
 		wp_clear_scheduled_hook( Mailversand::WIEDERHOLEN_HOOK );
 	}
@@ -344,6 +349,7 @@ final class Plugin {
 		wp_clear_scheduled_hook( self::AUFRAEUMEN_HOOK );
 		wp_clear_scheduled_hook( self::NACHLAUF_HOOK );
 		wp_clear_scheduled_hook( self::NACHLAUF_GRUPPEN_HOOK );
+		wp_unschedule_hook( self::NACHLAUF_BENUTZER_HOOK );
 		wp_clear_scheduled_hook( Bericht::HOOK );
 		wp_clear_scheduled_hook( Mailversand::WIEDERHOLEN_HOOK );
 		delete_transient( $this->graph->token_schluessel() );

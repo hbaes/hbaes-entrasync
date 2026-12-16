@@ -138,7 +138,8 @@ final class Cli {
 		\WP_CLI::log( 'Nächster Lauf: ' . ( $naechst ? wp_date( 'Y-m-d H:i:s', $naechst ) : '–' ) );
 		$nachlauf = wp_next_scheduled( Plugin::NACHLAUF_HOOK );
 		$gruppen  = wp_next_scheduled( Plugin::NACHLAUF_GRUPPEN_HOOK );
-		\WP_CLI::log( 'Nachlauf:      ' . ( $nachlauf ? wp_date( 'Y-m-d H:i:s', $nachlauf ) . ' (nach Drosselung)' : '–' ) . ( $gruppen ? ', nur Gruppen: ' . wp_date( 'Y-m-d H:i:s', $gruppen ) : '' ) );
+		$einzeln  = Synchronisierung::benutzer_nachlaeufe();
+		\WP_CLI::log( 'Nachlauf:      ' . ( $nachlauf ? wp_date( 'Y-m-d H:i:s', $nachlauf ) . ' (nach Drosselung)' : '–' ) . ( $gruppen ? ', nur Gruppen: ' . wp_date( 'Y-m-d H:i:s', $gruppen ) : '' ) . ( $einzeln ? ', Einzelabgleich: ' . count( $einzeln ) . ' Benutzer, nächster ' . wp_date( 'Y-m-d H:i:s', min( $einzeln ) ) : '' ) );
 		\WP_CLI::log( 'SSO:           ' . ( $werte['sso_aktiv'] ? 'an' . ( $werte['sso_abmelden'] ? ', Abmeldung in beide Richtungen' : '' ) : 'aus' ) );
 		\WP_CLI::log( 'Letzter Lauf:  ' . ( $letzter ? $letzter->zeitpunkt . ' UTC, ' . $letzter->ausloeser . ', ' . $letzter->status : '–' ) );
 		\WP_CLI::log(

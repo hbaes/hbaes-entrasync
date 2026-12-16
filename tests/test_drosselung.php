@@ -158,6 +158,39 @@ if ( ! $vorher ) {
 	az_pruefen( true, 'Nachlauf-Test übersprungen (echter Nachlauf geplant)' );
 }
 
+// Einzelabgleich: kurzes Budget, bei Abbruch Nachlauf je Benutzer (nur login/nachlauf, nie test).
+$anna = az_wp_benutzer( 'anna' );
+if ( $anna && ! wp_next_scheduled( Plugin::NACHLAUF_HOOK ) && ! wp_next_scheduled( Plugin::NACHLAUF_BENUTZER_HOOK, array( $anna->ID ) ) ) {
+	$sync = Plugin::instanz()->synchronisierung;
+	az_drosseln( array( array( 429, '120' ) ) );
+	az_pruefen( '' === $sync->benutzer_aktualisieren( $anna, 'test' ) && ! wp_next_scheduled( Plugin::NACHLAUF_BENUTZER_HOOK, array( $anna->ID ) ), 'Einzelabgleich (test) mit Retry-After 120: kein Nachlauf' );
+
+	az_drosseln( array( array( 429, '120' ) ) );
+	$aktion = $sync->benutzer_aktualisieren( $anna, 'login' );
+	$zeit   = wp_next_scheduled( Plugin::NACHLAUF_BENUTZER_HOOK, array( $anna->ID ) );
+	az_pruefen( '' === $aktion && $zeit && abs( $zeit - ( time() + 120 ) ) < 5, 'Einzelabgleich (login) mit Retry-After 120: Nachlauf für den Benutzer in 120 s' );
+	az_pruefen( isset( Synchronisierung::benutzer_nachlaeufe()[ $anna->ID ] ), 'Nachlauf erscheint in benutzer_nachlaeufe()' );
+	az_pruefen( Synchronisierung::benutzer_nachlauf_planen( $anna->ID, 30 ) === $zeit, 'Geplanter Einzel-Nachlauf bleibt, kein zweiter' );
+
+	// Budget: 7 + 7 s überschreiten EINZEL_WARTEZEIT, der vollständige Abgleich (60 s) wartet beide ab.
+	az_drosseln( array( array( 429, '7' ), array( 429, '7' ) ) );
+	$sync->benutzer_aktualisieren( $anna, 'test' );
+	az_pruefen( array( 7 ) === $GLOBALS['az_warten'], 'Einzelabgleich wartet höchstens ' . Synchronisierung::EINZEL_WARTEZEIT . ' s, dann Abbruch' );
+
+	// Nachlauf ausführen: gleicht ab, ohne neuen Nachlauf.
+	wp_unschedule_event( $zeit, Plugin::NACHLAUF_BENUTZER_HOOK, array( $anna->ID ) );
+	az_drosseln( array() );
+	$sync->benutzer_nachlauf( $anna->ID );
+	az_pruefen( ! wp_next_scheduled( Plugin::NACHLAUF_BENUTZER_HOOK, array( $anna->ID ) ) && az_graph_anfragen() >= 1, 'Nachlauf gleicht den Benutzer ab, kein neuer Nachlauf' );
+	$sync->benutzer_nachlauf( 999999999 );
+	az_pruefen( true, 'Nachlauf für unbekannten Benutzer wird übersprungen' );
+	// Protokolleinträge mit Auslöser nachlauf aus diesem Test entfernen.
+	global $wpdb;
+	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE ausloeser = %s AND meldung LIKE %s', $wpdb->prefix . 'hbaes_azuresync_protokoll', 'nachlauf', '%' . $wpdb->esc_like( $anna->user_login ) . '%' ) );
+} else {
+	az_pruefen( true, 'Einzel-Nachlauf-Test übersprungen (echter Nachlauf geplant)' );
+}
+
 // Gruppenabgleich bricht bei langer Drosselung ab (Testlauf: kein Nachlauf).
 $GLOBALS['az_einstellungen']['gruppen_als_rollen'] = true;
 $vorher_gruppen                                    = wp_next_scheduled( Plugin::NACHLAUF_GRUPPEN_HOOK );

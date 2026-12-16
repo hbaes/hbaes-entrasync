@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Azure-Sync“: erledigte nach Version, danach die offenen.
-Stand: Version 1.20.3.
+Stand: Version 1.21.0.
 
 ## Erledigt
 
@@ -237,6 +237,12 @@ Stand: Version 1.20.3.
 - [x] Option „SMTP auch bei vorübergehenden Fehlern sofort verwenden“
 - [x] Tests (`test_wiederholung.php`)
 
+### 1.21.0 – Nachlauf für den Einzelabgleich
+
+- [x] Einzelabgleich wartet bei Drosselung höchstens 10 s, bei Abbruch Nachlauf je Benutzer (Cron
+      `hbaes_azuresync_nachlauf_benutzer`), WP-CLI `status` zeigt ihn
+- [x] Tests (`test_drosselung.php`)
+
 ## Offen
 
 - [ ] (keine offenen Wünsche)
@@ -283,8 +289,8 @@ Stand: Version 1.20.3.
 - [ ] Übersetzungen nur Englisch (`en_US`, `en_GB`)
 - [ ] Nach der Deinstallation sind übrige deaktivierte Benutzer gesperrt. Ohne Neuinstallation entsperrt man sie nur
       von Hand (E-Mail-Adresse und Passwort neu setzen). Die ursprüngliche E-Mail-Adresse bleibt dafür als Meta erhalten
-- [ ] Kurze Wartezeiten bei Drosselung (bis 30 s, zusammen höchstens 60 s je Vorgang) blockieren weiterhin (`sleep`).
-      Für den Einzelabgleich gibt es keinen Nachlauf
+- [ ] Kurze Wartezeiten bei Drosselung blockieren weiterhin (`sleep`): bis 30 s, zusammen höchstens 60 s je Abgleich
+      bzw. 10 s beim Einzelabgleich (Anmeldung)
 - [ ] Profilliste: Suche, Auswahl und Seiten laden im Hintergrund die ganze Seite (kein eigener Endpunkt). Bei sehr
       vielen verknüpften Benutzern (mehrere Tausend) wird die Abfrage je Aufruf teurer, weil Suche und Sortierung in PHP
       laufen

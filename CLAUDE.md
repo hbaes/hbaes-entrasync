@@ -87,6 +87,9 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   blockiert. Jeder neue Vorgang ruft zuerst `GraphClient::wartezeit_zuruecksetzen()`. Einen Nachlauf
   (`Synchronisierung::nachlauf_planen()`, beim Gruppenabgleich mit `$nur_gruppen` den Hook
   `hbaes_azuresync_nachlauf_gruppen`) planen nur die Auslöser in `NACHLAUF_AUSLOESER`, nie `test` oder Probeläufe.
+  Der Einzelabgleich wartet höchstens `EINZEL_WARTEZEIT` (10 s) und plant nur bei `EINZEL_NACHLAUF_AUSLOESER`
+  (`login`, `nachlauf`) einen Nachlauf je Benutzer (`benutzer_nachlauf_planen()`, Cron mit Benutzer-ID, entfernen mit
+  `wp_unschedule_hook()`, weil `wp_clear_scheduled_hook()` nur Ereignisse ohne Argumente trifft).
   Tests stellen die Wartezeit per Filter `hbaes_azuresync_drosselung_wartezeit` auf 0 (`bootstrap.php`, `az_drosseln`,
   `az_fehler` für Fehler je URL) und entfernen einen selbst geplanten Nachlauf wieder.
 - Block (`Profilblock`, `blocks/`): kein Build-Schritt, kein JSX. Jeder Block steht in der Kategorie `hbaes-azuresync`

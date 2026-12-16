@@ -6,7 +6,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.20.3 |
+| Version | 1.21.0 |
 | Schema-Version | 4 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
@@ -128,7 +128,8 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   (`Retry-After`, sonst 2, 4, 8 Sekunden) und versucht es bis zu dreimal erneut. Bei 504 nur für Abfragen, nicht beim
   Mailversand. Verlangt Graph mehr als 30 Sekunden oder wurde in einem Vorgang schon 60 Sekunden gewartet, bricht das
   Plugin ab statt zu blockieren. Ein Abgleich per Cron, Button oder WP-CLI plant dann einen **Nachlauf** nach der
-  verlangten Zeit.
+  verlangten Zeit. Der Einzelabgleich bei der Anmeldung wartet höchstens 10 Sekunden und plant bei einem Abbruch
+  einen Nachlauf nur für diesen Benutzer.
 - **White-/Blacklists für Benutzer und Gruppen:** Mehrere Einträge mit Platzhaltern `*` oder `%`, z. B. `*#EXT#*`
   (Gäste), `raum-*` oder `*@firma.de`. Benutzer werden mit UPN, E-Mail und Anzeigename verglichen, Gruppen mit Name
   und Objekt-ID. Ist eine Whitelist gefüllt, kommen nur passende Einträge durch, die Blacklist hat immer Vorrang.
@@ -354,6 +355,13 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
 ## Changelog
+
+### 1.21.0
+
+- Drosselung beim Einzelabgleich (Anmeldung): höchstens 10 Sekunden Wartezeit statt 60, bei einem Abbruch ein
+  Nachlauf nur für diesen Benutzer (Cron `hbaes_azuresync_nachlauf_benutzer`, frühestens nach einer Minute, einer je
+  Benutzer, entfällt, wenn ein vollständiger Nachlauf geplant ist). `studio wp azuresync status` zeigt die geplanten
+  Einzel-Nachläufe.
 
 ### 1.20.3
 
