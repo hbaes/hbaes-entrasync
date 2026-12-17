@@ -42,6 +42,12 @@ final class Migration {
 	/** Tabellen ohne Präfix. */
 	private const TABELLEN = array( 'protokoll', 'mail_protokoll' );
 
+	/** Basename der Version 1.x (anderer Ordner, wird von einer hochgeladenen 2.x nicht ersetzt). */
+	public const ALT_PLUGIN = 'hbaes-azuresync/hbaes-azuresync.php';
+
+	/** Merker für den einmaligen Hinweis, dass die Version 1.x deaktiviert wurde. */
+	public const OPTION_HINWEIS = 'hbaes_entrasync_alt_deaktiviert';
+
 	/**
 	 * Konstruktor.
 	 *
@@ -53,13 +59,66 @@ final class Migration {
 	/**
 	 * Führt die Migration aus, wenn sie auf dieser Site noch nicht gelaufen ist (plugins_loaded, Aktivierung).
 	 *
+	 * Eine noch aktive Version 1.x wird vorher still deaktiviert (ohne ihren Deaktivierungs-Hook, der die Crons
+	 * löschen würde, die die Migration übernimmt). Liefen beide, legte die 1.x ihre Tabellen, Optionen und Rollen
+	 * neu an. Bei plugins_loaded ist die 1.x in diesem Aufruf schon geladen und ihre Hooks laufen noch, deshalb
+	 * folgt die Migration dann erst im nächsten Aufruf. Bei der Aktivierung sind ihre plugins_loaded-Hooks schon
+	 * gelaufen, dort wird sofort migriert.
+	 *
+	 * @param bool $sofort Auch nach dem Deaktivieren der 1.x gleich migrieren (Aktivierung).
 	 * @return void
 	 */
-	public function bei_bedarf(): void {
+	public function bei_bedarf( bool $sofort = false ): void {
+		if ( $this->alte_version_deaktivieren() && ! $sofort ) {
+			return;
+		}
 		if ( get_option( self::OPTION ) ) {
 			return;
 		}
 		$this->ausfuehren();
+	}
+
+	/**
+	 * Ob die Version 1.x auf dieser Site oder netzwerkweit aktiv ist.
+	 *
+	 * @return bool
+	 */
+	public function alte_version_aktiv(): bool {
+		if ( in_array( self::ALT_PLUGIN, (array) get_option( 'active_plugins', array() ), true ) ) {
+			return true;
+		}
+		return is_multisite() && array_key_exists( self::ALT_PLUGIN, (array) get_site_option( 'active_sitewide_plugins', array() ) );
+	}
+
+	/**
+	 * Deaktiviert eine aktive Version 1.x still und merkt sich den Hinweis dazu.
+	 *
+	 * @return bool Ob sie aktiv war.
+	 */
+	private function alte_version_deaktivieren(): bool {
+		if ( ! $this->alte_version_aktiv() ) {
+			return false;
+		}
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		deactivate_plugins( self::ALT_PLUGIN, true );
+		update_option( self::OPTION_HINWEIS, 1, false );
+		return true;
+	}
+
+	/**
+	 * Einmaliger Hinweis im Backend, dass die Version 1.x deaktiviert wurde (admin_notices).
+	 *
+	 * @return void
+	 */
+	public function hinweis(): void {
+		if ( ! get_option( self::OPTION_HINWEIS ) || ! current_user_can( 'activate_plugins' ) ) {
+			return;
+		}
+		delete_option( self::OPTION_HINWEIS );
+		printf(
+			'<div class="notice notice-info is-dismissible"><p>%s</p></div>',
+			esc_html__( 'Sync for Microsoft Entra ID: Die alte Version 1.x („Azure-Sync“, Ordner hbaes-azuresync) wurde deaktiviert, ihre Daten und Einstellungen wurden übernommen. Der alte Eintrag kann unter Plugins gelöscht werden.', 'hbaes-entrasync' )
+		);
 	}
 
 	/**

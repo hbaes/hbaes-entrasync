@@ -121,6 +121,44 @@ $zweiter = $migration->ausfuehren();
 az_pruefen( true === $zweiter['fertig'] && 0 === array_sum( array_diff_key( $zweiter, array( 'fertig' => 1 ) ) ), 'Zweiter Lauf: nichts zu tun, fertig' );
 az_pruefen( '' !== (string) get_option( Migration::OPTION ), 'Merker gesetzt' );
 
+// Noch aktive Version 1.x: wird still deaktiviert, die Migration wartet bei plugins_loaded auf den nächsten Aufruf.
+$aktive = get_option( 'active_plugins' );
+delete_option( Migration::OPTION );
+update_option( 'active_plugins', array_merge( (array) $aktive, array( Migration::ALT_PLUGIN ) ) );
+az_pruefen( $migration->alte_version_aktiv(), '1.x als aktiv erkannt' );
+$migration->bei_bedarf();
+az_pruefen( ! $migration->alte_version_aktiv() && ! in_array( Migration::ALT_PLUGIN, (array) get_option( 'active_plugins' ), true ), '1.x deaktiviert' );
+az_pruefen( false === get_option( Migration::OPTION ), 'plugins_loaded: Migration erst im nächsten Aufruf' );
+az_pruefen( (array) get_option( 'active_plugins' ) === (array) $aktive, 'Andere aktive Plugins unverändert' );
+ob_start();
+$migration->hinweis();
+az_pruefen( '' === ob_get_clean(), 'Hinweis nur für Benutzer mit activate_plugins' );
+$vorher_benutzer = get_current_user_id();
+$admins          = get_users(
+	array(
+		'role'   => 'administrator',
+		'number' => 1,
+		'fields' => 'ID',
+	)
+);
+wp_set_current_user( (int) $admins[0] );
+ob_start();
+$migration->hinweis();
+az_pruefen( str_contains( (string) ob_get_clean(), 'hbaes-azuresync' ), 'Hinweis für Administratoren' );
+ob_start();
+$migration->hinweis();
+az_pruefen( '' === ob_get_clean() && false === get_option( Migration::OPTION_HINWEIS ), 'Hinweis nur einmal' );
+wp_set_current_user( $vorher_benutzer );
+$migration->bei_bedarf();
+az_pruefen( '' !== (string) get_option( Migration::OPTION ), 'Nächster Aufruf: Migration gelaufen' );
+// Bei der Aktivierung (sofort): deaktivieren und gleich migrieren.
+delete_option( Migration::OPTION );
+update_option( 'active_plugins', array_merge( (array) $aktive, array( Migration::ALT_PLUGIN ) ) );
+$migration->bei_bedarf( true );
+az_pruefen( ! $migration->alte_version_aktiv() && '' !== (string) get_option( Migration::OPTION ), 'Aktivierung: 1.x deaktiviert und sofort migriert' );
+delete_option( Migration::OPTION_HINWEIS );
+update_option( 'active_plugins', $aktive );
+
 // --- Aufräumen (Benutzer und entra_aztest…-Rollen entfernt das Sicherheitsnetz) ---------------------------------------
 wp_delete_post( $beitrag, true );
 delete_option( 'hbaes_entrasync_aztest' );

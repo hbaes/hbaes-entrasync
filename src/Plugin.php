@@ -217,6 +217,7 @@ final class Plugin {
 	public function starten(): void {
 		// Der Aktivierungs-Hook läuft bei Updates nicht, deshalb Migration (Daten aus 1.x) und Schema hier nachziehen.
 		add_action( 'plugins_loaded', array( $this->migration, 'bei_bedarf' ), 5 );
+		add_action( 'admin_notices', array( $this->migration, 'hinweis' ) );
 		add_action( 'plugins_loaded', array( $this->protokoll, 'schema_aktualisieren' ) );
 
 		add_action(
@@ -290,7 +291,7 @@ final class Plugin {
 	 */
 	public function aktivieren(): void {
 		// Zuerst die Daten aus 1.x übernehmen, sonst entstünden leere neue Tabellen und Optionen daneben.
-		$this->migration->bei_bedarf();
+		$this->migration->bei_bedarf( true );
 		$this->protokoll->tabelle_anlegen();
 		add_option( Einstellungen::OPTION, array(), '', false );
 		$this->cron_planen();
@@ -373,6 +374,7 @@ final class Plugin {
 		delete_option( Einstellungen::OPTION );
 		delete_option( Protokoll::OPTION_SCHEMA );
 		delete_option( Migration::OPTION );
+		delete_option( Migration::OPTION_HINWEIS );
 		delete_option( Synchronisierung::SPERRE );
 		$this->profilfoto->ordner_loeschen();
 		$this->gruppen->alle_entfernen();

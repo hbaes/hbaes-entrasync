@@ -150,6 +150,7 @@ Preferably in `wp-config.php` (constant `HBAES_ENTRASYNC_CLIENT_SECRET`). If ent
 * New identifiers: folder and text domain `hbaes-entrasync`, prefix `hbaes_entrasync_`, constants `HBAES_ENTRASYNC_*`, blocks `hbaes-entrasync/…`, WP-CLI command `wp entrasync`, group roles `entra_…` / "Entra: …".
 * Existing data (settings, logs, user meta, roles and their assignments, blocks in content, scheduled events, profile photos) is migrated automatically on first load.
 * Breaking: the old hooks, constants and the `wp azuresync` command are gone. The single sign-on redirect URIs changed (`action=entrasync_sso`, `action=entrasync_abmelden`) and must be updated in the app registration.
+* Upgrading from 1.x: the new version installs into its own folder. On activation it deactivates a still active 1.x and shows a notice; the old entry can then be deleted under Plugins.
 * Dates and times in the admin (logs, undelivered mail, status overview) use the site's date and time format.
 
 = 1.22.0 =
@@ -235,4 +236,4 @@ Preferably in `wp-config.php` (constant `HBAES_ENTRASYNC_CLIENT_SECRET`). If ent
 == Upgrade Notice ==
 
 = 2.0.0 =
-Renamed plugin with new identifiers. Data is migrated automatically. Rename HBAES_AZURESYNC_* constants in wp-config.php, update the SSO redirect URIs in Entra ID and replace `wp azuresync` with `wp entrasync` in scripts.
+Renamed plugin with new identifiers. Install it next to 1.x and activate it: 1.x is deactivated and its data is migrated automatically. Rename HBAES_AZURESYNC_* constants in wp-config.php, update the SSO redirect URIs in Entra ID and replace `wp azuresync` with `wp entrasync` in scripts.

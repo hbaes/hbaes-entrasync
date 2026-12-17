@@ -389,6 +389,11 @@ Benutzer) und gehören ins `assets/`-Verzeichnis des SVN-Repositorys, nicht ins 
   `HBAES_AZURESYNC_*` in `wp-config.php` in `HBAES_ENTRASYNC_*` umbenennen und in der App-Registrierung die
   Redirect-URIs (`action=entrasync_sso`) und die Front-Channel-Logout-URL (`action=entrasync_abmelden`) neu eintragen.
   Für Benutzer, die eine Deinstallation von 1.x gesperrt hat, gilt das Skript `werkzeuge/entsperren.php` aus 1.x.
+- **Update von 1.x:** Die ZIP installiert in den neuen Ordner `hbaes-entrasync` neben die alte Version. Beim
+  Aktivieren deaktiviert 2.0.0 eine noch aktive 1.x still (ohne deren Deaktivierungs-Hook, die Crons übernimmt die
+  Migration) und zeigt einmal einen Hinweis. Wird die 1.x später wieder aktiviert, schaltet 2.0.0 sie beim nächsten
+  Seitenaufruf ab. Der alte Eintrag kann danach unter *Plugins* gelöscht werden; dessen Deinstallation findet nach der
+  Übernahme nur noch leere alte Bezeichner.
 - Zeitpunkte in der Oberfläche (Protokolle, Nicht zugestellt, Statuskacheln, nächster Lauf) im Datums- und Zeitformat
   der Site statt fest „TT.MM.JJJJ HH:MM“.
 - `readme.txt` nach den Vorgaben von wordpress.org mit Screenshots.
