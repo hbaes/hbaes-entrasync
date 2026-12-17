@@ -9,6 +9,7 @@
 # Nicht in Pakete für den Server (git archive)
 /tests export-ignore
 /.wordpress-org export-ignore
+/.github export-ignore
 /docs export-ignore
 /CLAUDE.md export-ignore
 /phpcs.xml.dist export-ignore
