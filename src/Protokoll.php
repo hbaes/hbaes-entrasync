@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Protokoll {
 
 	/** Bei jeder Schemaänderung erhöhen. */
-	public const SCHEMA_VERSION = 7;
+	public const SCHEMA_VERSION = 8;
 
 	public const OPTION_SCHEMA = 'hbaes_entrasync_schema_version';
 
@@ -50,8 +50,8 @@ final class Protokoll {
 	}
 
 	/**
-	 * Legt die Tabellen per dbDelta() an (INT, kein UNSIGNED; Zeitpunkt in UTC): Sync-Protokoll und Mail-Protokoll
-	 * (MailProtokoll::sql(), ab Schema-Version 4).
+	 * Legt die Tabelle per dbDelta() an (INT, kein UNSIGNED; Zeitpunkt in UTC). Das Mail-Protokoll aus 2.x gehört jetzt
+	 * zu Graph Mail for Microsoft Entra ID, das die alte Tabelle übernimmt und löscht.
 	 *
 	 * @return void
 	 */
@@ -76,7 +76,7 @@ final class Protokoll {
 			KEY zeitpunkt (zeitpunkt)
 		) {$wpdb->get_charset_collate()};";
 
-		dbDelta( array( $sql, MailProtokoll::sql() ) );
+		dbDelta( $sql );
 		update_option( self::OPTION_SCHEMA, self::SCHEMA_VERSION, false );
 	}
 
@@ -181,5 +181,18 @@ final class Protokoll {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
 		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $this->tabelle() ) );
+	}
+	/**
+	 * Löscht Mail-Protokolle aus 1.x und 2.x, die Graph Mail for Microsoft Entra ID nicht übernommen hat
+	 * (Deinstallation).
+	 *
+	 * @return void
+	 */
+	public function alte_mailtabellen_loeschen(): void {
+		global $wpdb;
+		foreach ( array( Migration::NEU_PRAEFIX, Migration::ALT_PRAEFIX ) as $praefix ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
+			$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . $praefix . 'mail_protokoll' ) );
+		}
 	}
 }

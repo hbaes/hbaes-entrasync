@@ -25,61 +25,41 @@ final class Einstellungen {
 
 	/** Standardwerte. */
 	private const STANDARD = array(
-		'mandant_id'               => '',
-		'client_id'                => '',
-		'client_secret'            => '',
-		'secret_ablauf'            => '',
-		'secret_erinnerung'        => true,
-		'secret_erinnerung_an'     => array(),
-		'gruppe_id'                => '',
-		'standardrolle'            => 'subscriber',
-		'intervall'                => 'aus',
-		'fehlende_deaktivieren'    => false,
-		'deaktivierte_loeschen'    => false,
-		'loeschfrist_tage'         => 30,
-		'rollenzuordnung'          => array(),
-		'bei_login_aktualisieren'  => true,
-		'profilfoto_uebernehmen'   => true,
-		'gruppen_als_rollen'       => true,
-		'benutzer_whitelist'       => array(),
-		'benutzer_blacklist'       => array(),
-		'gruppen_whitelist'        => array(),
-		'gruppen_blacklist'        => array(),
-		'benutzer_anlegen'         => true,
-		'login_zuordnen'           => false,
-		'kontenzuordnung'          => array(),
-		'sso_aktiv'                => false,
-		'sso_abmelden'             => true,
-		'login_logo'               => true,
-		'login_hintergrund'        => '',
-		'login_hintergrundbild'    => 0,
-		'login_akzent'             => '',
-		'foto_intervall_stunden'   => 6,
-		'mail_aktiv'               => false,
-		'mail_absender'            => '',
-		'mail_gesendete_speichern' => true,
-		'mail_immer_cc'            => array(),
-		'mail_immer_bcc'           => array(),
-		'bericht_intervall'        => 'aus',
-		'bericht_stunde'           => 7,
-		'bericht_an'               => array(),
-		'bericht_nur_fehler'       => false,
-		'mail_wiederholen'         => true,
-		'mail_wiederholungen'      => 3,
-		'mail_wiederholen_minuten' => 5,
-		'smtp_aktiv'               => false,
-		'smtp_host'                => '',
-		'smtp_port'                => 587,
-		'smtp_verschluesselung'    => 'tls',
-		'smtp_benutzer'            => '',
-		'smtp_passwort'            => '',
-		'smtp_absender'            => '',
-		'smtp_alle_zertifikate'    => false,
-		'smtp_sofort'              => false,
+		'mandant_id'              => '',
+		'client_id'               => '',
+		'client_secret'           => '',
+		'secret_ablauf'           => '',
+		'secret_erinnerung'       => true,
+		'secret_erinnerung_an'    => array(),
+		'gruppe_id'               => '',
+		'standardrolle'           => 'subscriber',
+		'intervall'               => 'aus',
+		'fehlende_deaktivieren'   => false,
+		'deaktivierte_loeschen'   => false,
+		'loeschfrist_tage'        => 30,
+		'rollenzuordnung'         => array(),
+		'bei_login_aktualisieren' => true,
+		'profilfoto_uebernehmen'  => true,
+		'gruppen_als_rollen'      => true,
+		'benutzer_whitelist'      => array(),
+		'benutzer_blacklist'      => array(),
+		'gruppen_whitelist'       => array(),
+		'gruppen_blacklist'       => array(),
+		'benutzer_anlegen'        => true,
+		'login_zuordnen'          => false,
+		'kontenzuordnung'         => array(),
+		'sso_aktiv'               => false,
+		'sso_abmelden'            => true,
+		'login_logo'              => true,
+		'login_hintergrund'       => '',
+		'login_hintergrundbild'   => 0,
+		'login_akzent'            => '',
+		'foto_intervall_stunden'  => 6,
+		'bericht_intervall'       => 'aus',
+		'bericht_stunde'          => 7,
+		'bericht_an'              => array(),
+		'bericht_nur_fehler'      => false,
 	);
-
-	/** Höchstzahl automatischer Wiederholungen einer nicht zugestellten Mail. */
-	public const MAX_WIEDERHOLUNGEN = 5;
 
 	/** Gültige Werte für bericht_intervall. */
 	public const BERICHT_INTERVALLE = array( 'aus', 'taeglich', 'woechentlich' );
@@ -94,8 +74,11 @@ final class Einstellungen {
 	/** Höchstzahl der Zeilen in der Rollenzuordnung. */
 	public const ROLLENZUORDNUNG_MAX = 200;
 
-	/** Höchstzahl Adressen je Liste „Immer CC“ bzw. „Immer BCC“. */
+	/** Höchstzahl Adressen je Empfängerliste (Erinnerung, Zusammenfassung). */
 	public const MAX_IMMER_ADRESSEN = 20;
+
+	/** Präfixe der Mail-Einstellungen bis 2.x. Sie gehören jetzt zu Graph Mail for Microsoft Entra ID, siehe bereinigen(). */
+	private const ALTE_MAIL_PRAEFIXE = array( 'mail_', 'smtp_' );
 
 	/** Felder je Tab der Einstellungsseite (bereinigen() übernimmt nur die Felder des abgeschickten Tabs). */
 	public const TABS = array(
@@ -121,7 +104,7 @@ final class Einstellungen {
 			'gruppen_whitelist',
 			'gruppen_blacklist',
 		),
-		'mail'             => array( 'mail_aktiv', 'mail_absender', 'mail_gesendete_speichern', 'mail_immer_cc', 'mail_immer_bcc', 'bericht_intervall', 'bericht_stunde', 'bericht_an', 'bericht_nur_fehler', 'mail_wiederholen', 'mail_wiederholungen', 'mail_wiederholen_minuten', 'smtp_aktiv', 'smtp_host', 'smtp_port', 'smtp_verschluesselung', 'smtp_benutzer', 'smtp_passwort', 'smtp_absender', 'smtp_alle_zertifikate', 'smtp_sofort' ),
+		'bericht'          => array( 'bericht_intervall', 'bericht_stunde', 'bericht_an', 'bericht_nur_fehler' ),
 	);
 
 	/**
@@ -219,19 +202,6 @@ final class Einstellungen {
 
 		$secret = isset( $eingabe['client_secret'] ) ? trim( (string) $eingabe['client_secret'] ) : '';
 
-		// SMTP-Passwort: leeres Feld behält das gespeicherte, gespeichert wird es nur verschlüsselt.
-		$smtp_passwort = (string) $alt['smtp_passwort'];
-		if ( ! empty( $eingabe['smtp_passwort_loeschen'] ) ) {
-			$smtp_passwort = '';
-		} elseif ( isset( $eingabe['smtp_passwort'] ) && '' !== (string) $eingabe['smtp_passwort'] ) {
-			// Schon verschlüsselt (WordPress ruft den Callback beim ersten Speichern zweimal auf): unverändert lassen.
-			$smtp_passwort = null !== Tresor::entschluesseln( (string) $eingabe['smtp_passwort'] )
-				? (string) $eingabe['smtp_passwort']
-				: Tresor::verschluesseln( (string) $eingabe['smtp_passwort'] );
-			if ( '' === $smtp_passwort ) {
-				add_settings_error( self::OPTION, 'hbaes_entrasync_smtp_passwort', __( 'Das SMTP-Passwort konnte nicht verschlüsselt werden (OpenSSL fehlt) und wurde nicht gespeichert.', 'hbaes-entrasync' ) );
-			}
-		}
 		$rolle = sanitize_key( (string) ( $eingabe['standardrolle'] ?? '' ) );
 		if ( 'administrator' === $rolle || null === get_role( $rolle ) ) {
 			$rolle = self::STANDARD['standardrolle'];
@@ -240,62 +210,45 @@ final class Einstellungen {
 
 		$neu = array(
 			// Mandant: GUID oder Domäne (contoso.onmicrosoft.com).
-			'mandant_id'               => (string) preg_replace( '/[^A-Za-z0-9.\-]/', '', (string) ( $eingabe['mandant_id'] ?? '' ) ),
-			'client_id'                => self::guid( $eingabe['client_id'] ?? '' ),
-			'client_secret'            => '' !== $secret ? $secret : (string) $alt['client_secret'],
+			'mandant_id'              => (string) preg_replace( '/[^A-Za-z0-9.\-]/', '', (string) ( $eingabe['mandant_id'] ?? '' ) ),
+			'client_id'               => self::guid( $eingabe['client_id'] ?? '' ),
+			'client_secret'           => '' !== $secret ? $secret : (string) $alt['client_secret'],
 			// Ablauf von Hand (JJJJ-MM-TT), nur wenn Entra ID ihn nicht liefert.
-			'secret_ablauf'            => null !== SecretAblauf::datum( trim( (string) ( $eingabe['secret_ablauf'] ?? '' ) ) ) ? trim( (string) $eingabe['secret_ablauf'] ) : '',
-			'gruppe_id'                => self::guid( $eingabe['gruppe_id'] ?? '' ),
-			'standardrolle'            => $rolle,
-			'intervall'                => in_array( $intervall, self::INTERVALLE, true ) ? $intervall : 'aus',
-			'fehlende_deaktivieren'    => ! empty( $eingabe['fehlende_deaktivieren'] ),
-			'deaktivierte_loeschen'    => ! empty( $eingabe['deaktivierte_loeschen'] ),
-			'loeschfrist_tage'         => isset( $eingabe['loeschfrist_tage'] ) && '' !== $eingabe['loeschfrist_tage']
+			'secret_ablauf'           => null !== SecretAblauf::datum( trim( (string) ( $eingabe['secret_ablauf'] ?? '' ) ) ) ? trim( (string) $eingabe['secret_ablauf'] ) : '',
+			'gruppe_id'               => self::guid( $eingabe['gruppe_id'] ?? '' ),
+			'standardrolle'           => $rolle,
+			'intervall'               => in_array( $intervall, self::INTERVALLE, true ) ? $intervall : 'aus',
+			'fehlende_deaktivieren'   => ! empty( $eingabe['fehlende_deaktivieren'] ),
+			'deaktivierte_loeschen'   => ! empty( $eingabe['deaktivierte_loeschen'] ),
+			'loeschfrist_tage'        => isset( $eingabe['loeschfrist_tage'] ) && '' !== $eingabe['loeschfrist_tage']
 				? min( self::LOESCHFRIST_MAX, max( self::LOESCHFRIST_MIN, absint( $eingabe['loeschfrist_tage'] ) ) )
 				: self::STANDARD['loeschfrist_tage'],
-			'rollenzuordnung'          => in_array( 'rollenzuordnung', $felder, true ) ? self::rollenzuordnung_bereinigen( $eingabe['rollenzuordnung'] ?? array() ) : array(),
-			'bei_login_aktualisieren'  => ! empty( $eingabe['bei_login_aktualisieren'] ),
-			'profilfoto_uebernehmen'   => ! empty( $eingabe['profilfoto_uebernehmen'] ),
-			'gruppen_als_rollen'       => ! empty( $eingabe['gruppen_als_rollen'] ),
-			'benutzer_whitelist'       => Muster::liste_bereinigen( $eingabe['benutzer_whitelist'] ?? '' ),
-			'benutzer_blacklist'       => Muster::liste_bereinigen( $eingabe['benutzer_blacklist'] ?? '' ),
-			'gruppen_whitelist'        => Muster::liste_bereinigen( $eingabe['gruppen_whitelist'] ?? '' ),
-			'gruppen_blacklist'        => Muster::liste_bereinigen( $eingabe['gruppen_blacklist'] ?? '' ),
-			'benutzer_anlegen'         => ! empty( $eingabe['benutzer_anlegen'] ),
-			'login_zuordnen'           => ! empty( $eingabe['login_zuordnen'] ),
-			'kontenzuordnung'          => self::zuordnung_bereinigen( $eingabe['kontenzuordnung'] ?? '' ),
-			'secret_erinnerung'        => ! empty( $eingabe['secret_erinnerung'] ),
-			'secret_erinnerung_an'     => in_array( 'secret_erinnerung_an', $felder, true ) ? self::adressen_bereinigen( $eingabe['secret_erinnerung_an'] ?? '', __( 'Erinnerung an', 'hbaes-entrasync' ) ) : array(),
-			'sso_aktiv'                => ! empty( $eingabe['sso_aktiv'] ),
-			'sso_abmelden'             => ! empty( $eingabe['sso_abmelden'] ),
-			'login_logo'               => ! empty( $eingabe['login_logo'] ),
-			'login_hintergrund'        => strtolower( (string) sanitize_hex_color( trim( (string) ( $eingabe['login_hintergrund'] ?? '' ) ) ) ),
-			'login_hintergrundbild'    => wp_attachment_is_image( absint( $eingabe['login_hintergrundbild'] ?? 0 ) ) ? absint( $eingabe['login_hintergrundbild'] ) : 0,
-			'login_akzent'             => strtolower( (string) sanitize_hex_color( trim( (string) ( $eingabe['login_akzent'] ?? '' ) ) ) ),
-			'foto_intervall_stunden'   => isset( $eingabe['foto_intervall_stunden'] ) && '' !== $eingabe['foto_intervall_stunden']
+			'rollenzuordnung'         => in_array( 'rollenzuordnung', $felder, true ) ? self::rollenzuordnung_bereinigen( $eingabe['rollenzuordnung'] ?? array() ) : array(),
+			'bei_login_aktualisieren' => ! empty( $eingabe['bei_login_aktualisieren'] ),
+			'profilfoto_uebernehmen'  => ! empty( $eingabe['profilfoto_uebernehmen'] ),
+			'gruppen_als_rollen'      => ! empty( $eingabe['gruppen_als_rollen'] ),
+			'benutzer_whitelist'      => Muster::liste_bereinigen( $eingabe['benutzer_whitelist'] ?? '' ),
+			'benutzer_blacklist'      => Muster::liste_bereinigen( $eingabe['benutzer_blacklist'] ?? '' ),
+			'gruppen_whitelist'       => Muster::liste_bereinigen( $eingabe['gruppen_whitelist'] ?? '' ),
+			'gruppen_blacklist'       => Muster::liste_bereinigen( $eingabe['gruppen_blacklist'] ?? '' ),
+			'benutzer_anlegen'        => ! empty( $eingabe['benutzer_anlegen'] ),
+			'login_zuordnen'          => ! empty( $eingabe['login_zuordnen'] ),
+			'kontenzuordnung'         => self::zuordnung_bereinigen( $eingabe['kontenzuordnung'] ?? '' ),
+			'secret_erinnerung'       => ! empty( $eingabe['secret_erinnerung'] ),
+			'secret_erinnerung_an'    => in_array( 'secret_erinnerung_an', $felder, true ) ? self::adressen_bereinigen( $eingabe['secret_erinnerung_an'] ?? '', __( 'Erinnerung an', 'hbaes-entrasync' ) ) : array(),
+			'sso_aktiv'               => ! empty( $eingabe['sso_aktiv'] ),
+			'sso_abmelden'            => ! empty( $eingabe['sso_abmelden'] ),
+			'login_logo'              => ! empty( $eingabe['login_logo'] ),
+			'login_hintergrund'       => strtolower( (string) sanitize_hex_color( trim( (string) ( $eingabe['login_hintergrund'] ?? '' ) ) ) ),
+			'login_hintergrundbild'   => wp_attachment_is_image( absint( $eingabe['login_hintergrundbild'] ?? 0 ) ) ? absint( $eingabe['login_hintergrundbild'] ) : 0,
+			'login_akzent'            => strtolower( (string) sanitize_hex_color( trim( (string) ( $eingabe['login_akzent'] ?? '' ) ) ) ),
+			'foto_intervall_stunden'  => isset( $eingabe['foto_intervall_stunden'] ) && '' !== $eingabe['foto_intervall_stunden']
 				? min( self::FOTO_INTERVALL_MAX, absint( $eingabe['foto_intervall_stunden'] ) )
 				: self::STANDARD['foto_intervall_stunden'],
-			'mail_aktiv'               => ! empty( $eingabe['mail_aktiv'] ),
-			'mail_absender'            => strtolower( (string) sanitize_email( (string) ( $eingabe['mail_absender'] ?? '' ) ) ),
-			'mail_gesendete_speichern' => ! empty( $eingabe['mail_gesendete_speichern'] ),
-			'mail_immer_cc'            => in_array( 'mail_immer_cc', $felder, true ) ? self::adressen_bereinigen( $eingabe['mail_immer_cc'] ?? '', __( 'Immer CC', 'hbaes-entrasync' ) ) : array(),
-			'mail_immer_bcc'           => in_array( 'mail_immer_bcc', $felder, true ) ? self::adressen_bereinigen( $eingabe['mail_immer_bcc'] ?? '', __( 'Immer BCC', 'hbaes-entrasync' ) ) : array(),
-			'bericht_intervall'        => in_array( (string) ( $eingabe['bericht_intervall'] ?? '' ), self::BERICHT_INTERVALLE, true ) ? (string) $eingabe['bericht_intervall'] : 'aus',
-			'bericht_stunde'           => min( 23, absint( $eingabe['bericht_stunde'] ?? self::STANDARD['bericht_stunde'] ) ),
-			'bericht_an'               => in_array( 'bericht_an', $felder, true ) ? self::adressen_bereinigen( $eingabe['bericht_an'] ?? '', __( 'Zusammenfassung an', 'hbaes-entrasync' ) ) : array(),
-			'bericht_nur_fehler'       => ! empty( $eingabe['bericht_nur_fehler'] ),
-			'mail_wiederholen'         => ! empty( $eingabe['mail_wiederholen'] ),
-			'mail_wiederholungen'      => max( 1, min( self::MAX_WIEDERHOLUNGEN, absint( $eingabe['mail_wiederholungen'] ?? self::STANDARD['mail_wiederholungen'] ) ) ),
-			'mail_wiederholen_minuten' => max( 1, min( 60, absint( $eingabe['mail_wiederholen_minuten'] ?? self::STANDARD['mail_wiederholen_minuten'] ) ) ),
-			'smtp_aktiv'               => ! empty( $eingabe['smtp_aktiv'] ),
-			'smtp_host'                => strtolower( (string) preg_replace( '/[^A-Za-z0-9.\-]/', '', (string) ( $eingabe['smtp_host'] ?? '' ) ) ),
-			'smtp_port'                => max( 1, min( 65535, absint( $eingabe['smtp_port'] ?? self::STANDARD['smtp_port'] ) ) ),
-			'smtp_verschluesselung'    => in_array( (string) ( $eingabe['smtp_verschluesselung'] ?? '' ), SmtpVersand::VERSCHLUESSELUNGEN, true ) ? (string) $eingabe['smtp_verschluesselung'] : 'tls',
-			'smtp_benutzer'            => sanitize_text_field( (string) ( $eingabe['smtp_benutzer'] ?? '' ) ),
-			'smtp_passwort'            => $smtp_passwort,
-			'smtp_absender'            => strtolower( (string) sanitize_email( (string) ( $eingabe['smtp_absender'] ?? '' ) ) ),
-			'smtp_alle_zertifikate'    => ! empty( $eingabe['smtp_alle_zertifikate'] ),
-			'smtp_sofort'              => ! empty( $eingabe['smtp_sofort'] ),
+			'bericht_intervall'       => in_array( (string) ( $eingabe['bericht_intervall'] ?? '' ), self::BERICHT_INTERVALLE, true ) ? (string) $eingabe['bericht_intervall'] : 'aus',
+			'bericht_stunde'          => min( 23, absint( $eingabe['bericht_stunde'] ?? self::STANDARD['bericht_stunde'] ) ),
+			'bericht_an'              => in_array( 'bericht_an', $felder, true ) ? self::adressen_bereinigen( $eingabe['bericht_an'] ?? '', __( 'Zusammenfassung an', 'hbaes-entrasync' ) ) : array(),
+			'bericht_nur_fehler'      => ! empty( $eingabe['bericht_nur_fehler'] ),
 		);
 
 		// Nur die Felder des Tabs übernehmen, den Rest aus dem gespeicherten Stand.
@@ -303,11 +256,44 @@ final class Einstellungen {
 		foreach ( array_keys( self::STANDARD ) as $schluessel ) {
 			$ergebnis[ $schluessel ] = in_array( $schluessel, $felder, true ) ? $neu[ $schluessel ] : $alt[ $schluessel ];
 		}
-		return $ergebnis;
+
+		// Mail-Einstellungen aus 2.x behalten, bis Graph Mail for Microsoft Entra ID sie übernimmt. Es entfernt sie durch
+		// Speichern ohne diese Schlüssel (und ohne _tab), ein Formular lässt sie stehen.
+		return $ergebnis + self::alte_mail_werte( '' !== $tab ? $alt : $eingabe );
 	}
 
 	/**
-	 * Adressliste (Immer CC/BCC): getrennt durch Komma, Semikolon, Leerzeichen oder Zeilenumbruch. Gültige Adressen klein
+	 * Noch nicht übernommene Mail-Einstellungen aus 2.x in einem Array von Werten.
+	 *
+	 * @param array<string, mixed> $werte Werte.
+	 * @return array<string, mixed>
+	 */
+	private static function alte_mail_werte( array $werte ): array {
+		return array_filter(
+			$werte,
+			static function ( $schluessel ): bool {
+				foreach ( self::ALTE_MAIL_PRAEFIXE as $praefix ) {
+					if ( str_starts_with( (string) $schluessel, $praefix ) ) {
+						return true;
+					}
+				}
+				return false;
+			},
+			ARRAY_FILTER_USE_KEY
+		);
+	}
+
+	/**
+	 * Ob bis 2.x Mails über Graph gesendet wurden und noch kein anderes Plugin die Einstellungen übernommen hat.
+	 *
+	 * @return bool
+	 */
+	public function alter_mailversand(): bool {
+		return ! empty( $this->alle()['mail_aktiv'] );
+	}
+
+	/**
+	 * Adressliste: getrennt durch Komma, Semikolon, Leerzeichen oder Zeilenumbruch. Gültige Adressen klein
 	 * und ohne Duplikate, höchstens MAX_IMMER_ADRESSEN. Ungültige werden verworfen und gemeldet.
 	 *
 	 * @param mixed  $eingabe Text oder Array.
@@ -333,7 +319,7 @@ final class Einstellungen {
 				self::OPTION,
 				'hbaes_entrasync_' . sanitize_key( $feld ),
 				sprintf(
-					/* translators: 1: Feld (Immer CC/BCC), 2: verworfene Einträge */
+					/* translators: 1: Feld, 2: verworfene Einträge */
 					__( '%1$s: ungültige Adressen verworfen: %2$s', 'hbaes-entrasync' ),
 					$feld,
 					implode( ', ', $verworfen )

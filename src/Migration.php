@@ -39,8 +39,8 @@ final class Migration {
 
 	public const NEU_ROLLENNAME = 'Entra: ';
 
-	/** Tabellen ohne Präfix. */
-	private const TABELLEN = array( 'protokoll', 'mail_protokoll' );
+	/** Tabellen ohne Präfix. Das Mail-Protokoll aus 1.x übernimmt Graph Mail for Microsoft Entra ID direkt. */
+	private const TABELLEN = array( 'protokoll' );
 
 	/** Basename der Version 1.x (anderer Ordner, wird von einer hochgeladenen 2.x nicht ersetzt). */
 	public const ALT_PLUGIN = 'hbaes-azuresync/hbaes-azuresync.php';

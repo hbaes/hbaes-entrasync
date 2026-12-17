@@ -1,17 +1,17 @@
 # Sync for Microsoft Entra ID
 
 Gleicht WordPress-Benutzer mit Microsoft Entra ID (ehemals Azure AD) über Microsoft Graph ab: anlegen, aktualisieren,
-deaktivieren und reaktivieren. Entra ID ist die Quelle, das Plugin schreibt nie nach Entra ID zurück. Optional
-versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange-Online-Postfach.
+deaktivieren und reaktivieren. Entra ID ist die Quelle, das Plugin schreibt nie nach Entra ID zurück. Den
+E-Mail-Versand über Microsoft Graph übernimmt seit 3.0.0 das eigene Plugin *Graph Mail for Microsoft Entra ID*.
 
 | | |
 |---|---|
-| Version | 2.0.0 |
-| Schema-Version | 7 |
+| Version | 3.0.0 |
+| Schema-Version | 8 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
 | Benötigt | Plugin [Members](https://wordpress.org/plugins/members/) (mehrere Rollen je Benutzer, Rechte für die Entra-Rollen) |
-| Entra ID | App-Registrierung in Entra ID mit der Anwendungsberechtigung `User.Read.All` (für Gruppen zusätzlich `GroupMember.Read.All`, für den Ablauf des Secrets `Application.Read.All`), für den Mailversand `Mail.Send` und für Anhänge über 3 MB `Mail.ReadWrite`, beide als Exchange-Rolle auf das Absenderpostfach beschränkt (siehe [Installation](#installation), Schritt 7), für SSO die Redirect-URI und die delegierten Berechtigungen `openid`, `profile`, `email` |
+| Entra ID | App-Registrierung in Entra ID mit der Anwendungsberechtigung `User.Read.All` (für Gruppen zusätzlich `GroupMember.Read.All`, für den Ablauf des Secrets `Application.Read.All`), für SSO die Redirect-URI und die delegierten Berechtigungen `openid`, `profile`, `email` |
 | Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
 | Sprache | Deutsch, Englisch (`en_US`, `en_GB`) |
 | Dokumentation | [Architektur und DB-Schema](docs/architecture.md), [Schnittstellen](docs/api-spec.md), [Roadmap](docs/roadmap.md) |
@@ -88,31 +88,9 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   angelegt bzw. verknüpft. Die Signatur des ID-Tokens wird mit den Schlüsseln des Mandanten geprüft (JWKS). Optional
   Abmeldung in beide Richtungen: Abmelden in WordPress meldet auch bei Microsoft ab, Abmelden bei Microsoft beendet die
   WordPress-Sitzung (Front-Channel-Logout).
-- **E-Mail über Microsoft Graph:** Alle Mails von WordPress und Plugins (`wp_mail()`) gehen über Graph aus einem
-  Exchange-Online-Postfach statt über den Server, mit Empfängern, Cc, Bcc, HTML und Anhängen (bis 3 MB direkt, bis
-  150 MB als Entwurf mit Upload-Session).
-  Absender ist immer das Postfach, eine abweichende Absenderadresse (z. B. aus einem Kontaktformular) wird zur
-  Antwortadresse. Optional landen die Mails in *Gesendete Elemente*, feste Adressen bekommen auf Wunsch jede Mail als
-  Kopie (*Immer CC*) bzw. Blindkopie (*Immer BCC*). Scheitert der Versand, gibt es keinen Rückfall auf
-  den Server. Jede Mail steht im eigenen *Mail-Protokoll* (Empfänger, Betreff, Anhänge, Verfahren, Dauer, Fehler, nie
-  der Inhalt). Mit Button *Testmail senden*.
-- **Nicht zugestellte Mails:** Scheitert der Versand über Graph, bleibt die Mail samt Inhalt und Anhängen (zusammen bis
-  5 MB) 30 Tage verschlüsselt gespeichert (AES-256-GCM). Der Tab *Nicht zugestellt* zeigt sie in einer Liste, *Ansehen*
-  öffnet sie in einem Popup im Stil eines Mailprogramms (Betreff, Absender, Empfänger, Fehler, Anhänge, Inhalt ohne
-  Skripte und externe Bilder). *Erneut senden* schickt sie vom aktuellen Absenderpostfach, *Verwerfen* löscht den
-  Inhalt. Der Eintrag im Mail-Protokoll bleibt.
-- **Automatische Wiederholung:** Bei vorübergehenden Fehlern von Graph (429, 500, 502, 503, 504, Verbindung) wird eine
-  nicht zugestellte Mail bis zu 5-mal (einstellbar, Standard 3) im festen Abstand von 1–60 Minuten (Standard 5) per
-  WP-Cron erneut gesendet. Dauerhafte Fehler werden nicht wiederholt.
-- **SMTP als Ausweichweg:** Frei einstellbarer SMTP-Server (STARTTLS, SSL/TLS oder ohne, mit oder ohne Anmeldung). Er
-  springt ein, wenn Graph eine Mail auch nach allen Wiederholungen nicht zustellt, bei dauerhaften Fehlern (z. B.
-  abgelaufenes Client-Secret) sofort, auf Wunsch (`smtp_sofort`) auch bei vorübergehenden Fehlern sofort. Das Passwort wird verschlüsselt gespeichert oder kommt aus
-  `HBAES_ENTRASYNC_SMTP_PASSWORT` in `wp-config.php`. Für Server mit selbstsigniertem oder nicht zum Namen passendem
-  Zertifikat gibt es „Alle Zertifikate akzeptieren“. Der Knopf „SMTP-Testmail senden“ (bzw.
-  `studio wp entrasync testmail <an> --smtp`) prüft den Ausweichweg direkt, ohne Graph.
 - **Zusammenfassung per E-Mail:** Täglich oder wöchentlich (montags) zur gewählten Uhrzeit: Abgleiche (Läufe, Zähler,
-  Fehler), angelegte, deaktivierte, reaktivierte und gelöschte Benutzer, gesendete und gescheiterte Mails und der
-  Ablauf des Client-Secrets. Gesendet wird nur, wenn im Zeitraum etwas passiert ist, auf Wunsch nur bei Problemen
+  Fehler), angelegte, deaktivierte, reaktivierte und gelöschte Benutzer und der
+  Ablauf des Client-Secrets, mit *Graph Mail for Microsoft Entra ID* auch gesendete und gescheiterte Mails. Gesendet wird nur, wenn im Zeitraum etwas passiert ist, auf Wunsch nur bei Problemen
   (Abgleich mit Fehler, gescheiterte Mail, Secret läuft bald ab). Empfänger einstellbar (leer =
   Administrator-Adresse), Vorschau mit `studio wp entrasync bericht`.
 - **Auslöser:**
@@ -124,9 +102,9 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 - **Protokoll:** Jeder Lauf wird mit Auslöser, Status, Zählern (auch der Zahl unveränderter Benutzer) und Meldungen
   festgehalten. Dazu kommen Einzelheiten: wer angelegt, aktualisiert (mit Grund, z. B. „Nachname, Foto, Rollen“),
   deaktiviert, reaktiviert oder gelöscht wurde und wem welche Rollen bzw. Entra-Rollen zugewiesen oder entzogen wurden. Einträge werden nach 3 Monaten automatisch gelöscht (täglicher Cron).
-- **Drosselung:** Antwortet Graph mit 429 (zu viele Anfragen) oder 503, wartet das Plugin die verlangte Zeit
-  (`Retry-After`, sonst 2, 4, 8 Sekunden) und versucht es bis zu dreimal erneut. Bei 504 nur für Abfragen, nicht beim
-  Mailversand. Verlangt Graph mehr als 30 Sekunden oder wurde in einem Vorgang schon 60 Sekunden gewartet, bricht das
+- **Drosselung:** Antwortet Graph mit 429 (zu viele Anfragen), 503 oder 504, wartet das Plugin die verlangte Zeit
+  (`Retry-After`, sonst 2, 4, 8 Sekunden) und versucht es bis zu dreimal erneut.
+  Verlangt Graph mehr als 30 Sekunden oder wurde in einem Vorgang schon 60 Sekunden gewartet, bricht das
   Plugin ab statt zu blockieren. Ein Abgleich per Cron, Button oder WP-CLI plant dann einen **Nachlauf** nach der
   verlangten Zeit. Der Einzelabgleich bei der Anmeldung wartet höchstens 10 Sekunden und plant bei einem Abbruch
   einen Nachlauf nur für diesen Benutzer.
@@ -180,14 +158,6 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
    define( 'HBAES_ENTRASYNC_CLIENT_SECRET', '…' );
    ```
 
-   Optional ein eigener Schlüssel für gespeicherte, nicht zugestellte Mails (sonst aus den Salts abgeleitet; ändern sich
-   Schlüssel bzw. Salts, sind gespeicherte Inhalte nicht mehr lesbar):
-
-   ```php
-   define( 'HBAES_ENTRASYNC_SCHLUESSEL', '…langer Zufallstext…' );
-   define( 'HBAES_ENTRASYNC_SMTP_PASSWORT', '…' ); // optional, für den SMTP-Ausweichweg
-   ```
-
 5. **Einstellungen → Sync for Microsoft Entra ID** öffnen:
    - Tab *Entra ID*: Mandanten-ID, Client-ID und das Secret, falls es nicht in `wp-config.php` steht.
    - Tab *Synchronisierung*: optional Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall, Optionen,
@@ -200,39 +170,8 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
    *Front-Channel-Logout-URL* unter *Authentifizierung* eintragen (beide stehen auf dem Tab, die Logout-URL nur mit
    HTTPS).
 
-7. **Optional E-Mail über Graph:** Die App braucht `Mail.Send` (Senden) und für Anhänge über 3 MB `Mail.ReadWrite`
-   (Entwurf und Upload-Session). Als Anwendungsberechtigung in Entra ID gelten beide für **jedes** Postfach des
-   Mandanten. Deshalb vergibt man sie mit *RBAC for Applications* in Exchange Online nur für das Absenderpostfach und
-   **nicht** in Entra ID: Entra ID und Exchange addieren ihre Rechte, eine Erteilung in Entra ID hebt die Beschränkung
-   also auf. Fehlt `Mail.ReadWrite`, scheitern nur Mails mit großen Anhängen (Eintrag im Mail-Protokoll, Verfahren
-   `upload`). Ablauf in PowerShell mit dem Modul `ExchangeOnlineManagement`, als Exchange-Administrator:
-
-   ```powershell
-   Connect-ExchangeOnline
-
-   # Einmalig: Service Principal der App in Exchange anlegen.
-   # AppId = Client-ID, ObjectId = Objekt-ID der Unternehmensanwendung (nicht der App-Registrierung).
-   New-ServicePrincipal -AppId <Client-ID> -ObjectId <Objekt-ID der Unternehmensanwendung> -DisplayName "Sync for Microsoft Entra ID"
-
-   # Einmalig: Bereich, der nur das Absenderpostfach umfasst.
-   New-ManagementScope -Name "Sync for Microsoft Entra ID Absender" -RecipientRestrictionFilter "PrimarySmtpAddress -eq 'absender@firma.de'"
-
-   # Rollen auf diesen Bereich beschränkt zuweisen.
-   New-ManagementRoleAssignment -App <Client-ID> -Role "Application Mail.Send"      -CustomResourceScope "Sync for Microsoft Entra ID Absender"
-   New-ManagementRoleAssignment -App <Client-ID> -Role "Application Mail.ReadWrite" -CustomResourceScope "Sync for Microsoft Entra ID Absender"
-
-   # Prüfen: beim Absenderpostfach InScope = True, bei jedem anderen Postfach False.
-   Test-ServicePrincipalAuthorization -Identity <Client-ID> -Resource absender@firma.de
-   Test-ServicePrincipalAuthorization -Identity <Client-ID> -Resource anderes-postfach@firma.de
-   ```
-
-   Gibt es Service Principal und Bereich schon (z. B. von `Mail.Send`), reicht die Zeile mit `Application
-   Mail.ReadWrite`. Den Namen des Bereichs zeigt `Get-ManagementRoleAssignment -RoleAssignee <Client-ID> | Format-Table
-   Name, Role, CustomResourceScope`. In der App-Registrierung unter *API-Berechtigungen* dürfen danach weder `Mail.Send`
-   noch `Mail.ReadWrite` als Anwendungsberechtigung stehen. Neue Zuweisungen wirken nach 30 Minuten bis 2 Stunden.
-
-   Dann auf dem Tab *E-Mail* den Versand einschalten, das Postfach eintragen, speichern und eine Testmail senden. Die
-   Testmail hat keinen Anhang, sie prüft nur `Mail.Send`.
+7. **Optional E-Mail über Graph:** Das Plugin *Graph Mail for Microsoft Entra ID* (`hbaes-entra-graphmail`) installieren und aktivieren. Es
+   verwendet ohne eigene Angaben die Zugangsdaten dieses Plugins. Einrichtung und Berechtigungen stehen in dessen README.
 
 8. **Probelauf** starten und das Ergebnis prüfen. Erst dann *Jetzt synchronisieren* bzw. den automatischen Abgleich
    einschalten.
@@ -243,13 +182,12 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
 
 ## Bedienung
 
-**Backend:** *Einstellungen → Sync for Microsoft Entra ID* zeigt oben eine Statusübersicht (Verbindung, Client-Secret, letzter Abgleich,
-E-Mail, nicht zugestellte Mails, jeweils mit Link zum passenden Tab), die Einstellungen stehen in Karten. Es gibt acht Tabs: *Entra ID* (Zugangsdaten, Ablauf des Secrets, Erinnerung), *SSO* (Anmeldung mit Microsoft,
-Abmeldung, Anmeldeseite),
-*Synchronisierung* (Einstellungen, Listen, Buttons *Jetzt synchronisieren* und *Probelauf*), *E-Mail* (Versand über
-Graph, Testmail, Zusammenfassung), *Protokoll* (die letzten 50 Abgleiche), *Mail-Protokoll* (die letzten 50 Mails),
-*Nicht zugestellt* (gespeicherte, nicht zugestellte Mails: ansehen, erneut senden, verwerfen) und *Über* (Version,
-Autor, Quellcode, Voraussetzungen, Lizenz, Funktionen). Zugriff haben nur Benutzer mit `manage_options`.
+**Backend:** *Einstellungen → Sync for Microsoft Entra ID* zeigt oben eine Statusübersicht (Verbindung, Client-Secret,
+letzter Abgleich, jeweils mit Link zum passenden Tab), die Einstellungen stehen in Karten. Es gibt sechs Tabs: *Entra ID*
+(Zugangsdaten, Ablauf des Secrets, Erinnerung), *SSO* (Anmeldung mit Microsoft, Abmeldung, Anmeldeseite),
+*Synchronisierung* (Einstellungen, Listen, Buttons *Jetzt synchronisieren* und *Probelauf*), *Zusammenfassung* (per
+E-Mail), *Protokoll* (die letzten 50 Abgleiche) und *Über* (Version, Autor, Quellcode, Voraussetzungen, Lizenz,
+Funktionen). Zugriff haben nur Benutzer mit `manage_options`.
 
 **Block:** Im Editor *Entra-Profil* einfügen (Suche „Entra“ oder „Profil“). In der Seitenleiste wählt man den
 Benutzer, leer bedeutet „Autor des Beitrags“ (auch in Vorlagen wie *Einzelner Beitrag*). Vorbelegt sind Foto, Name,
@@ -268,10 +206,8 @@ erste Seite auswählen. Name und Button „Details“ verlinken dann auf `…/pr
 studio wp entrasync ausfuehren --probelauf     # was würde sich ändern?
 studio wp entrasync ausfuehren                 # Abgleich (Alias: run); Exit-Code 1 bei Fehler
 studio wp entrasync gruppen [--probelauf]      # nur Gruppenrollen und Rollenzuordnung der vorhandenen Benutzer
-studio wp entrasync status                     # Konfiguration, nächster und letzter Lauf, E-Mail-Versand
-studio wp entrasync testmail ich@firma.de      # Testmail über Graph
+studio wp entrasync status                     # Konfiguration, nächster und letzter Lauf
 studio wp entrasync protokoll --anzahl=50 --format=csv
-studio wp entrasync mailprotokoll --anzahl=50  # gesendete und gescheiterte Mails (ohne Inhalt)
 studio wp entrasync gesperrte                  # nach einer Neuinstallation: gesperrte Benutzer auflisten
 studio wp entrasync gesperrte --alle           # … bzw. alle (oder einzelne Logins) wiederherstellen
 ```
@@ -374,6 +310,20 @@ Abschnitt *Screenshots* der `readme.txt`). Sie sind nur mit Demo-Daten aufgenomm
 Benutzer) und gehören ins `assets/`-Verzeichnis des SVN-Repositorys, nicht ins Plugin-Paket (`export-ignore`).
 
 ## Changelog
+
+### 3.0.0
+
+- **Nicht abwärtskompatibel:** Der E-Mail-Versand über Microsoft Graph samt Mail-Protokoll, nicht zugestellten Mails,
+  automatischer Wiederholung und SMTP-Ausweichweg steckt jetzt im eigenen Plugin *Graph Mail for Microsoft Entra ID*
+  (`hbaes-entra-graphmail`). Ohne dieses Plugin verschickt WordPress Mails wieder über den Server.
+- Beim Aktivieren übernimmt *Graph Mail for Microsoft Entra ID* Mail-Einstellungen, SMTP-Passwort, Mail-Protokoll und nicht
+  zugestellte Mails und entfernt sie hier. Bis dahin bleiben sie unverändert, ein Hinweis im Backend erinnert daran.
+- Die Zusammenfassung per E-Mail bleibt hier (eigener Tab *Zusammenfassung*) und geht über `wp_mail()`. Der Abschnitt zu
+  Mails kommt über den neuen Filter `hbaes_entrasync_bericht_mails` und entfällt ohne *Graph Mail for Microsoft Entra ID*.
+- Entfallen: WP-CLI `entrasync testmail` und `entrasync mailprotokoll` (jetzt `graphmail testmail` und
+  `graphmail protokoll`), die Filter `hbaes_entrasync_smtp_versand`, die Konstanten `HBAES_ENTRASYNC_SCHLUESSEL` und
+  `HBAES_ENTRASYNC_SMTP_PASSWORT` (gelten in *Graph Mail for Microsoft Entra ID* weiter), die Dienste `mailversand`,
+  `mailprotokoll` und `smtp`. Schema-Version 8 (nur noch die Tabelle `hbaes_entrasync_protokoll`).
 
 ### 2.0.0
 

@@ -47,12 +47,11 @@ final class Ueber {
 	 */
 	public static function funktionen(): array {
 		return array(
-			__( 'Benutzerabgleich', 'hbaes-entrasync' )  => __( 'Legt Benutzer aus Entra ID an, aktualisiert Name, E-Mail, Profilfelder und Foto, deaktiviert und reaktiviert Konten, optional nur für eine Gruppe und mit White-/Blacklists. Per WP-Cron, Button, WP-CLI oder bei der Anmeldung.', 'hbaes-entrasync' ),
-			__( 'Rollen', 'hbaes-entrasync' )            => __( 'Entra-Gruppen als Rollen ohne Rechte, feste Zuordnung Gruppe → WordPress-Rolle, geschützt gegen Änderungen von Hand.', 'hbaes-entrasync' ),
+			__( 'Benutzerabgleich', 'hbaes-entrasync' ) => __( 'Legt Benutzer aus Entra ID an, aktualisiert Name, E-Mail, Profilfelder und Foto, deaktiviert und reaktiviert Konten, optional nur für eine Gruppe und mit White-/Blacklists. Per WP-Cron, Button, WP-CLI oder bei der Anmeldung.', 'hbaes-entrasync' ),
+			__( 'Rollen', 'hbaes-entrasync' )           => __( 'Entra-Gruppen als Rollen ohne Rechte, feste Zuordnung Gruppe → WordPress-Rolle, geschützt gegen Änderungen von Hand.', 'hbaes-entrasync' ),
 			__( 'Anmeldung mit Microsoft', 'hbaes-entrasync' ) => __( 'Single Sign-on mit OpenID Connect (PKCE, Signaturprüfung), Abmeldung in beide Richtungen, gestaltbare Anmeldeseite und Block „Entra-Anmeldung“.', 'hbaes-entrasync' ),
-			__( 'E-Mail über Graph', 'hbaes-entrasync' ) => __( 'Alle Mails von WordPress über ein Exchange-Postfach, große Anhänge, Immer CC/BCC, Mail-Protokoll, nicht zugestellte Mails ansehen und erneut senden, automatische Wiederholung und SMTP als Ausweichweg.', 'hbaes-entrasync' ),
-			__( 'Blöcke', 'hbaes-entrasync' )            => __( 'Entra-Profil, Entra-Profilliste mit Suche und Seiten, Entra-Anmeldung.', 'hbaes-entrasync' ),
-			__( 'Überwachung', 'hbaes-entrasync' )       => __( 'Protokolle mit Einzelheiten, Ablauf des Client-Secrets mit Warnung und Erinnerungsmail, Zusammenfassung per E-Mail.', 'hbaes-entrasync' ),
+			__( 'Blöcke', 'hbaes-entrasync' )           => __( 'Entra-Profil, Entra-Profilliste mit Suche und Seiten, Entra-Anmeldung.', 'hbaes-entrasync' ),
+			__( 'Überwachung', 'hbaes-entrasync' )      => __( 'Protokolle mit Einzelheiten, Ablauf des Client-Secrets mit Warnung und Erinnerungsmail, Zusammenfassung per E-Mail.', 'hbaes-entrasync' ),
 		);
 	}
 

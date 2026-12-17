@@ -23,16 +23,12 @@ final class Cli {
 	 * @param Einstellungen    $einstellungen    Einstellungen.
 	 * @param Synchronisierung $synchronisierung Synchronisierung.
 	 * @param Protokoll        $protokoll        Protokoll.
-	 * @param Mailversand      $mailversand      E-Mail-Versand über Graph.
-	 * @param MailProtokoll    $mailprotokoll    Mail-Protokoll.
 	 * @param SecretAblauf     $secretablauf     Ablauf des Client-Secrets.
 	 */
 	public function __construct(
 		private readonly Einstellungen $einstellungen,
 		private readonly Synchronisierung $synchronisierung,
 		private readonly Protokoll $protokoll,
-		private readonly Mailversand $mailversand,
-		private readonly MailProtokoll $mailprotokoll,
 		private readonly SecretAblauf $secretablauf
 	) {
 	}
@@ -142,15 +138,7 @@ final class Cli {
 		\WP_CLI::log( 'Nachlauf:      ' . ( $nachlauf ? wp_date( 'Y-m-d H:i:s', $nachlauf ) . ' (nach Drosselung)' : '–' ) . ( $gruppen ? ', nur Gruppen: ' . wp_date( 'Y-m-d H:i:s', $gruppen ) : '' ) . ( $einzeln ? ', Einzelabgleich: ' . count( $einzeln ) . ' Benutzer, nächster ' . wp_date( 'Y-m-d H:i:s', min( $einzeln ) ) : '' ) );
 		\WP_CLI::log( 'SSO:           ' . ( $werte['sso_aktiv'] ? 'an' . ( $werte['sso_abmelden'] ? ', Abmeldung in beide Richtungen' : '' ) : 'aus' ) );
 		\WP_CLI::log( 'Letzter Lauf:  ' . ( $letzter ? $letzter->zeitpunkt . ' UTC, ' . $letzter->ausloeser . ', ' . $letzter->status : '–' ) );
-		\WP_CLI::log(
-			'E-Mail über Graph: ' . ( $this->mailversand->aktiv()
-				? 'an, als ' . $werte['mail_absender'] . ( $werte['mail_gesendete_speichern'] ? ', in Gesendete Elemente' : '' )
-				: ( $werte['mail_aktiv'] ? 'eingeschaltet, aber unvollständig (Zugangsdaten bzw. Absenderpostfach)' : 'aus' ) )
-		);
 		$bericht = wp_next_scheduled( Bericht::HOOK );
-		$smtp    = Plugin::instanz()->smtp;
-		\WP_CLI::log( 'Wiederholung: ' . ( $werte['mail_wiederholen'] ? 'bis zu ' . (int) $werte['mail_wiederholungen'] . ' Versuche im Abstand von ' . (int) $werte['mail_wiederholen_minuten'] . ' min' : 'aus' ) . ', nicht zugestellt: ' . $this->mailprotokoll->anzahl_nicht_zugestellt() );
-		\WP_CLI::log( 'SMTP-Ausweichweg: ' . ( $smtp->aktiv() ? $werte['smtp_host'] . ':' . (int) $werte['smtp_port'] . ' (' . $werte['smtp_verschluesselung'] . ( $werte['smtp_alle_zertifikate'] ? ', alle Zertifikate' : '' ) . '), als ' . $smtp->absender() : ( $werte['smtp_aktiv'] ? 'eingeschaltet, aber unvollständig (Server bzw. Absender)' : 'aus' ) ) );
 		\WP_CLI::log( 'Zusammenfassung: ' . ( 'aus' === $werte['bericht_intervall'] ? 'aus' : $werte['bericht_intervall'] . ', nächste ' . ( $bericht ? wp_date( 'Y-m-d H:i', $bericht ) : '–' ) . ', an ' . implode( ', ', Plugin::instanz()->bericht->empfaenger() ) ) );
 	}
 
@@ -171,36 +159,6 @@ final class Cli {
 		return wp_date( 'Y-m-d', $ablauf['ende'] )
 			. ( $ablauf['tage'] < 0 ? ' (abgelaufen' : ' (in ' . $ablauf['tage'] . ' Tagen' )
 			. ', ' . ( 'graph' === $ablauf['quelle'] ? 'aus Entra ID' : 'von Hand eingetragen' ) . ')';
-	}
-
-	/**
-	 * Sendet eine Testmail über Microsoft Graph bzw. direkt per SMTP.
-	 *
-	 * ## OPTIONS
-	 *
-	 * <an>
-	 * : Empfängeradresse.
-	 *
-	 * [--smtp]
-	 * : Direkt über den SMTP-Ausweichweg senden, ohne Graph.
-	 *
-	 * ## EXAMPLES
-	 *
-	 *     studio wp entrasync testmail ich@firma.de
-	 *     studio wp entrasync testmail ich@firma.de --smtp
-	 *
-	 * @param array<int, string>   $args  Positionsargumente.
-	 * @param array<string, mixed> $assoc Optionen.
-	 * @return void
-	 */
-	public function testmail( array $args, array $assoc ): void {
-		$smtp     = ! empty( $assoc['smtp'] );
-		$an       = (string) ( $args[0] ?? '' );
-		$ergebnis = $smtp ? $this->mailversand->smtp_testmail( $an ) : $this->mailversand->testmail( $an );
-		if ( true !== $ergebnis ) {
-			\WP_CLI::error( $ergebnis );
-		}
-		\WP_CLI::success( ( $smtp ? 'SMTP-Testmail an ' : 'Testmail an ' ) . $an . ' gesendet.' );
 	}
 
 	/**
@@ -247,7 +205,7 @@ final class Cli {
 		}
 		$an = $bericht->senden( $von, $bis, true );
 		if ( ! $an ) {
-			\WP_CLI::error( 'Zusammenfassung nicht gesendet (keine Empfänger oder Versand gescheitert, siehe Mail-Protokoll).' );
+			\WP_CLI::error( 'Zusammenfassung nicht gesendet (keine Empfänger oder Versand gescheitert).' );
 		}
 		\WP_CLI::success( 'Zusammenfassung an ' . implode( ', ', $an ) . ' gesendet.' );
 	}
@@ -360,43 +318,5 @@ final class Cli {
 			\WP_CLI::halt( 1 );
 		}
 		\WP_CLI::success( 'Fertig. Der nächste Abgleich reaktiviert Benutzer, die in Entra ID aktiv sind.' );
-	}
-
-	/**
-	 * Zeigt die letzten Einträge des Mail-Protokolls (ohne Inhalt).
-	 *
-	 * ## OPTIONS
-	 *
-	 * [--anzahl=<anzahl>]
-	 * : Anzahl der Einträge.
-	 * ---
-	 * default: 20
-	 * ---
-	 *
-	 * [--format=<format>]
-	 * : Ausgabeformat.
-	 * ---
-	 * default: table
-	 * options:
-	 *   - table
-	 *   - csv
-	 *   - json
-	 * ---
-	 *
-	 * ## EXAMPLES
-	 *
-	 *     studio wp entrasync mailprotokoll --anzahl=50
-	 *
-	 * @param array<int, string>   $args  Positionsargumente.
-	 * @param array<string, mixed> $assoc Optionen.
-	 * @return void
-	 */
-	public function mailprotokoll( array $args, array $assoc ): void {
-		$zeilen = array_map( static fn( $zeile ) => (array) $zeile, $this->mailprotokoll->letzte( (int) $assoc['anzahl'] ) );
-		\WP_CLI\Utils\format_items(
-			(string) $assoc['format'],
-			$zeilen,
-			array( 'id', 'zeitpunkt', 'ausloeser', 'status', 'verfahren', 'absender', 'empfaenger', 'betreff', 'anhaenge', 'groesse', 'dauer_ms', 'meldung' )
-		);
 	}
 }

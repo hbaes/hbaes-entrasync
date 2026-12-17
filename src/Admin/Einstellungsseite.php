@@ -13,12 +13,9 @@ use Hbaes\EntraSync\GraphClient;
 use Hbaes\EntraSync\GraphFehler;
 use Hbaes\EntraSync\Gruppen;
 use Hbaes\EntraSync\Loginseite;
-use Hbaes\EntraSync\MailProtokoll;
-use Hbaes\EntraSync\Mailversand;
 use Hbaes\EntraSync\Plugin;
 use Hbaes\EntraSync\Protokoll;
 use Hbaes\EntraSync\SecretAblauf;
-use Hbaes\EntraSync\SmtpVersand;
 use Hbaes\EntraSync\Sso;
 use Hbaes\EntraSync\Synchronisierung;
 
@@ -36,22 +33,10 @@ final class Einstellungsseite {
 	private const GRUPPE = 'hbaes_entrasync';
 	private const AKTION = 'hbaes_entrasync_ausfuehren';
 
-	private const AKTION_TESTMAIL = 'hbaes_entrasync_testmail';
-
-	/** Aktion „SMTP-Testmail senden“. */
-	private const AKTION_SMTP_TESTMAIL = 'hbaes_entrasync_smtp_testmail';
-
 	private const AKTION_SECRET = 'hbaes_entrasync_secret_pruefen';
 
 	/** Transient mit den Entra-Gruppen für die Auswahl in der Rollenzuordnung. */
 	public const TRANSIENT_GRUPPEN = 'hbaes_entrasync_gruppenliste';
-
-	/**
-	 * Tab „Nicht zugestellt“.
-	 *
-	 * @var NichtZugestellt
-	 */
-	private readonly NichtZugestellt $nichtzugestellt;
 
 	/**
 	 * Konstruktor.
@@ -59,22 +44,16 @@ final class Einstellungsseite {
 	 * @param Einstellungen    $einstellungen    Einstellungen.
 	 * @param Synchronisierung $synchronisierung Synchronisierung.
 	 * @param Protokoll        $protokoll        Protokoll.
-	 * @param Mailversand      $mailversand      Mailversand.
 	 * @param GraphClient      $graph            Graph-Client.
-	 * @param MailProtokoll    $mailprotokoll    Mail-Protokoll.
 	 * @param SecretAblauf     $secretablauf     Ablauf des Secrets.
 	 */
 	public function __construct(
 		private readonly Einstellungen $einstellungen,
 		private readonly Synchronisierung $synchronisierung,
 		private readonly Protokoll $protokoll,
-		private readonly Mailversand $mailversand,
 		private readonly GraphClient $graph,
-		private readonly MailProtokoll $mailprotokoll,
 		private readonly SecretAblauf $secretablauf
-	) {
-		$this->nichtzugestellt = new NichtZugestellt( $mailversand, $mailprotokoll );
-	}
+	) {}
 
 	/**
 	 * Registriert die Hooks.
@@ -85,11 +64,8 @@ final class Einstellungsseite {
 		add_action( 'admin_menu', array( $this, 'menue' ) );
 		add_action( 'admin_init', array( $this, 'einstellungen_registrieren' ) );
 		add_action( 'admin_post_' . self::AKTION, array( $this, 'ausfuehren' ) );
-		add_action( 'admin_post_' . self::AKTION_TESTMAIL, array( $this, 'testmail' ) );
-		add_action( 'admin_post_' . self::AKTION_SMTP_TESTMAIL, array( $this, 'testmail' ) );
 		add_action( 'admin_post_' . self::AKTION_SECRET, array( $this, 'secret_pruefen' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'skripte' ) );
-		$this->nichtzugestellt->registrieren();
 	}
 
 	/**
@@ -148,42 +124,6 @@ final class Einstellungsseite {
 			$this->secretablauf->aktualisieren();
 		}
 		wp_safe_redirect( self::url( 'konfiguration' ) );
-		exit;
-	}
-
-	/**
-	 * Handler für den Button „Testmail senden“ (admin-post.php).
-	 *
-	 * @return void
-	 */
-	public function testmail(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Keine Berechtigung.', 'hbaes-entrasync' ), 403 );
-		}
-		$smtp = 'admin_post_' . self::AKTION_SMTP_TESTMAIL === current_action();
-		check_admin_referer( $smtp ? self::AKTION_SMTP_TESTMAIL : self::AKTION_TESTMAIL );
-
-		$an       = sanitize_email( wp_unslash( (string) ( $_POST['empfaenger'] ?? '' ) ) );
-		$ergebnis = $smtp ? $this->mailversand->smtp_testmail( $an ) : $this->mailversand->testmail( $an );
-		set_transient(
-			'hbaes_entrasync_testmail_' . get_current_user_id(),
-			true === $ergebnis
-				? array(
-					'ok'   => true,
-					'text' => $smtp
-						? sprintf( /* translators: %s: E-Mail-Adresse */ __( 'SMTP-Testmail an %s gesendet.', 'hbaes-entrasync' ), $an )
-						: sprintf( /* translators: %s: E-Mail-Adresse */ __( 'Testmail an %s gesendet.', 'hbaes-entrasync' ), $an ),
-				)
-				: array(
-					'ok'   => false,
-					'text' => $smtp
-						? sprintf( /* translators: %s: Fehlermeldung */ __( 'SMTP-Testmail fehlgeschlagen: %s', 'hbaes-entrasync' ), $ergebnis )
-						: sprintf( /* translators: %s: Fehlermeldung */ __( 'Testmail fehlgeschlagen: %s', 'hbaes-entrasync' ), $ergebnis ),
-				),
-			MINUTE_IN_SECONDS
-		);
-
-		wp_safe_redirect( self::url( 'mail' ) );
 		exit;
 	}
 
@@ -253,10 +193,8 @@ final class Einstellungsseite {
 			'konfiguration'    => __( 'Entra ID', 'hbaes-entrasync' ),
 			'sso'              => __( 'SSO', 'hbaes-entrasync' ),
 			'synchronisierung' => __( 'Synchronisierung', 'hbaes-entrasync' ),
-			'mail'             => __( 'E-Mail', 'hbaes-entrasync' ),
+			'bericht'          => __( 'Zusammenfassung', 'hbaes-entrasync' ),
 			'protokoll'        => __( 'Protokoll', 'hbaes-entrasync' ),
-			'mailprotokoll'    => __( 'Mail-Protokoll', 'hbaes-entrasync' ),
-			'nichtzugestellt'  => $this->nichtzugestellt->tab_titel(),
 			'ueber'            => __( 'Über', 'hbaes-entrasync' ),
 		);
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nur Anzeige.
@@ -282,9 +220,7 @@ final class Einstellungsseite {
 				'konfiguration'    => $this->tab_konfiguration(),
 				'sso'              => $this->tab_sso(),
 				'synchronisierung' => $this->tab_synchronisierung(),
-				'mail'             => $this->tab_mail(),
-				'mailprotokoll'    => $this->tab_mailprotokoll(),
-				'nichtzugestellt'  => $this->nichtzugestellt->tab(),
+				'bericht'          => $this->tab_bericht(),
 				'ueber'            => Ueber::anzeigen(),
 				default            => $this->tab_protokoll(),
 			};
@@ -792,169 +728,15 @@ final class Einstellungsseite {
 	}
 
 	/**
-	 * Tab „E-Mail“: Versand über Microsoft Graph und Testmail.
+	 * Tab „Zusammenfassung“: Zusammenfassung per E-Mail.
 	 *
 	 * @return void
 	 */
-	private function tab_mail(): void {
+	private function tab_bericht(): void {
 		$werte = $this->einstellungen->alle();
 		$name  = Einstellungen::OPTION;
-		$schl  = 'hbaes_entrasync_testmail_' . get_current_user_id();
-		$notiz = get_transient( $schl );
-		$aktiv = $this->mailversand->aktiv();
-		$an    = wp_get_current_user()->user_email;
-		if ( is_array( $notiz ) ) {
-			delete_transient( $schl );
-			printf( '<div class="notice %1$s inline"><p>%2$s</p></div>', $notiz['ok'] ? 'notice-success' : 'notice-error', esc_html( (string) $notiz['text'] ) );
-		}
+		$this->formular_beginn( 'bericht' );
 		?>
-		<p>
-			<?php esc_html_e( 'Alle E-Mails von WordPress (wp_mail) werden über Microsoft Graph aus einem Exchange-Online-Postfach gesendet statt über den Server. Benötigt die Anwendungsberechtigung Mail.Send mit Administratorzustimmung.', 'hbaes-entrasync' ); ?>
-		</p>
-		<p class="description">
-			<?php esc_html_e( 'Mail.Send erlaubt der App, als jedes Postfach des Mandanten zu senden. Beschränke das in Exchange Online auf das Absenderpostfach (RBAC for Applications bzw. Application Access Policy).', 'hbaes-entrasync' ); ?>
-		</p>
-		<p class="description">
-			<?php esc_html_e( 'Anhänge über 3 MB (bis 150 MB) gehen als Entwurf mit Upload-Session raus. Dafür braucht die App zusätzlich Mail.ReadWrite, wie Mail.Send per RBAC for Applications nur für dieses Postfach und nicht in Entra ID. Diese Mails liegen immer in „Gesendete Elemente“.', 'hbaes-entrasync' ); ?>
-		</p>
-		<?php $this->formular_beginn( 'mail' ); ?>
-			<div class="hbaes-entrasync-karte">
-			<h2><?php esc_html_e( 'Versand über Microsoft Graph', 'hbaes-entrasync' ); ?></h2>
-			<table class="form-table" role="presentation">
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Versand über Graph', 'hbaes-entrasync' ); ?></th>
-					<td>
-						<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[mail_aktiv]" value="1" <?php checked( $werte['mail_aktiv'] ); ?>>
-							<?php esc_html_e( 'E-Mails über Microsoft Graph senden', 'hbaes-entrasync' ); ?></label>
-						<p class="description"><?php esc_html_e( 'Scheitert der Versand, gibt es keinen Rückfall auf den Server. Jede Mail steht im Mail-Protokoll.', 'hbaes-entrasync' ); ?></p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><label for="hbaes-entrasync-mail-absender"><?php esc_html_e( 'Absenderpostfach', 'hbaes-entrasync' ); ?></label></th>
-					<td>
-						<input type="email" class="regular-text" id="hbaes-entrasync-mail-absender" name="<?php echo esc_attr( $name ); ?>[mail_absender]" value="<?php echo esc_attr( $werte['mail_absender'] ); ?>" placeholder="noreply@firma.de">
-						<p class="description"><?php esc_html_e( 'Postfach oder freigegebenes Postfach in Exchange Online. Absender ist immer diese Adresse, eine abweichende Absenderadresse (z. B. aus einem Kontaktformular) wird zur Antwortadresse.', 'hbaes-entrasync' ); ?></p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Gesendete Elemente', 'hbaes-entrasync' ); ?></th>
-					<td>
-						<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[mail_gesendete_speichern]" value="1" <?php checked( $werte['mail_gesendete_speichern'] ); ?>>
-							<?php esc_html_e( 'Gesendete E-Mails im Ordner „Gesendete Elemente“ des Postfachs ablegen', 'hbaes-entrasync' ); ?></label>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><label for="hbaes-entrasync-mail-immer-cc"><?php esc_html_e( 'Immer CC', 'hbaes-entrasync' ); ?></label></th>
-					<td>
-						<input type="text" class="large-text" id="hbaes-entrasync-mail-immer-cc" name="<?php echo esc_attr( $name ); ?>[mail_immer_cc]" value="<?php echo esc_attr( implode( ', ', (array) $werte['mail_immer_cc'] ) ); ?>" placeholder="archiv@firma.de">
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><label for="hbaes-entrasync-mail-immer-bcc"><?php esc_html_e( 'Immer BCC', 'hbaes-entrasync' ); ?></label></th>
-					<td>
-						<input type="text" class="large-text" id="hbaes-entrasync-mail-immer-bcc" name="<?php echo esc_attr( $name ); ?>[mail_immer_bcc]" value="<?php echo esc_attr( implode( ', ', (array) $werte['mail_immer_bcc'] ) ); ?>">
-						<p class="description">
-							<?php
-							printf(
-								/* translators: %d: Höchstzahl Adressen */
-								esc_html__( 'Diese Adressen bekommen jede Mail über Graph zusätzlich als Kopie bzw. Blindkopie, auch die Testmail. Mehrere Adressen mit Komma trennen, höchstens %d je Feld. Ist eine Adresse schon Empfänger der Mail, wird sie nicht doppelt eingetragen.', 'hbaes-entrasync' ),
-								(int) Einstellungen::MAX_IMMER_ADRESSEN
-							);
-							?>
-						</p>
-					</td>
-				</tr>
-			</table>
-			</div>
-
-			<div class="hbaes-entrasync-karte">
-			<h2><?php esc_html_e( 'Wiederholung und Ausweichweg', 'hbaes-entrasync' ); ?></h2>
-			<table class="form-table" role="presentation">
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Automatisch wiederholen', 'hbaes-entrasync' ); ?></th>
-					<td>
-						<label>
-							<input type="checkbox" name="<?php echo esc_attr( $name ); ?>[mail_wiederholen]" value="1" <?php checked( ! empty( $werte['mail_wiederholen'] ) ); ?>>
-							<?php esc_html_e( 'Bei vorübergehenden Fehlern von Graph (Drosselung, Serverfehler, Verbindung) erneut senden', 'hbaes-entrasync' ); ?>
-						</label>
-						<p>
-							<label for="hbaes-entrasync-wiederholungen"><?php esc_html_e( 'Bis zu', 'hbaes-entrasync' ); ?></label>
-							<input type="number" class="small-text" id="hbaes-entrasync-wiederholungen" name="<?php echo esc_attr( $name ); ?>[mail_wiederholungen]" min="1" max="<?php echo esc_attr( (string) Einstellungen::MAX_WIEDERHOLUNGEN ); ?>" value="<?php echo esc_attr( (string) $werte['mail_wiederholungen'] ); ?>">
-							<label for="hbaes-entrasync-wiederholen-minuten"><?php esc_html_e( 'Versuche im Abstand von', 'hbaes-entrasync' ); ?></label>
-							<input type="number" class="small-text" id="hbaes-entrasync-wiederholen-minuten" name="<?php echo esc_attr( $name ); ?>[mail_wiederholen_minuten]" min="1" max="60" value="<?php echo esc_attr( (string) $werte['mail_wiederholen_minuten'] ); ?>">
-							<?php esc_html_e( 'Minuten', 'hbaes-entrasync' ); ?>
-						</p>
-						<p class="description"><?php esc_html_e( 'Dauerhafte Fehler (z. B. fehlende Berechtigung, ungültige Adresse) werden nicht wiederholt. wp_mail() meldet die Mail trotzdem als gescheitert, sie steht bis zur Zustellung im Tab „Nicht zugestellt“.', 'hbaes-entrasync' ); ?></p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><?php esc_html_e( 'SMTP als Ausweichweg', 'hbaes-entrasync' ); ?></th>
-					<td>
-						<label>
-							<input type="checkbox" name="<?php echo esc_attr( $name ); ?>[smtp_aktiv]" value="1" <?php checked( ! empty( $werte['smtp_aktiv'] ) ); ?>>
-							<?php esc_html_e( 'Mails per SMTP senden, wenn Graph sie auch nach allen Wiederholungen nicht zustellen kann', 'hbaes-entrasync' ); ?>
-						</label>
-						<p class="description"><?php esc_html_e( 'Bei dauerhaften Fehlern (z. B. abgelaufenes Client-Secret) sofort, sonst nach dem letzten Versuch.', 'hbaes-entrasync' ); ?></p>
-						<p>
-							<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[smtp_sofort]" value="1" <?php checked( ! empty( $werte['smtp_sofort'] ) ); ?>>
-								<?php esc_html_e( 'SMTP auch bei vorübergehenden Fehlern sofort verwenden', 'hbaes-entrasync' ); ?></label>
-						</p>
-						<p class="description"><?php esc_html_e( 'Die Mail kommt dann ohne Wartezeit an und wp_mail() meldet Erfolg (z. B. beim Passwort-Reset). Scheitert auch SMTP, folgen die automatischen Wiederholungen über Graph.', 'hbaes-entrasync' ); ?></p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><label for="hbaes-entrasync-smtp-host"><?php esc_html_e( 'SMTP-Server', 'hbaes-entrasync' ); ?></label></th>
-					<td>
-						<input type="text" class="regular-text" id="hbaes-entrasync-smtp-host" name="<?php echo esc_attr( $name ); ?>[smtp_host]" value="<?php echo esc_attr( (string) $werte['smtp_host'] ); ?>" placeholder="smtp.example.com">
-						<label for="hbaes-entrasync-smtp-port"><?php esc_html_e( 'Port', 'hbaes-entrasync' ); ?></label>
-						<input type="number" class="small-text" id="hbaes-entrasync-smtp-port" name="<?php echo esc_attr( $name ); ?>[smtp_port]" min="1" max="65535" value="<?php echo esc_attr( (string) $werte['smtp_port'] ); ?>">
-						<label for="hbaes-entrasync-smtp-verschluesselung"><?php esc_html_e( 'Verschlüsselung', 'hbaes-entrasync' ); ?></label>
-						<select id="hbaes-entrasync-smtp-verschluesselung" name="<?php echo esc_attr( $name ); ?>[smtp_verschluesselung]">
-							<?php
-							foreach ( array(
-								'tls'   => __( 'STARTTLS (587)', 'hbaes-entrasync' ),
-								'ssl'   => __( 'SSL/TLS (465)', 'hbaes-entrasync' ),
-								'keine' => __( 'Keine', 'hbaes-entrasync' ),
-							) as $wert => $text ) {
-								printf( '<option value="%1$s" %2$s>%3$s</option>', esc_attr( $wert ), selected( $werte['smtp_verschluesselung'], $wert, false ), esc_html( $text ) );
-							}
-							?>
-						</select>
-						<p>
-							<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[smtp_alle_zertifikate]" value="1" <?php checked( $werte['smtp_alle_zertifikate'] ); ?>>
-								<?php esc_html_e( 'Alle Zertifikate akzeptieren', 'hbaes-entrasync' ); ?></label>
-						</p>
-						<p class="description"><?php esc_html_e( 'Nur wenn das Zertifikat des Servers selbstsigniert ist oder nicht zum eingetragenen Namen passt. Die Verbindung bleibt verschlüsselt, der Server wird aber nicht mehr geprüft. Besser: den Namen aus dem Zertifikat als Server eintragen.', 'hbaes-entrasync' ); ?></p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><label for="hbaes-entrasync-smtp-benutzer"><?php esc_html_e( 'SMTP-Anmeldung', 'hbaes-entrasync' ); ?></label></th>
-					<td>
-						<input type="text" class="regular-text" id="hbaes-entrasync-smtp-benutzer" name="<?php echo esc_attr( $name ); ?>[smtp_benutzer]" value="<?php echo esc_attr( (string) $werte['smtp_benutzer'] ); ?>" autocomplete="off" placeholder="<?php esc_attr_e( 'Benutzername (leer = ohne Anmeldung)', 'hbaes-entrasync' ); ?>">
-						<?php if ( SmtpVersand::passwort_aus_konstante() ) : ?>
-							<p class="description"><?php echo esc_html( sprintf( /* translators: %s: Name der Konstante */ __( 'Das Passwort kommt aus %s in wp-config.php.', 'hbaes-entrasync' ), SmtpVersand::KONSTANTE ) ); ?></p>
-						<?php else : ?>
-							<p>
-								<label for="hbaes-entrasync-smtp-passwort" class="screen-reader-text"><?php esc_html_e( 'SMTP-Passwort', 'hbaes-entrasync' ); ?></label>
-								<input type="password" class="regular-text" id="hbaes-entrasync-smtp-passwort" name="<?php echo esc_attr( $name ); ?>[smtp_passwort]" value="" autocomplete="new-password" placeholder="<?php echo esc_attr( '' !== (string) $werte['smtp_passwort'] ? __( 'gespeichert, leer lassen zum Behalten', 'hbaes-entrasync' ) : __( 'Passwort', 'hbaes-entrasync' ) ); ?>">
-								<?php if ( '' !== (string) $werte['smtp_passwort'] ) : ?>
-									<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[smtp_passwort_loeschen]" value="1"> <?php esc_html_e( 'Passwort löschen', 'hbaes-entrasync' ); ?></label>
-								<?php endif; ?>
-							</p>
-							<p class="description"><?php echo esc_html( sprintf( /* translators: %s: Name der Konstante */ __( 'Wird verschlüsselt gespeichert und nie angezeigt. Alternativ in wp-config.php: %s.', 'hbaes-entrasync' ), SmtpVersand::KONSTANTE ) ); ?></p>
-						<?php endif; ?>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><label for="hbaes-entrasync-smtp-absender"><?php esc_html_e( 'SMTP-Absender', 'hbaes-entrasync' ); ?></label></th>
-					<td>
-						<input type="email" class="regular-text" id="hbaes-entrasync-smtp-absender" name="<?php echo esc_attr( $name ); ?>[smtp_absender]" value="<?php echo esc_attr( (string) $werte['smtp_absender'] ); ?>" placeholder="<?php echo esc_attr( (string) $werte['mail_absender'] ); ?>">
-						<p class="description"><?php esc_html_e( 'Leer = Absenderpostfach von Graph. Der SMTP-Server muss diese Adresse als Absender erlauben.', 'hbaes-entrasync' ); ?></p>
-					</td>
-				</tr>
-			</table>
-			</div>
-
 			<div class="hbaes-entrasync-karte">
 			<h2><?php esc_html_e( 'Zusammenfassung per E-Mail', 'hbaes-entrasync' ); ?></h2>
 			<table class="form-table" role="presentation">
@@ -982,7 +764,7 @@ final class Einstellungsseite {
 							?>
 						</select>
 						<p class="description">
-							<?php esc_html_e( 'Abgleiche (Läufe, Änderungen, Fehler), angelegte, deaktivierte, reaktivierte und gelöschte Benutzer, gesendete und gescheiterte Mails sowie der Ablauf des Client-Secrets. Gesendet wird nur, wenn im Zeitraum etwas passiert ist. Uhrzeit in der Zeitzone der Website.', 'hbaes-entrasync' ); ?>
+							<?php esc_html_e( 'Abgleiche (Läufe, Änderungen, Fehler), angelegte, deaktivierte, reaktivierte und gelöschte Benutzer sowie der Ablauf des Client-Secrets, mit Graph Mail for Microsoft Entra ID auch gesendete und gescheiterte Mails. Gesendet wird nur, wenn im Zeitraum etwas passiert ist. Uhrzeit in der Zeitzone der Website.', 'hbaes-entrasync' ); ?>
 						</p>
 						<p>
 							<label>
@@ -1010,37 +792,9 @@ final class Einstellungsseite {
 			</div>
 			<?php submit_button(); ?>
 		</form>
-
-		<div class="hbaes-entrasync-karte">
-		<h2><?php esc_html_e( 'Testmail', 'hbaes-entrasync' ); ?></h2>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-			<input type="hidden" name="action" value="<?php echo esc_attr( self::AKTION_TESTMAIL ); ?>">
-			<?php wp_nonce_field( self::AKTION_TESTMAIL ); ?>
-			<label for="hbaes-entrasync-testmail" class="screen-reader-text"><?php esc_html_e( 'Empfänger', 'hbaes-entrasync' ); ?></label>
-			<input type="email" class="regular-text" id="hbaes-entrasync-testmail" name="empfaenger" value="<?php echo esc_attr( $an ); ?>" required>
-			<button type="submit" class="button" <?php disabled( ! $aktiv ); ?>><?php esc_html_e( 'Testmail senden', 'hbaes-entrasync' ); ?></button>
-			<?php if ( ! $aktiv ) : ?>
-				<p class="description"><?php esc_html_e( 'Erst den Versand einschalten, ein Absenderpostfach eintragen und speichern.', 'hbaes-entrasync' ); ?></p>
-			<?php endif; ?>
-		</form>
-		<?php $smtp_aktiv = Plugin::instanz()->smtp->aktiv(); ?>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:12px">
-			<input type="hidden" name="action" value="<?php echo esc_attr( self::AKTION_SMTP_TESTMAIL ); ?>">
-			<?php wp_nonce_field( self::AKTION_SMTP_TESTMAIL ); ?>
-			<label for="hbaes-entrasync-smtp-testmail" class="screen-reader-text"><?php esc_html_e( 'Empfänger', 'hbaes-entrasync' ); ?></label>
-			<input type="email" class="regular-text" id="hbaes-entrasync-smtp-testmail" name="empfaenger" value="<?php echo esc_attr( $an ); ?>" required>
-			<button type="submit" class="button" <?php disabled( ! $smtp_aktiv ); ?>><?php esc_html_e( 'SMTP-Testmail senden', 'hbaes-entrasync' ); ?></button>
-			<p class="description">
-				<?php
-				$smtp_aktiv
-					? esc_html_e( 'Sendet direkt über den SMTP-Ausweichweg, ohne Graph. Zum Prüfen von Server, Anmeldung und Absender.', 'hbaes-entrasync' )
-					: esc_html_e( 'Erst SMTP als Ausweichweg einschalten, Server und Absender eintragen und speichern.', 'hbaes-entrasync' );
-				?>
-			</p>
-		</form>
-		</div>
 		<?php
 	}
+
 
 	/**
 	 * Tabelle der Rollenzuordnung: je Zeile Entra-Gruppe (Objekt-ID mit Vorschlägen aus den bekannten Gruppen) und Rolle.
@@ -1211,61 +965,7 @@ final class Einstellungsseite {
 	}
 
 	/**
-	 * Tab „Mail-Protokoll“: die letzten 50 Mails (Empfänger, Betreff, Anhänge, Verfahren, Fehler, kein Inhalt).
-	 *
-	 * @return void
-	 */
-	private function tab_mailprotokoll(): void {
-		echo '<p>' . esc_html(
-			sprintf(
-				/* translators: %d: Anzahl Monate */
-				__( 'Jede über Microsoft Graph gesendete oder gescheiterte Mail, ohne Inhalt (nur nicht zugestellte Mails bleiben 30 Tage verschlüsselt gespeichert, Tab „Nicht zugestellt“). Einträge werden nach %d Monaten automatisch gelöscht.', 'hbaes-entrasync' ),
-				Protokoll::AUFBEWAHRUNG_MONATE
-			)
-		) . '</p>';
-		$zeilen = $this->mailprotokoll->letzte( 50 );
-		if ( ! $zeilen ) {
-			echo '<p>' . esc_html__( 'Noch keine Einträge.', 'hbaes-entrasync' ) . '</p>';
-			return;
-		}
-		?>
-		<table class="widefat striped">
-			<thead>
-				<tr>
-					<th><?php esc_html_e( 'Zeitpunkt', 'hbaes-entrasync' ); ?></th>
-					<th><?php esc_html_e( 'Status', 'hbaes-entrasync' ); ?></th>
-					<th><?php esc_html_e( 'Empfänger', 'hbaes-entrasync' ); ?></th>
-					<th><?php esc_html_e( 'Betreff', 'hbaes-entrasync' ); ?></th>
-					<th><?php esc_html_e( 'Anhänge', 'hbaes-entrasync' ); ?></th>
-					<th><?php esc_html_e( 'Verfahren', 'hbaes-entrasync' ); ?></th>
-					<th><?php esc_html_e( 'Dauer', 'hbaes-entrasync' ); ?></th>
-					<th><?php esc_html_e( 'Meldung', 'hbaes-entrasync' ); ?></th>
-				</tr>
-			</thead>
-			<tbody>
-				<?php foreach ( $zeilen as $zeile ) : ?>
-					<tr>
-						<td class="hbaes-entrasync-zeit"><?php echo esc_html( self::zeitpunkt_utc( (string) $zeile->zeitpunkt ) ); ?></td>
-						<td><?php echo esc_html( $zeile->status . ( 'test' === $zeile->ausloeser ? ' ' . __( '(Testmail)', 'hbaes-entrasync' ) : '' ) . ( Mailversand::AUSLOESER_ERNEUT === $zeile->ausloeser ? ' ' . __( '(erneut gesendet)', 'hbaes-entrasync' ) : '' ) ); ?>
-							<?php if ( ! empty( $zeile->gespeichert ) ) : ?>
-								<br><a href="<?php echo esc_url( self::url( 'nichtzugestellt' ) ); ?>"><?php esc_html_e( 'Ansehen / erneut senden', 'hbaes-entrasync' ); ?></a>
-							<?php endif; ?>
-						</td>
-						<td><?php echo esc_html( (string) $zeile->empfaenger ); ?></td>
-						<td><?php echo esc_html( (string) $zeile->betreff ); ?></td>
-						<td><?php echo (int) $zeile->anhaenge ? esc_html( (int) $zeile->anhaenge . ' (' . size_format( (int) $zeile->groesse ) . ')' ) : '0'; ?></td>
-						<td><?php echo esc_html( (string) $zeile->verfahren ); ?></td>
-						<td><?php echo esc_html( number_format_i18n( (int) $zeile->dauer_ms ) . ' ms' ); ?></td>
-						<td><?php echo nl2br( esc_html( (string) $zeile->meldung ) ); ?></td>
-					</tr>
-				<?php endforeach; ?>
-			</tbody>
-		</table>
-		<?php
-	}
-
-	/**
-	 * Kacheln für die Statusübersicht: Verbindung, Client-Secret, letzter Abgleich, E-Mail, nicht zugestellte Mails.
+	 * Kacheln für die Statusübersicht: Verbindung, Client-Secret, letzter Abgleich.
 	 * Liest nur gespeicherte Stände (keine Anfrage an Graph).
 	 *
 	 * @return array<int, array{titel: string, wert: string, zusatz: string, stufe: string, tab: string}>
@@ -1323,39 +1023,6 @@ final class Einstellungsseite {
 			'tab'    => 'protokoll',
 		);
 
-		$aktiv     = $this->mailversand->aktiv();
-		$smtp      = Plugin::instanz()->smtp->aktiv();
-		$kacheln[] = array(
-			'titel'  => __( 'E-Mail', 'hbaes-entrasync' ),
-			'wert'   => $aktiv ? __( 'Über Microsoft Graph', 'hbaes-entrasync' ) : __( 'Server (WordPress)', 'hbaes-entrasync' ),
-			'zusatz' => $aktiv
-				? implode(
-					' · ',
-					array_filter(
-						array(
-							$werte['mail_wiederholen'] ? __( 'Wiederholung an', 'hbaes-entrasync' ) : '',
-							$smtp ? __( 'SMTP-Ausweichweg', 'hbaes-entrasync' ) : '',
-						)
-					)
-				)
-				: '',
-			'stufe'  => $aktiv ? 'ok' : 'neutral',
-			'tab'    => 'mail',
-		);
-
-		$offen = $this->mailprotokoll->anzahl_nicht_zugestellt();
-		$wert  = __( 'Keine', 'hbaes-entrasync' );
-		if ( $offen > 0 ) {
-			/* translators: %d: Anzahl Mails */
-			$wert = sprintf( _n( '%d Mail', '%d Mails', $offen, 'hbaes-entrasync' ), $offen );
-		}
-		$kacheln[] = array(
-			'titel'  => __( 'Nicht zugestellt', 'hbaes-entrasync' ),
-			'wert'   => $wert,
-			'zusatz' => $offen > 0 ? __( 'Ansehen und erneut senden', 'hbaes-entrasync' ) : '',
-			'stufe'  => 0 === $offen ? 'ok' : 'warnung',
-			'tab'    => 'nichtzugestellt',
-		);
 		return $kacheln;
 	}
 

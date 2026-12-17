@@ -5,15 +5,15 @@ Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 8.2
 Requires Plugins: members
-Stable tag: 2.0.0
+Stable tag: 3.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Syncs WordPress users with Microsoft Entra ID (Azure AD) via Microsoft Graph: users, roles, profile fields, photos, SSO and mail.
+Syncs WordPress users with Microsoft Entra ID (Azure AD) via Microsoft Graph: users, roles, profile fields, photos and SSO.
 
 == Description ==
 
-Sync for Microsoft Entra ID keeps your WordPress users in line with Microsoft Entra ID (formerly Azure AD). Entra ID is the source of truth: the plugin creates, updates, deactivates and reactivates WordPress accounts, but it never writes anything back to Entra ID. Optionally it sends all WordPress e-mail through Microsoft Graph from an Exchange Online mailbox.
+Sync for Microsoft Entra ID keeps your WordPress users in line with Microsoft Entra ID (formerly Azure AD). Entra ID is the source of truth: the plugin creates, updates, deactivates and reactivates WordPress accounts, but it never writes anything back to Entra ID. To send WordPress e-mail through Microsoft Graph as well, use the separate plugin Graph Mail for Microsoft Entra ID.
 
 = User synchronisation =
 
@@ -49,13 +49,9 @@ Sync for Microsoft Entra ID keeps your WordPress users in line with Microsoft En
 * Optional sign-out in both directions (WordPress → Microsoft and front-channel logout).
 * Login page styling: site logo, background colour or image, accent colour.
 
-= E-mail via Microsoft Graph =
+= Summary e-mail =
 
-* All `wp_mail()` messages go out through Graph from one Exchange Online mailbox, including CC, BCC, HTML and attachments up to 150 MB.
-* Mail log for every message (recipients, subject, attachments, duration, error, never the content).
-* Undelivered mail is kept encrypted (AES-256-GCM) for 30 days and can be viewed, resent or discarded.
-* Automatic retries for temporary Graph errors and an SMTP fallback.
-* Optional daily or weekly summary e-mail.
+* Optional daily or weekly summary of sync runs, changed users and the client secret expiry. With Graph Mail for Microsoft Entra ID it also covers e-mail delivery.
 
 = Safeguards =
 
@@ -67,7 +63,7 @@ Sync for Microsoft Entra ID keeps your WordPress users in line with Microsoft En
 
 = WP-CLI =
 
-`wp entrasync ausfuehren [--probelauf]`, `gruppen`, `status`, `protokoll`, `mailprotokoll`, `testmail`, `bericht`, `gesperrte`.
+`wp entrasync ausfuehren [--probelauf]`, `gruppen`, `status`, `protokoll`, `bericht`, `gesperrte`.
 
 = Languages =
 
@@ -81,18 +77,16 @@ This plugin connects to Microsoft services. Without them it does nothing. All co
 
 * Purpose: obtaining access tokens for Microsoft Graph, single sign-on and sign-out, and downloading the tenant's public signing keys.
 * Data sent: tenant ID, client ID, client secret, requested scopes; for single sign-on the authorization code, PKCE verifier and redirect URI. The browser of a user who signs in with Microsoft is redirected there.
-* When: at every sync, mail delivery and single sign-on, and when a cached token or key expires.
+* When: at every sync and single sign-on, and when a cached token or key expires.
 
 **Microsoft Graph (graph.microsoft.com)**
 
-* Purpose: reading users, groups, group memberships, profile photos and the expiry date of the app's client secret; sending e-mail.
-* Data sent: the access token, object IDs of users and groups; for e-mail the complete message (sender mailbox, recipients, subject, content, attachments).
-* When: at every sync (cron, button, WP-CLI, login), when e-mail is sent through Graph (only if enabled), and once a day for the secret expiry check.
+* Purpose: reading users, groups, group memberships, profile photos and the expiry date of the app's client secret. Nothing is written.
+* Data sent: the access token, object IDs of users and groups.
+* When: at every sync (cron, button, WP-CLI, login) and once a day for the secret expiry check.
 
 Microsoft terms of use: https://www.microsoft.com/legal/terms-of-use
 Microsoft privacy statement: https://privacy.microsoft.com/privacystatement
-
-If you enable the SMTP fallback, undelivered e-mail is sent to the SMTP server you configure.
 
 == Installation ==
 
@@ -105,13 +99,17 @@ If you enable the SMTP fallback, undelivered e-mail is sent to the SMTP server y
 
 Single sign-on: copy the redirect URI from the *SSO* tab into the app registration (*Authentication → Web*) and enable SSO.
 
-E-mail: grant `Mail.Send` (and `Mail.ReadWrite` for attachments over 3 MB) with RBAC for Applications in Exchange Online, scoped to the sender mailbox only, not as an Entra ID permission. Then enable sending on the *E-mail* tab and send a test mail.
+E-mail through Microsoft Graph: install the separate plugin Graph Mail for Microsoft Entra ID. It uses the credentials of this plugin unless you enter its own.
 
 == Frequently Asked Questions ==
 
 = Does the plugin change anything in Entra ID? =
 
-No. It only reads from Entra ID. The only write operation towards Microsoft is sending e-mail, and only if you enable it.
+No. It only reads from Entra ID.
+
+= Where did the e-mail features go? =
+
+Since 3.0.0 they are a separate plugin, Graph Mail for Microsoft Entra ID. When activated, it takes over the settings, the SMTP password, the mail log and undelivered mail automatically. Until then WordPress sends e-mail through the server and a notice in the admin reminds you.
 
 = Why does it require the Members plugin? =
 
@@ -137,13 +135,18 @@ Preferably in `wp-config.php` (constant `HBAES_ENTRASYNC_CLIENT_SECRET`). If ent
 
 1. Synchronisation settings with status overview, user filters and options.
 2. Connection to Microsoft Entra ID with the expiry date of the client secret.
-3. Sending WordPress e-mail through Microsoft Graph with automatic retries and SMTP fallback.
-4. Log of every sync run with details on who was created, updated or deactivated.
-5. Read-only Entra ID profile fields and managed roles in the user profile.
-6. Profile list block with search and department and city filters.
-7. "Sign in with Microsoft" on the login page.
+3. Log of every sync run with details on who was created, updated or deactivated.
+4. Read-only Entra ID profile fields and managed roles in the user profile.
+5. Profile list block with search and department and city filters.
+6. "Sign in with Microsoft" on the login page.
 
 == Changelog ==
+
+= 3.0.0 =
+* Breaking: sending e-mail through Microsoft Graph (mail log, undelivered mail, retries, SMTP fallback) moved to the separate plugin Graph Mail for Microsoft Entra ID. Without it WordPress sends e-mail through the server again.
+* Graph Mail takes over the mail settings, SMTP password, mail log and undelivered mail when it is activated. Until then they are kept, and a notice in the admin reminds you.
+* The summary e-mail stays in this plugin (new tab *Summary*).
+* Removed: `wp entrasync testmail` and `wp entrasync mailprotokoll` (now `wp graphmail testmail` and `wp graphmail protokoll`).
 
 = 2.0.0 =
 * Renamed from "Azure-Sync" to "Sync for Microsoft Entra ID".
@@ -234,6 +237,9 @@ Preferably in `wp-config.php` (constant `HBAES_ENTRASYNC_CLIENT_SECRET`). If ent
 * First stable release.
 
 == Upgrade Notice ==
+
+= 3.0.0 =
+Sending e-mail through Microsoft Graph is now a separate plugin. Install and activate Graph Mail for Microsoft Entra ID, otherwise WordPress sends e-mail through the server again. Settings and mail log are taken over automatically.
 
 = 2.0.0 =
 Renamed plugin with new identifiers. Install it next to 1.x and activate it: 1.x is deactivated and its data is migrated automatically. Rename HBAES_AZURESYNC_* constants in wp-config.php, update the SSO redirect URIs in Entra ID and replace `wp azuresync` with `wp entrasync` in scripts.

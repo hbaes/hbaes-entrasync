@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Sync for Microsoft Entra ID“ nach außen und zu Microsoft Graph.
-Stand: Version 2.0.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 3.0.0. Der E-Mail-Versand über Graph steckt seit 3.0.0 im Plugin `hbaes-entra-graphmail`. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -39,10 +39,6 @@ Für das Frontend gibt es den dynamischen Block *Entra-Profil*.
 | REST | `GET /wp-json/hbaes-entrasync/v1/profil?benutzer=<id>&beitrag=<id>` (`edit_posts`) | JSON `{ gefunden, felder, foto }` |
 | REST | `GET /wp-json/hbaes-entrasync/v1/filterwerte` (`edit_posts`) | JSON `{ abteilungen, orte, positionen, rollen, gruppen }` |
 | Detailseite | Seite mit Block *Entra-Profil* (`ausAdresse`) und `?profil=<Benutzer-ID>` | HTML |
-| E-Mail-Versand | `wp_mail()` über `pre_wp_mail` (nur bei `mail_aktiv`) | `true` bzw. `false` + `wp_mail_failed`, Eintrag im Mail-Protokoll |
-| Testmail | `wp-admin/admin-post.php` (POST, `action=hbaes_entrasync_testmail`) | Redirect (302) auf den Tab `mail` |
-| Nicht zugestellte Mail ansehen | `wp-admin/admin-post.php?action=hbaes_entrasync_mail_ansehen&id=<id>&_wpnonce=…` (GET, im iframe des Popups) | HTML-Dokument (CSP, Inhalt im sandbox-iframe) |
-| Erneut senden / Verwerfen | `wp-admin/admin-post.php` (POST, `action=hbaes_entrasync_mail_erneut` bzw. `…_mail_verwerfen`, `id`) | Redirect (302) auf den Tab `nichtzugestellt` |
 | Ablauf des Secrets prüfen | `wp-admin/admin-post.php?action=hbaes_entrasync_secret_pruefen&_wpnonce=…` (GET) | Redirect (302) auf den Tab `konfiguration` |
 | Block | `hbaes-entrasync/profil` mit Unterblöcken `hbaes-entrasync/profilfeld`, `hbaes-entrasync/profilliste`, `hbaes-entrasync/anmeldung` (serverseitig gerendert, Kategorie „Sync for Microsoft Entra ID“) | HTML |
 | Erweiterung | Action `hbaes_entrasync_abgeschlossen`, Filter `hbaes_entrasync_verknuepfte_benutzer` | – |
@@ -52,19 +48,17 @@ Alle Backend-Zugriffe erfordern die Capability `manage_options` (die REST-Route 
 ## Seite im Backend
 
 **Einstellungen → Sync for Microsoft Entra ID** (`options-general.php?page=hbaes-entrasync&tab=<tab>`). Über den Tabs steht eine
-Statusübersicht (`Einstellungsseite::status_kacheln()`: Verbindung, Client-Secret, letzter Abgleich, E-Mail, nicht
-zugestellte Mails mit Stufe `ok`, `warnung`, `fehler` oder `neutral`, je ein Link zum Tab, liest nur gespeicherte Stände).
-Die Formulare stehen in Karten (`.hbaes-entrasync-karte`), Stylesheet `assets/admin.css`. Acht Tabs:
+Statusübersicht (`Einstellungsseite::status_kacheln()`: Verbindung, Client-Secret, letzter Abgleich mit
+Stufe `ok`, `warnung`, `fehler` oder `neutral`, je ein Link zum Tab, liest nur gespeicherte Stände).
+Die Formulare stehen in Karten (`.hbaes-entrasync-karte`), Stylesheet `assets/admin.css`. Sechs Tabs:
 
 | Tab | Inhalt |
 |---|---|
 | `konfiguration` | „Entra ID“: Mandanten-ID, Client-ID, Client-Secret mit Ablauf (Entra ID bzw. Datum von Hand, weitere Secrets der App, „Jetzt prüfen“), Erinnerung per E-Mail. Standard-Tab, solange die Zugangsdaten unvollständig sind |
 | `sso` | SSO, Abmeldung in beide Richtungen mit Redirect-URI, Redirect-URI nach Abmeldung und Front-Channel-Logout-URL, Anmeldeseite (Logo, Hintergrundfarbe, Hintergrundbild aus der Mediathek, Akzentfarbe mit Farbauswahl) |
 | `synchronisierung` | Buttons „Jetzt synchronisieren“ und „Probelauf“ (deaktiviert bei unvollständigen Zugangsdaten), Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall, Optionen, Löschfrist, Rollenzuordnung (Tabelle), Gruppen als Rollen mit Gruppen-White-/Blacklist |
-| `mail` | Versand über Graph an/aus, Absenderpostfach, Gesendete Elemente, Immer CC, Immer BCC, Wiederholung und Ausweichweg (Wiederholung, Anzahl, Abstand, SMTP-Server, Port, Verschlüsselung, Anmeldung, Passwort, Absender), Zusammenfassung per E-Mail (Intervall, Uhrzeit, nur bei Problemen, Empfänger, nächster Termin), Button „Testmail senden“ (deaktiviert, solange `Mailversand::aktiv()` falsch ist), Button „SMTP-Testmail senden“ (deaktiviert, solange `SmtpVersand::aktiv()` falsch ist) |
+| `bericht` | „Zusammenfassung“: Intervall, Uhrzeit, nur bei Problemen, Empfänger, nächster Termin |
 | `protokoll` | Die letzten 50 Protokolleinträge und der nächste Aufräumtermin |
-| `mailprotokoll` | Die letzten 50 Mails: Zeitpunkt, Status (Testmail und erneut gesendete markiert, Link zu gespeicherten), Empfänger, Betreff, Anhänge mit Größe, Verfahren, Dauer, Meldung |
-| `nichtzugestellt` | „Nicht zugestellt (n)“: gespeicherte, nicht zugestellte Mails (Zeitpunkt, Empfänger, Betreff, Anhänge, Fehler) mit *Ansehen* (Popup), *Erneut senden* (Graph, sonst SMTP, deaktiviert, wenn keins von beiden eingerichtet ist) und *Verwerfen* (mit Rückfrage) |
 | `ueber` | „Über Sync for Microsoft Entra ID“: Beschreibung, Version, Autor, Quellcode, Voraussetzungen, Lizenz (aus dem Plugin-Kopf) und Funktionen (`Admin\Ueber`) |
 
 Jeder Tab ist ein eigenes Formular für dieselbe Option. Das versteckte Feld `_tab` sorgt dafür, dass
@@ -104,36 +98,15 @@ Ablauf: Rechteprüfung (`manage_options`, sonst 403), `check_admin_referer()`, d
 `Synchronisierung::ausfuehren( 'admin', $probelauf )` bzw. `gruppen_ausfuehren( 'admin', $probelauf )`. Das Ergebnis wird 60 s im Transient gehalten, danach folgt der
 Redirect auf die Einstellungsseite.
 
+### `hbaes_entrasync_mailhinweis`
+
+GET mit `_wpnonce` (Link „Nicht mehr anzeigen“ im Hinweis auf Graph Mail for Microsoft Entra ID, `activate_plugins`). Setzt
+die Option `hbaes_entrasync_mailhinweis_aus` und leitet zurück.
+
 ### `hbaes_entrasync_secret_pruefen`
 
 GET mit `_wpnonce` (Link „Jetzt prüfen“ auf dem Tab *Entra ID*). Rechteprüfung (`manage_options`, sonst 403),
 `check_admin_referer()`, dann `SecretAblauf::aktualisieren()` und Redirect auf den Tab `konfiguration`.
-
-### `hbaes_entrasync_mail_ansehen`, `hbaes_entrasync_mail_erneut`, `hbaes_entrasync_mail_verwerfen`
-
-| Parameter | Pflicht | Bedeutung |
-|---|---|---|
-| `action` | ja | Aktion (ansehen per GET, die anderen per POST) |
-| `_wpnonce` | ja | Nonce zur jeweiligen Aktion |
-| `id` | ja | ID im Mail-Protokoll |
-
-Rechteprüfung (`manage_options`, sonst 403), `check_admin_referer()`. *Ansehen* gibt ein eigenständiges HTML-Dokument aus
-(`NichtZugestellt::html()`, Header `Content-Security-Policy` ohne Skripte und externe Quellen, `X-Frame-Options:
-SAMEORIGIN`). *Erneut senden* ruft `Mailversand::erneut_senden()`, *Verwerfen* `Mailversand::verwerfen()`, danach
-Redirect auf den Tab `nichtzugestellt` mit einem Hinweis (Transient `hbaes_entrasync_ablage_<user_id>`, 60 s).
-
-### `hbaes_entrasync_testmail`, `hbaes_entrasync_smtp_testmail`
-
-| Parameter | Pflicht | Bedeutung |
-|---|---|---|
-| `action` | ja | `hbaes_entrasync_testmail` bzw. `hbaes_entrasync_smtp_testmail` |
-| `_wpnonce` | ja | Nonce zur jeweiligen Aktion |
-| `empfaenger` | ja | E-Mail-Adresse (`sanitize_email()`) |
-
-Ablauf: Rechteprüfung (`manage_options`, sonst 403), `check_admin_referer()`, dann `Mailversand::testmail()` bzw.
-`Mailversand::smtp_testmail()`. Das
-Ergebnis wird 60 s im Transient `hbaes_entrasync_testmail_<user_id>` gehalten, danach folgt der Redirect auf den Tab
-`mail`.
 
 ## WP-CLI
 
@@ -164,25 +137,13 @@ aus und Rollenzuordnung leer) oder `uebersprungen`.
 
 Zeigt, ob die Zugangsdaten vollständig sind, die Herkunft und den Ablauf des Secrets (`wp-config.php` oder Option), Gruppe,
 Standardrolle, Listen, Rollenzuordnung, Löschen samt Löschfrist, Intervall, den nächsten Cron-Lauf und einen geplanten
-Nachlauf (Ortszeit, auch Einzel-Nachläufe), SSO samt Abmeldung, den letzten Protokolleintrag (UTC) und den Stand des E-Mail-Versands.
-
-### `studio wp entrasync testmail <an> [--smtp]`
-
-Sendet eine Testmail über `wp_mail()` und Graph (`Mailversand::testmail()`), mit `--smtp` direkt über den
-SMTP-Ausweichweg ohne Graph (`Mailversand::smtp_testmail()`). Exit-Code 1, wenn der Versand aus ist, die Adresse ungültig
-ist oder Graph bzw. der SMTP-Server den Versand ablehnt (mit der Fehlermeldung).
+Nachlauf (Ortszeit, auch Einzel-Nachläufe), SSO samt Abmeldung, den letzten Protokolleintrag (UTC) und die Zusammenfassung.
 
 ### `studio wp entrasync bericht [--zeitraum=<taeglich|woechentlich>] [--senden]`
 
 Zeigt die Zusammenfassung für die letzten 24 Stunden bzw. 7 Tage bis jetzt (Standard: eingestelltes Intervall, sonst
 täglich) und ob sie gesendet würde. Mit `--senden` geht sie an die Empfänger, auch ohne Ereignisse. Exit-Code 1, wenn
 es keine Empfänger gibt oder der Versand scheitert.
-
-### `studio wp entrasync mailprotokoll [--anzahl=<n>] [--format=<format>]`
-
-Gibt die letzten Einträge des Mail-Protokolls aus (Standard: 20, `table`). Formate: `table`, `csv`, `json`. Spalten:
-`id`, `zeitpunkt`, `ausloeser`, `status`, `verfahren`, `absender`, `empfaenger`, `betreff`, `anhaenge`, `groesse`,
-`dauer_ms`, `meldung`.
 
 ### `studio wp entrasync gesperrte [<login>...] [--alle] [--format=<format>]`
 
@@ -266,11 +227,13 @@ Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung
 | Hook | Art | Parameter | Wann |
 |---|---|---|---|
 | `hbaes_entrasync_abgeschlossen` | Action | `array $ergebnis`, `string $ausloeser` | Nach jedem vollständigen Abgleich (auch bei `fehler`, nicht bei `uebersprungen`) |
+| `hbaes_entrasync_bericht_mails` | Filter | `array\|null $mails` (`gesendet`: Anzahl, `gescheitert`: Liste mit `zeitpunkt`, `empfaenger`, `betreff`, `meldung`), `int $von`, `int $bis` | Beim Sammeln der Zusammenfassung. `null` = Abschnitt entfällt. Graph Mail for Microsoft Entra ID liefert sie |
+| `hbaes_entra_graphmail_ausloeser` | Action | `string $ausloeser` (`bericht`, danach `''`) | Vor und nach dem Versand der Zusammenfassung, kennzeichnet sie im Mail-Protokoll von Graph Mail for Microsoft Entra ID |
 | `hbaes_entrasync_verwaltete_rollen` | Filter | `array<string,string> $rollen` (Slug → Name) | Vor dem Gruppenabgleich. Nur die zurückgegebenen Entra-Rollen werden umbenannt, entzogen oder gelöscht |
 | `hbaes_entrasync_hat_inhalte` | Filter | `bool $inhalte`, `int $benutzer_id` | Vor dem Löschen eines deaktivierten Benutzers (`deaktivierte_loeschen`). `true` = hat Inhalte, wird nicht gelöscht |
 | `hbaes_entrasync_loeschfrist` | Filter | `int $sekunden` (aus `loeschfrist_tage`, Standard 30 Tage) | Vor dem Löschen deaktivierter Benutzer. Mindestdauer seit der Deaktivierung |
 | `hbaes_entrasync_drosselung_wartezeit` | Filter | `int $sekunden`, `int $code`, `int $versuch`, `string $url` | Vor jeder Wiederholung nach 429/503/504. Wartezeit (1–30 s), 0 = sofort wiederholen (Tests) |
-| `hbaes_entrasync_drosselung_budget` | Filter | `int $sekunden` (Standard 60, Einzelabgleich 10) | Höchste Wartezeit je Vorgang (Abgleich, Einzelabgleich, Mail). Darüber Abbruch statt Warten |
+| `hbaes_entrasync_drosselung_budget` | Filter | `int $sekunden` (Standard 60, Einzelabgleich 10) | Höchste Wartezeit je Vorgang (Abgleich, Einzelabgleich). Darüber Abbruch statt Warten |
 | `hbaes_entrasync_nachlauf` | Cron-Action (einmalig) | – | Nach einem durch Drosselung abgebrochenen Abgleich (Auslöser `cron`, `admin`, `cli`, `nachlauf`). Abgleich mit Auslöser `nachlauf` |
 | `hbaes_entrasync_nachlauf_gruppen` | Cron-Action (einmalig) | – | Wie oben nach einem abgebrochenen reinen Gruppenabgleich. Gruppenabgleich mit Auslöser `nachlauf` |
 | `hbaes_entrasync_nachlauf_benutzer` | Cron-Action (einmalig) | `int $benutzer_id` | Nach einem durch Drosselung abgebrochenen Einzelabgleich (Auslöser `login`, `nachlauf`). Einzelabgleich mit Auslöser `nachlauf` |
@@ -280,8 +243,6 @@ Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung
 | `hbaes_entrasync_secret_warntage` | Filter | `int $tage` (Standard 30) | Ab wie vielen Tagen vor Ablauf des Client-Secrets im Backend gewarnt wird |
 | `hbaes_entrasync_verknuepfte_benutzer` | Filter | `array<int,string> $zuordnung` (Benutzer-ID → Objekt-ID) | Vor „fehlende deaktivieren“. Nur die zurückgegebenen Benutzer werden geprüft |
 | `hbaes_entrasync_cron` | Cron-Action | – | Je nach Intervall. Führt den Abgleich mit Auslöser `cron` aus |
-| `hbaes_entrasync_mail_wiederholen` | Cron-Action (einmalig) | – | Zum nächsten fälligen Versuch. Sendet fällige nicht zugestellte Mails erneut (`Mailversand::wiederholen()`), danach ggf. SMTP |
-| `hbaes_entrasync_smtp_versand` | Filter | `true\|string\|null $ergebnis`, `PHPMailer $mailer` | Vor dem SMTP-Verbindungsaufbau. `null` = normal senden, `true` = erledigt, Text = Fehler (Tests, eigene Transporte) |
 | `hbaes_entrasync_bericht` | Cron-Action | – | Täglich bzw. wöchentlich (montags) zur Stunde `bericht_stunde` (Zeitzone der Site), neu geplant beim Speichern der Einstellungen. Sendet die Zusammenfassung des abgelaufenen Zeitraums (`Bericht::cron()`) |
 | `hbaes_entrasync_protokoll_aufraeumen` | Cron-Action | – | Täglich. Löscht Protokolleinträge, die älter als 3 Monate sind, fragt den Ablauf des Secrets ab und sendet ggf. die Erinnerungsmail |
 
@@ -310,9 +271,7 @@ Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung
 | `manage_users_columns`, `manage_users_custom_column` | 10 | Spalte *Entra ID* in der Benutzerliste |
 | `init` | 10 | Textdomain `hbaes-entrasync` aus `languages/` laden |
 | `add_option_hbaes_entrasync_einstellungen`, `update_option_hbaes_entrasync_einstellungen` | 10 | Cron neu planen |
-| `admin_menu`, `admin_init`, `admin_post_hbaes_entrasync_ausfuehren`, `admin_post_hbaes_entrasync_testmail` | 10 | Seite, Settings API, Button-Aktionen |
-| `pre_wp_mail` | 10 | PHPMailer-Instanz durch `GraphMailer` ersetzen bzw. zurücksetzen (Rückgabewert unverändert) |
-| `wp_mail_failed` | 10 | Fehler vor dem Versand ins Mail-Protokoll (nur wenn noch nicht protokolliert) |
+| `admin_menu`, `admin_init`, `admin_post_hbaes_entrasync_ausfuehren` | 10 | Seite, Settings API, Button-Aktionen |
 | `send_email_change_email` | – | Während eines Profilabgleichs vorübergehend `false` |
 
 ## Optionen
@@ -326,7 +285,7 @@ Option `hbaes_entrasync_einstellungen` (Array, Autoload aus), bereinigt durch `E
 | `client_secret` | string | `''` | Ein leeres Feld behält den gespeicherten Wert. Die Konstante hat Vorrang |
 | `secret_ablauf` | string | `''` | Ablaufdatum des Secrets von Hand (`JJJJ-MM-TT`, ungültig = leer). Gilt nur, wenn Entra ID kein Datum liefert |
 | `secret_erinnerung` | bool | `true` | Checkbox. Tägliche Erinnerungsmail ab 14 Tagen vor Ablauf des Secrets (`SecretAblauf::ERINNERUNG_TAGE`), ab 7 Tagen (`ADMIN_TAGE`) auch an alle Administratoren, nach Ablauf weiter täglich |
-| `secret_erinnerung_an` | string[] | `[]` | Empfänger der Erinnerung (wie `mail_immer_cc` bereinigt). Leer = `admin_email` |
+| `secret_erinnerung_an` | string[] | `[]` | Empfänger der Erinnerung (`Einstellungen::adressen_bereinigen()`). Leer = `admin_email` |
 | `gruppe_id` | string | `''` | GUID einer Gruppe oder `''` (= alle Benutzer) |
 | `standardrolle` | string | `subscriber` | Vorhandene Rolle außer `administrator`, sonst `subscriber`. Für neue Benutzer und verknüpfte Benutzer ohne Rolle außer Entra-Rollen bzw. (mit Rollenzuordnung) ohne zugeordnete Rolle |
 | `rollenzuordnung` | array[] | `[]` | Zeilen `array( 'gruppe' => GUID klein, 'rolle' => Slug )`, höchstens 200. Rolle muss existieren, nicht `administrator`, nicht `entra_…`. Ungültige Zeilen werden verworfen (Hinweis), leere übersprungen, doppelte entfernt. Mehrere Rollen je Gruppe und mehrere Gruppen je Rolle sind erlaubt |
@@ -351,27 +310,10 @@ Option `hbaes_entrasync_einstellungen` (Array, Autoload aus), bereinigt durch `E
 | `login_hintergrund` | string | `''` | Hintergrundfarbe der Anmeldeseite (`sanitize_hex_color()`, klein, leer = WordPress) |
 | `login_hintergrundbild` | int | `0` | Anhang-ID eines Bilds der Mediathek (sonst 0). Füllt die Seite (`cover`), die Hintergrundfarbe liegt darunter, Links unter dem Kasten auf heller Fläche |
 | `login_akzent` | string | `''` | Akzentfarbe (Button „Anmelden“, Links, aktive Felder), Textfarbe automatisch hell oder dunkel |
-| `mail_aktiv` | bool | `false` | Checkbox (Tab *E-Mail*). `wp_mail()` über Graph senden |
-| `mail_absender` | string | `''` | Absenderpostfach (`sanitize_email()`, klein). Ohne gültige Adresse ist der Versand über Graph aus |
-| `mail_gesendete_speichern` | bool | `true` | Checkbox. `saveToSentItems` beim Versand |
-| `mail_immer_cc` | string[] | `[]` | Adressen, die jede Mail über Graph zusätzlich als Cc bekommen (auch die Testmail). Getrennt durch Komma, Semikolon, Leerzeichen oder Zeilenumbruch, klein, ohne Duplikate, höchstens 20 (`Einstellungen::MAX_IMMER_ADRESSEN`), ungültige werden verworfen (Hinweis). Schon vorhandene Empfänger werden nicht doppelt eingetragen |
-| `mail_immer_bcc` | string[] | `[]` | Wie `mail_immer_cc`, als Bcc |
 | `bericht_intervall` | string | `aus` | `aus`, `taeglich`, `woechentlich` (montags). Zusammenfassung per E-Mail |
 | `bericht_stunde` | int | `7` | 0–23, Stunde in der Zeitzone der Site |
-| `bericht_an` | string[] | `[]` | Empfänger der Zusammenfassung (wie `mail_immer_cc` bereinigt). Leer = `admin_email` |
+| `bericht_an` | string[] | `[]` | Empfänger der Zusammenfassung (`Einstellungen::adressen_bereinigen()`). Leer = `admin_email` |
 | `bericht_nur_fehler` | bool | `false` | Checkbox. Nur senden, wenn es Probleme gab (Abgleich mit Fehler oder teilweise, gescheiterte Mail, Secret innerhalb der Warntage) |
-| `mail_wiederholen` | bool | `true` | Checkbox. Nicht zugestellte Mails bei vorübergehenden Graph-Fehlern automatisch erneut senden |
-| `mail_wiederholungen` | int | `3` | 1–5 (`Einstellungen::MAX_WIEDERHOLUNGEN`) |
-| `mail_wiederholen_minuten` | int | `5` | 1–60, fester Abstand zwischen den Versuchen |
-| `smtp_aktiv` | bool | `false` | Checkbox. SMTP als Ausweichweg |
-| `smtp_host` | string | `''` | Hostname (nur `A–Z a–z 0–9 . -`, klein) |
-| `smtp_port` | int | `587` | 1–65535 |
-| `smtp_verschluesselung` | string | `tls` | `tls` (STARTTLS), `ssl` (SSL/TLS), `keine` |
-| `smtp_benutzer` | string | `''` | Leer = ohne Anmeldung |
-| `smtp_passwort` | string | `''` | Verschlüsselt (`Tresor`, `v1:…`). Leeres Feld behält, `smtp_passwort_loeschen` löscht. Die Konstante hat Vorrang |
-| `smtp_absender` | string | `''` | Absenderadresse für SMTP, leer = `mail_absender` |
-| `smtp_sofort` | bool | `false` | Checkbox. SMTP auch bei vorübergehenden Graph-Fehlern sofort versuchen (`wp_mail()` liefert dann `true`), scheitert SMTP, folgen die Wiederholungen |
-| `smtp_alle_zertifikate` | bool | `false` | Checkbox. Zertifikat und Servernamen nicht prüfen (selbstsigniert, anderer Name). Verbindung bleibt verschlüsselt |
 
 **Muster** (`Muster::passt()`): Ein Eintrag je Zeile, `*` oder `%` steht für beliebig viele Zeichen, Groß-/Kleinschreibung egal, sonst zählt der
 ganze Wert. Im Formular sind die Listen Textfelder, gespeichert werden sie als Array
@@ -382,13 +324,15 @@ nicht leer sind.
 
 Weitere Optionen und Transients: siehe [architecture.md](architecture.md#optionen-und-transients).
 
+**Mail-Einstellungen aus 2.x** (`mail_*`, `smtp_*`) können noch in der Option stehen. `bereinigen()` behält sie beim Speichern
+eines Tabs. Speichern ohne `_tab` und ohne diese Schlüssel entfernt sie (so übernimmt sie Graph Mail for Microsoft Entra ID).
+`Einstellungen::alter_mailversand()` meldet, ob der Versand über Graph dort eingeschaltet ist.
+
 ## Konstanten
 
 | Konstante | Ort | Bedeutung |
 |---|---|---|
 | `HBAES_ENTRASYNC_CLIENT_SECRET` | `wp-config.php` | Client-Secret. Hat Vorrang vor der Option (empfohlen) |
-| `HBAES_ENTRASYNC_SMTP_PASSWORT` | `wp-config.php` | Optional: Passwort für den SMTP-Ausweichweg, Vorrang vor der Option |
-| `HBAES_ENTRASYNC_SCHLUESSEL` | `wp-config.php` | Optional: Schlüssel (beliebiger langer Text) für gespeicherte, nicht zugestellte Mails. Ohne ihn wird er aus den Salts abgeleitet. Wird er geändert, sind gespeicherte Inhalte nicht mehr lesbar |
 | `HBAES_ENTRASYNC_VERSION` | Plugin | Plugin-Version |
 | `HBAES_ENTRASYNC_FILE`, `HBAES_ENTRASYNC_DIR` | Plugin | Pfad der Hauptdatei bzw. des Plugin-Ordners |
 
@@ -447,7 +391,7 @@ Zugriff über `\Hbaes\EntraSync\Plugin::instanz()`:
 | `->graph->benutzer_gruppen( string $objekt_id )` | `array` | Gruppen eines Benutzers (transitiv) |
 | `->einstellungen->kontenzuordnung()` | `array` | Kontenzuordnung: Ziel (klein) → WP-Benutzername |
 | `->einstellungen->rollenzuordnung()` | `array<string,string[]>` | Rollenzuordnung: Gruppen-ID (klein) → Rollen-Slugs |
-| `Einstellungen::adressen_bereinigen( mixed $eingabe, string $feld = '' )` | `string[]` | Adressliste für Immer CC/BCC bereinigen, mit `$feld` Hinweis bei verworfenen Adressen |
+| `Einstellungen::adressen_bereinigen( mixed $eingabe, string $feld = '' )` | `string[]` | Adressliste bereinigen, mit `$feld` Hinweis bei verworfenen Adressen |
 | `Einstellungen::rollenzuordnung_bereinigen( mixed $wert )` / `::zuordenbare_rolle( string $rolle )` | `array` / `bool` | Bereinigung der Zuordnungszeilen bzw. ob eine Rolle zugeordnet werden darf |
 | `->synchronisierung->benutzer_aktualisieren( WP_User $benutzer, string $ausloeser = 'login' )` | `string` | Einzelabgleich inkl. Gruppenrollen und Rollenzuordnung (`aktualisiert`, wenn sich nur Rollen ändern). Liefert `aktualisiert`, `deaktiviert`, `reaktiviert`, `unveraendert` oder `''` (nicht verknüpft bzw. Graph-Fehler) |
 | `Synchronisierung::ist_deaktiviert( int $benutzer_id )` | `bool` | Ob der Benutzer durch das Plugin deaktiviert ist |
@@ -492,22 +436,7 @@ Zugriff über `\Hbaes\EntraSync\Plugin::instanz()`:
 | `->bericht->daten( int $von, int $bis )` / `Bericht::mail( array $daten )` / `Bericht::hat_ereignisse( array $daten )` | `array` / `array` / `bool` | Daten eines Zeitraums (Läufe ohne `test`, `mail` und Probeläufe, Summen, Fehler, Benutzer aus den Einzelheiten, Mails ohne Auslöser `bericht`, Secret) / Betreff und Text / ob gesendet wird (Änderungen, Fehler, Mails, Secret innerhalb der Warntage) |
 | `->bericht->senden( int $von, int $bis, bool $immer = false )` / `->empfaenger()` / `->planen()` | `string[]` / `string[]` / `void` | Zusammenfassung senden (Empfänger zurück, leer wenn nichts gesendet wurde) / Empfänger / Cron neu planen |
 | `Bericht::naechster_termin( string $intervall, int $stunde, int $jetzt )` | `int` | Nächster Termin zur vollen Stunde (Zeitzone der Site, wöchentlich montags) |
-| `->mailversand->mit_ausloeser( string $ausloeser, callable $aufruf )` | `mixed` | Aufruf (z. B. `wp_mail()`) mit eigenem Auslöser im Mail-Protokoll |
-| `->mailversand->aktiv()` | `bool` | Versand über Graph an, Zugangsdaten vollständig und Absenderpostfach gültig |
-| `->mailversand->testmail( string $an )` | `true\|string` | Testmail über `wp_mail()`, sonst die Fehlermeldung |
-| `->mailversand->smtp_testmail( string $an )` | `true\|string` | Testmail direkt per SMTP (ohne Graph), Eintrag im Mail-Protokoll (Auslöser `test`, Verfahren `smtp`) |
-| `->mailversand->nachricht( PHPMailer $mailer, string $postfach, bool $mit_anhaengen = true )` | `array` | Graph-Ressource `message` aus einer befüllten PHPMailer-Instanz. Wirft `RuntimeException` bei Anhängen über 3 MB (nur mit `$mit_anhaengen`) |
-| `->graph->mail_mit_upload_senden( string $postfach, array $nachricht, array $anhaenge )` | `void` | Entwurf, Anhänge (direkt bzw. Upload-Session), senden, bei Fehler Entwurf löschen. `$anhaenge`: `name`, `typ`, `daten`, `inline`, `cid`. Wirft `GraphFehler` |
-| `->mailprotokoll->schreiben( array $eintrag )` / `->letzte( int $anzahl = 50 )` | `int` / `object[]` | Mail-Protokoll schreiben bzw. lesen (neueste zuerst, ohne Inhalt, Feld `gespeichert`) |
-| `->mailprotokoll->nicht_zugestellt( int $anzahl = 100 )` / `->anzahl_nicht_zugestellt()` / `->ablage( int $id )` / `->ablage_loeschen( int $id, string $zusatz = '' )` | `object[]` / `int` / `?object` / `bool` | Einträge mit gespeichertem Inhalt, ihre Zahl, ein Eintrag samt verschlüsseltem Inhalt, Inhalt löschen (Zusatz an die Meldung) |
-| `->mailversand->ablage( int $id )` | `?array` | Entschlüsselter Inhalt: `nachricht` (Graph-Ressource ohne Anhänge), `anhaenge` (`name`, `typ`, `inline`, `cid`, `groesse`, `daten` Base64), `anhaenge_fehlen`, `anhaenge_namen`, `speichern`. `null`, wenn nicht vorhanden oder nicht lesbar |
-| `->mailversand->erneut_senden( int $id )` / `->verwerfen( int $id )` | `true\|string` / `bool` | Gespeicherte Mail vom aktuellen Postfach erneut senden, bei Graph-Fehler oder Graph aus per SMTP (Fehlermeldung zurück) bzw. Inhalt verwerfen |
-| `->mailversand->wiederholen()` / `->wiederholung_planen()` / `Mailversand::voruebergehend( Throwable $f )` | `int` / `int` / `bool` | Fällige Wiederholungen ausführen (zugestellte zurück) / Cron zum nächsten Versuch planen (Zeitpunkt, 0 = keiner) / ob ein Fehler vorübergehend ist |
-| `->mailprotokoll->faellige( int $anzahl = 20 )` / `->naechste_wiederholung()` / `->ablage_aendern( int $id, array $felder, string $zusatz = '' )` | `int[]` / `int` / `bool` | Fällige IDs / frühester geplanter Versuch / Eintrag mit Inhalt ändern (status, verfahren, dauer_ms, inhalt, versuche, naechster_versuch) und Meldung ergänzen |
-| `->smtp->aktiv()` / `->senden( array $daten )` / `->passwort()` / `->absender()` / `SmtpVersand::passwort_aus_konstante()` | `bool` / `true\|string` / `string` / `string` / `bool` | SMTP-Ausweichweg |
 | `Bericht::hat_probleme( array $daten )` / `::hat_ereignisse( array $daten, bool $nur_fehler = false )` | `bool` | Probleme im Zeitraum / ob gesendet wird |
-| `Tresor::verschluesseln( string $text )` / `::entschluesseln( string $gespeichert )` / `::verfuegbar()` / `::eigener_schluessel()` | `string` / `?string` / `bool` / `bool` | AES-256-GCM mit Schlüssel aus `HBAES_ENTRASYNC_SCHLUESSEL` bzw. den Salts. Leer bzw. `null` bei Fehlern |
-| `NichtZugestellt::html( ?array $daten, ?object $zeile )` | `string` | Ansicht einer nicht zugestellten Mail als HTML-Dokument |
 | `->graph->wartezeit_zuruecksetzen( int $budget = 60 )` | `void` | Wartezeit-Budget für einen neuen Vorgang zurücksetzen (Einzelabgleich: `Synchronisierung::EINZEL_WARTEZEIT`) |
 | `Synchronisierung::benutzer_nachlauf_planen( int $benutzer_id, int $sekunden )` / `::benutzer_nachlaeufe()` / `->synchronisierung->benutzer_nachlauf( int $benutzer_id )` | `int` / `array<int,int>` / `void` | Einzel-Nachlauf planen (mindestens 60 s, einer je Benutzer, entfällt bei geplantem vollständigem Nachlauf, Zeitpunkt zurück) / geplante Einzel-Nachläufe (Benutzer-ID → Zeit) / Cron-Callback |
 | `GraphFehler::wiederholen_nach()` | `int` | Sekunden bis zu einem neuen Versuch (nur bei Abbruch wegen Drosselung, sonst 0) |
@@ -520,7 +449,6 @@ Zugriff über `\Hbaes\EntraSync\Plugin::instanz()`:
 | `Profilblock::vorschau( ?WP_User $benutzer )` | `array` | Daten für die Vorschau im Editor (`gefunden`, `felder`, `foto`) |
 | `->einstellungen->verwaltete_rollen()` | `string[]` | Von der Rollenzuordnung verwaltete Rollen (zugeordnete und Standardrolle), leer ohne Zuordnung |
 | `->profilfelder->verwaltete_rollen( WP_User $benutzer )` | `array` | `zuordnung` (Rollen per Zuordnung) und `entra` (Entra-Rollen) eines Benutzers |
-| `->graph->mail_senden( string $postfach, array $nachricht, bool $speichern )` | `void` | `POST /users/{postfach}/sendMail`. Wirft `GraphFehler` |
 
 Internes Benutzerformat (`normalisieren()`):
 
@@ -573,11 +501,6 @@ POST https://login.microsoftonline.com/{mandant_id}/oauth2/v2.0/token
 | Gruppen eines Benutzers (Anmeldung) | `GET /v1.0/users/{objekt_id}/transitiveMemberOf/microsoft.graph.group?$select=id,displayName&$top=999` |
 | ETag des Profilfotos | `GET /v1.0/users/{objekt_id}/photo` (404 `ImageNotFound` = kein Foto) |
 | Profilfoto | `GET /v1.0/users/{objekt_id}/photo/$value` (nur bei geändertem ETag) |
-| E-Mail senden | `POST /v1.0/users/{mail_absender}/sendMail` mit JSON `{ message, saveToSentItems }`, Antwort 202 |
-| Entwurf (Anhänge über 3 MB) | `POST /v1.0/users/{mail_absender}/messages` (Antwort mit `id`) |
-| Anhang bis 3 MB | `POST /v1.0/users/{mail_absender}/messages/{id}/attachments` (`fileAttachment`) |
-| Upload-Session | `POST …/messages/{id}/attachments/createUploadSession` mit `AttachmentItem` (`attachmentType`, `name`, `size`, `contentType`, `isInline`, `contentId`), dann `PUT {uploadUrl}` je Teil mit `Content-Range`, ohne `Authorization` |
-| Entwurf senden / löschen | `POST …/messages/{id}/send` (202) bzw. `DELETE …/messages/{id}` bei Fehlern |
 | Secrets der eigenen App (Ablauf) | `GET /v1.0/applications(appId='{client_id}')?$select=passwordCredentials` (nur Metadaten: `displayName`, `hint`, `startDateTime`, `endDateTime`) |
 | Signaturschlüssel (SSO) | `GET https://login.microsoftonline.com/{mandant_id}/discovery/v2.0/keys` (ohne Token) |
 | Abmeldung (SSO) | Browser: `GET https://login.microsoftonline.com/{mandant_id}/oauth2/v2.0/logout?post_logout_redirect_uri=…` |
@@ -587,13 +510,12 @@ POST https://login.microsoftonline.com/{mandant_id}/oauth2/v2.0/token
 Mit `$expand` liefert Graph höchstens 100 Benutzer je Seite (`$top=999` wird gekürzt). Weitere Seiten werden über
 `@odata.nextLink` geholt.
 
-**Drosselung und vorübergehende Fehler:** Bei 429 und 503 (bei `GET` auch 504) wiederholt `GraphClient` die Anfrage
+**Drosselung und vorübergehende Fehler:** Bei 429, 503 und 504 wiederholt `GraphClient` die Anfrage
 bis zu dreimal (`MAX_WIEDERHOLUNGEN`). Gewartet wird so lange, wie der Header `Retry-After` verlangt (Sekunden oder
 HTTP-Datum), sonst 2, 4 und 8 Sekunden (Filter `hbaes_entrasync_drosselung_wartezeit`). Verlangt Graph mehr als 30 s
 (`MAX_WARTEZEIT`) oder würde die Wartezeit des Vorgangs 60 s überschreiten (`MAX_WARTEZEIT_GESAMT`, Filter
 `hbaes_entrasync_drosselung_budget`), bricht der Client sofort mit `GraphFehler` ab (`wiederholen_nach()`), der Abgleich
-plant dann einen Nachlauf. `sendMail` und andere `POST` werden bei 504 nicht wiederholt, weil die Mail dann schon
-verschickt sein kann. Bleibt der Fehler, wirft der Client `GraphFehler` mit dem Zusatz „(nach 3 Wiederholungen)“.
+plant dann einen Nachlauf. Bleibt der Fehler, wirft der Client `GraphFehler` mit dem Zusatz „(nach 3 Wiederholungen)“.
 
 Die Rollenzuordnung braucht beim vollständigen Abgleich eine Abfrage `transitiveMembers` je zugeordneter Gruppe, bei
 der Anmeldung keine zusätzliche (die Gruppen des Benutzers werden einmal geholt und für beides verwendet).
@@ -607,8 +529,6 @@ der Anmeldung keine zusätzliche (die Gruppen des Benutzers werden einmal geholt
 | `GroupMember.Read.All` | wenn `gruppe_id` gesetzt, `gruppen_als_rollen` aktiv oder eine Rollenzuordnung eingetragen ist |
 | `openid`, `profile`, `email` (delegiert) | nur für SSO. Dazu die Redirect-URI unter *Authentifizierung → Web* eintragen |
 | `ProfilePhoto.Read.All` | nur falls der Mandant Profilfotos mit `User.Read.All` nicht freigibt (Fehler 403 bei „Profilfoto: …“) |
-| `Mail.Send` | nur bei `mail_aktiv`. Nicht in Entra ID erteilen (gilt dort für jedes Postfach), sondern per RBAC for Applications als Exchange-Rolle `Application Mail.Send` nur für das Absenderpostfach (Management Scope). Entra ID und Exchange addieren ihre Rechte |
-| `Mail.ReadWrite` | nur für Anhänge über 3 MB (Entwurf und Upload-Session). Ebenso nur als Exchange-Rolle `Application Mail.ReadWrite` mit demselben Scope, nicht in Entra ID. Fehlt sie, scheitern nur diese Mails. Befehle im README (Installation, Schritt 7) |
 
 ## Fehlermeldungen
 
@@ -622,11 +542,6 @@ der Anmeldung keine zusätzliche (die Gruppen des Benutzers werden einmal geholt
 | `Rollenzuordnung: Graph-Fehler …: … – Rollen werden in diesem Lauf nur ergänzt, nicht angepasst.` | Mitglieder einer zugeordneten Gruppe nicht lesbar (Gruppe gelöscht, `GroupMember.Read.All` fehlt). Status `teilweise`, es wird keine Rolle entzogen |
 | `Gruppen als Rollen ist ausgeschaltet und die Rollenzuordnung ist leer.` | Nur Gruppenabgleich ohne etwas zu tun (Status `fehler`) |
 | `Rollenzuordnung: <n> ungültige Zeile(n) verworfen …` (Hinweis beim Speichern) | Gruppe keine Objekt-ID, Rolle unbekannt, `administrator` oder Entra-Rolle |
-| `Graph-Fehler 403: … Mail.Send …` (Mail-Protokoll, Status `fehler`) | `Mail.Send` fehlt, keine Administratorzustimmung, oder eine Exchange-Zugriffsrichtlinie erlaubt das Postfach nicht |
-| `Graph-Fehler 403: … Mail.ReadWrite …` (Mail-Protokoll, Verfahren `upload`) | Anhänge über 3 MB ohne `Mail.ReadWrite` bzw. ohne Freigabe für das Postfach. Der Entwurf wird gelöscht |
-| `Graph-Fehler 404: …` (Mail-Protokoll) | Absenderpostfach gibt es nicht bzw. es hat keine Exchange-Online-Lizenz |
-| `Anhänge sind größer als 150 MB (Grenze von Exchange Online).` (Mail-Protokoll) | Anhänge zu groß, die Mail wird nicht gesendet |
-| `Vor dem Versand: …` (Mail-Protokoll) | `wp_mail()` scheiterte vor Graph, z. B. an einer ungültigen Adresse |
 | `Graph-Fehler 429: Microsoft Graph drosselt die Anfragen (Retry-After <n> s, schon <m> s gewartet) – abgebrochen statt zu warten.` | Graph verlangt mehr als 30 s Pause oder das Budget von 60 s ist verbraucht. Bei Cron, Button und WP-CLI folgt ein Nachlauf |
 | `Graph drosselt: Nachlauf geplant für <Zeit> UTC.` (Hinweis) | Der Abgleich wird zu diesem Zeitpunkt per Cron wiederholt |
 | `Graph-Fehler 403: … Application.Read.All …` (Tab *Entra ID*, „Secret läuft ab“) | Ablaufdatum nicht lesbar. Berechtigung erteilen oder Datum von Hand eintragen |

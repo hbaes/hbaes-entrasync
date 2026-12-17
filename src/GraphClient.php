@@ -1,12 +1,10 @@
 <?php
 /**
- * Minimaler Client für Microsoft Graph (Client-Credentials-Flow). Liest Benutzer und Gruppen, schreibt nie nach Entra ID.
- * Einzige schreibende Aktion ist der Mailversand (sendMail bzw. Entwurf mit Upload-Session im Absenderpostfach).
+ * Minimaler Client für Microsoft Graph (Client-Credentials-Flow). Liest nur (Benutzer, Gruppen, Fotos), schreibt nie.
  *
  * Benötigte Anwendungsberechtigungen (mit Administratorzustimmung):
  * User.Read.All (Benutzer, Manager, Profilfotos), bei Einschränkung auf eine Gruppe zusätzlich GroupMember.Read.All.
- * Lässt ein Mandant die Profilfotos damit nicht zu, hilft ProfilePhoto.Read.All. Für den Mailversand Mail.Send, für
- * Anhänge über 3 MB zusätzlich Mail.ReadWrite.
+ * Lässt ein Mandant die Profilfotos damit nicht zu, hilft ProfilePhoto.Read.All.
  *
  * @package HbaesEntraSync
  */
@@ -39,20 +37,14 @@ final class GraphClient {
 	/** Wiederholungen nach Drosselung (429) oder vorübergehendem Ausfall (503, 504). */
 	public const MAX_WIEDERHOLUNGEN = 3;
 
+	/** HTTP-Status, nach denen eine Abfrage wiederholt wird. */
+	private const WIEDERHOLBAR = array( 429, 503, 504 );
+
 	/** Längste Wartezeit je Wiederholung in Sekunden. Verlangt Retry-After mehr, bricht die Anfrage ab. */
 	public const MAX_WARTEZEIT = 30;
 
-	/** Längste Wartezeit je Vorgang (Abgleich, Anmeldung, Mail) in Sekunden, danach Abbruch statt Warten. */
+	/** Längste Wartezeit je Vorgang (Abgleich, Anmeldung) in Sekunden, danach Abbruch statt Warten. */
 	public const MAX_WARTEZEIT_GESAMT = 60;
-
-	/** Anhänge ab dieser Größe gehen per Upload-Session (eine Anfrage an Graph darf höchstens 4 MB groß sein). */
-	public const UPLOAD_AB = 3 * MB_IN_BYTES;
-
-	/** Größe eines Teils beim Hochladen (Vielfaches von 320 KiB, wie Graph es verlangt). */
-	public const UPLOAD_TEIL = 10 * 320 * 1024;
-
-	/** Größter Anhang, den eine Upload-Session annimmt. */
-	public const MAX_ANHANG_BYTES = 150 * MB_IN_BYTES;
 
 	/** Präfix des Transients mit den Signaturschlüsseln (JWKS) des Mandanten. */
 	private const JWKS_TRANSIENT = 'hbaes_entrasync_jwks_';
@@ -80,7 +72,7 @@ final class GraphClient {
 	}
 
 	/**
-	 * Beginnt einen neuen Vorgang (Abgleich, Anmeldung, Mail): Die Wartezeit bei Drosselung zählt wieder ab 0.
+	 * Beginnt einen neuen Vorgang (Abgleich, Anmeldung): Die Wartezeit bei Drosselung zählt wieder ab 0.
 	 *
 	 * @param int $budget Höchste Wartezeit des Vorgangs in Sekunden (Standard MAX_WARTEZEIT_GESAMT).
 	 * @return void
@@ -302,7 +294,7 @@ final class GraphClient {
 	public function secrets_abrufen(): array {
 		$client  = (string) $this->einstellungen->wert( 'client_id' );
 		$daten   = json_decode(
-			$this->roh_anfrage( self::GRAPH . "/applications(appId='" . rawurlencode( $client ) . "')?\$select=passwordCredentials", 'GET', null, 'Application.Read.All' ),
+			$this->roh_anfrage( self::GRAPH . "/applications(appId='" . rawurlencode( $client ) . "')?\$select=passwordCredentials", 'Application.Read.All' ),
 			true
 		);
 		$secrets = array();
@@ -333,136 +325,6 @@ final class GraphClient {
 	private function anfrage( string $url ): array {
 		$daten = json_decode( $this->roh_anfrage( $url ), true );
 		return is_array( $daten ) ? $daten : array();
-	}
-
-	/**
-	 * Sendet eine E-Mail als das angegebene Postfach (POST /users/{postfach}/sendMail, Anwendungsberechtigung Mail.Send).
-	 *
-	 * @param string               $postfach  Absenderpostfach (UPN, E-Mail oder Objekt-ID).
-	 * @param array<string, mixed> $nachricht Graph-Ressource message (subject, body, toRecipients …).
-	 * @param bool                 $speichern In „Gesendete Elemente“ ablegen.
-	 * @return void
-	 * @throws GraphFehler Bei Fehlern.
-	 */
-	public function mail_senden( string $postfach, array $nachricht, bool $speichern ): void {
-		$this->roh_anfrage(
-			self::GRAPH . '/users/' . rawurlencode( $postfach ) . '/sendMail',
-			'POST',
-			array(
-				'message'         => $nachricht,
-				'saveToSentItems' => $speichern,
-			),
-			'Mail.Send (oder eine Exchange-Zugriffsrichtlinie sperrt das Postfach)'
-		);
-	}
-
-	/**
-	 * Sendet eine E-Mail mit großen Anhängen: Entwurf im Absenderpostfach anlegen (POST /messages), Anhänge unter
-	 * UPLOAD_AB direkt anhängen, größere per Upload-Session in Teilen hochladen, dann senden (POST /messages/{id}/send).
-	 * Braucht Mail.ReadWrite (Entwurf) und Mail.Send. Die Mail landet immer in „Gesendete Elemente“. Scheitert ein
-	 * Schritt, wird der Entwurf wieder gelöscht.
-	 *
-	 * @param string                           $postfach  Absenderpostfach.
-	 * @param array<string, mixed>             $nachricht Graph-Ressource message ohne attachments.
-	 * @param array<int, array<string, mixed>> $anhaenge  Je Anhang: name, typ, daten, inline (bool), cid.
-	 * @return void
-	 * @throws GraphFehler Bei Fehlern.
-	 */
-	public function mail_mit_upload_senden( string $postfach, array $nachricht, array $anhaenge ): void {
-		$recht   = 'Mail.ReadWrite (für Anhänge über 3 MB) und Mail.Send (oder eine Exchange-Zugriffsrichtlinie sperrt das Postfach)';
-		$basis   = self::GRAPH . '/users/' . rawurlencode( $postfach ) . '/messages';
-		$entwurf = json_decode( $this->roh_anfrage( $basis, 'POST', $nachricht, $recht ), true );
-		$id      = is_array( $entwurf ) ? (string) ( $entwurf['id'] ?? '' ) : '';
-		if ( '' === $id ) {
-			throw new GraphFehler( 'Graph-Fehler: Entwurf ohne ID angelegt.', 0 );
-		}
-		$url = $basis . '/' . rawurlencode( $id );
-		try {
-			foreach ( $anhaenge as $anhang ) {
-				$daten = (string) $anhang['daten'];
-				if ( strlen( $daten ) > self::MAX_ANHANG_BYTES ) {
-					throw new GraphFehler( esc_html( sprintf( 'Anhang %s ist größer als 150 MB.', (string) $anhang['name'] ) ), 0 );
-				}
-				$kopf = array(
-					'name'        => (string) $anhang['name'],
-					'contentType' => (string) $anhang['typ'],
-					'isInline'    => ! empty( $anhang['inline'] ),
-				);
-				if ( '' !== (string) ( $anhang['cid'] ?? '' ) ) {
-					$kopf['contentId'] = (string) $anhang['cid'];
-				}
-				if ( strlen( $daten ) < self::UPLOAD_AB ) {
-					$this->roh_anfrage(
-						$url . '/attachments',
-						'POST',
-						array(
-							'@odata.type'  => '#microsoft.graph.fileAttachment',
-							'contentBytes' => base64_encode( $daten ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Format von Graph.
-						) + $kopf,
-						$recht
-					);
-					continue;
-				}
-				$sitzung = json_decode(
-					$this->roh_anfrage(
-						$url . '/attachments/createUploadSession',
-						'POST',
-						array(
-							'AttachmentItem' => array(
-								'attachmentType' => 'file',
-								'size'           => strlen( $daten ),
-							) + $kopf,
-						),
-						$recht
-					),
-					true
-				);
-				$ziel    = is_array( $sitzung ) ? (string) ( $sitzung['uploadUrl'] ?? '' ) : '';
-				if ( '' === $ziel ) {
-					throw new GraphFehler( 'Graph-Fehler: Upload-Session ohne uploadUrl.', 0 );
-				}
-				$this->hochladen( $ziel, $daten );
-			}
-			$this->roh_anfrage( $url . '/send', 'POST', null, $recht, array( 'koerper' => '' ) );
-		} catch ( GraphFehler $fehler ) {
-			try {
-				$this->roh_anfrage( $url, 'DELETE', null, $recht );
-			} catch ( GraphFehler ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
-				// Entwurf bleibt liegen, der eigentliche Fehler ist wichtiger.
-			}
-			throw $fehler;
-		}
-	}
-
-	/**
-	 * Lädt Daten in Teilen von UPLOAD_TEIL Bytes an eine Upload-Session (PUT mit Content-Range, die URL ist schon
-	 * vorab berechtigt und bekommt kein Token).
-	 *
-	 * @param string $url   uploadUrl der Sitzung.
-	 * @param string $daten Daten.
-	 * @return void
-	 * @throws GraphFehler Bei Fehlern.
-	 */
-	private function hochladen( string $url, string $daten ): void {
-		$gesamt = strlen( $daten );
-		for ( $start = 0; $start < $gesamt; $start += self::UPLOAD_TEIL ) {
-			$teil = substr( $daten, $start, self::UPLOAD_TEIL );
-			$this->roh_anfrage(
-				$url,
-				'PUT',
-				null,
-				'Mail.ReadWrite',
-				array(
-					'koerper'    => $teil,
-					'ohne_token' => true,
-					'timeout'    => 60,
-					'header'     => array(
-						'Content-Type'  => 'application/octet-stream',
-						'Content-Range' => sprintf( 'bytes %d-%d/%d', $start, $start + strlen( $teil ) - 1, $gesamt ),
-					),
-				)
-			);
-		}
 	}
 
 	/**
@@ -549,43 +411,30 @@ final class GraphClient {
 	}
 
 	/**
-	 * Anfrage an Graph, Rückgabe des unveränderten Antwortkörpers.
+	 * Abfrage an Graph (GET, es wird nie geschrieben), Rückgabe des unveränderten Antwortkörpers.
 	 *
-	 * @param string                    $url          Vollständige URL.
-	 * @param string                    $methode      HTTP-Methode.
-	 * @param array<string, mixed>|null $json         Körper als JSON (nur bei POST).
-	 * @param string                    $berechtigung Benötigte Berechtigung für den Hinweis bei 403 ('' = Benutzer/Gruppen).
-	 * @param array<string, mixed>      $extra        Optional: koerper (Rohdaten statt JSON), header (zusätzlich),
-	 *                                                ohne_token (bool, z. B. Upload-URL), timeout (Sekunden).
+	 * @param string $url          Vollständige URL.
+	 * @param string $berechtigung Benötigte Berechtigung für den Hinweis bei 403 ('' = Benutzer/Gruppen).
 	 * @return string
 	 * @throws GraphFehler Bei Fehlern.
 	 */
-	private function roh_anfrage( string $url, string $methode = 'GET', ?array $json = null, string $berechtigung = '', array $extra = array() ): string {
+	private function roh_anfrage( string $url, string $berechtigung = '' ): string {
 		$argumente = array(
-			'method'  => $methode,
-			'timeout' => (int) ( $extra['timeout'] ?? 20 ),
-			'headers' => empty( $extra['ohne_token'] )
-				? array(
-					'Authorization'    => 'Bearer ' . $this->token(),
-					'ConsistencyLevel' => 'eventual',
-				)
-				: array(),
+			'method'  => 'GET',
+			'timeout' => 20,
+			'headers' => array(
+				'Authorization'    => 'Bearer ' . $this->token(),
+				'ConsistencyLevel' => 'eventual',
+			),
 		);
-		if ( null !== $json ) {
-			$argumente['headers']['Content-Type'] = 'application/json';
-			$argumente['body']                    = (string) wp_json_encode( $json );
-		} elseif ( isset( $extra['koerper'] ) ) {
-			$argumente['body'] = (string) $extra['koerper'];
-		}
-		$argumente['headers'] = array_merge( $argumente['headers'], (array) ( $extra['header'] ?? array() ) );
-		$versuch              = 0;
+		$versuch   = 0;
 		while ( true ) {
 			$antwort = wp_remote_request( $url, $argumente );
 			if ( is_wp_error( $antwort ) ) {
 				throw new GraphFehler( esc_html( $antwort->get_error_message() ), 0 );
 			}
 			$code = (int) wp_remote_retrieve_response_code( $antwort );
-			if ( $versuch >= self::MAX_WIEDERHOLUNGEN || ! self::wiederholbar( $code, $methode ) ) {
+			if ( $versuch >= self::MAX_WIEDERHOLUNGEN || ! in_array( $code, self::WIEDERHOLBAR, true ) ) {
 				break;
 			}
 			++$versuch;
@@ -616,18 +465,6 @@ final class GraphClient {
 	}
 
 	/**
-	 * Ob eine Antwort wiederholt werden darf: 429 (Drosselung) und 503 immer, 504 nur bei GET. Ein POST mit 504 kann
-	 * schon ausgeführt worden sein (z. B. eine gesendete Mail), eine Wiederholung würde ihn verdoppeln.
-	 *
-	 * @param int    $code    HTTP-Status.
-	 * @param string $methode HTTP-Methode.
-	 * @return bool
-	 */
-	private static function wiederholbar( int $code, string $methode ): bool {
-		return 429 === $code || 503 === $code || ( 504 === $code && 'GET' === $methode );
-	}
-
-	/**
 	 * Wartet vor einer Wiederholung: so lange, wie Retry-After verlangt (Sekunden oder HTTP-Datum), sonst 2, 4, 8 …
 	 * Sekunden. Verlangt Graph mehr als MAX_WARTEZEIT oder wäre das Budget des Vorgangs (MAX_WARTEZEIT_GESAMT, Filter
 	 * hbaes_entrasync_drosselung_budget) erschöpft, wird nicht gewartet, sondern abgebrochen. Der GraphFehler nennt
@@ -653,7 +490,7 @@ final class GraphClient {
 		$sekunden = max( 1, $sekunden );
 
 		/**
-		 * Filtert die längste Wartezeit eines Vorgangs (Abgleich, Anmeldung, Mail) bei Drosselung in Sekunden.
+		 * Filtert die längste Wartezeit eines Vorgangs (Abgleich, Anmeldung) bei Drosselung in Sekunden.
 		 *
 		 * @param int $budget Sekunden (Standard MAX_WARTEZEIT_GESAMT, beim Einzelabgleich
 		 *                    Synchronisierung::EINZEL_WARTEZEIT).

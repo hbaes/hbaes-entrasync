@@ -1,13 +1,12 @@
 <?php
 /**
- * Zusammenfassung per E-Mail: Termine, Daten aus beiden Protokollen, Text, Versand nur bei Ereignissen.
+ * Zusammenfassung per E-Mail: Termine, Daten aus dem Protokoll und (per Filter) Mails, Text, Versand nur bei Ereignissen.
  *
  * @package HbaesEntraSync
  */
 
 use Hbaes\EntraSync\Bericht;
 use Hbaes\EntraSync\Einstellungen;
-use Hbaes\EntraSync\MailProtokoll;
 use Hbaes\EntraSync\Plugin;
 
 require __DIR__ . '/bootstrap.php';
@@ -16,18 +15,12 @@ global $wpdb;
 $bericht = Plugin::instanz()->bericht;
 
 // Einträge in einem Zeitraum weit in der Vergangenheit, damit echte Einträge nicht stören. Am Ende wieder löschen.
-$GLOBALS['az_bericht_ids'] = array(
-	'protokoll' => array(),
-	'mail'      => array(),
-);
+$GLOBALS['az_bericht_ids'] = array( 'protokoll' => array() );
 register_shutdown_function(
 	static function (): void {
 		global $wpdb;
 		foreach ( $GLOBALS['az_bericht_ids']['protokoll'] as $id ) {
 			$wpdb->delete( Plugin::instanz()->protokoll->tabelle(), array( 'id' => $id ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		}
-		foreach ( $GLOBALS['az_bericht_ids']['mail'] as $id ) {
-			$wpdb->delete( MailProtokoll::tabelle(), array( 'id' => $id ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		}
 	}
 );
@@ -56,30 +49,14 @@ function az_lauf( string $zeitpunkt, array $werte ): void {
 	$GLOBALS['az_bericht_ids']['protokoll'][] = (int) $wpdb->insert_id;
 }
 
-/**
- * Mail ins Mail-Protokoll schreiben.
- *
- * @param string               $zeitpunkt Zeitpunkt.
- * @param array<string, mixed> $werte     Spalten.
- * @return void
- */
-function az_mail( string $zeitpunkt, array $werte ): void {
-	global $wpdb;
-	$wpdb->insert(
-		MailProtokoll::tabelle(),
-		array_merge(
-			array(
-				'zeitpunkt'  => $zeitpunkt,
-				'ausloeser'  => 'wp_mail',
-				'status'     => 'gesendet',
-				'empfaenger' => 'a@example.test',
-				'betreff'    => 'x',
-			),
-			$werte
-		)
-	); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	$GLOBALS['az_bericht_ids']['mail'][] = (int) $wpdb->insert_id;
-}
+// Mails kommen per Filter (Graph Mail for Microsoft Entra ID), hier nur aus den Testdaten. null = kein Mail-Protokoll.
+$GLOBALS['az_bericht_mails_daten'] = null;
+add_filter(
+	'hbaes_entrasync_bericht_mails',
+	static fn( $vorher, int $von ) => gmdate( 'Y-m-d H:i', $von ) === '2001-03-05 00:00' ? $GLOBALS['az_bericht_mails_daten'] : null,
+	PHP_INT_MAX,
+	2
+);
 
 $von = strtotime( '2001-03-05 00:00:00 UTC' );
 $bis = $von + DAY_IN_SECONDS;
@@ -87,7 +64,9 @@ $bis = $von + DAY_IN_SECONDS;
 // Leerer Zeitraum.
 $leer           = $bericht->daten( $von, $bis );
 $leer['secret'] = null;
-az_pruefen( 0 === $leer['laeufe'] && 0 === $leer['gesendet'] && ! Bericht::hat_ereignisse( $leer ), 'Leerer Zeitraum: keine Ereignisse' );
+az_pruefen( 0 === $leer['laeufe'] && null === $leer['gesendet'] && ! Bericht::hat_ereignisse( $leer ), 'Leerer Zeitraum: keine Ereignisse' );
+
+az_pruefen( ! str_contains( Bericht::mail( $leer )['text'], 'E-MAILS' ), 'Ohne Mail-Protokoll: kein Abschnitt E-Mails' );
 
 az_lauf( '2001-03-05 06:00:00', array( 'unveraendert' => 12 ) );
 $ruhig           = $bericht->daten( $von, $bis );
@@ -139,17 +118,17 @@ az_lauf(
 	)
 );
 az_lauf( '2001-03-06 01:00:00', array( 'angelegt' => 9 ) );
-az_mail( '2001-03-05 11:00:00', array() );
-az_mail(
-	'2001-03-05 12:00:00',
-	array(
-		'status'     => 'fehler',
-		'empfaenger' => "b@example.test\nCc: c@example.test",
-		'betreff'    => 'Bestellung',
-		'meldung'    => 'Graph-Fehler 404',
-	)
+$GLOBALS['az_bericht_mails_daten'] = array(
+	'gesendet'    => 1,
+	'gescheitert' => array(
+		array(
+			'zeitpunkt'  => strtotime( '2001-03-05 12:00:00 UTC' ),
+			'empfaenger' => "b@example.test\nCc: c@example.test",
+			'betreff'    => 'Bestellung',
+			'meldung'    => 'Graph-Fehler 404',
+		),
+	),
 );
-az_mail( '2001-03-05 13:00:00', array( 'ausloeser' => Bericht::AUSLOESER ) );
 
 $daten           = $bericht->daten( $von, $bis );
 $daten['secret'] = null;
@@ -159,13 +138,13 @@ az_pruefen( 3 === $daten['status']['erfolg'] && 1 === $daten['status']['fehler']
 az_pruefen( 1 === count( $daten['fehler'] ) && 'Graph-Fehler 403: Zugriff verweigert' === $daten['fehler'][0]['text'], 'Fehler mit erster Zeile der Meldung' );
 az_pruefen( array( 'anna', 'bert' ) === $daten['benutzer']['Angelegt'] && array( 'carl (fehlt in Entra ID)' ) === $daten['benutzer']['Deaktiviert'] && array( 'emil', 'fritz' ) === $daten['benutzer']['Gelöscht'], 'Benutzer aus den Einzelheiten' );
 az_pruefen( ! in_array( 'dora (Foto)', array_merge( ...array_values( $daten['benutzer'] ) ), true ), 'Aktualisierte Benutzer werden nicht einzeln aufgeführt' );
-az_pruefen( 1 === $daten['gesendet'] && 1 === count( $daten['gescheitert'] ), 'Mails ohne die Zusammenfassungen selbst' );
+az_pruefen( 1 === $daten['gesendet'] && 1 === count( $daten['gescheitert'] ), 'Mails aus dem Filter' );
 az_pruefen( 'b@example.test' === $daten['gescheitert'][0]['empfaenger'] && 'Bestellung' === $daten['gescheitert'][0]['betreff'], 'Gescheiterte Mail mit Empfänger und Betreff' );
 az_pruefen( Bericht::hat_ereignisse( $daten ), 'Änderungen sind Ereignisse' );
 
 $mail = Bericht::mail( $daten );
 az_pruefen( str_contains( $mail['betreff'], 'Zusammenfassung' ) && str_contains( $mail['betreff'], '2' ), 'Betreff nennt die Zahl der Probleme' );
-foreach ( array( 'anna, bert', 'carl (fehlt in Entra ID)', 'emil, fritz', 'Graph-Fehler 403', 'Bestellung', 'Graph-Fehler 404', 'tab=protokoll' ) as $teil ) {
+foreach ( array( 'E-MAILS', 'anna, bert', 'carl (fehlt in Entra ID)', 'emil, fritz', 'Graph-Fehler 403', 'Bestellung', 'Graph-Fehler 404', 'tab=protokoll' ) as $teil ) {
 	az_pruefen( str_contains( $mail['text'], $teil ), 'Text enthält „' . $teil . '“' );
 }
 
@@ -216,7 +195,7 @@ $GLOBALS['az_einstellungen']['bericht_an'] = array();
 az_pruefen( array( (string) get_option( 'admin_email' ) ) === $bericht->empfaenger(), 'Ohne Empfänger: Administrator-Adresse' );
 $bereinigt = Plugin::instanz()->einstellungen->bereinigen(
 	array(
-		'_tab'               => 'mail',
+		'_tab'               => 'bericht',
 		'bericht_intervall'  => 'stuendlich',
 		'bericht_stunde'     => '99',
 		'bericht_an'         => 'x@example.test, kaputt',
@@ -225,9 +204,16 @@ $bereinigt = Plugin::instanz()->einstellungen->bereinigen(
 );
 az_pruefen( true === $bereinigt['bericht_nur_fehler'], 'Bereinigung: nur bei Problemen' );
 az_pruefen( 'aus' === $bereinigt['bericht_intervall'] && 23 === $bereinigt['bericht_stunde'] && array( 'x@example.test' ) === $bereinigt['bericht_an'], 'Bereinigung: Intervall, Stunde, Adressen' );
-az_pruefen( in_array( 'bericht_intervall', Einstellungen::TABS['mail'], true ), 'Felder auf dem Tab E-Mail' );
+az_pruefen( in_array( 'bericht_intervall', Einstellungen::TABS['bericht'], true ), 'Felder auf dem Tab Zusammenfassung' );
 
-// Versand: nur bei Ereignissen, mit Auslöser „bericht“.
+// Versand: nur bei Ereignissen, mit Auslöser „bericht“ (Action für das Mail-Protokoll von Graph Mail).
+$GLOBALS['az_bericht_ausloeser'] = array();
+add_action(
+	'hbaes_entra_graphmail_ausloeser',
+	static function ( $ausloeser ): void {
+		$GLOBALS['az_bericht_ausloeser'][] = $ausloeser;
+	}
+);
 $GLOBALS['az_einstellungen']['bericht_an'] = array( 'bericht@example.test' );
 $GLOBALS['az_bericht_mails']               = array();
 $abfangen                                  = static function ( $rueckgabe, array $mail ) {
@@ -236,7 +222,9 @@ $abfangen                                  = static function ( $rueckgabe, array
 };
 add_filter( 'pre_wp_mail', $abfangen, 4, 2 );
 az_pruefen( array() === $bericht->senden( $von + 12 * HOUR_IN_SECONDS + 30 * MINUTE_IN_SECONDS, $von + 12 * HOUR_IN_SECONDS + 45 * MINUTE_IN_SECONDS ) && ! $GLOBALS['az_bericht_mails'], 'Ohne Ereignisse: keine Mail' );
+$GLOBALS['az_bericht_ausloeser'] = array();
 az_pruefen( array( 'bericht@example.test' ) === $bericht->senden( $von, $bis ) && 1 === count( $GLOBALS['az_bericht_mails'] ), 'Mit Ereignissen: Mail an die Empfänger' );
+az_pruefen( array( 'bericht', '' ) === $GLOBALS['az_bericht_ausloeser'], 'Auslöser „bericht“ nur für diese Mail gesetzt' );
 az_pruefen( array( 'bericht@example.test' ) === (array) $GLOBALS['az_bericht_mails'][0]['to'] && str_contains( $GLOBALS['az_bericht_mails'][0]['message'], 'anna, bert' ), 'Mail mit Text der Zusammenfassung' );
 az_pruefen( 1 === count( $bericht->senden( $von + 12 * HOUR_IN_SECONDS + 30 * MINUTE_IN_SECONDS, $von + 12 * HOUR_IN_SECONDS + 45 * MINUTE_IN_SECONDS, true ) ), 'Mit „immer“: auch ohne Ereignisse' );
 $GLOBALS['az_einstellungen']['bericht_nur_fehler'] = true;

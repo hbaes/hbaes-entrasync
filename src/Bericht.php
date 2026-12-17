@@ -1,6 +1,7 @@
 <?php
 /**
- * Zusammenfassung per E-Mail: täglich oder wöchentlich Abgleiche, Benutzeränderungen, Mails und Ablauf des Secrets.
+ * Zusammenfassung per E-Mail: täglich oder wöchentlich Abgleiche, Benutzeränderungen, Ablauf des Secrets und (mit Graph
+ * Mail for Microsoft Entra ID) Mails.
  *
  * @package HbaesEntraSync
  */
@@ -13,15 +14,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Liest Abgleichs- und Mail-Protokoll eines Zeitraums und verschickt daraus eine Textmail. Gesendet wird nur, wenn
- * im Zeitraum etwas passiert ist (Änderungen, Fehler, Mails) oder das Secret bald abläuft.
+ * Liest das Protokoll eines Zeitraums und verschickt daraus eine Textmail. Die Mails des Zeitraums liefert ein Filter.
+ * Gesendet wird nur, wenn im Zeitraum etwas passiert ist (Änderungen, Fehler, Mails) oder das Secret bald abläuft.
  */
 final class Bericht {
 
 	/** Cron-Hook der Zusammenfassung. */
 	public const HOOK = 'hbaes_entrasync_bericht';
 
-	/** Auslöser der Zusammenfassung im Mail-Protokoll (zählt selbst nicht als Ereignis). */
+	/** Auslöser der Zusammenfassung im Mail-Protokoll von Graph Mail (zählt selbst nicht als Ereignis). */
 	public const AUSLOESER = 'bericht';
 
 	/** Höchstzahl aufgeführter Einträge je Abschnitt (Fehler, Benutzer, Mails). */
@@ -35,16 +36,12 @@ final class Bericht {
 	 *
 	 * @param Einstellungen $einstellungen Einstellungen.
 	 * @param Protokoll     $protokoll     Abgleichsprotokoll.
-	 * @param MailProtokoll $mailprotokoll Mail-Protokoll.
 	 * @param SecretAblauf  $secretablauf  Ablauf des Client-Secrets.
-	 * @param Mailversand   $mailversand   Mailversand (für den Auslöser im Mail-Protokoll).
 	 */
 	public function __construct(
 		private readonly Einstellungen $einstellungen,
 		private readonly Protokoll $protokoll,
-		private readonly MailProtokoll $mailprotokoll,
-		private readonly SecretAblauf $secretablauf,
-		private readonly Mailversand $mailversand
+		private readonly SecretAblauf $secretablauf
 	) {}
 
 	/**
@@ -161,7 +158,7 @@ final class Bericht {
 			'summen'      => array_fill_keys( array( 'angelegt', 'aktualisiert', 'deaktiviert', 'reaktiviert', 'geloescht' ), 0 ),
 			'fehler'      => array(),
 			'benutzer'    => array_fill_keys( array_merge( self::ARTEN, array( 'Gelöscht' ) ), array() ),
-			'gesendet'    => 0,
+			'gesendet'    => null, // Anzahl, null = kein Mail-Protokoll vorhanden.
 			'gescheitert' => array(),
 			'secret'      => null,
 		);
@@ -195,28 +192,26 @@ final class Bericht {
 			}
 		}
 
-		// Mails ohne die Zusammenfassungen selbst.
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$mails = (array) $wpdb->get_results(
-			$wpdb->prepare(
-				'SELECT id, zeitpunkt, ausloeser, status, empfaenger, betreff, meldung FROM %i WHERE zeitpunkt >= %s AND zeitpunkt < %s AND ausloeser <> %s ORDER BY id',
-				MailProtokoll::tabelle(),
-				$v,
-				$b,
-				self::AUSLOESER
-			)
-		);
-		foreach ( $mails as $mail ) {
-			if ( MailProtokoll::GESENDET === $mail->status ) {
-				++$daten['gesendet'];
-				continue;
+		/**
+		 * Filtert die Mails des Zeitraums (ohne die Zusammenfassungen selbst). Graph Mail for Microsoft Entra ID liefert
+		 * sie aus seinem Mail-Protokoll. Ohne Antwort (null) entfällt der Abschnitt.
+		 *
+		 * @param array{gesendet: int, gescheitert: array<int, array<string, mixed>>}|null $mails Gesendete (Anzahl) und
+		 *                                          gescheiterte Mails (zeitpunkt, empfaenger, betreff, meldung).
+		 * @param int                                                                      $von   Beginn (Unix-Zeit).
+		 * @param int                                                                      $bis   Ende (Unix-Zeit).
+		 */
+		$mails = apply_filters( 'hbaes_entrasync_bericht_mails', null, $von, $bis );
+		if ( is_array( $mails ) ) {
+			$daten['gesendet'] = (int) ( $mails['gesendet'] ?? 0 );
+			foreach ( (array) ( $mails['gescheitert'] ?? array() ) as $mail ) {
+				$daten['gescheitert'][] = array(
+					'zeitpunkt'  => (int) ( $mail['zeitpunkt'] ?? 0 ),
+					'empfaenger' => (string) strtok( (string) ( $mail['empfaenger'] ?? '' ), "\n" ),
+					'betreff'    => (string) ( $mail['betreff'] ?? '' ),
+					'meldung'    => mb_strimwidth( (string) ( $mail['meldung'] ?? '' ), 0, 300, '…' ),
+				);
 			}
-			$daten['gescheitert'][] = array(
-				'zeitpunkt'  => strtotime( $mail->zeitpunkt . ' UTC' ),
-				'empfaenger' => (string) strtok( (string) $mail->empfaenger, "\n" ),
-				'betreff'    => (string) $mail->betreff,
-				'meldung'    => mb_strimwidth( (string) $mail->meldung, 0, 300, '…' ),
-			);
 		}
 
 		if ( $this->einstellungen->vollstaendig() ) {
@@ -261,7 +256,7 @@ final class Bericht {
 		if ( self::hat_probleme( $daten ) ) {
 			return true;
 		}
-		return ! $nur_fehler && ( array_sum( $daten['summen'] ) > 0 || $daten['gesendet'] > 0 );
+		return ! $nur_fehler && ( array_sum( $daten['summen'] ) > 0 || (int) $daten['gesendet'] > 0 );
 	}
 
 	/**
@@ -352,16 +347,18 @@ final class Bericht {
 		}
 		$teile[] = implode( "\n", $abschnitt );
 
-		// Mails.
-		$abschnitt = array(
-			__( 'E-MAILS', 'hbaes-entrasync' ),
-			/* translators: 1: Anzahl gesendet, 2: Anzahl gescheitert */
-			sprintf( __( 'Gesendet: %1$d, gescheitert: %2$d', 'hbaes-entrasync' ), $daten['gesendet'], count( $daten['gescheitert'] ) ),
-		);
-		foreach ( array_slice( $daten['gescheitert'], 0, self::MAX_EINTRAEGE ) as $m ) {
-			$abschnitt[] = '- ' . $zeit( $m['zeitpunkt'] ) . ': ' . $m['empfaenger'] . ' – „' . $m['betreff'] . '“: ' . $m['meldung'];
+		// Mails (nur mit Mail-Protokoll).
+		if ( null !== $daten['gesendet'] ) {
+			$abschnitt = array(
+				__( 'E-MAILS', 'hbaes-entrasync' ),
+				/* translators: 1: Anzahl gesendet, 2: Anzahl gescheitert */
+				sprintf( __( 'Gesendet: %1$d, gescheitert: %2$d', 'hbaes-entrasync' ), $daten['gesendet'], count( $daten['gescheitert'] ) ),
+			);
+			foreach ( array_slice( $daten['gescheitert'], 0, self::MAX_EINTRAEGE ) as $m ) {
+				$abschnitt[] = '- ' . $zeit( $m['zeitpunkt'] ) . ': ' . $m['empfaenger'] . ' – „' . $m['betreff'] . '“: ' . $m['meldung'];
+			}
+			$teile[] = implode( "\n", $abschnitt );
 		}
-		$teile[] = implode( "\n", $abschnitt );
 
 		// Secret.
 		$secret    = $daten['secret'];
@@ -378,7 +375,7 @@ final class Bericht {
 		$teile[] = implode( "\n", $abschnitt );
 
 		$teile[] = __( 'Protokoll und Einstellungen:', 'hbaes-entrasync' ) . ' ' . admin_url( 'options-general.php?page=hbaes-entrasync&tab=protokoll' ) . "\n"
-			. __( 'Diese Zusammenfassung kommt nur, wenn im Zeitraum etwas passiert ist. Einstellen bzw. abschalten lässt sie sich auf dem Tab „E-Mail“.', 'hbaes-entrasync' );
+			. __( 'Diese Zusammenfassung kommt nur, wenn im Zeitraum etwas passiert ist. Einstellen bzw. abschalten lässt sie sich auf dem Tab „Zusammenfassung“.', 'hbaes-entrasync' );
 
 		return array(
 			'betreff' => $betreff,
@@ -401,10 +398,14 @@ final class Bericht {
 			return array();
 		}
 		$mail = self::mail( $daten );
-		$ok   = $this->mailversand->mit_ausloeser(
-			self::AUSLOESER,
-			static fn(): bool => wp_mail( $an, $mail['betreff'], $mail['text'] )
-		);
-		return $ok ? $an : array();
+		// Kennzeichnet die Mail im Mail-Protokoll von Graph Mail for Microsoft Entra ID. Ohne das Plugin ohne Wirkung.
+		// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Schnittstelle des Schwester-Plugins.
+		do_action( 'hbaes_entra_graphmail_ausloeser', self::AUSLOESER );
+		try {
+			return wp_mail( $an, $mail['betreff'], $mail['text'] ) ? $an : array();
+		} finally {
+			do_action( 'hbaes_entra_graphmail_ausloeser', '' );
+		}
+		// phpcs:enable
 	}
 }

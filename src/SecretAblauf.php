@@ -267,9 +267,9 @@ final class SecretAblauf {
 		$zeilen = array(
 			$abgelaufen
 				/* translators: 1: Name der Site, 2: Adresse der Site, 3: Datum */
-				? sprintf( __( 'Das Client-Secret der App-Registrierung, mit der Sync for Microsoft Entra ID auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, ist am %3$s abgelaufen. Abgleich, Anmeldung mit Microsoft und E-Mail-Versand über Graph funktionieren nicht mehr.', 'hbaes-entrasync' ), $seite, home_url( '/' ), $datum )
+				? sprintf( __( 'Das Client-Secret der App-Registrierung, mit der Sync for Microsoft Entra ID auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, ist am %3$s abgelaufen. Abgleich und Anmeldung mit Microsoft funktionieren nicht mehr, ebenso der E-Mail-Versand mit Graph Mail, wenn es diese Zugangsdaten verwendet.', 'hbaes-entrasync' ), $seite, home_url( '/' ), $datum )
 				/* translators: 1: Name der Site, 2: Adresse der Site, 3: Datum */
-				: sprintf( __( 'Das Client-Secret der App-Registrierung, mit der Sync for Microsoft Entra ID auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, läuft am %3$s ab. Danach funktionieren Abgleich, Anmeldung mit Microsoft und E-Mail-Versand über Graph nicht mehr.', 'hbaes-entrasync' ), $seite, home_url( '/' ), $datum ),
+				: sprintf( __( 'Das Client-Secret der App-Registrierung, mit der Sync for Microsoft Entra ID auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, läuft am %3$s ab. Danach funktionieren Abgleich und Anmeldung mit Microsoft nicht mehr, ebenso der E-Mail-Versand mit Graph Mail, wenn es diese Zugangsdaten verwendet.', 'hbaes-entrasync' ), $seite, home_url( '/' ), $datum ),
 		);
 		if ( '' !== $ablauf['name'] ) {
 			/* translators: %s: Beschreibung des Secrets in Entra ID */
@@ -306,7 +306,7 @@ final class SecretAblauf {
 		$datum = wp_date( (string) get_option( 'date_format' ), $ablauf['ende'] );
 		$text  = $ablauf['ende'] <= time()
 			/* translators: %s: Datum */
-			? sprintf( __( 'Sync for Microsoft Entra ID: Das Client-Secret ist am %s abgelaufen. Abgleich, SSO und E-Mail-Versand funktionieren nicht mehr.', 'hbaes-entrasync' ), $datum )
+			? sprintf( __( 'Sync for Microsoft Entra ID: Das Client-Secret ist am %s abgelaufen. Abgleich und SSO funktionieren nicht mehr, ebenso Graph Mail mit diesen Zugangsdaten.', 'hbaes-entrasync' ), $datum )
 			/* translators: 1: Datum, 2: Anzahl Tage */
 			: sprintf( _n( 'Sync for Microsoft Entra ID: Das Client-Secret läuft am %1$s ab (in %2$d Tag).', 'Sync for Microsoft Entra ID: Das Client-Secret läuft am %1$s ab (in %2$d Tagen).', $ablauf['tage'], 'hbaes-entrasync' ), $datum, $ablauf['tage'] );
 		printf(

@@ -100,29 +100,6 @@ foreach ( array( 500, 404, 403 ) as $code ) {
 }
 delete_transient( $graph->token_schluessel() ); // 403 hat das Token verworfen.
 
-// Mailversand (POST): 429 und 503 wiederholen, 504 nicht (die Mail könnte schon versendet sein).
-$nachricht = array(
-	'subject' => 'AZTEST',
-	'body'    => array(
-		'contentType' => 'Text',
-		'content'     => 'Test',
-	),
-);
-az_drosseln( array( array( 429, '2' ), array( 503, '' ) ) );
-$GLOBALS['az_mails'] = array();
-$graph->mail_senden( 'aztest-postfach@example.test', $nachricht, false );
-az_pruefen( 1 === count( $GLOBALS['az_mails'] ) && 3 === az_graph_anfragen(), 'sendMail: 429 und 503 wiederholt, Mail genau einmal gesendet' );
-
-az_drosseln( array( array( 504, '' ) ) );
-$GLOBALS['az_mails'] = array();
-$fehler              = null;
-try {
-	$graph->mail_senden( 'aztest-postfach@example.test', $nachricht, false );
-} catch ( GraphFehler $e ) {
-	$fehler = $e;
-}
-az_pruefen( $fehler && 504 === $fehler->getCode() && 1 === az_graph_anfragen() && array() === $GLOBALS['az_mails'], 'sendMail: 504 wird nicht wiederholt (keine doppelte Mail)' );
-
 az_drosseln( array( array( 504, '' ) ) );
 $graph->benutzer_abrufen();
 az_pruefen( 2 === az_graph_anfragen(), 'GET: 504 wird wiederholt' );

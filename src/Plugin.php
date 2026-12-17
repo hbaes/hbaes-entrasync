@@ -32,6 +32,9 @@ final class Plugin {
 	/** Cron-Hook (einmalig, Argument Benutzer-ID): Einzelabgleich nach Abbruch wegen Drosselung. */
 	public const NACHLAUF_BENUTZER_HOOK = 'hbaes_entrasync_nachlauf_benutzer';
 
+	/** Cron der Mail-Wiederholung aus 2.x (jetzt in Graph Mail for Microsoft Entra ID), nur noch zum Entfernen. */
+	private const ALTER_MAIL_HOOK = 'hbaes_entrasync_mail_wiederholen';
+
 	/** Slug der Blockkategorie für alle Blöcke des Plugins. */
 	public const BLOCKKATEGORIE = 'hbaes-entrasync';
 
@@ -55,13 +58,6 @@ final class Plugin {
 	 * @var Protokoll
 	 */
 	public readonly Protokoll $protokoll;
-
-	/**
-	 * Mail-Protokoll (eigene Tabelle).
-	 *
-	 * @var MailProtokoll
-	 */
-	public readonly MailProtokoll $mailprotokoll;
 
 	/**
 	 * Client für Microsoft Graph.
@@ -111,20 +107,6 @@ final class Plugin {
 	 * @var Sso
 	 */
 	public readonly Sso $sso;
-
-	/**
-	 * E-Mail-Versand über Microsoft Graph.
-	 *
-	 * @var Mailversand
-	 */
-	public readonly Mailversand $mailversand;
-
-	/**
-	 * SMTP als Ausweichweg für den Mailversand.
-	 *
-	 * @var SmtpVersand
-	 */
-	public readonly SmtpVersand $smtp;
 
 	/**
 	 * Gutenberg-Block „Entra-Profil“.
@@ -181,7 +163,6 @@ final class Plugin {
 	private function __construct() {
 		$this->einstellungen    = new Einstellungen();
 		$this->protokoll        = new Protokoll();
-		$this->mailprotokoll    = new MailProtokoll();
 		$this->graph            = new GraphClient( $this->einstellungen );
 		$this->profilfelder     = new Profilfelder( $this->einstellungen );
 		$this->rollenschutz     = new Rollenschutz( $this->profilfelder );
@@ -189,14 +170,12 @@ final class Plugin {
 		$this->gruppen          = new Gruppen( $this->einstellungen, $this->graph );
 		$this->synchronisierung = new Synchronisierung( $this->einstellungen, $this->graph, $this->protokoll, $this->profilfelder, $this->profilfoto, $this->gruppen );
 		$this->sso              = new Sso( $this->einstellungen, $this->graph, $this->synchronisierung );
-		$this->smtp             = new SmtpVersand( $this->einstellungen );
-		$this->mailversand      = new Mailversand( $this->einstellungen, $this->graph, $this->mailprotokoll, $this->smtp );
 		$this->profilblock      = new Profilblock();
 		$this->profilliste      = new Profilliste();
 		$this->anmeldeblock     = new Anmeldeblock();
 		$this->secretablauf     = new SecretAblauf( $this->einstellungen, $this->graph );
 		$this->loginseite       = new Loginseite( $this->einstellungen );
-		$this->bericht          = new Bericht( $this->einstellungen, $this->protokoll, $this->mailprotokoll, $this->secretablauf, $this->mailversand );
+		$this->bericht          = new Bericht( $this->einstellungen, $this->protokoll, $this->secretablauf );
 		$this->migration        = new Migration( $this->protokoll );
 	}
 
@@ -230,8 +209,6 @@ final class Plugin {
 		// Protokoll täglich aufräumen. Der Termin wird nachgeplant, falls er fehlt (z. B. nach einem Update ohne
 		// Reaktivierung).
 		add_action( self::AUFRAEUMEN_HOOK, array( $this->protokoll, 'aufraeumen' ) );
-		add_action( self::AUFRAEUMEN_HOOK, array( $this->mailprotokoll, 'aufraeumen' ) );
-		add_action( self::AUFRAEUMEN_HOOK, array( $this->mailversand, 'wiederholung_planen' ), 20 );
 
 		// Nachlauf nach Abbruch wegen Drosselung (geplant von Synchronisierung::nachlauf_planen()).
 		add_action(
@@ -257,7 +234,6 @@ final class Plugin {
 		$this->profilfoto->registrieren();
 		$this->rollenschutz->registrieren();
 		$this->sso->registrieren();
-		$this->mailversand->registrieren();
 		$this->profilblock->registrieren();
 		$this->profilliste->registrieren();
 		$this->anmeldeblock->registrieren();
@@ -275,12 +251,13 @@ final class Plugin {
 		);
 
 		if ( is_admin() ) {
-			( new Admin\Einstellungsseite( $this->einstellungen, $this->synchronisierung, $this->protokoll, $this->mailversand, $this->graph, $this->mailprotokoll, $this->secretablauf ) )->registrieren();
+			( new Admin\Einstellungsseite( $this->einstellungen, $this->synchronisierung, $this->protokoll, $this->graph, $this->secretablauf ) )->registrieren();
+			( new Admin\Mailhinweis( $this->einstellungen ) )->registrieren();
 			$this->profilfelder->registrieren();
 		}
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
-			\WP_CLI::add_command( 'entrasync', new Cli( $this->einstellungen, $this->synchronisierung, $this->protokoll, $this->mailversand, $this->mailprotokoll, $this->secretablauf ) );
+			\WP_CLI::add_command( 'entrasync', new Cli( $this->einstellungen, $this->synchronisierung, $this->protokoll, $this->secretablauf ) );
 		}
 	}
 
@@ -311,7 +288,7 @@ final class Plugin {
 		wp_clear_scheduled_hook( self::NACHLAUF_GRUPPEN_HOOK );
 		wp_unschedule_hook( self::NACHLAUF_BENUTZER_HOOK );
 		wp_clear_scheduled_hook( Bericht::HOOK );
-		wp_clear_scheduled_hook( Mailversand::WIEDERHOLEN_HOOK );
+		wp_clear_scheduled_hook( self::ALTER_MAIL_HOOK );
 	}
 
 	/**
@@ -363,18 +340,19 @@ final class Plugin {
 		wp_clear_scheduled_hook( self::NACHLAUF_GRUPPEN_HOOK );
 		wp_unschedule_hook( self::NACHLAUF_BENUTZER_HOOK );
 		wp_clear_scheduled_hook( Bericht::HOOK );
-		wp_clear_scheduled_hook( Mailversand::WIEDERHOLEN_HOOK );
+		wp_clear_scheduled_hook( self::ALTER_MAIL_HOOK );
 		delete_transient( $this->graph->token_schluessel() );
 		delete_transient( $this->graph->signaturschluessel_transient() );
 		delete_transient( Admin\Einstellungsseite::TRANSIENT_GRUPPEN );
 		$this->secretablauf->zuruecksetzen();
 		delete_option( SecretAblauf::OPTION_ERINNERT );
 		$this->protokoll->tabelle_loeschen();
-		$this->mailprotokoll->tabelle_loeschen();
+		$this->protokoll->alte_mailtabellen_loeschen();
 		delete_option( Einstellungen::OPTION );
 		delete_option( Protokoll::OPTION_SCHEMA );
 		delete_option( Migration::OPTION );
 		delete_option( Migration::OPTION_HINWEIS );
+		delete_option( Admin\Mailhinweis::OPTION );
 		delete_option( Synchronisierung::SPERRE );
 		$this->profilfoto->ordner_loeschen();
 		$this->gruppen->alle_entfernen();

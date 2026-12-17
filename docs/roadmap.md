@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Sync for Microsoft Entra ID“: erledigte nach Version, danach die offenen.
-Stand: Version 2.0.0.
+Stand: Version 3.0.0.
 
 ## Erledigt
 
@@ -259,9 +259,17 @@ Stand: Version 2.0.0.
 - [x] Zeitpunkte in der Oberfläche im Format der Site (`Einstellungsseite::zeitpunkt()`, `zeitpunkt_utc()`, `zeitpunkt_kurz()`)
 - [x] Tests (`test_migration.php`)
 
+### 3.0.0 – Mailversand als eigenes Plugin
+
+- [x] E-Mail über Graph, Mail-Protokoll, nicht zugestellte Mails, Wiederholung und SMTP in das Plugin
+      `hbaes-entra-graphmail` ausgelagert (dort Roadmap und Doku)
+- [x] Übernahme der Daten durch das neue Plugin, Hinweis im Backend bis dahin
+- [x] Zusammenfassung bleibt hier (Tab *Zusammenfassung*), Mails per Filter `hbaes_entrasync_bericht_mails`
+- [x] Tests (`test_mailhinweis.php`, `test_bericht.php`), echte Daten lokal übernommen und verglichen
+
 ## Offen
 
-- [ ] (keine offenen Wünsche)
+- [ ] Screenshots in `.wordpress-org/` neu aufnehmen (Tabs und Statusübersicht haben sich mit 3.0.0 geändert)
 
 
 
@@ -296,12 +304,8 @@ Stand: Version 2.0.0.
 ### Bekannte Einschränkungen
 
 
-- [ ] Erinnerungsmail nach Ablauf des Secrets: Läuft der Versand über Graph, scheitert er, weil auch er das Secret
-      braucht. Abhilfe ist der SMTP-Ausweichweg (ab 1.20.0), ohne ihn sind die Mails vor dem Ablauf die wichtigen
-- [ ] Automatische Wiederholung: `wp_mail()` meldet die ursprüngliche Mail als gescheitert, auch wenn sie später
-      zugestellt wird (z. B. Hinweis „konnte nicht gesendet werden“ beim Passwort-Reset). Abhilfe: „SMTP sofort“
-      (ab 1.20.3)
-
+- [ ] Erinnerungsmail nach Ablauf des Secrets: Läuft der Versand über Graph Mail mit denselben Zugangsdaten, scheitert er.
+      Abhilfe ist dessen SMTP-Ausweichweg, ohne ihn sind die Mails vor dem Ablauf die wichtigen
 - [ ] Übersetzungen nur Englisch (`en_US`, `en_GB`)
 - [ ] Nach der Deinstallation sind übrige deaktivierte Benutzer gesperrt. Entsperren ohne Neuinstallation geht mit
       `werkzeuge/entsperren.php` (ab 1.22.0), die Datei muss vor der Deinstallation kopiert werden
@@ -310,8 +314,5 @@ Stand: Version 2.0.0.
 - [ ] Profilliste: Suche, Auswahl und Seiten laden im Hintergrund die ganze Seite (kein eigener Endpunkt). Bei sehr
       vielen verknüpften Benutzern (mehrere Tausend) wird die Abfrage je Aufruf teurer, weil Suche und Sortierung in PHP
       laufen
-- [ ] E-Mail über Graph: Anhänge zusammen höchstens 150 MB (über 3 MB nur mit `Mail.ReadWrite`, dann immer in
-      „Gesendete Elemente“), eigene Header nur mit Präfix `X-`, der Anzeigename des Absenders kann von Exchange durch
-      den des Postfachs ersetzt werden
 - [ ] Front-Channel-Logout ruft Microsoft nur über HTTPS auf, lokal (`http://localhost`) ist er nicht testbar. Er beendet
       nur Sitzungen, die per SSO mit `sid` entstanden sind, Passwort-Sitzungen bleiben

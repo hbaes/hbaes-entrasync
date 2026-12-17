@@ -84,7 +84,7 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   WP-CLI und Code. **Jede eigene Rollenänderung des Plugins läuft über `Rollenschutz::frei()`**, sonst wird sie
   zurückgedreht (auch in Tests, die Rollen verknüpfter Benutzer von Hand setzen). Administratoren, Deaktivierte und
   Unverknüpfte sind ausgenommen.
-- Drosselung: Wiederholungen nur in `GraphClient::roh_anfrage()`. POST bei 504 nie wiederholen (doppelte Mails). Über
+- Drosselung: Wiederholungen nur in `GraphClient::roh_anfrage()`. Über
   30 s Retry-After oder 60 s Budget je Vorgang wird abgebrochen (`GraphFehler::wiederholen_nach()`), nie länger
   blockiert. Jeder neue Vorgang ruft zuerst `GraphClient::wartezeit_zuruecksetzen()`. Einen Nachlauf
   (`Synchronisierung::nachlauf_planen()`, beim Gruppenabgleich mit `$nur_gruppen` den Hook
@@ -123,26 +123,10 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   RSA-Schlüssel (`az_testschluessel()`, JWKS-Mock `az_jwks()`, kein privater Schlüssel im Repository). Die
   Signaturprüfung (nur `RS256`, Schlüssel aus JWKS) darf nicht wegfallen. Front-Channel-Logout beendet nur Sitzungen mit
   passender `sid` (`session_tokens`), nie alle Sitzungen eines Benutzers.
-- Mailversand (`Mailversand`, `GraphMailer`): `pre_wp_mail` tauscht nur die globale `$phpmailer` aus und gibt den Wert
-  unverändert zurück, damit `wp_mail()` und `phpmailer_init` normal laufen. Absender ist immer `mail_absender`, eine
-  fremde From-Adresse wird nur Reply-To. Jede Mail (gesendet oder Fehler) kommt ins Mail-Protokoll (`MailProtokoll`,
-  eigene Tabelle) **ohne Mailinhalt**, nie ins Abgleichsprotokoll. Einzige Ausnahme: Scheitert `senden()`, landet die
-  Mail in der Spalte `inhalt`, nur über `Tresor` verschlüsselt (nie Klartext), höchstens 30 Tage
-  (`MailProtokoll::ABLAGE_TAGE`, Aufräum-Cron), nach erneutem Senden oder Verwerfen wieder `NULL`. Listen lesen nie
-  `inhalt` (`letzte()`, `nicht_zugestellt()`, `Bericht` mit fester Spaltenliste). Die Ansicht (`Admin\NichtZugestellt`)
-  zeigt HTML nur im iframe mit `sandbox=""` unter strenger CSP. Wiederholt werden nur vorübergehende Fehler
-  (`Mailversand::voruebergehend()`), SMTP (`SmtpVersand`) erst nach allen Versuchen bzw. sofort bei dauerhaften Fehlern
-  (mit `smtp_sofort` auch bei vorübergehenden).
-  Das SMTP-Passwort nur verschlüsselt speichern, nie ausgeben. Tests: `bootstrap.php` schaltet Wiederholung und SMTP
-  aus und stellt den Cron `hbaes_entrasync_mail_wiederholen` am Ende wieder her, SMTP nur über den Filter
-  `hbaes_entrasync_smtp_versand` (nie echte Verbindung).
 - Einstellungsseite: Abschnitte als Karten (`.hbaes-entrasync-karte`), Styles nur in `assets/admin.css`, Status oben aus
-  `Einstellungsseite::status_kacheln()` (nur gespeicherte Stände, nie Graph abfragen). Fehler führen zu `false`, nie zum Rückfall auf
-  `mail()`. Über 3 MB Anhänge: Entwurf + Upload-Session (`mail_mit_upload_senden()`), bei Fehlern den Entwurf löschen.
-  Tests: `sendMail` und gesendete Entwürfe landen im Mock in `$GLOBALS['az_mails']`, Entwürfe und Uploads in
-  `az_entwuerfe`/`az_uploads`. Ohne aktiven `GraphMailer` blockiert `test_mail.php` jeden Versand, es gehen also keine
-  echten Mails raus.
-- Zusammenfassung (`Bericht`): liest nur die Protokolle, schreibt nichts. Eigener Cron `hbaes_entrasync_bericht`,
+  `Einstellungsseite::status_kacheln()` (nur gespeicherte Stände, nie Graph abfragen).
+- Zusammenfassung (`Bericht`): liest nur das Protokoll, schreibt nichts. Mails kommen per Filter
+  `hbaes_entrasync_bericht_mails` aus Graph Mail for Microsoft Entra ID (`null` = Abschnitt entfällt). Eigener Cron `hbaes_entrasync_bericht`,
   `planen()` nur beim Speichern der Einstellungen bzw. wenn er fehlt, **nie in Tests** (würde den echten Cron ändern).
   Tests schreiben Einträge mit Zeitpunkt 2001 und löschen sie am Ende. Benutzer kommen aus den Protokoll-Einzelheiten
   („Art (n): a; b“), neue Arten dort ggf. in `Bericht::ARTEN` ergänzen.
@@ -160,8 +144,11 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   Daten einmal je Site (Merker `hbaes_entrasync_migriert`). Alte und neue Präfixe sind absichtlich gleich lang, damit
   `REPLACE()` serialisierte Werte nicht zerstört. Tabellen nur per `dbDelta()` + `INSERT … SELECT` + `DROP` umziehen,
   `RENAME TABLE` kennt die SQLite-Integration nicht (`ALTER TABLE … RENAME` meldet dort Erfolg ohne Wirkung).
-  `Tresor` leitet den Schlüssel weiter aus `hbaes-azuresync-tresor` ab, **nicht ändern**, sonst sind gespeicherte
-  Mails und das SMTP-Passwort unlesbar.
+- Mailversand: seit 3.0.0 im eigenen Plugin `hbaes-entra-graphmail`. Alte `mail_*`/`smtp_*`-Werte in der Option und die
+  Tabelle `hbaes_entrasync_mail_protokoll` **nicht anfassen**, bis Graph Mail sie übernommen hat: `bereinigen()` behält sie
+  bei Formularen (`_tab`), Speichern ohne `_tab` und ohne diese Schlüssel entfernt sie (so macht es Graph Mail). Dieses
+  Plugin verschickt Mails nur über `wp_mail()`. Graph Mail liest die Zugangsdaten über
+  `Plugin::instanz()->einstellungen` (`wert()`, `client_secret()`), das ist eine Schnittstelle.
 - Zeitpunkte im Protokoll in UTC. **Bei jeder Schemaänderung `Protokoll::SCHEMA_VERSION` erhöhen** (wird bei
   `plugins_loaded` nachgezogen).
 - Bei Änderungen an Schema, Schnittstellen oder Umfang die passende Datei in `docs/` mitpflegen.

@@ -131,7 +131,6 @@ $ablauf->zuruecksetzen();
 az_pruefen( null === $ablauf->stand( false ), 'zuruecksetzen() löscht den Stand' );
 // Nur den Abruf auslösen, nicht das Aufräumen der echten Protokolle.
 remove_action( Plugin::AUFRAEUMEN_HOOK, array( Plugin::instanz()->protokoll, 'aufraeumen' ) );
-remove_action( Plugin::AUFRAEUMEN_HOOK, array( Plugin::instanz()->mailprotokoll, 'aufraeumen' ) );
 do_action( Plugin::AUFRAEUMEN_HOOK );
 az_pruefen( null !== $ablauf->stand( false ), 'Täglicher Cron fragt den Ablauf ab' );
 
