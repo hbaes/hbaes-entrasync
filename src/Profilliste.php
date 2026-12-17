@@ -2,10 +2,10 @@
 /**
  * Gutenberg-Block „Entra-Profilliste“: Tabelle oder Karten der verknüpften Benutzer mit Filter, Suche und Detailseite.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Registriert den dynamischen Block hbaes-azuresync/profilliste und rendert ihn.
+ * Registriert den dynamischen Block hbaes-entrasync/profilliste und rendert ihn.
  *
  * Die Abteilung kann mehrere, kommagetrennte Werte haben (Profilfelder::MEHRFACH): Filter und Auswahl prüfen, ob eine
  * davon passt, die Auswahllisten zeigen jede Abteilung einzeln.
@@ -73,12 +73,12 @@ final class Profilliste {
 	 * @return void
 	 */
 	public function block_registrieren(): void {
-		register_block_type( HBAES_AZURESYNC_DIR . 'blocks/profilliste' );
-		wp_set_script_translations( generate_block_asset_handle( 'hbaes-azuresync/profilliste', 'editorScript' ), 'hbaes-azuresync', HBAES_AZURESYNC_DIR . 'languages' );
+		register_block_type( HBAES_ENTRASYNC_DIR . 'blocks/profilliste' );
+		wp_set_script_translations( generate_block_asset_handle( 'hbaes-entrasync/profilliste', 'editorScript' ), 'hbaes-entrasync', HBAES_ENTRASYNC_DIR . 'languages' );
 	}
 
 	/**
-	 * REST-Route für die Auswahlwerte im Editor: GET /hbaes-azuresync/v1/filterwerte (nur mit edit_posts).
+	 * REST-Route für die Auswahlwerte im Editor: GET /hbaes-entrasync/v1/filterwerte (nur mit edit_posts).
 	 *
 	 * @return void
 	 */
@@ -96,7 +96,7 @@ final class Profilliste {
 
 	/**
 	 * Werte für die Filter im Editor: vorhandene Abteilungen, Orte und Positionen verknüpfter Benutzer, WordPress-Rollen
-	 * und Entra-Gruppen (Azure-Rollen).
+	 * und Entra-Gruppen (Entra-Rollen).
 	 *
 	 * @return array{abteilungen: string[], orte: string[], positionen: string[], rollen: array<int, array{value: string, label: string}>, gruppen: array<int, array{value: string, label: string}>}
 	 */
@@ -229,7 +229,7 @@ final class Profilliste {
 		 * @param array<string, mixed> $abfrage   Argumente.
 		 * @param array<string, mixed> $attribute Bereinigte Blockattribute.
 		 */
-		$abfrage  = (array) apply_filters( 'hbaes_azuresync_profilliste_abfrage', $abfrage, $a );
+		$abfrage  = (array) apply_filters( 'hbaes_entrasync_profilliste_abfrage', $abfrage, $a );
 		$benutzer = array_values( ( new \WP_User_Query( $abfrage ) )->get_results() );
 		if ( $a['abteilungen'] ) {
 			$benutzer = array_values( array_filter( $benutzer, static fn( \WP_User $b ): bool => self::abteilung_passt( $b, $a['abteilungen'] ) ) );
@@ -408,7 +408,7 @@ final class Profilliste {
 		}
 
 		$bezeichnung  = Profilblock::bezeichnungen();
-		$detail_text  = '' !== $a['detailText'] ? $a['detailText'] : __( 'Details', 'hbaes-azuresync' );
+		$detail_text  = '' !== $a['detailText'] ? $a['detailText'] : __( 'Details', 'hbaes-entrasync' );
 		$feld_attribs = array(
 			'groesse'   => $a['fotoGroesse'],
 			'verlinken' => $a['verlinken'],
@@ -436,28 +436,28 @@ final class Profilliste {
 				? self::karten_html( $a, $eintraege, $bezeichnung, $detail_text )
 				: self::tabelle_html( $a, $eintraege, $bezeichnung, $detail_text );
 		} else {
-			$ergebnis .= '<p class="hbaes-azuresync-profilliste-leer">' . esc_html__( 'Keine Einträge gefunden.', 'hbaes-azuresync' ) . '</p>';
+			$ergebnis .= '<p class="hbaes-entrasync-profilliste-leer">' . esc_html__( 'Keine Einträge gefunden.', 'hbaes-entrasync' ) . '</p>';
 		}
 		$ergebnis .= self::seiten_html( $nummer, $seite, $seiten );
 
 		$html = self::filter_html( $a, $optionen, $eingaben, $nummer );
 		if ( '' !== $html || $seiten > 1 ) {
 			$html .= sprintf(
-				'<p class="hbaes-azuresync-profilliste-anzahl" role="status">%s</p>',
+				'<p class="hbaes-entrasync-profilliste-anzahl" role="status">%s</p>',
 				esc_html(
 					sprintf(
 						/* translators: %d: Anzahl der gefundenen Einträge */
-						_n( '%d Eintrag', '%d Einträge', $gesamt, 'hbaes-azuresync' ),
+						_n( '%d Eintrag', '%d Einträge', $gesamt, 'hbaes-entrasync' ),
 						$gesamt
 					)
 				)
 			);
 		}
-		$html .= '<div class="hbaes-azuresync-profilliste-ergebnis">' . $ergebnis . '</div>';
+		$html .= '<div class="hbaes-entrasync-profilliste-ergebnis">' . $ergebnis . '</div>';
 
 		return sprintf(
 			'<div %s data-liste="%d" data-praefix="%s">%s</div>',
-			get_block_wrapper_attributes( array( 'class' => 'hbaes-azuresync-profilliste-' . $a['darstellung'] ) ),
+			get_block_wrapper_attributes( array( 'class' => 'hbaes-entrasync-profilliste-' . $a['darstellung'] ) ),
 			$nummer,
 			esc_attr( self::parameter( $nummer, '' ) ),
 			$html
@@ -499,25 +499,25 @@ final class Profilliste {
 		}
 		if ( $a['suche'] ) {
 			$html .= sprintf(
-				'<input type="search" class="hbaes-azuresync-profilliste-suche" name="%1$s" value="%2$s" maxlength="%3$d" placeholder="%4$s" aria-label="%4$s">',
+				'<input type="search" class="hbaes-entrasync-profilliste-suche" name="%1$s" value="%2$s" maxlength="%3$d" placeholder="%4$s" aria-label="%4$s">',
 				esc_attr( self::parameter( $nummer, 'suche' ) ),
 				esc_attr( $eingaben['suche'] ),
 				self::MAX_SUCHE,
-				esc_attr__( 'Suchen …', 'hbaes-azuresync' )
+				esc_attr__( 'Suchen …', 'hbaes-entrasync' )
 			);
 		}
 		// Ort ist kein Feld des Profilblocks und hat deshalb dort keine Bezeichnung.
-		$bezeichnung = Profilblock::bezeichnungen() + array( 'ort' => __( 'Ort', 'hbaes-azuresync' ) );
+		$bezeichnung = Profilblock::bezeichnungen() + array( 'ort' => __( 'Ort', 'hbaes-entrasync' ) );
 		$alle        = array(
-			'abteilung' => __( 'Alle Abteilungen', 'hbaes-azuresync' ),
-			'ort'       => __( 'Alle Orte', 'hbaes-azuresync' ),
-			'position'  => __( 'Alle Positionen', 'hbaes-azuresync' ),
+			'abteilung' => __( 'Alle Abteilungen', 'hbaes-entrasync' ),
+			'ort'       => __( 'Alle Orte', 'hbaes-entrasync' ),
+			'position'  => __( 'Alle Positionen', 'hbaes-entrasync' ),
 		);
 		foreach ( $a['auswahl'] as $feld ) {
 			$werte = array_map( 'strval', array_keys( $optionen[ $feld ] ?? array() ) );
 			natcasesort( $werte );
 			$html .= sprintf(
-				'<select class="hbaes-azuresync-profilliste-auswahl" name="%s" data-filter="%s" aria-label="%s"><option value="">%s</option>',
+				'<select class="hbaes-entrasync-profilliste-auswahl" name="%s" data-filter="%s" aria-label="%s"><option value="">%s</option>',
 				esc_attr( self::parameter( $nummer, $feld ) ),
 				esc_attr( $feld ),
 				esc_attr( $bezeichnung[ $feld ] ),
@@ -533,9 +533,9 @@ final class Profilliste {
 			}
 			$html .= '</select>';
 		}
-		$html .= '<button type="submit" class="wp-element-button hbaes-azuresync-profilliste-senden">' . esc_html__( 'Suchen', 'hbaes-azuresync' ) . '</button>';
+		$html .= '<button type="submit" class="wp-element-button hbaes-entrasync-profilliste-senden">' . esc_html__( 'Suchen', 'hbaes-entrasync' ) . '</button>';
 		return sprintf(
-			'<form class="hbaes-azuresync-profilliste-filter" method="get" action="%s" role="search">%s</form>',
+			'<form class="hbaes-entrasync-profilliste-filter" method="get" action="%s" role="search">%s</form>',
 			esc_url( strtok( self::adresse(), '?' ) ),
 			$html
 		);
@@ -557,32 +557,32 @@ final class Profilliste {
 		$adresse   = remove_query_arg( $parameter, self::adresse() );
 		$link      = static function ( int $n, string $text, string $klasse = '' ) use ( $parameter, $adresse ): string {
 			$url = 1 === $n ? $adresse : add_query_arg( $parameter, $n, $adresse );
-			return sprintf( '<a class="hbaes-azuresync-profilliste-seite%s" href="%s">%s</a>', $klasse, esc_url( $url ), $text );
+			return sprintf( '<a class="hbaes-entrasync-profilliste-seite%s" href="%s">%s</a>', $klasse, esc_url( $url ), $text );
 		};
 		$teile     = array();
 		if ( $seite > 1 ) {
-			$teile[] = $link( $seite - 1, esc_html__( '« Zurück', 'hbaes-azuresync' ), ' hbaes-azuresync-profilliste-zurueck' );
+			$teile[] = $link( $seite - 1, esc_html__( '« Zurück', 'hbaes-entrasync' ), ' hbaes-entrasync-profilliste-zurueck' );
 		}
 		$luecke = false;
 		for ( $n = 1; $n <= $seiten; $n++ ) {
 			if ( 1 !== $n && $seiten !== $n && abs( $n - $seite ) > 1 ) {
 				if ( ! $luecke ) {
-					$teile[] = '<span class="hbaes-azuresync-profilliste-luecke">…</span>';
+					$teile[] = '<span class="hbaes-entrasync-profilliste-luecke">…</span>';
 					$luecke  = true;
 				}
 				continue;
 			}
 			$luecke  = false;
 			$teile[] = $n === $seite
-				? '<span class="hbaes-azuresync-profilliste-seite" aria-current="page">' . $n . '</span>'
+				? '<span class="hbaes-entrasync-profilliste-seite" aria-current="page">' . $n . '</span>'
 				: $link( $n, (string) $n );
 		}
 		if ( $seite < $seiten ) {
-			$teile[] = $link( $seite + 1, esc_html__( 'Weiter »', 'hbaes-azuresync' ), ' hbaes-azuresync-profilliste-weiter' );
+			$teile[] = $link( $seite + 1, esc_html__( 'Weiter »', 'hbaes-entrasync' ), ' hbaes-entrasync-profilliste-weiter' );
 		}
 		return sprintf(
-			'<nav class="hbaes-azuresync-profilliste-seiten" aria-label="%s">%s</nav>',
-			esc_attr__( 'Seiten', 'hbaes-azuresync' ),
+			'<nav class="hbaes-entrasync-profilliste-seiten" aria-label="%s">%s</nav>',
+			esc_attr__( 'Seiten', 'hbaes-entrasync' ),
 			implode( ' ', $teile )
 		);
 	}
@@ -600,25 +600,25 @@ final class Profilliste {
 		$kopf = '';
 		foreach ( $a['spalten'] as $feld ) {
 			$kopf .= 'foto' === $feld
-				? '<th class="hbaes-azuresync-feld-foto"><span class="screen-reader-text">' . esc_html( $bezeichnung['foto'] ) . '</span></th>'
-				: '<th class="hbaes-azuresync-feld-' . esc_attr( $feld ) . '">' . esc_html( $bezeichnung[ $feld ] ) . '</th>';
+				? '<th class="hbaes-entrasync-feld-foto"><span class="screen-reader-text">' . esc_html( $bezeichnung['foto'] ) . '</span></th>'
+				: '<th class="hbaes-entrasync-feld-' . esc_attr( $feld ) . '">' . esc_html( $bezeichnung[ $feld ] ) . '</th>';
 		}
 		if ( $a['detailseite'] > 0 ) {
 			$kopf .= '<th><span class="screen-reader-text">' . esc_html( $detail_text ) . '</span></th>';
 		}
 		$zeilen = '';
 		foreach ( $eintraege as $e ) {
-			$zeilen .= '<tr class="hbaes-azuresync-profilliste-eintrag">';
+			$zeilen .= '<tr class="hbaes-entrasync-profilliste-eintrag">';
 			foreach ( $a['spalten'] as $feld ) {
 				// Werte sind in Profilblock::wert_html() escaped.
-				$zeilen .= '<td class="hbaes-azuresync-feld-' . esc_attr( $feld ) . '">' . $e['werte'][ $feld ] . '</td>';
+				$zeilen .= '<td class="hbaes-entrasync-feld-' . esc_attr( $feld ) . '">' . $e['werte'][ $feld ] . '</td>';
 			}
 			if ( $a['detailseite'] > 0 ) {
 				$zeilen .= '<td>' . self::button_html( $e['url'], $detail_text ) . '</td>';
 			}
 			$zeilen .= '</tr>';
 		}
-		return '<table class="hbaes-azuresync-profilliste-tabelle"><thead><tr>' . $kopf . '</tr></thead><tbody>' . $zeilen . '</tbody></table>';
+		return '<table class="hbaes-entrasync-profilliste-tabelle"><thead><tr>' . $kopf . '</tr></thead><tbody>' . $zeilen . '</tbody></table>';
 	}
 
 	/**
@@ -633,22 +633,22 @@ final class Profilliste {
 	private static function karten_html( array $a, array $eintraege, array $bezeichnung, string $detail_text ): string {
 		$html = '';
 		foreach ( $eintraege as $e ) {
-			$html .= '<li class="hbaes-azuresync-profilliste-eintrag">';
+			$html .= '<li class="hbaes-entrasync-profilliste-eintrag">';
 			foreach ( $a['spalten'] as $feld ) {
 				if ( '' === $e['werte'][ $feld ] ) {
 					continue;
 				}
 				$beschriftung = in_array( $feld, array( 'foto', 'name', 'position' ), true )
 					? ''
-					: '<span class="hbaes-azuresync-beschriftung">' . esc_html( $bezeichnung[ $feld ] ) . ': </span>';
-				$html        .= '<div class="hbaes-azuresync-feld-' . esc_attr( $feld ) . '">' . $beschriftung . $e['werte'][ $feld ] . '</div>';
+					: '<span class="hbaes-entrasync-beschriftung">' . esc_html( $bezeichnung[ $feld ] ) . ': </span>';
+				$html        .= '<div class="hbaes-entrasync-feld-' . esc_attr( $feld ) . '">' . $beschriftung . $e['werte'][ $feld ] . '</div>';
 			}
 			if ( $a['detailseite'] > 0 ) {
 				$html .= self::button_html( $e['url'], $detail_text );
 			}
 			$html .= '</li>';
 		}
-		return '<ul class="hbaes-azuresync-profilliste-karten">' . $html . '</ul>';
+		return '<ul class="hbaes-entrasync-profilliste-karten">' . $html . '</ul>';
 	}
 
 	/**
@@ -663,7 +663,7 @@ final class Profilliste {
 			return '';
 		}
 		return sprintf(
-			'<a class="wp-element-button hbaes-azuresync-profilliste-details" href="%s">%s</a>',
+			'<a class="wp-element-button hbaes-entrasync-profilliste-details" href="%s">%s</a>',
 			esc_url( $url ),
 			esc_html( $text )
 		);

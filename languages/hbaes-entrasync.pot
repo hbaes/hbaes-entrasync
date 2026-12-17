@@ -8,32 +8,33 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-15T22:36:01+00:00\n"
-"Project-Id-Version: Azure-Sync 1.20.3\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-azuresync\n"
-"X-Domain: hbaes-azuresync\n"
+"POT-Creation-Date: 2026-12-17T06:05:16+00:00\n"
+"Project-Id-Version: Sync for Microsoft Entra ID 2.0.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-entrasync\n"
+"X-Domain: hbaes-entrasync\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: hbaes-azuresync.php:3
+#: hbaes-entrasync.php:3
 #: src/Admin/Einstellungsseite.php:197
 #: src/Admin/Einstellungsseite.php:198
-#: src/Plugin.php:391
-msgid "Azure-Sync"
+#: src/Admin/Einstellungsseite.php:269
+#: src/Plugin.php:409
+msgid "Sync for Microsoft Entra ID"
 msgstr ""
 
 #. Description of the plugin
-#: hbaes-azuresync.php:4
+#: hbaes-entrasync.php:4
 msgid "Synchronisiert WordPress-Benutzer mit Microsoft Entra ID (Azure AD) über Microsoft Graph."
 msgstr ""
 
 #. Author of the plugin
-#: hbaes-azuresync.php:9
+#: hbaes-entrasync.php:9
 msgid "Harald Bäs-Fischlmair"
 msgstr ""
 
 #. Author URI of the plugin
-#: hbaes-azuresync.php:10
+#: hbaes-entrasync.php:10
 msgid "https://cdata.de"
 msgstr ""
 
@@ -110,10 +111,6 @@ msgstr ""
 msgid "Über"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:269
-msgid "Azure-Sync (Microsoft Entra ID)"
-msgstr ""
-
 #: src/Admin/Einstellungsseite.php:334
 msgid "App-Registrierung in Entra ID mit den Anwendungsberechtigungen User.Read.All, GroupMember.Read.All (für Gruppen), Mail.Send (für den E-Mail-Versand), Application.Read.All (für den Ablauf des Secrets) und Administratorzustimmung."
 msgstr ""
@@ -136,7 +133,7 @@ msgid "Client-Secret"
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:352
-msgid "Wird aus HBAES_AZURESYNC_CLIENT_SECRET in wp-config.php gelesen."
+msgid "Wird aus HBAES_ENTRASYNC_CLIENT_SECRET in wp-config.php gelesen."
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:355
@@ -144,7 +141,7 @@ msgid "gespeichert – leer lassen, um es zu behalten"
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:356
-msgid "Sicherer: in wp-config.php als HBAES_AZURESYNC_CLIENT_SECRET definieren."
+msgid "Sicherer: in wp-config.php als HBAES_ENTRASYNC_CLIENT_SECRET definieren."
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:361
@@ -390,7 +387,7 @@ msgid "Probelauf (nur Gruppen)"
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:628
-msgid "Gleicht nur Azure-Rollen, Gruppenmitgliedschaften und die Rollenzuordnung der vorhandenen Benutzer ab."
+msgid "Gleicht nur Entra-Rollen, Gruppenmitgliedschaften und die Rollenzuordnung der vorhandenen Benutzer ab."
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:634
@@ -498,7 +495,7 @@ msgstr ""
 #. translators: %d: Anzahl Tage
 #: src/Admin/Einstellungsseite.php:713
 #, php-format
-msgid "Der Filter hbaes_azuresync_loeschfrist setzt die Frist auf %d Tage."
+msgid "Der Filter hbaes_entrasync_loeschfrist setzt die Frist auf %d Tage."
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:722
@@ -525,7 +522,7 @@ msgid "Gruppen als Rollen"
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:749
-msgid "Entra-Gruppen als Rollen „Azure: …“ (ohne Rechte) anlegen und den Mitgliedern zusätzlich zuweisen"
+msgid "Entra-Gruppen als Rollen „Entra: …“ (ohne Rechte) anlegen und den Mitgliedern zusätzlich zuweisen"
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:753
@@ -541,7 +538,7 @@ msgid "Gruppen-Blacklist"
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:754
-msgid "Passende Gruppen werden ausgeschlossen, ihre Azure-Rollen werden entfernt."
+msgid "Passende Gruppen werden ausgeschlossen, ihre Entra-Rollen werden entfernt."
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:781
@@ -839,7 +836,7 @@ msgid "Zeile hinzufügen"
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:1078
-msgid "Mitglieder einer Gruppe (auch über verschachtelte Gruppen) bekommen die zugeordnete Rolle, beim Austritt wird sie entzogen. Wer keine zugeordnete Rolle hat, bekommt die Standardrolle. Von Hand vergebene andere Rollen, Azure-Rollen und Administratoren bleiben unverändert. Vor dem ersten Abgleich einen Probelauf machen."
+msgid "Mitglieder einer Gruppe (auch über verschachtelte Gruppen) bekommen die zugeordnete Rolle, beim Austritt wird sie entzogen. Wer keine zugeordnete Rolle hat, bekommt die Standardrolle. Von Hand vergebene andere Rollen, Entra-Rollen und Administratoren bleiben unverändert. Vor dem ersten Abgleich einen Probelauf machen."
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:1081
@@ -1281,11 +1278,11 @@ msgid "Protokolle mit Einzelheiten, Ablauf des Client-Secrets mit Warnung und Er
 msgstr ""
 
 #: src/Admin/Ueber.php:68
-msgid "Über Azure-Sync"
+msgid "Über Sync for Microsoft Entra ID"
 msgstr ""
 
 #: src/Admin/Ueber.php:70
-msgid "Azure-Sync verbindet WordPress mit Microsoft Entra ID (früher Azure AD) über Microsoft Graph. Entra ID bleibt die Quelle: Das Plugin liest Benutzer und Gruppen, schreibt aber nie nach Entra ID. Für mehrere Rollen je Benutzer setzt es das Plugin Members voraus."
+msgid "Sync for Microsoft Entra ID verbindet WordPress mit Microsoft Entra ID (früher Azure AD) über Microsoft Graph. Entra ID bleibt die Quelle: Das Plugin liest Benutzer und Gruppen, schreibt aber nie nach Entra ID. Für mehrere Rollen je Benutzer setzt es das Plugin Members voraus."
 msgstr ""
 
 #: src/Admin/Ueber.php:75
@@ -1368,20 +1365,20 @@ msgstr ""
 
 #: src/Bericht.php:296
 #, php-format
-msgid "[%1$s] Azure-Sync: Zusammenfassung (%2$d Problem)"
-msgid_plural "[%1$s] Azure-Sync: Zusammenfassung (%2$d Probleme)"
+msgid "[%1$s] Sync for Microsoft Entra ID: Zusammenfassung (%2$d Problem)"
+msgid_plural "[%1$s] Sync for Microsoft Entra ID: Zusammenfassung (%2$d Probleme)"
 msgstr[0] ""
 msgstr[1] ""
 
 #: src/Bericht.php:298
 #, php-format
-msgid "[%s] Azure-Sync: Zusammenfassung"
+msgid "[%s] Sync for Microsoft Entra ID: Zusammenfassung"
 msgstr ""
 
 #. translators: 1: Name der Site, 2: Beginn, 3: Ende
 #: src/Bericht.php:302
 #, php-format
-msgid "Zusammenfassung von Azure-Sync auf „%1$s“ für %2$s bis %3$s."
+msgid "Zusammenfassung von Sync for Microsoft Entra ID auf „%1$s“ für %2$s bis %3$s."
 msgstr ""
 
 #: src/Bericht.php:306
@@ -1508,7 +1505,7 @@ msgid "Ungültige Empfängeradresse."
 msgstr ""
 
 #: src/Mailversand.php:781
-msgid "Azure-Sync: Testmail"
+msgid "Sync for Microsoft Entra ID: Testmail"
 msgstr ""
 
 #. translators: 1: Website-Name, 2: Absenderpostfach
@@ -1526,7 +1523,7 @@ msgid "SMTP ist nicht eingeschaltet oder Server bzw. Absender fehlen."
 msgstr ""
 
 #: src/Mailversand.php:811
-msgid "Azure-Sync: SMTP-Testmail"
+msgid "Sync for Microsoft Entra ID: SMTP-Testmail"
 msgstr ""
 
 #. translators: 1: Website-Name, 2: SMTP-Server, 3: Absender
@@ -1637,11 +1634,11 @@ msgstr ""
 msgid "keine"
 msgstr ""
 
-#. translators: %d: Anzahl Azure-Rollen
+#. translators: %d: Anzahl Entra-Rollen
 #: src/Profilfelder.php:365
 #, php-format
-msgid "%d Azure-Rolle aus den Gruppen, wird ebenfalls beim Abgleich gesetzt."
-msgid_plural "%d Azure-Rollen aus den Gruppen, werden ebenfalls beim Abgleich gesetzt."
+msgid "%d Entra-Rolle aus den Gruppen, wird ebenfalls beim Abgleich gesetzt."
+msgid_plural "%d Entra-Rollen aus den Gruppen, werden ebenfalls beim Abgleich gesetzt."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -1702,24 +1699,24 @@ msgstr ""
 
 #: src/SecretAblauf.php:264
 #, php-format
-msgid "[%s] Azure-Sync: Das Client-Secret ist abgelaufen"
+msgid "[%s] Sync for Microsoft Entra ID: Das Client-Secret ist abgelaufen"
 msgstr ""
 
 #: src/SecretAblauf.php:266
 #, php-format
-msgid "[%1$s] Azure-Sync: Das Client-Secret läuft in %2$d Tag ab"
-msgid_plural "[%1$s] Azure-Sync: Das Client-Secret läuft in %2$d Tagen ab"
+msgid "[%1$s] Sync for Microsoft Entra ID: Das Client-Secret läuft in %2$d Tag ab"
+msgid_plural "[%1$s] Sync for Microsoft Entra ID: Das Client-Secret läuft in %2$d Tagen ab"
 msgstr[0] ""
 msgstr[1] ""
 
 #: src/SecretAblauf.php:270
 #, php-format
-msgid "Das Client-Secret der App-Registrierung, mit der Azure-Sync auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, ist am %3$s abgelaufen. Abgleich, Anmeldung mit Microsoft und E-Mail-Versand über Graph funktionieren nicht mehr."
+msgid "Das Client-Secret der App-Registrierung, mit der Sync for Microsoft Entra ID auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, ist am %3$s abgelaufen. Abgleich, Anmeldung mit Microsoft und E-Mail-Versand über Graph funktionieren nicht mehr."
 msgstr ""
 
 #: src/SecretAblauf.php:272
 #, php-format
-msgid "Das Client-Secret der App-Registrierung, mit der Azure-Sync auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, läuft am %3$s ab. Danach funktionieren Abgleich, Anmeldung mit Microsoft und E-Mail-Versand über Graph nicht mehr."
+msgid "Das Client-Secret der App-Registrierung, mit der Sync for Microsoft Entra ID auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, läuft am %3$s ab. Danach funktionieren Abgleich, Anmeldung mit Microsoft und E-Mail-Versand über Graph nicht mehr."
 msgstr ""
 
 #. translators: %s: Beschreibung des Secrets in Entra ID
@@ -1737,7 +1734,7 @@ msgid "1. In Microsoft Entra ID unter „App-Registrierungen“ die App öffnen,
 msgstr ""
 
 #: src/SecretAblauf.php:280
-msgid "2. Den neuen Wert in wp-config.php (HBAES_AZURESYNC_CLIENT_SECRET) bzw. auf dem Tab „Entra ID“ eintragen."
+msgid "2. Den neuen Wert in wp-config.php (HBAES_ENTRASYNC_CLIENT_SECRET) bzw. auf dem Tab „Entra ID“ eintragen."
 msgstr ""
 
 #: src/SecretAblauf.php:281
@@ -1754,13 +1751,13 @@ msgstr ""
 
 #: src/SecretAblauf.php:309
 #, php-format
-msgid "Azure-Sync: Das Client-Secret ist am %s abgelaufen. Abgleich, SSO und E-Mail-Versand funktionieren nicht mehr."
+msgid "Sync for Microsoft Entra ID: Das Client-Secret ist am %s abgelaufen. Abgleich, SSO und E-Mail-Versand funktionieren nicht mehr."
 msgstr ""
 
 #: src/SecretAblauf.php:311
 #, php-format
-msgid "Azure-Sync: Das Client-Secret läuft am %1$s ab (in %2$d Tag)."
-msgid_plural "Azure-Sync: Das Client-Secret läuft am %1$s ab (in %2$d Tagen)."
+msgid "Sync for Microsoft Entra ID: Das Client-Secret läuft am %1$s ab (in %2$d Tag)."
+msgid_plural "Sync for Microsoft Entra ID: Das Client-Secret läuft am %1$s ab (in %2$d Tagen)."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -1952,7 +1949,7 @@ msgid "Alle"
 msgstr ""
 
 #: blocks/profilliste/index.js:180
-msgid "Nur Mitglieder dieser Gruppe (Azure-Rolle, braucht „Gruppen als Rollen“)."
+msgid "Nur Mitglieder dieser Gruppe (Entra-Rolle, braucht „Gruppen als Rollen“)."
 msgstr ""
 
 #: blocks/profilliste/index.js:187
@@ -2030,13 +2027,6 @@ msgstr ""
 #: blocks/profilliste/block.json
 msgctxt "block keyword"
 msgid "entra"
-msgstr ""
-
-#: blocks/anmeldung/block.json
-#: blocks/profil/block.json
-#: blocks/profilliste/block.json
-msgctxt "block keyword"
-msgid "azure"
 msgstr ""
 
 #: blocks/anmeldung/block.json

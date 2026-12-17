@@ -2,10 +2,10 @@
 /**
  * Bereinigung der Einstellungen (Sanitize-Callback), ohne die echte Option zu speichern.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-use Hbaes\AzureSync\Plugin;
+use Hbaes\EntraSync\Plugin;
 
 require __DIR__ . '/bootstrap.php';
 

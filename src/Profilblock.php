@@ -2,10 +2,10 @@
 /**
  * Gutenberg-Block „Entra-Profil“ mit Unterblöcken je Profilfeld.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,8 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Registriert die dynamischen Blöcke hbaes-azuresync/profil (Benutzer wählen, ohne Auswahl der Autor des Beitrags) und
- * hbaes-azuresync/profilfeld (ein Feld: Name, Foto, Position, Abteilung, Telefon, Mobiltelefon, E-Mail, Adresse, Manager).
+ * Registriert die dynamischen Blöcke hbaes-entrasync/profil (Benutzer wählen, ohne Auswahl der Autor des Beitrags) und
+ * hbaes-entrasync/profilfeld (ein Feld: Name, Foto, Position, Abteilung, Telefon, Mobiltelefon, E-Mail, Adresse, Manager).
  * Ausgegeben wird nur, was gespeichert ist. Deaktivierte Benutzer werden nie angezeigt.
  */
 final class Profilblock {
@@ -23,7 +23,7 @@ final class Profilblock {
 	public const FELDER = array( 'name', 'foto', 'position', 'abteilung', 'telefon', 'mobiltelefon', 'email', 'adresse', 'manager' );
 
 	/** Namensraum der REST-Route für die Vorschau im Editor. */
-	public const REST_NAMENSRAUM = 'hbaes-azuresync/v1';
+	public const REST_NAMENSRAUM = 'hbaes-entrasync/v1';
 
 	/** Parameter der Detailseite (?profil=<Benutzer-ID>), gesetzt vom Block „Entra-Profilliste“. */
 	public const PARAMETER = 'profil';
@@ -43,7 +43,7 @@ final class Profilblock {
 	}
 
 	/**
-	 * REST-Route für die Vorschau im Editor: GET /hbaes-azuresync/v1/profil?benutzer=ID&beitrag=ID (nur mit edit_posts).
+	 * REST-Route für die Vorschau im Editor: GET /hbaes-entrasync/v1/profil?benutzer=ID&beitrag=ID (nur mit edit_posts).
 	 *
 	 * @return void
 	 */
@@ -118,10 +118,10 @@ final class Profilblock {
 	 * @return void
 	 */
 	public function bloecke_registrieren(): void {
-		register_block_type( HBAES_AZURESYNC_DIR . 'blocks/profil' );
-		register_block_type( HBAES_AZURESYNC_DIR . 'blocks/profilfeld' );
+		register_block_type( HBAES_ENTRASYNC_DIR . 'blocks/profil' );
+		register_block_type( HBAES_ENTRASYNC_DIR . 'blocks/profilfeld' );
 		// Übersetzungen des Editor-Skripts liegen im Plugin, nicht in wp-content/languages.
-		wp_set_script_translations( generate_block_asset_handle( 'hbaes-azuresync/profil', 'editorScript' ), 'hbaes-azuresync', HBAES_AZURESYNC_DIR . 'languages' );
+		wp_set_script_translations( generate_block_asset_handle( 'hbaes-entrasync/profil', 'editorScript' ), 'hbaes-entrasync', HBAES_ENTRASYNC_DIR . 'languages' );
 	}
 
 	/**
@@ -131,15 +131,15 @@ final class Profilblock {
 	 */
 	public static function bezeichnungen(): array {
 		return array(
-			'name'         => __( 'Name', 'hbaes-azuresync' ),
-			'foto'         => __( 'Foto', 'hbaes-azuresync' ),
-			'position'     => __( 'Position', 'hbaes-azuresync' ),
-			'abteilung'    => __( 'Abteilung', 'hbaes-azuresync' ),
-			'telefon'      => __( 'Telefon', 'hbaes-azuresync' ),
-			'mobiltelefon' => __( 'Mobiltelefon', 'hbaes-azuresync' ),
-			'email'        => __( 'E-Mail', 'hbaes-azuresync' ),
-			'adresse'      => __( 'Adresse', 'hbaes-azuresync' ),
-			'manager'      => __( 'Manager', 'hbaes-azuresync' ),
+			'name'         => __( 'Name', 'hbaes-entrasync' ),
+			'foto'         => __( 'Foto', 'hbaes-entrasync' ),
+			'position'     => __( 'Position', 'hbaes-entrasync' ),
+			'abteilung'    => __( 'Abteilung', 'hbaes-entrasync' ),
+			'telefon'      => __( 'Telefon', 'hbaes-entrasync' ),
+			'mobiltelefon' => __( 'Mobiltelefon', 'hbaes-entrasync' ),
+			'email'        => __( 'E-Mail', 'hbaes-entrasync' ),
+			'adresse'      => __( 'Adresse', 'hbaes-entrasync' ),
+			'manager'      => __( 'Manager', 'hbaes-entrasync' ),
 		);
 	}
 
@@ -148,11 +148,11 @@ final class Profilblock {
 	 * Benutzer), sonst der gewählte, sonst der Autor des Beitrags. Null bei deaktivierten oder unbekannten Benutzern.
 	 *
 	 * @param int                  $benutzer_id Gewählter Benutzer (0 = Autor des Beitrags).
-	 * @param array<string, mixed> $kontext     Blockkontext (postId, hbaes-azuresync/ausAdresse).
+	 * @param array<string, mixed> $kontext     Blockkontext (postId, hbaes-entrasync/ausAdresse).
 	 * @return \WP_User|null
 	 */
 	public static function benutzer( int $benutzer_id, array $kontext ): ?\WP_User {
-		$adresse = self::adress_benutzer( ! empty( $kontext['hbaes-azuresync/ausAdresse'] ) );
+		$adresse = self::adress_benutzer( ! empty( $kontext['hbaes-entrasync/ausAdresse'] ) );
 		if ( null !== $adresse ) {
 			return $adresse ? $adresse : null;
 		}
@@ -206,7 +206,7 @@ final class Profilblock {
 	 * @return string
 	 */
 	public static function profil_html( array $attribute, string $inhalt, \WP_Block $block ): string {
-		$kontext = array_merge( $block->context, array( 'hbaes-azuresync/ausAdresse' => ! empty( $attribute['ausAdresse'] ) ) );
+		$kontext = array_merge( $block->context, array( 'hbaes-entrasync/ausAdresse' => ! empty( $attribute['ausAdresse'] ) ) );
 		if ( ! self::sichtbar( $attribute ) || ! self::benutzer( (int) ( $attribute['benutzerId'] ?? 0 ), $kontext ) || '' === trim( $inhalt ) ) {
 			return '';
 		}
@@ -217,11 +217,11 @@ final class Profilblock {
 	 * Ausgabe eines Unterblocks (render.php). Leere Felder geben nichts aus.
 	 *
 	 * @param array<string, mixed> $attribute Attribute (feld, beschriftung, groesse, verlinken).
-	 * @param \WP_Block            $block     Block mit Kontext hbaes-azuresync/benutzerId und postId.
+	 * @param \WP_Block            $block     Block mit Kontext hbaes-entrasync/benutzerId und postId.
 	 * @return string
 	 */
 	public static function feld_html( array $attribute, \WP_Block $block ): string {
-		$benutzer = self::benutzer( (int) ( $block->context['hbaes-azuresync/benutzerId'] ?? 0 ), $block->context );
+		$benutzer = self::benutzer( (int) ( $block->context['hbaes-entrasync/benutzerId'] ?? 0 ), $block->context );
 		$feld     = (string) ( $attribute['feld'] ?? 'name' );
 		if ( ! $benutzer || ! in_array( $feld, self::FELDER, true ) ) {
 			return '';
@@ -231,11 +231,11 @@ final class Profilblock {
 			return '';
 		}
 		$beschriftung = ! empty( $attribute['beschriftung'] ) && 'foto' !== $feld
-			? '<span class="hbaes-azuresync-beschriftung">' . esc_html( self::bezeichnungen()[ $feld ] ) . ': </span>'
+			? '<span class="hbaes-entrasync-beschriftung">' . esc_html( self::bezeichnungen()[ $feld ] ) . ': </span>'
 			: '';
 		return sprintf(
 			'<div %s>%s%s</div>',
-			get_block_wrapper_attributes( array( 'class' => 'hbaes-azuresync-feld-' . $feld ) ),
+			get_block_wrapper_attributes( array( 'class' => 'hbaes-entrasync-feld-' . $feld ) ),
 			$beschriftung,
 			$wert
 		);
@@ -285,19 +285,19 @@ final class Profilblock {
 		if ( ! $als_liste || count( $abteilungen ) < 2 ) {
 			return esc_html( implode( ', ', $abteilungen ) );
 		}
-		return '<ul class="hbaes-azuresync-abteilungen"><li>' . implode( '</li><li>', array_map( 'esc_html', $abteilungen ) ) . '</li></ul>';
+		return '<ul class="hbaes-entrasync-abteilungen"><li>' . implode( '</li><li>', array_map( 'esc_html', $abteilungen ) ) . '</li></ul>';
 	}
 
 	/**
 	 * E-Mail-Adresse, wahlweise als mailto:-Link. Gegen Adresssammler mit antispambot() als HTML-Entitäten kodiert.
-	 * Ungültige Adressen und die Adresse gesperrter Benutzer (…@azuresync.invalid) werden nicht ausgegeben.
+	 * Ungültige Adressen und die Adresse gesperrter Benutzer (…@entrasync.invalid) werden nicht ausgegeben.
 	 *
 	 * @param string $email     Adresse (user_email).
 	 * @param bool   $verlinken Als Link ausgeben.
 	 * @return string
 	 */
 	private static function email_html( string $email, bool $verlinken ): string {
-		if ( ! is_email( $email ) || str_ends_with( strtolower( $email ), '@azuresync.invalid' ) ) {
+		if ( ! is_email( $email ) || str_ends_with( strtolower( $email ), '@entrasync.invalid' ) ) {
 			return '';
 		}
 		// antispambot() liefert nur Zeichen der (geprüften) Adresse und Entitäten, esc_html()/esc_attr() kodieren

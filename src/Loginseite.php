@@ -2,10 +2,10 @@
 /**
  * Erscheinungsbild der Anmeldeseite (wp-login.php): Logo der Site, Farben und Stil des Microsoft-Buttons.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Loginseite {
 
 	/** Handle des Inline-Stylesheets. */
-	public const HANDLE = 'hbaes-azuresync-login';
+	public const HANDLE = 'hbaes-entrasync-login';
 
 	/**
 	 * Konstruktor.
@@ -95,7 +95,7 @@ final class Loginseite {
 	 * @return void
 	 */
 	public function stil(): void {
-		wp_register_style( self::HANDLE, false, array( 'login' ), HBAES_AZURESYNC_VERSION );
+		wp_register_style( self::HANDLE, false, array( 'login' ), HBAES_ENTRASYNC_VERSION );
 		wp_enqueue_style( self::HANDLE );
 		wp_add_inline_style( self::HANDLE, $this->css() );
 	}
@@ -106,17 +106,17 @@ final class Loginseite {
 	 * @return string
 	 */
 	public function css(): string {
-		$css = '.hbaes-azuresync-sso{margin:0 0 16px}'
-			. '.hbaes-azuresync-sso-button{display:flex;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;width:100%;min-height:41px;padding:0 12px;background:#fff;border:1px solid #8c8c8c;border-radius:2px;color:#5e5e5e;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:15px;font-weight:600;line-height:1.2;text-decoration:none}'
-			. '.hbaes-azuresync-sso-button:hover{background:#f3f3f3;color:#5e5e5e}'
-			. '.hbaes-azuresync-sso-button:focus{color:#5e5e5e;outline:2px solid #2271b1;outline-offset:2px;box-shadow:none}'
-			. '.hbaes-azuresync-sso-button svg{flex:0 0 auto}'
-			. '.hbaes-azuresync-sso-trenner{display:flex;align-items:center;gap:10px;margin:18px 0 0;color:#646970;font-size:13px}'
-			. '.hbaes-azuresync-sso-trenner::before,.hbaes-azuresync-sso-trenner::after{content:"";flex:1;border-top:1px solid #dcdcde}'
-			. '.hbaes-azuresync-passwort-zeigen{display:none}'
-			. 'body.js.hbaes-azuresync-zu .hbaes-azuresync-passwort-zeigen{display:block;width:100%;margin-top:12px;text-align:center}'
-			. 'body.js.hbaes-azuresync-zu #loginform>:not(.hbaes-azuresync-sso),body.js.hbaes-azuresync-zu #nav{display:none}'
-			. 'body.js.hbaes-azuresync-zu .hbaes-azuresync-sso{margin-bottom:0}';
+		$css = '.hbaes-entrasync-sso{margin:0 0 16px}'
+			. '.hbaes-entrasync-sso-button{display:flex;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;width:100%;min-height:41px;padding:0 12px;background:#fff;border:1px solid #8c8c8c;border-radius:2px;color:#5e5e5e;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:15px;font-weight:600;line-height:1.2;text-decoration:none}'
+			. '.hbaes-entrasync-sso-button:hover{background:#f3f3f3;color:#5e5e5e}'
+			. '.hbaes-entrasync-sso-button:focus{color:#5e5e5e;outline:2px solid #2271b1;outline-offset:2px;box-shadow:none}'
+			. '.hbaes-entrasync-sso-button svg{flex:0 0 auto}'
+			. '.hbaes-entrasync-sso-trenner{display:flex;align-items:center;gap:10px;margin:18px 0 0;color:#646970;font-size:13px}'
+			. '.hbaes-entrasync-sso-trenner::before,.hbaes-entrasync-sso-trenner::after{content:"";flex:1;border-top:1px solid #dcdcde}'
+			. '.hbaes-entrasync-passwort-zeigen{display:none}'
+			. 'body.js.hbaes-entrasync-zu .hbaes-entrasync-passwort-zeigen{display:block;width:100%;margin-top:12px;text-align:center}'
+			. 'body.js.hbaes-entrasync-zu #loginform>:not(.hbaes-entrasync-sso),body.js.hbaes-entrasync-zu #nav{display:none}'
+			. 'body.js.hbaes-entrasync-zu .hbaes-entrasync-sso{margin-bottom:0}';
 
 		if ( $this->einstellungen->wert( 'login_logo' ) ) {
 			$logo = self::logo_url();
@@ -136,7 +136,7 @@ final class Loginseite {
 				// „Passwort vergessen?“ und „Zurück zu …“ als eine Fläche (#nav fehlt bei zugeklappter Passwortanmeldung).
 				. '.login #nav{padding-bottom:4px;border-radius:2px 2px 0 0}'
 				. '.login #nav~#backtoblog{margin-top:0;padding-top:4px;border-radius:0 0 2px 2px}'
-				. 'body.js.hbaes-azuresync-zu #backtoblog{margin-top:12px;padding-top:10px;border-radius:2px}'
+				. 'body.js.hbaes-entrasync-zu #backtoblog{margin-top:12px;padding-top:10px;border-radius:2px}'
 				. '.login .privacy-policy-page-link{width:fit-content;margin:16px auto 0;padding:6px 12px}'
 				. '.login .language-switcher{width:fit-content;margin:16px auto 0;padding:8px 12px}';
 		} elseif ( '' !== $hintergrund ) {
@@ -153,9 +153,9 @@ final class Loginseite {
 			$text = self::dunkel( $akzent ) ? '#fff' : '#1d2327';
 			$css .= '.wp-core-ui .button-primary,.wp-core-ui .button-primary:hover,.wp-core-ui .button-primary:focus{background:' . $akzent . ';border-color:' . $akzent . ';color:' . $text . '}'
 				. '.wp-core-ui .button-primary:hover{filter:brightness(.92)}'
-				. '.login form a:not(.hbaes-azuresync-sso-button),.login .button-link,.login .message a,.login .notice a{color:' . $akzent . '}'
+				. '.login form a:not(.hbaes-entrasync-sso-button),.login .button-link,.login .message a,.login .notice a{color:' . $akzent . '}'
 				. '.login input[type=text]:focus,.login input[type=password]:focus,.login input[type=email]:focus,.login input[type=checkbox]:focus{border-color:' . $akzent . ';box-shadow:0 0 0 1px ' . $akzent . '}'
-				. '.hbaes-azuresync-sso-button:focus,.wp-core-ui .button-primary:focus{outline-color:' . $akzent . '}';
+				. '.hbaes-entrasync-sso-button:focus,.wp-core-ui .button-primary:focus{outline-color:' . $akzent . '}';
 		}
 		return $css;
 	}

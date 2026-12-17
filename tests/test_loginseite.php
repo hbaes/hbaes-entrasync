@@ -2,14 +2,14 @@
 /**
  * Anmeldeseite: Microsoft-Button, zugeklappte Passwortanmeldung, Logo, Farben.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
 // phpcs:disable WordPress.Security.NonceVerification -- Test setzt $_GET/$_REQUEST gezielt.
 
-use Hbaes\AzureSync\Loginseite;
-use Hbaes\AzureSync\Plugin;
-use Hbaes\AzureSync\Sso;
+use Hbaes\EntraSync\Loginseite;
+use Hbaes\EntraSync\Plugin;
+use Hbaes\EntraSync\Sso;
 
 require __DIR__ . '/bootstrap.php';
 
@@ -20,9 +20,9 @@ $login  = $plugin->loginseite;
 ob_start();
 $plugin->sso->button();
 $html = (string) ob_get_clean();
-az_pruefen( str_contains( $html, 'class="hbaes-azuresync-sso-button"' ) && str_contains( $html, '<svg' ) && 4 === substr_count( $html, '<rect' ), 'Button mit Microsoft-Logo (vier Quadrate)' );
+az_pruefen( str_contains( $html, 'class="hbaes-entrasync-sso-button"' ) && str_contains( $html, '<svg' ) && 4 === substr_count( $html, '<rect' ), 'Button mit Microsoft-Logo (vier Quadrate)' );
 az_pruefen( str_contains( $html, 'Mit Microsoft anmelden' ) && str_contains( $html, 'action=' . Sso::AKTION ), 'Button verlinkt auf den SSO-Start' );
-az_pruefen( str_contains( $html, 'hbaes-azuresync-passwort-zeigen' ) && str_contains( $html, 'aria-expanded="false"' ) && str_contains( $html, 'insertBefore' ), 'Aufklapp-Button und Skript zum Verschieben' );
+az_pruefen( str_contains( $html, 'hbaes-entrasync-passwort-zeigen' ) && str_contains( $html, 'aria-expanded="false"' ) && str_contains( $html, 'insertBefore' ), 'Aufklapp-Button und Skript zum Verschieben' );
 
 // Zugeklappt nur beim ersten Aufruf der Anmeldung.
 $methode                   = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : null;
@@ -32,16 +32,16 @@ az_pruefen( ! Sso::passwort_zuklappen( 'lostpassword' ), 'Andere Aktionen (Passw
 $_GET['passwort'] = '1';
 az_pruefen( ! Sso::passwort_zuklappen( 'login' ), '?passwort=1 öffnet die Passwortanmeldung' );
 unset( $_GET['passwort'] );
-$_GET['azuresync_fehler'] = 'sso_token';
+$_GET['entrasync_fehler'] = 'sso_token';
 az_pruefen( ! Sso::passwort_zuklappen( 'login' ), 'Nach einem SSO-Fehler offen' );
-unset( $_GET['azuresync_fehler'] );
+unset( $_GET['entrasync_fehler'] );
 $_REQUEST['interim-login'] = '1';
 az_pruefen( ! Sso::passwort_zuklappen( 'login' ), 'Anmeldedialog (interim-login) offen' );
 unset( $_REQUEST['interim-login'] );
 $_SERVER['REQUEST_METHOD'] = 'POST';
 az_pruefen( ! Sso::passwort_zuklappen( 'login' ), 'Nach einem Fehlversuch (POST) offen' );
 $_SERVER['REQUEST_METHOD'] = 'GET';
-az_pruefen( in_array( 'hbaes-azuresync-zu', $plugin->sso->body_klasse( array( 'login' ), 'login' ), true ), 'Body-Klasse hbaes-azuresync-zu' );
+az_pruefen( in_array( 'hbaes-entrasync-zu', $plugin->sso->body_klasse( array( 'login' ), 'login' ), true ), 'Body-Klasse hbaes-entrasync-zu' );
 if ( null === $methode ) {
 	unset( $_SERVER['REQUEST_METHOD'] );
 } else {
@@ -64,7 +64,7 @@ $GLOBALS['az_einstellungen']['login_akzent']      = '#0078d4';
 $css = $login->css();
 az_pruefen( str_contains( $css, 'body.login{background:#1d2327}' ) && str_contains( $css, '#backtoblog a' ), 'Dunkler Hintergrund mit hellen Links' );
 az_pruefen( str_contains( $css, 'background:#0078d4;border-color:#0078d4;color:#fff' ), 'Dunkle Akzentfarbe mit weißem Text' );
-az_pruefen( str_contains( $css, '.login form a:not(.hbaes-azuresync-sso-button)' ), 'Akzentfarbe färbt den Microsoft-Button nicht' );
+az_pruefen( str_contains( $css, '.login form a:not(.hbaes-entrasync-sso-button)' ), 'Akzentfarbe färbt den Microsoft-Button nicht' );
 $GLOBALS['az_einstellungen']['login_hintergrund'] = '#f6f7f7';
 $GLOBALS['az_einstellungen']['login_akzent']      = '#ffb900';
 $css = $login->css();

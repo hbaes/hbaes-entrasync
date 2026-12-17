@@ -2,10 +2,10 @@
 /**
  * Anmeldung mit Microsoft (OpenID Connect, Authorization-Code-Flow mit PKCE).
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Button „Mit Microsoft anmelden“ auf wp-login.php, Rückruf über wp-login.php?action=azuresync_sso.
+ * Button „Mit Microsoft anmelden“ auf wp-login.php, Rückruf über wp-login.php?action=entrasync_sso.
  *
  * Sicherheit: state (Cookie + einmaliger Transient) gegen Login-CSRF, nonce im ID-Token gegen Replay, PKCE (S256) gegen
  * abgefangene Codes. Das ID-Token wird mit den Schlüsseln des Mandanten (JWKS, RS256) geprüft, dazu aud, iss, tid, exp,
@@ -26,13 +26,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Sso {
 
 	/** Aktion auf wp-login.php (Start und Rückruf). */
-	public const AKTION = 'azuresync_sso';
+	public const AKTION = 'entrasync_sso';
 
 	/** Cookie mit dem state (bindet den Rückruf an den Browser, der die Anmeldung gestartet hat). */
-	public const COOKIE = 'hbaes_azuresync_sso';
+	public const COOKIE = 'hbaes_entrasync_sso';
 
 	/** Präfix des Transients je state (Verifier, nonce, Ziel). */
-	private const TRANSIENT = 'hbaes_azuresync_sso_';
+	private const TRANSIENT = 'hbaes_entrasync_sso_';
 
 	/** So lange darf die Anmeldung bei Microsoft dauern. */
 	private const GUELTIGKEIT = 10 * MINUTE_IN_SECONDS;
@@ -41,19 +41,19 @@ final class Sso {
 	private const TOLERANZ = 5 * MINUTE_IN_SECONDS;
 
 	/** Query-Parameter für Fehlermeldungen auf wp-login.php. */
-	private const FEHLER_PARAMETER = 'azuresync_fehler';
+	private const FEHLER_PARAMETER = 'entrasync_fehler';
 
 	/** Aktion auf wp-login.php für den Front-Channel-Logout von Microsoft. */
-	public const AKTION_ABMELDEN = 'azuresync_abmelden';
+	public const AKTION_ABMELDEN = 'entrasync_abmelden';
 
 	/** Cookie: diese Sitzung ist per SSO entstanden (für die Abmeldung bei Microsoft). */
-	public const COOKIE_SITZUNG = 'hbaes_azuresync_sso_sitzung';
+	public const COOKIE_SITZUNG = 'hbaes_entrasync_sso_sitzung';
 
 	/** Benutzer-Meta (mehrfach): Sitzungs-IDs (sid) von Microsoft, für den Front-Channel-Logout. */
-	public const META_SID = 'hbaes_azuresync_sso_sid';
+	public const META_SID = 'hbaes_entrasync_sso_sid';
 
 	/** Schlüssel der sid in den Sitzungsdaten von WordPress (WP_Session_Tokens). */
-	public const SITZUNG_SID = 'hbaes_azuresync_sid';
+	public const SITZUNG_SID = 'hbaes_entrasync_sid';
 
 	/** Höchstens so viele sid je Benutzer merken. */
 	private const MAX_SIDS = 20;
@@ -154,7 +154,7 @@ final class Sso {
 	}
 
 	/**
-	 * Behandelt wp-login.php?action=azuresync_abmelden (Front-Channel-Logout, Aufruf durch Microsoft im iframe).
+	 * Behandelt wp-login.php?action=entrasync_abmelden (Front-Channel-Logout, Aufruf durch Microsoft im iframe).
 	 *
 	 * @return void
 	 */
@@ -279,21 +279,21 @@ final class Sso {
 		$ziel = isset( $_REQUEST['redirect_to'] ) ? esc_url_raw( wp_unslash( $_REQUEST['redirect_to'] ) ) : '';
 		$url  = add_query_arg( 'redirect_to', rawurlencode( $ziel ), self::redirect_uri() );
 		?>
-		<div class="hbaes-azuresync-sso">
-			<a class="hbaes-azuresync-sso-button" href="<?php echo esc_url( '' !== $ziel ? $url : self::redirect_uri() ); ?>">
+		<div class="hbaes-entrasync-sso">
+			<a class="hbaes-entrasync-sso-button" href="<?php echo esc_url( '' !== $ziel ? $url : self::redirect_uri() ); ?>">
 				<svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 21 21" aria-hidden="true" focusable="false"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>
-				<span><?php esc_html_e( 'Mit Microsoft anmelden', 'hbaes-azuresync' ); ?></span>
+				<span><?php esc_html_e( 'Mit Microsoft anmelden', 'hbaes-entrasync' ); ?></span>
 			</a>
-			<div class="hbaes-azuresync-sso-trenner"><?php esc_html_e( 'oder', 'hbaes-azuresync' ); ?></div>
-			<button type="button" class="button-link hbaes-azuresync-passwort-zeigen" aria-expanded="false"><?php esc_html_e( 'Mit Benutzername und Passwort anmelden', 'hbaes-azuresync' ); ?></button>
+			<div class="hbaes-entrasync-sso-trenner"><?php esc_html_e( 'oder', 'hbaes-entrasync' ); ?></div>
+			<button type="button" class="button-link hbaes-entrasync-passwort-zeigen" aria-expanded="false"><?php esc_html_e( 'Mit Benutzername und Passwort anmelden', 'hbaes-entrasync' ); ?></button>
 		</div>
 		<script>
 		( function () {
 			var block = document.currentScript.previousElementSibling, form = block.parentNode;
 			// Microsoft-Anmeldung an den Anfang des Formulars (ohne JavaScript bleibt sie unter dem Passwort).
 			form.insertBefore( block, form.firstChild );
-			block.querySelector( '.hbaes-azuresync-passwort-zeigen' ).addEventListener( 'click', function () {
-				document.body.classList.remove( 'hbaes-azuresync-zu' );
+			block.querySelector( '.hbaes-entrasync-passwort-zeigen' ).addEventListener( 'click', function () {
+				document.body.classList.remove( 'hbaes-entrasync-zu' );
 				this.setAttribute( 'aria-expanded', 'true' );
 				var feld = document.getElementById( 'user_login' );
 				if ( feld ) {
@@ -316,7 +316,7 @@ final class Sso {
 	 */
 	public function body_klasse( array $klassen, string $aktion ): array {
 		if ( self::passwort_zuklappen( $aktion ) ) {
-			$klassen[] = 'hbaes-azuresync-zu';
+			$klassen[] = 'hbaes-entrasync-zu';
 		}
 		return $klassen;
 	}
@@ -339,7 +339,7 @@ final class Sso {
 	}
 
 	/**
-	 * Behandelt wp-login.php?action=azuresync_sso: ohne code → Weiterleitung zu Microsoft, mit code/error → Rückruf.
+	 * Behandelt wp-login.php?action=entrasync_sso: ohne code → Weiterleitung zu Microsoft, mit code/error → Rückruf.
 	 *
 	 * @return void
 	 */
@@ -555,7 +555,7 @@ final class Sso {
 		$code = isset( $_GET[ self::FEHLER_PARAMETER ] ) ? sanitize_key( wp_unslash( $_GET[ self::FEHLER_PARAMETER ] ) ) : '';
 		$text = self::meldung( $code );
 		if ( '' !== $text && $fehler instanceof \WP_Error ) {
-			$fehler->add( 'hbaes_azuresync_' . $code, $text );
+			$fehler->add( 'hbaes_entrasync_' . $code, $text );
 		}
 		return $fehler;
 	}
@@ -568,12 +568,12 @@ final class Sso {
 	 */
 	public static function meldung( string $code ): string {
 		return match ( $code ) {
-			'sso_status'       => __( 'Die Anmeldung mit Microsoft ist abgelaufen oder ungültig. Bitte erneut versuchen.', 'hbaes-azuresync' ),
-			'sso_microsoft'    => __( 'Die Anmeldung bei Microsoft wurde abgebrochen oder abgelehnt.', 'hbaes-azuresync' ),
-			'sso_token'        => __( 'Die Antwort von Microsoft konnte nicht bestätigt werden.', 'hbaes-azuresync' ),
-			'sso_kein_konto'   => __( 'Für dieses Microsoft-Konto gibt es kein WordPress-Konto.', 'hbaes-azuresync' ),
-			'sso_deaktiviert'  => __( 'Dieses Konto ist in Microsoft Entra ID deaktiviert.', 'hbaes-azuresync' ),
-			'sso_nicht_verfuegbar' => __( 'Microsoft Entra ID ist gerade nicht erreichbar. Bitte später erneut versuchen.', 'hbaes-azuresync' ),
+			'sso_status'       => __( 'Die Anmeldung mit Microsoft ist abgelaufen oder ungültig. Bitte erneut versuchen.', 'hbaes-entrasync' ),
+			'sso_microsoft'    => __( 'Die Anmeldung bei Microsoft wurde abgebrochen oder abgelehnt.', 'hbaes-entrasync' ),
+			'sso_token'        => __( 'Die Antwort von Microsoft konnte nicht bestätigt werden.', 'hbaes-entrasync' ),
+			'sso_kein_konto'   => __( 'Für dieses Microsoft-Konto gibt es kein WordPress-Konto.', 'hbaes-entrasync' ),
+			'sso_deaktiviert'  => __( 'Dieses Konto ist in Microsoft Entra ID deaktiviert.', 'hbaes-entrasync' ),
+			'sso_nicht_verfuegbar' => __( 'Microsoft Entra ID ist gerade nicht erreichbar. Bitte später erneut versuchen.', 'hbaes-entrasync' ),
 			default            => '',
 		};
 	}

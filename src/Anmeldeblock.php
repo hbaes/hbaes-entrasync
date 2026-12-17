@@ -2,10 +2,10 @@
 /**
  * Block „Entra-Anmeldung“: Anmeldung auf einer beliebigen Seite (Microsoft und wahlweise Passwort).
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -19,16 +19,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Anmeldeblock {
 
 	/** Verstecktes Feld im Formular: Nummer des Blocks, markiert die Anmeldung als aus dem Block. */
-	public const FELD_BLOCK = 'hbaes_azuresync_block';
+	public const FELD_BLOCK = 'hbaes_entrasync_block';
 
 	/** Verstecktes Feld im Formular: Seite mit dem Block (Rücksprung bei Fehlern). */
-	public const FELD_ZURUECK = 'hbaes_azuresync_zurueck';
+	public const FELD_ZURUECK = 'hbaes_entrasync_zurueck';
 
 	/** GET-Parameter mit dem Fehlercode nach einer gescheiterten Anmeldung. */
-	public const PARAMETER_FEHLER = 'azuresync_anmeldung';
+	public const PARAMETER_FEHLER = 'entrasync_anmeldung';
 
 	/** GET-Parameter mit der Nummer des Blocks, der die Meldung zeigt. */
-	public const PARAMETER_BLOCK = 'azuresync_block';
+	public const PARAMETER_BLOCK = 'entrasync_block';
 
 	/**
 	 * Zähler für eindeutige IDs, wenn mehrere Blöcke auf einer Seite stehen.
@@ -92,7 +92,7 @@ final class Anmeldeblock {
 					self::PARAMETER_BLOCK  => $nummer,
 				),
 				$zurueck
-			) . '#hbaes-azuresync-fehler-' . $nummer;
+			) . '#hbaes-entrasync-fehler-' . $nummer;
 		}
 		/** Dieser Filter ist in wp-login.php dokumentiert. */
 		$ziel = (string) apply_filters( 'login_redirect', $ziel, $ziel, $benutzer ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Kern-Hook.
@@ -107,7 +107,7 @@ final class Anmeldeblock {
 	 */
 	public static function fehlercode( \WP_Error $fehler ): string {
 		$codes = $fehler->get_error_codes();
-		if ( in_array( 'hbaes_azuresync_deaktiviert', $codes, true ) ) {
+		if ( in_array( 'hbaes_entrasync_deaktiviert', $codes, true ) ) {
 			return 'deaktiviert';
 		}
 		if ( array_intersect( array( 'empty_username', 'empty_password' ), $codes ) ) {
@@ -127,10 +127,10 @@ final class Anmeldeblock {
 	 */
 	public static function meldung( string $code ): string {
 		return match ( $code ) {
-			'leer'        => __( 'Bitte Benutzername und Passwort eingeben.', 'hbaes-azuresync' ),
-			'falsch'      => __( 'Benutzername oder Passwort ist falsch.', 'hbaes-azuresync' ),
-			'deaktiviert' => __( 'Dieses Konto ist in Microsoft Entra ID deaktiviert.', 'hbaes-azuresync' ),
-			'fehler'      => __( 'Die Anmeldung ist fehlgeschlagen. Bitte erneut versuchen.', 'hbaes-azuresync' ),
+			'leer'        => __( 'Bitte Benutzername und Passwort eingeben.', 'hbaes-entrasync' ),
+			'falsch'      => __( 'Benutzername oder Passwort ist falsch.', 'hbaes-entrasync' ),
+			'deaktiviert' => __( 'Dieses Konto ist in Microsoft Entra ID deaktiviert.', 'hbaes-entrasync' ),
+			'fehler'      => __( 'Die Anmeldung ist fehlgeschlagen. Bitte erneut versuchen.', 'hbaes-entrasync' ),
 			default       => '',
 		};
 	}
@@ -141,8 +141,8 @@ final class Anmeldeblock {
 	 * @return void
 	 */
 	public function block_registrieren(): void {
-		register_block_type( HBAES_AZURESYNC_DIR . 'blocks/anmeldung' );
-		wp_set_script_translations( generate_block_asset_handle( 'hbaes-azuresync/anmeldung', 'editorScript' ), 'hbaes-azuresync', HBAES_AZURESYNC_DIR . 'languages' );
+		register_block_type( HBAES_ENTRASYNC_DIR . 'blocks/anmeldung' );
+		wp_set_script_translations( generate_block_asset_handle( 'hbaes-entrasync/anmeldung', 'editorScript' ), 'hbaes-entrasync', HBAES_ENTRASYNC_DIR . 'languages' );
 	}
 
 	/**
@@ -206,15 +206,15 @@ final class Anmeldeblock {
 			}
 			$benutzer = wp_get_current_user();
 			return sprintf(
-				'<div %1$s><p class="hbaes-azuresync-anmeldung-angemeldet">%2$s <a href="%3$s">%4$s</a></p></div>',
+				'<div %1$s><p class="hbaes-entrasync-anmeldung-angemeldet">%2$s <a href="%3$s">%4$s</a></p></div>',
 				get_block_wrapper_attributes(),
 				sprintf(
 					/* translators: %s: Anzeigename */
-					esc_html__( 'Angemeldet als %s.', 'hbaes-azuresync' ),
+					esc_html__( 'Angemeldet als %s.', 'hbaes-entrasync' ),
 					'<strong>' . esc_html( $benutzer->display_name ) . '</strong>'
 				),
 				esc_url( wp_logout_url( $ziel ) ),
-				esc_html__( 'Abmelden', 'hbaes-azuresync' )
+				esc_html__( 'Abmelden', 'hbaes-entrasync' )
 			);
 		}
 
@@ -229,14 +229,14 @@ final class Anmeldeblock {
 			: '';
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		if ( '' !== $meldung ) {
-			$teile[] = '<div class="hbaes-azuresync-anmeldung-fehler" id="hbaes-azuresync-fehler-' . $nummer . '" role="alert">' . esc_html( $meldung ) . '</div>';
+			$teile[] = '<div class="hbaes-entrasync-anmeldung-fehler" id="hbaes-entrasync-fehler-' . $nummer . '" role="alert">' . esc_html( $meldung ) . '</div>';
 		}
 
 		if ( $sso ) {
 			$teile[] = sprintf(
-				'<a class="hbaes-azuresync-sso-button" href="%1$s"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 21 21" aria-hidden="true" focusable="false"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg><span>%2$s</span></a>',
+				'<a class="hbaes-entrasync-sso-button" href="%1$s"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 21 21" aria-hidden="true" focusable="false"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg><span>%2$s</span></a>',
 				esc_url( add_query_arg( 'redirect_to', rawurlencode( $ziel ), Sso::redirect_uri() ) ),
-				esc_html__( 'Mit Microsoft anmelden', 'hbaes-azuresync' )
+				esc_html__( 'Mit Microsoft anmelden', 'hbaes-entrasync' )
 			);
 		}
 
@@ -248,12 +248,12 @@ final class Anmeldeblock {
 					'echo'           => false,
 					'redirect'       => $ziel,
 					'remember'       => $a['merken'],
-					'form_id'        => 'hbaes-azuresync-anmeldung-' . $nummer,
-					'id_username'    => 'hbaes-azuresync-benutzer-' . $nummer,
-					'id_password'    => 'hbaes-azuresync-passwort-' . $nummer,
-					'id_remember'    => 'hbaes-azuresync-merken-' . $nummer,
-					'id_submit'      => 'hbaes-azuresync-senden-' . $nummer,
-					'label_username' => __( 'Benutzername oder E-Mail-Adresse', 'hbaes-azuresync' ),
+					'form_id'        => 'hbaes-entrasync-anmeldung-' . $nummer,
+					'id_username'    => 'hbaes-entrasync-benutzer-' . $nummer,
+					'id_password'    => 'hbaes-entrasync-passwort-' . $nummer,
+					'id_remember'    => 'hbaes-entrasync-merken-' . $nummer,
+					'id_submit'      => 'hbaes-entrasync-senden-' . $nummer,
+					'label_username' => __( 'Benutzername oder E-Mail-Adresse', 'hbaes-entrasync' ),
 				)
 			);
 			// Markierung und Rücksprung: Fehler landen wieder auf dieser Seite (Anmeldeblock::anmelden()).
@@ -264,16 +264,16 @@ final class Anmeldeblock {
 				$formular
 			);
 			$formular .= sprintf(
-				'<p class="hbaes-azuresync-anmeldung-vergessen"><a href="%1$s">%2$s</a></p>',
+				'<p class="hbaes-entrasync-anmeldung-vergessen"><a href="%1$s">%2$s</a></p>',
 				esc_url( wp_lostpassword_url( $ziel ) ),
-				esc_html__( 'Passwort vergessen?', 'hbaes-azuresync' )
+				esc_html__( 'Passwort vergessen?', 'hbaes-entrasync' )
 			);
 			if ( $sso ) {
-				$teile[] = '<div class="hbaes-azuresync-sso-trenner">' . esc_html__( 'oder', 'hbaes-azuresync' ) . '</div>';
+				$teile[] = '<div class="hbaes-entrasync-sso-trenner">' . esc_html__( 'oder', 'hbaes-entrasync' ) . '</div>';
 			}
 			$teile[] = 'aufklappbar' === $passwort
-				? '<details class="hbaes-azuresync-anmeldung-passwort"' . ( '' !== $meldung ? ' open' : '' ) . '><summary>' . esc_html__( 'Mit Benutzername und Passwort anmelden', 'hbaes-azuresync' ) . '</summary>' . $formular . '</details>'
-				: '<div class="hbaes-azuresync-anmeldung-passwort">' . $formular . '</div>';
+				? '<details class="hbaes-entrasync-anmeldung-passwort"' . ( '' !== $meldung ? ' open' : '' ) . '><summary>' . esc_html__( 'Mit Benutzername und Passwort anmelden', 'hbaes-entrasync' ) . '</summary>' . $formular . '</details>'
+				: '<div class="hbaes-entrasync-anmeldung-passwort">' . $formular . '</div>';
 		}
 
 		return '<div ' . get_block_wrapper_attributes() . '>' . implode( '', $teile ) . '</div>';

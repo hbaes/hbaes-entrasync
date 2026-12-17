@@ -2,12 +2,12 @@
 /**
  * White-/Blacklists für Benutzer und Gruppen im Abgleich.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-use Hbaes\AzureSync\Gruppen;
-use Hbaes\AzureSync\Plugin;
-use Hbaes\AzureSync\Synchronisierung;
+use Hbaes\EntraSync\Gruppen;
+use Hbaes\EntraSync\Plugin;
+use Hbaes\EntraSync\Synchronisierung;
 
 require __DIR__ . '/bootstrap.php';
 

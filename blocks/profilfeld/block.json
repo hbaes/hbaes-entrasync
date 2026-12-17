@@ -1,14 +1,14 @@
 {
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
-	"name": "hbaes-azuresync/profilfeld",
+	"name": "hbaes-entrasync/profilfeld",
 	"version": "1.10.0",
 	"title": "Entra-Profilfeld",
-	"category": "hbaes-azuresync",
+	"category": "hbaes-entrasync",
 	"icon": "id-alt",
 	"description": "Eine Angabe aus dem Entra-Profil (Name, Foto, Position, Abteilung, Telefon, Mobiltelefon, E-Mail, Adresse oder Manager).",
-	"parent": [ "hbaes-azuresync/profil" ],
-	"textdomain": "hbaes-azuresync",
+	"parent": [ "hbaes-entrasync/profil" ],
+	"textdomain": "hbaes-entrasync",
 	"attributes": {
 		"feld": {
 			"type": "string",
@@ -32,7 +32,7 @@
 			"default": false
 		}
 	},
-	"usesContext": [ "hbaes-azuresync/benutzerId", "hbaes-azuresync/ausAdresse", "postId" ],
+	"usesContext": [ "hbaes-entrasync/benutzerId", "hbaes-entrasync/ausAdresse", "postId" ],
 	"supports": {
 		"html": false,
 		"color": {

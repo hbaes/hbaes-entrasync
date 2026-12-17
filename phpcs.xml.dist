@@ -3,8 +3,8 @@
 	PHP_CodeSniffer mit den WordPress Coding Standards (WPCS 3).
 	Ausführen: composer lint (prüfen) bzw. composer lint:fix. Lokale Abweichungen in phpcs.xml (nicht eingecheckt).
 -->
-<ruleset name="AzureSync">
-	<file>hbaes-azuresync.php</file>
+<ruleset name="EntraSync">
+	<file>hbaes-entrasync.php</file>
 	<file>uninstall.php</file>
 	<file>src</file>
 	<file>tests</file>
@@ -24,7 +24,7 @@
 	<rule ref="WordPress.WP.I18n">
 		<properties>
 			<property name="text_domain" type="array">
-				<element value="hbaes-azuresync"/>
+				<element value="hbaes-entrasync"/>
 			</property>
 		</properties>
 	</rule>
@@ -32,8 +32,8 @@
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<properties>
 			<property name="prefixes" type="array">
-				<element value="Hbaes\AzureSync"/>
-				<element value="hbaes_azuresync"/>
+				<element value="Hbaes\EntraSync"/>
+				<element value="hbaes_entrasync"/>
 			</property>
 		</properties>
 	</rule>

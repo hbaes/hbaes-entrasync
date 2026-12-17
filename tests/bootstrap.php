@@ -7,16 +7,16 @@
  * Graph-Anfragen aus $GLOBALS['az_entra'] (Rohdaten wie von Graph). Die Einstellungen kommen per
  * pre_option-Filter, die echte Option bleibt unangetastet.
  *
- * Sicherheitsnetz beim Skriptende (auch nach Abbruch): löscht Benutzer „aztest_…“, Rollen „azure_aztest…“,
+ * Sicherheitsnetz beim Skriptende (auch nach Abbruch): löscht Benutzer „aztest_…“, Rollen „entra_aztest…“,
  * Protokolleinträge mit Auslöser „test“ nach dem Start (am Skriptanfang auch Reste früherer Läufe), das Test-Token und eine vom Test gesetzte Sperre. Nie mehr.
- * Der Gruppenabgleich sieht per Filter nur Testrollen, echte Azure-Rollen der Site bleiben unangetastet.
+ * Der Gruppenabgleich sieht per Filter nur Testrollen, echte Entra-Rollen der Site bleiben unangetastet.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-use Hbaes\AzureSync\MailProtokoll;
-use Hbaes\AzureSync\Plugin;
-use Hbaes\AzureSync\Synchronisierung;
+use Hbaes\EntraSync\MailProtokoll;
+use Hbaes\EntraSync\Plugin;
+use Hbaes\EntraSync\Synchronisierung;
 
 // Nur im WordPress-Kontext über WP-CLI.
 if ( ! defined( 'ABSPATH' ) || ! defined( 'WP_CLI' ) || ! WP_CLI ) {
@@ -29,7 +29,7 @@ if ( ! in_array( wp_get_environment_type(), array( 'local', 'development' ), tru
 }
 
 if ( ! class_exists( Plugin::class ) ) {
-	echo 'Abbruch: Plugin hbaes-azuresync ist nicht aktiv.' . PHP_EOL;
+	echo 'Abbruch: Plugin hbaes-entrasync ist nicht aktiv.' . PHP_EOL;
 	exit( 1 );
 }
 
@@ -44,7 +44,7 @@ if ( $az_sperre && time() - $az_sperre < 15 * MINUTE_IN_SECONDS ) {
 }
 
 /**
- * Entfernt Testdaten: Benutzer „aztest_…“, Rollen „azure_aztest…“ und Protokolleinträge mit Auslöser „test“ ab einer ID.
+ * Entfernt Testdaten: Benutzer „aztest_…“, Rollen „entra_aztest…“ und Protokolleinträge mit Auslöser „test“ ab einer ID.
  * Läuft am Skriptanfang (Reste eines abgebrochenen Laufs, bei fatalen Fehlern beendet WP-CLI vor unserem
  * Shutdown-Handler) und am Skriptende.
  *
@@ -73,7 +73,7 @@ function az_testdaten_entfernen( int $ab_id ): void {
 		$wpdb->prepare( 'DELETE FROM %i WHERE ausloeser = %s AND meldung LIKE %s', Plugin::instanz()->protokoll->tabelle(), 'sso', $wpdb->esc_like( 'aztest_' ) . '%' )
 	);
 	foreach ( array_keys( wp_roles()->get_names() ) as $slug ) {
-		if ( str_starts_with( (string) $slug, 'azure_aztest' ) ) {
+		if ( str_starts_with( (string) $slug, 'entra_aztest' ) ) {
 			remove_role( $slug );
 		}
 	}
@@ -138,7 +138,7 @@ function az_jwks(): array {
 
 // Vor Wiederholungen nie wirklich warten, nur merken.
 add_filter(
-	'hbaes_azuresync_drosselung_wartezeit',
+	'hbaes_entrasync_drosselung_wartezeit',
 	static function ( int $sekunden ): int {
 		$GLOBALS['az_warten'][] = $sekunden;
 		return 0;
@@ -163,22 +163,22 @@ $GLOBALS['az_einstellungen'] = array(
 	'smtp_aktiv'              => false,
 );
 // Cron der Mail-Wiederholung: Stand merken, am Ende wiederherstellen (Tests planen ihn evtl. neu).
-$GLOBALS['az_wiederholen_cron'] = (int) wp_next_scheduled( \Hbaes\AzureSync\Mailversand::WIEDERHOLEN_HOOK );
+$GLOBALS['az_wiederholen_cron'] = (int) wp_next_scheduled( \Hbaes\EntraSync\Mailversand::WIEDERHOLEN_HOOK );
 $GLOBALS['az_id_token']         = '';      // Antwort der Code-Einlösung (SSO), siehe az_id_token().
 $GLOBALS['az_token_body']       = array(); // Zuletzt an den Token-Endpunkt geschickte Daten.
 $GLOBALS['az_gruppen']          = array(); // Objekt-ID => array( 'name' => …, 'mitglieder' => Objekt-IDs von Benutzern ).
 
-// Gruppenabgleich nur auf Testrollen anwenden, nie auf echte Azure-Rollen der Site.
+// Gruppenabgleich nur auf Testrollen anwenden, nie auf echte Entra-Rollen der Site.
 add_filter(
-	'hbaes_azuresync_verwaltete_rollen',
-	static fn( array $rollen ): array => array_filter( $rollen, static fn( $slug ) => str_starts_with( (string) $slug, 'azure_aztest' ), ARRAY_FILTER_USE_KEY )
+	'hbaes_entrasync_verwaltete_rollen',
+	static fn( array $rollen ): array => array_filter( $rollen, static fn( $slug ) => str_starts_with( (string) $slug, 'entra_aztest' ), ARRAY_FILTER_USE_KEY )
 );
 $GLOBALS['az_fotos'] = array(); // Objekt-ID => array( 'etag' => …, 'daten' => Bilddaten ); fehlt = 404 ImageNotFound.
-add_filter( 'pre_option_hbaes_azuresync_einstellungen', static fn() => $GLOBALS['az_einstellungen'] );
+add_filter( 'pre_option_hbaes_entrasync_einstellungen', static fn() => $GLOBALS['az_einstellungen'] );
 
 // „Fehlende deaktivieren“ nur auf Testbenutzer anwenden, nie auf echte verknüpfte Benutzer.
 add_filter(
-	'hbaes_azuresync_verknuepfte_benutzer',
+	'hbaes_entrasync_verknuepfte_benutzer',
 	static function ( array $zuordnung ): array {
 		return array_filter( $zuordnung, static fn( $objekt_id ) => str_starts_with( (string) $objekt_id, 'aztest-' ) );
 	}
@@ -408,10 +408,10 @@ register_shutdown_function(
 		if ( ! empty( $GLOBALS['az_sperre_gesetzt'] ) ) {
 			delete_option( Synchronisierung::SPERRE );
 		}
-		if ( (int) wp_next_scheduled( \Hbaes\AzureSync\Mailversand::WIEDERHOLEN_HOOK ) !== $GLOBALS['az_wiederholen_cron'] ) {
-			wp_clear_scheduled_hook( \Hbaes\AzureSync\Mailversand::WIEDERHOLEN_HOOK );
+		if ( (int) wp_next_scheduled( \Hbaes\EntraSync\Mailversand::WIEDERHOLEN_HOOK ) !== $GLOBALS['az_wiederholen_cron'] ) {
+			wp_clear_scheduled_hook( \Hbaes\EntraSync\Mailversand::WIEDERHOLEN_HOOK );
 			if ( $GLOBALS['az_wiederholen_cron'] ) {
-				wp_schedule_single_event( $GLOBALS['az_wiederholen_cron'], \Hbaes\AzureSync\Mailversand::WIEDERHOLEN_HOOK );
+				wp_schedule_single_event( $GLOBALS['az_wiederholen_cron'], \Hbaes\EntraSync\Mailversand::WIEDERHOLEN_HOOK );
 			}
 		}
 	}

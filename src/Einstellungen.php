@@ -2,10 +2,10 @@
 /**
  * Zugriff auf die Plugin-Einstellungen (eine Option als Array).
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Einstellungen {
 
 	/** Name der Option (Autoload aus, enthält ggf. das Client-Secret). */
-	public const OPTION = 'hbaes_azuresync_einstellungen';
+	public const OPTION = 'hbaes_entrasync_einstellungen';
 
 	/** Erlaubte Cron-Intervalle ('aus' = kein zeitgesteuerter Abgleich). */
 	public const INTERVALLE = array( 'aus', 'hourly', 'twicedaily', 'daily' );
@@ -145,13 +145,13 @@ final class Einstellungen {
 	}
 
 	/**
-	 * Client-Secret: die Konstante HBAES_AZURESYNC_CLIENT_SECRET (wp-config.php) hat Vorrang vor der Option.
+	 * Client-Secret: die Konstante HBAES_ENTRASYNC_CLIENT_SECRET (wp-config.php) hat Vorrang vor der Option.
 	 *
 	 * @return string
 	 */
 	public function client_secret(): string {
 		if ( $this->secret_aus_konstante() ) {
-			return (string) constant( 'HBAES_AZURESYNC_CLIENT_SECRET' );
+			return (string) constant( 'HBAES_ENTRASYNC_CLIENT_SECRET' );
 		}
 		return (string) $this->wert( 'client_secret' );
 	}
@@ -162,7 +162,7 @@ final class Einstellungen {
 	 * @return bool
 	 */
 	public function secret_aus_konstante(): bool {
-		return defined( 'HBAES_AZURESYNC_CLIENT_SECRET' ) && '' !== (string) constant( 'HBAES_AZURESYNC_CLIENT_SECRET' );
+		return defined( 'HBAES_ENTRASYNC_CLIENT_SECRET' ) && '' !== (string) constant( 'HBAES_ENTRASYNC_CLIENT_SECRET' );
 	}
 
 	/**
@@ -229,7 +229,7 @@ final class Einstellungen {
 				? (string) $eingabe['smtp_passwort']
 				: Tresor::verschluesseln( (string) $eingabe['smtp_passwort'] );
 			if ( '' === $smtp_passwort ) {
-				add_settings_error( self::OPTION, 'hbaes_azuresync_smtp_passwort', __( 'Das SMTP-Passwort konnte nicht verschlüsselt werden (OpenSSL fehlt) und wurde nicht gespeichert.', 'hbaes-azuresync' ) );
+				add_settings_error( self::OPTION, 'hbaes_entrasync_smtp_passwort', __( 'Das SMTP-Passwort konnte nicht verschlüsselt werden (OpenSSL fehlt) und wurde nicht gespeichert.', 'hbaes-entrasync' ) );
 			}
 		}
 		$rolle = sanitize_key( (string) ( $eingabe['standardrolle'] ?? '' ) );
@@ -265,7 +265,7 @@ final class Einstellungen {
 			'login_zuordnen'           => ! empty( $eingabe['login_zuordnen'] ),
 			'kontenzuordnung'          => self::zuordnung_bereinigen( $eingabe['kontenzuordnung'] ?? '' ),
 			'secret_erinnerung'        => ! empty( $eingabe['secret_erinnerung'] ),
-			'secret_erinnerung_an'     => in_array( 'secret_erinnerung_an', $felder, true ) ? self::adressen_bereinigen( $eingabe['secret_erinnerung_an'] ?? '', __( 'Erinnerung an', 'hbaes-azuresync' ) ) : array(),
+			'secret_erinnerung_an'     => in_array( 'secret_erinnerung_an', $felder, true ) ? self::adressen_bereinigen( $eingabe['secret_erinnerung_an'] ?? '', __( 'Erinnerung an', 'hbaes-entrasync' ) ) : array(),
 			'sso_aktiv'                => ! empty( $eingabe['sso_aktiv'] ),
 			'sso_abmelden'             => ! empty( $eingabe['sso_abmelden'] ),
 			'login_logo'               => ! empty( $eingabe['login_logo'] ),
@@ -278,11 +278,11 @@ final class Einstellungen {
 			'mail_aktiv'               => ! empty( $eingabe['mail_aktiv'] ),
 			'mail_absender'            => strtolower( (string) sanitize_email( (string) ( $eingabe['mail_absender'] ?? '' ) ) ),
 			'mail_gesendete_speichern' => ! empty( $eingabe['mail_gesendete_speichern'] ),
-			'mail_immer_cc'            => in_array( 'mail_immer_cc', $felder, true ) ? self::adressen_bereinigen( $eingabe['mail_immer_cc'] ?? '', __( 'Immer CC', 'hbaes-azuresync' ) ) : array(),
-			'mail_immer_bcc'           => in_array( 'mail_immer_bcc', $felder, true ) ? self::adressen_bereinigen( $eingabe['mail_immer_bcc'] ?? '', __( 'Immer BCC', 'hbaes-azuresync' ) ) : array(),
+			'mail_immer_cc'            => in_array( 'mail_immer_cc', $felder, true ) ? self::adressen_bereinigen( $eingabe['mail_immer_cc'] ?? '', __( 'Immer CC', 'hbaes-entrasync' ) ) : array(),
+			'mail_immer_bcc'           => in_array( 'mail_immer_bcc', $felder, true ) ? self::adressen_bereinigen( $eingabe['mail_immer_bcc'] ?? '', __( 'Immer BCC', 'hbaes-entrasync' ) ) : array(),
 			'bericht_intervall'        => in_array( (string) ( $eingabe['bericht_intervall'] ?? '' ), self::BERICHT_INTERVALLE, true ) ? (string) $eingabe['bericht_intervall'] : 'aus',
 			'bericht_stunde'           => min( 23, absint( $eingabe['bericht_stunde'] ?? self::STANDARD['bericht_stunde'] ) ),
-			'bericht_an'               => in_array( 'bericht_an', $felder, true ) ? self::adressen_bereinigen( $eingabe['bericht_an'] ?? '', __( 'Zusammenfassung an', 'hbaes-azuresync' ) ) : array(),
+			'bericht_an'               => in_array( 'bericht_an', $felder, true ) ? self::adressen_bereinigen( $eingabe['bericht_an'] ?? '', __( 'Zusammenfassung an', 'hbaes-entrasync' ) ) : array(),
 			'bericht_nur_fehler'       => ! empty( $eingabe['bericht_nur_fehler'] ),
 			'mail_wiederholen'         => ! empty( $eingabe['mail_wiederholen'] ),
 			'mail_wiederholungen'      => max( 1, min( self::MAX_WIEDERHOLUNGEN, absint( $eingabe['mail_wiederholungen'] ?? self::STANDARD['mail_wiederholungen'] ) ) ),
@@ -331,10 +331,10 @@ final class Einstellungen {
 		if ( $verworfen && '' !== $feld && function_exists( 'add_settings_error' ) ) {
 			add_settings_error(
 				self::OPTION,
-				'hbaes_azuresync_' . sanitize_key( $feld ),
+				'hbaes_entrasync_' . sanitize_key( $feld ),
 				sprintf(
 					/* translators: 1: Feld (Immer CC/BCC), 2: verworfene Einträge */
-					__( '%1$s: ungültige Adressen verworfen: %2$s', 'hbaes-azuresync' ),
+					__( '%1$s: ungültige Adressen verworfen: %2$s', 'hbaes-entrasync' ),
 					$feld,
 					implode( ', ', $verworfen )
 				)
@@ -378,7 +378,7 @@ final class Einstellungen {
 
 	/**
 	 * Rollenzuordnung aus dem Formular: Zeilen mit Gruppe (Objekt-ID) und Rolle. Leere Zeilen werden still verworfen,
-	 * ungültige (keine GUID, unbekannte Rolle, Administrator, Azure-Rolle) mit einem Hinweis auf der Einstellungsseite.
+	 * ungültige (keine GUID, unbekannte Rolle, Administrator, Entra-Rolle) mit einem Hinweis auf der Einstellungsseite.
 	 *
 	 * @param mixed $eingabe Array von Zeilen array( 'gruppe' => …, 'rolle' => … ).
 	 * @return array<int, array{gruppe: string, rolle: string}>
@@ -411,14 +411,14 @@ final class Einstellungen {
 		if ( $ungueltig > 0 && function_exists( 'add_settings_error' ) ) {
 			add_settings_error(
 				self::OPTION,
-				'hbaes_azuresync_rollenzuordnung',
+				'hbaes_entrasync_rollenzuordnung',
 				sprintf(
 					/* translators: %d: Anzahl Zeilen */
 					_n(
 						'Rollenzuordnung: %d ungültige Zeile verworfen (die Gruppe muss eine Objekt-ID sein, die Rolle muss existieren, Administrator ist nicht erlaubt).',
 						'Rollenzuordnung: %d ungültige Zeilen verworfen (die Gruppe muss eine Objekt-ID sein, die Rolle muss existieren, Administrator ist nicht erlaubt).',
 						$ungueltig,
-						'hbaes-azuresync'
+						'hbaes-entrasync'
 					),
 					$ungueltig
 				),
@@ -429,7 +429,7 @@ final class Einstellungen {
 	}
 
 	/**
-	 * Ob eine Rolle in der Rollenzuordnung erlaubt ist: vorhanden, nicht Administrator, keine Azure-Rolle.
+	 * Ob eine Rolle in der Rollenzuordnung erlaubt ist: vorhanden, nicht Administrator, keine Entra-Rolle.
 	 *
 	 * @param string $rolle Rollen-Slug.
 	 * @return bool

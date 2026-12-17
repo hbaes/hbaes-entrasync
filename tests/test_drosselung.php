@@ -2,13 +2,13 @@
 /**
  * Wiederholung nach Drosselung (429) und vorübergehenden Ausfällen (503, 504) mit Retry-After.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-use Hbaes\AzureSync\GraphClient;
-use Hbaes\AzureSync\GraphFehler;
-use Hbaes\AzureSync\Plugin;
-use Hbaes\AzureSync\Synchronisierung;
+use Hbaes\EntraSync\GraphClient;
+use Hbaes\EntraSync\GraphFehler;
+use Hbaes\EntraSync\Plugin;
+use Hbaes\EntraSync\Synchronisierung;
 
 require __DIR__ . '/bootstrap.php';
 
@@ -61,7 +61,7 @@ az_pruefen( array() === $GLOBALS['az_warten'] && 1 === az_graph_anfragen(), 'Kei
 
 // Budget je Vorgang: 7 s gewartet, die nächsten 7 s würden das Budget (10 s) sprengen.
 $budget = static fn(): int => 10;
-add_filter( 'hbaes_azuresync_drosselung_budget', $budget );
+add_filter( 'hbaes_entrasync_drosselung_budget', $budget );
 az_drosseln( array( array( 429, '7' ), array( 429, '7' ) ) );
 $fehler = null;
 try {
@@ -70,7 +70,7 @@ try {
 	$fehler = $e;
 }
 az_pruefen( $fehler && array( 7 ) === $GLOBALS['az_warten'] && 60 === $fehler->wiederholen_nach(), 'Budget erschöpft: einmal gewartet, dann Abbruch (neuer Versuch frühestens nach 60 s)' );
-remove_filter( 'hbaes_azuresync_drosselung_budget', $budget );
+remove_filter( 'hbaes_entrasync_drosselung_budget', $budget );
 
 // Retry-After als HTTP-Datum.
 az_drosseln( array( array( 503, gmdate( 'D, d M Y H:i:s', time() + 5 ) . ' GMT' ) ) );
@@ -186,7 +186,7 @@ if ( $anna && ! wp_next_scheduled( Plugin::NACHLAUF_HOOK ) && ! wp_next_schedule
 	az_pruefen( true, 'Nachlauf für unbekannten Benutzer wird übersprungen' );
 	// Protokolleinträge mit Auslöser nachlauf aus diesem Test entfernen.
 	global $wpdb;
-	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE ausloeser = %s AND meldung LIKE %s', $wpdb->prefix . 'hbaes_azuresync_protokoll', 'nachlauf', '%' . $wpdb->esc_like( $anna->user_login ) . '%' ) );
+	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE ausloeser = %s AND meldung LIKE %s', $wpdb->prefix . 'hbaes_entrasync_protokoll', 'nachlauf', '%' . $wpdb->esc_like( $anna->user_login ) . '%' ) );
 } else {
 	az_pruefen( true, 'Einzel-Nachlauf-Test übersprungen (echter Nachlauf geplant)' );
 }

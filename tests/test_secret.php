@@ -2,11 +2,11 @@
 /**
  * Ablauf des Client-Secrets: Abfrage über Graph (gemockt), Zuordnung über hint, Cache, Datum von Hand, Warnung.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-use Hbaes\AzureSync\Plugin;
-use Hbaes\AzureSync\SecretAblauf;
+use Hbaes\EntraSync\Plugin;
+use Hbaes\EntraSync\SecretAblauf;
 
 require __DIR__ . '/bootstrap.php';
 
@@ -54,7 +54,7 @@ function az_warnung(): string {
 	return (string) ob_get_clean();
 }
 
-// Hinweis des verwendeten Secrets (aus der Option oder aus HBAES_AZURESYNC_CLIENT_SECRET), wird nie ausgegeben.
+// Hinweis des verwendeten Secrets (aus der Option oder aus HBAES_ENTRASYNC_CLIENT_SECRET), wird nie ausgegeben.
 $h                      = substr( Plugin::instanz()->einstellungen->client_secret(), 0, 3 );
 $GLOBALS['az_secrets']  = array(
 	az_secret( 'neu', $h, time() + 400 * DAY_IN_SECONDS + HOUR_IN_SECONDS ),
@@ -83,9 +83,9 @@ $admin = wp_insert_user(
 wp_set_current_user( $admin );
 $text = az_warnung();
 az_pruefen( str_contains( $text, 'notice-warning' ) && str_contains( $text, 'in 10 Tagen' ), 'Warnung 10 Tage vor Ablauf' );
-add_filter( 'hbaes_azuresync_secret_warntage', static fn(): int => 5 );
+add_filter( 'hbaes_entrasync_secret_warntage', static fn(): int => 5 );
 az_pruefen( '' === az_warnung(), 'Warnschwelle per Filter' );
-remove_all_filters( 'hbaes_azuresync_secret_warntage' );
+remove_all_filters( 'hbaes_entrasync_secret_warntage' );
 wp_set_current_user( 0 );
 az_pruefen( '' === az_warnung(), 'Keine Warnung ohne manage_options' );
 wp_set_current_user( $admin );
@@ -126,7 +126,7 @@ $ablauf->stand();
 az_pruefen( count( $GLOBALS['az_anfragen'] ) > $anzahl, 'Veralteter Stand wird neu abgefragt' );
 
 // Zurücksetzen beim Speichern der Einstellungen und täglicher Abruf.
-az_pruefen( false !== has_action( 'update_option_' . \Hbaes\AzureSync\Einstellungen::OPTION, array( $ablauf, 'zuruecksetzen' ) ), 'Neues Secret verwirft den Stand (update_option)' );
+az_pruefen( false !== has_action( 'update_option_' . \Hbaes\EntraSync\Einstellungen::OPTION, array( $ablauf, 'zuruecksetzen' ) ), 'Neues Secret verwirft den Stand (update_option)' );
 $ablauf->zuruecksetzen();
 az_pruefen( null === $ablauf->stand( false ), 'zuruecksetzen() löscht den Stand' );
 // Nur den Abruf auslösen, nicht das Aufräumen der echten Protokolle.

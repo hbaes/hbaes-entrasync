@@ -2,10 +2,10 @@
 /**
  * Protokolltabelle der Synchronisierungsläufe.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,14 +13,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Schema (dbDelta) und Zugriff auf {prefix}hbaes_azuresync_protokoll.
+ * Schema (dbDelta) und Zugriff auf {prefix}hbaes_entrasync_protokoll.
  */
 final class Protokoll {
 
 	/** Bei jeder Schemaänderung erhöhen. */
-	public const SCHEMA_VERSION = 6;
+	public const SCHEMA_VERSION = 7;
 
-	public const OPTION_SCHEMA = 'hbaes_azuresync_schema_version';
+	public const OPTION_SCHEMA = 'hbaes_entrasync_schema_version';
 
 	/** Einträge älter als diese Anzahl Monate löscht aufraeumen() (täglicher Cron). */
 	public const AUFBEWAHRUNG_MONATE = 3;
@@ -35,7 +35,7 @@ final class Protokoll {
 	 */
 	public function tabelle(): string {
 		global $wpdb;
-		return $wpdb->prefix . 'hbaes_azuresync_protokoll';
+		return $wpdb->prefix . 'hbaes_entrasync_protokoll';
 	}
 
 	/**

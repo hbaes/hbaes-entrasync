@@ -1,11 +1,11 @@
-=== Azure-Sync ===
+=== Sync for Microsoft Entra ID ===
 Contributors: hbaes
 Tags: azure, entra-id, microsoft-graph, single-sign-on, user-sync
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 8.2
 Requires Plugins: members
-Stable tag: 1.22.0
+Stable tag: 2.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -13,7 +13,7 @@ Syncs WordPress users with Microsoft Entra ID (Azure AD) via Microsoft Graph: us
 
 == Description ==
 
-Azure-Sync keeps your WordPress users in line with Microsoft Entra ID (formerly Azure AD). Entra ID is the source of truth: the plugin creates, updates, deactivates and reactivates WordPress accounts, but it never writes anything back to Entra ID. Optionally it sends all WordPress e-mail through Microsoft Graph from an Exchange Online mailbox.
+Sync for Microsoft Entra ID keeps your WordPress users in line with Microsoft Entra ID (formerly Azure AD). Entra ID is the source of truth: the plugin creates, updates, deactivates and reactivates WordPress accounts, but it never writes anything back to Entra ID. Optionally it sends all WordPress e-mail through Microsoft Graph from an Exchange Online mailbox.
 
 = User synchronisation =
 
@@ -27,8 +27,8 @@ Azure-Sync keeps your WordPress users in line with Microsoft Entra ID (formerly 
 
 = Roles =
 
-* **Role mapping:** map Entra groups to WordPress roles. Members get the role, leavers lose it. Manually assigned other roles, Azure roles and administrators stay untouched.
-* **Groups as roles:** every Entra group becomes a role "Azure: <group name>" without capabilities, assigned in addition to the main role. Renamed and deleted groups are followed.
+* **Role mapping:** map Entra groups to WordPress roles. Members get the role, leavers lose it. Manually assigned other roles, Entra roles and administrators stay untouched.
+* **Groups as roles:** every Entra group becomes a role "Entra: <group name>" without capabilities, assigned in addition to the main role. Renamed and deleted groups are followed.
 * Roles managed by the sync are locked in the profile, in bulk actions, WP-CLI and code, so manual changes cannot drift.
 
 = Profile fields and photo =
@@ -67,7 +67,7 @@ Azure-Sync keeps your WordPress users in line with Microsoft Entra ID (formerly 
 
 = WP-CLI =
 
-`wp azuresync ausfuehren [--probelauf]`, `gruppen`, `status`, `protokoll`, `mailprotokoll`, `testmail`, `bericht`, `gesperrte`.
+`wp entrasync ausfuehren [--probelauf]`, `gruppen`, `status`, `protokoll`, `mailprotokoll`, `testmail`, `bericht`, `gesperrte`.
 
 = Languages =
 
@@ -96,11 +96,11 @@ If you enable the SMTP fallback, undelivered e-mail is sent to the SMTP server y
 
 == Installation ==
 
-1. Install and activate the plugin [Members](https://wordpress.org/plugins/members/). Azure-Sync cannot be activated without it.
+1. Install and activate the plugin [Members](https://wordpress.org/plugins/members/). The plugin cannot be activated without it.
 2. Upload the plugin folder to `/wp-content/plugins/` or install it through the Plugins screen, then activate it.
 3. In the Microsoft Entra admin center, create an app registration. Under *API permissions → Microsoft Graph → Application permissions* add `User.Read.All` (and `GroupMember.Read.All` for groups, optionally `Application.Read.All` for the secret expiry date). Grant admin consent and create a client secret.
-4. Recommended: put the secret into `wp-config.php` instead of the database: `define( 'HBAES_AZURESYNC_CLIENT_SECRET', '…' );`
-5. Go to *Settings → Azure-Sync*, enter tenant ID and client ID on the *Entra ID* tab and adjust the *Synchronisation* tab.
+4. Recommended: put the secret into `wp-config.php` instead of the database: `define( 'HBAES_ENTRASYNC_CLIENT_SECRET', '…' );`
+5. Go to *Settings → Sync for Microsoft Entra ID*, enter tenant ID and client ID on the *Entra ID* tab and adjust the *Synchronisation* tab.
 6. Run a dry run, check the result, then run the first sync or enable the schedule.
 
 Single sign-on: copy the redirect URI from the *SSO* tab into the app registration (*Authentication → Web*) and enable SSO.
@@ -115,7 +115,7 @@ No. It only reads from Entra ID. The only write operation towards Microsoft is s
 
 = Why does it require the Members plugin? =
 
-Users can have several roles (main role plus Azure roles). WordPress core shows only one role per user; Members shows all of them and lets you grant capabilities to the Azure roles.
+Users can have several roles (main role plus Entra roles). WordPress core shows only one role per user; Members shows all of them and lets you grant capabilities to the Entra roles.
 
 = How do new users sign in? =
 
@@ -127,13 +127,29 @@ The run ends with status "error" or "partial" and nothing is deactivated. Thrott
 
 = What happens when I delete the plugin? =
 
-Its tables, options, user meta, photos and Azure roles are removed. WordPress users stay. Deactivated users are locked (random password, unusable e-mail address) because the plugin's login block disappears; a later reinstall restores them, and `werkzeuge/entsperren.php` unlocks them without the plugin.
+Its tables, options, user meta, photos and Entra roles are removed. WordPress users stay. Deactivated users are locked (random password, unusable e-mail address) because the plugin's login block disappears; a later reinstall restores them, and `werkzeuge/entsperren.php` unlocks them without the plugin.
 
 = Where is the client secret stored? =
 
-Preferably in `wp-config.php` (constant `HBAES_AZURESYNC_CLIENT_SECRET`). If entered in the settings, it is stored in an option without autoload and never displayed again.
+Preferably in `wp-config.php` (constant `HBAES_ENTRASYNC_CLIENT_SECRET`). If entered in the settings, it is stored in an option without autoload and never displayed again.
+
+== Screenshots ==
+
+1. Synchronisation settings with status overview, user filters and options.
+2. Connection to Microsoft Entra ID with the expiry date of the client secret.
+3. Sending WordPress e-mail through Microsoft Graph with automatic retries and SMTP fallback.
+4. Log of every sync run with details on who was created, updated or deactivated.
+5. Read-only Entra ID profile fields and managed roles in the user profile.
+6. Profile list block with search and department and city filters.
+7. "Sign in with Microsoft" on the login page.
 
 == Changelog ==
+
+= 2.0.0 =
+* Renamed from "Azure-Sync" to "Sync for Microsoft Entra ID".
+* New identifiers: folder and text domain `hbaes-entrasync`, prefix `hbaes_entrasync_`, constants `HBAES_ENTRASYNC_*`, blocks `hbaes-entrasync/…`, WP-CLI command `wp entrasync`, group roles `entra_…` / "Entra: …".
+* Existing data (settings, logs, user meta, roles and their assignments, blocks in content, scheduled events, profile photos) is migrated automatically on first load.
+* Breaking: the old hooks, constants and the `wp azuresync` command are gone. The single sign-on redirect URIs changed (`action=entrasync_sso`, `action=entrasync_abmelden`) and must be updated in the app registration.
 
 = 1.22.0 =
 * New: script `werkzeuge/entsperren.php` unlocks users locked during uninstall without the plugin.
@@ -165,7 +181,7 @@ Preferably in `wp-config.php` (constant `HBAES_AZURESYNC_CLIENT_SECRET`). If ent
 * Login block shows error messages on the same page.
 
 = 1.16.0 =
-* New block "Entra login", block category "Azure-Sync".
+* New block "Entra login", block category "Azure-Sync" (since 2.0.0 "Sync for Microsoft Entra ID").
 
 = 1.15.0 =
 * Background image for the login page.
@@ -217,5 +233,5 @@ Preferably in `wp-config.php` (constant `HBAES_AZURESYNC_CLIENT_SECRET`). If ent
 
 == Upgrade Notice ==
 
-= 1.22.0 =
-Adds a standalone script to unlock users after uninstalling the plugin. Copy `werkzeuge/entsperren.php` before uninstalling if you may need it.
+= 2.0.0 =
+Renamed plugin with new identifiers. Data is migrated automatically. Rename HBAES_AZURESYNC_* constants in wp-config.php, update the SSO redirect URIs in Entra ID and replace `wp azuresync` with `wp entrasync` in scripts.

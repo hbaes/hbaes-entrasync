@@ -2,17 +2,17 @@
 /**
  * Nicht zugestellte Mails: verschlüsselt speichern, ansehen, erneut senden, verwerfen, aufräumen.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
 // phpcs:disable WordPress.WP.AlternativeFunctions, WordPress.PHP.DiscouragedPHPFunctions, WordPress.DB.DirectDatabaseQuery -- Testdateien, Anhänge und Rohdaten prüfen.
 
-use Hbaes\AzureSync\Admin\NichtZugestellt;
-use Hbaes\AzureSync\GraphMailer;
-use Hbaes\AzureSync\MailProtokoll;
-use Hbaes\AzureSync\Mailversand;
-use Hbaes\AzureSync\Plugin;
-use Hbaes\AzureSync\Tresor;
+use Hbaes\EntraSync\Admin\NichtZugestellt;
+use Hbaes\EntraSync\GraphMailer;
+use Hbaes\EntraSync\MailProtokoll;
+use Hbaes\EntraSync\Mailversand;
+use Hbaes\EntraSync\Plugin;
+use Hbaes\EntraSync\Tresor;
 
 require __DIR__ . '/bootstrap.php';
 

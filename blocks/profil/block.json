@@ -1,14 +1,14 @@
 {
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
-	"name": "hbaes-azuresync/profil",
+	"name": "hbaes-entrasync/profil",
 	"version": "1.10.0",
 	"title": "Entra-Profil",
-	"category": "hbaes-azuresync",
+	"category": "hbaes-entrasync",
 	"icon": "id",
 	"description": "Profil eines Benutzers aus Microsoft Entra ID. Die angezeigten Angaben wählst du als Unterblöcke.",
-	"keywords": [ "entra", "azure", "profil", "kontakt", "ansprechpartner" ],
-	"textdomain": "hbaes-azuresync",
+	"keywords": [ "entra", "entra", "profil", "kontakt", "ansprechpartner" ],
+	"textdomain": "hbaes-entrasync",
 	"attributes": {
 		"benutzerId": {
 			"type": "integer",
@@ -25,8 +25,8 @@
 		}
 	},
 	"providesContext": {
-		"hbaes-azuresync/benutzerId": "benutzerId",
-		"hbaes-azuresync/ausAdresse": "ausAdresse"
+		"hbaes-entrasync/benutzerId": "benutzerId",
+		"hbaes-entrasync/ausAdresse": "ausAdresse"
 	},
 	"usesContext": [ "postId", "postType" ],
 	"supports": {

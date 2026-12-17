@@ -1,4 +1,4 @@
-# Azure-Sync
+# Sync for Microsoft Entra ID
 
 Gleicht WordPress-Benutzer mit Microsoft Entra ID (ehemals Azure AD) über Microsoft Graph ab: anlegen, aktualisieren,
 deaktivieren und reaktivieren. Entra ID ist die Quelle, das Plugin schreibt nie nach Entra ID zurück. Optional
@@ -6,11 +6,11 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 
 | | |
 |---|---|
-| Version | 1.22.0 |
-| Schema-Version | 6 |
+| Version | 2.0.0 |
+| Schema-Version | 7 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
-| Benötigt | Plugin [Members](https://wordpress.org/plugins/members/) (mehrere Rollen je Benutzer, Rechte für die Azure-Rollen) |
+| Benötigt | Plugin [Members](https://wordpress.org/plugins/members/) (mehrere Rollen je Benutzer, Rechte für die Entra-Rollen) |
 | Entra ID | App-Registrierung in Entra ID mit der Anwendungsberechtigung `User.Read.All` (für Gruppen zusätzlich `GroupMember.Read.All`, für den Ablauf des Secrets `Application.Read.All`), für den Mailversand `Mail.Send` und für Anhänge über 3 MB `Mail.ReadWrite`, beide als Exchange-Rolle auf das Absenderpostfach beschränkt (siehe [Installation](#installation), Schritt 7), für SSO die Redirect-URI und die delegierten Berechtigungen `openid`, `profile`, `email` |
 | Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
 | Sprache | Deutsch, Englisch (`en_US`, `en_GB`) |
@@ -28,13 +28,13 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
     gehalten.
   - Bestehende Konten werden über die E-Mail-Adresse verknüpft statt doppelt angelegt.
   - Die Zuordnung läuft danach dauerhaft über die Entra-Objekt-ID. Sie übersteht also auch Namens- und E-Mail-Änderungen.
-  - Hat ein verknüpfter Benutzer keine Rolle außer Azure-Rollen, bekommt er die Standardrolle.
+  - Hat ein verknüpfter Benutzer keine Rolle außer Entra-Rollen, bekommt er die Standardrolle.
 - **Rollenzuordnung Entra-Gruppe → WordPress-Rolle:** Auf dem Tab *Synchronisierung* gibt es eine Tabelle mit je einer
   Gruppe (Auswahl aus den Gruppen in Entra ID) und einer Rolle. Mitglieder (auch über verschachtelte Gruppen) bekommen
   die Rolle, beim Austritt wird sie entzogen. Wer keine zugeordnete Rolle hat, bekommt die Standardrolle. Von Hand
-  vergebene andere Rollen, Azure-Rollen und Administratoren bleiben unverändert. Ohne Zuordnung werden vorhandene Rollen
+  vergebene andere Rollen, Entra-Rollen und Administratoren bleiben unverändert. Ohne Zuordnung werden vorhandene Rollen
   nicht angepasst. Im Benutzerprofil („Verwaltete Rollen“) und in der Spalte *Entra ID* der Benutzerliste steht, welche
-  Rollen der Abgleich setzt. In der Rollenauswahl des Profils (Members) sind diese Rollen und die Azure-Rollen gesperrt
+  Rollen der Abgleich setzt. In der Rollenauswahl des Profils (Members) sind diese Rollen und die Entra-Rollen gesperrt
   („aus Entra ID“). Auch beim Speichern, über Massenaktionen der Benutzerliste, WP-CLI oder Code (`set_role()`) lassen
   sie sich nicht vergeben oder entziehen, nur der Abgleich ändert sie. Andere Rollen bleiben frei.
 - **Profilfelder:** Position, Abteilung, Telefon, Mobiltelefon, Adresse (Straße, PLZ, Ort, Bundesland, Land) und
@@ -58,16 +58,16 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   und Benutzername/Passwort (aufklappbar, immer sichtbar oder gar nicht), wahlweise mit „Angemeldet bleiben“ und
   eigenem Ziel nach der Anmeldung (sonst dieselbe Seite). Bei falschem Passwort bleibt man auf der Seite, der Block zeigt
   die Fehlermeldung. Angemeldete sehen ihren Namen und „Abmelden“ (oder nichts).
-- **Blockkategorie „Azure-Sync“:** Alle Blöcke des Plugins stehen im Inserter in einer eigenen Gruppe.
+- **Blockkategorie „Sync for Microsoft Entra ID“:** Alle Blöcke des Plugins stehen im Inserter in einer eigenen Gruppe.
 - **Profilfoto als Profilbild** (Prüfung bei Graph höchstens alle 6 Stunden, einstellbar): Das Foto aus Entra ID wird als WordPress-Profilbild (Avatar) verwendet, also überall,
   wo WordPress Avatare zeigt (Kommentare, Autorenboxen, Backend). Es wird auf 256×256 zugeschnitten und nur neu geladen,
   wenn es sich in Entra ID geändert hat. Abschaltbar in den Einstellungen.
 - **Gruppen als Rollen:** Jede Gruppe aus Entra ID (Sicherheitsgruppen, Microsoft-365-Gruppen, Verteilerlisten) wird
-  als WordPress-Rolle „Azure: <Gruppenname>“ angelegt, **ohne Rechte**. Mitglieder (auch über verschachtelte Gruppen)
+  als WordPress-Rolle „Entra: <Gruppenname>“ angelegt, **ohne Rechte**. Mitglieder (auch über verschachtelte Gruppen)
   bekommen die Rolle zusätzlich zu ihrer Hauptrolle. Umbenannte Gruppen benennen die Rolle um, gelöschte Gruppen
   entfernen sie. Rechte für diese Rollen vergibst du bei Bedarf im Plugin [Members](https://wordpress.org/plugins/members/),
   das mehrere Rollen je Benutzer auch im Profil anzeigt. Die Mitgliedschaften werden beim vollständigen Abgleich, mit
-  dem Button *Nur Gruppen abgleichen* (`studio wp azuresync gruppen`) und bei jeder Anmeldung für den angemeldeten
+  dem Button *Nur Gruppen abgleichen* (`studio wp entrasync gruppen`) und bei jeder Anmeldung für den angemeldeten
   Benutzer abgeglichen.
 - **Vorhandene Konten zuordnen:** Bestehende WordPress-Konten werden über die E-Mail, eine feste *Kontenzuordnung*
   (`wp-benutzername = upn`) oder optional über den Benutzernamen mit Entra ID verknüpft. Mit der Option *Neue Benutzer
@@ -107,14 +107,14 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 - **SMTP als Ausweichweg:** Frei einstellbarer SMTP-Server (STARTTLS, SSL/TLS oder ohne, mit oder ohne Anmeldung). Er
   springt ein, wenn Graph eine Mail auch nach allen Wiederholungen nicht zustellt, bei dauerhaften Fehlern (z. B.
   abgelaufenes Client-Secret) sofort, auf Wunsch (`smtp_sofort`) auch bei vorübergehenden Fehlern sofort. Das Passwort wird verschlüsselt gespeichert oder kommt aus
-  `HBAES_AZURESYNC_SMTP_PASSWORT` in `wp-config.php`. Für Server mit selbstsigniertem oder nicht zum Namen passendem
+  `HBAES_ENTRASYNC_SMTP_PASSWORT` in `wp-config.php`. Für Server mit selbstsigniertem oder nicht zum Namen passendem
   Zertifikat gibt es „Alle Zertifikate akzeptieren“. Der Knopf „SMTP-Testmail senden“ (bzw.
-  `studio wp azuresync testmail <an> --smtp`) prüft den Ausweichweg direkt, ohne Graph.
+  `studio wp entrasync testmail <an> --smtp`) prüft den Ausweichweg direkt, ohne Graph.
 - **Zusammenfassung per E-Mail:** Täglich oder wöchentlich (montags) zur gewählten Uhrzeit: Abgleiche (Läufe, Zähler,
   Fehler), angelegte, deaktivierte, reaktivierte und gelöschte Benutzer, gesendete und gescheiterte Mails und der
   Ablauf des Client-Secrets. Gesendet wird nur, wenn im Zeitraum etwas passiert ist, auf Wunsch nur bei Problemen
   (Abgleich mit Fehler, gescheiterte Mail, Secret läuft bald ab). Empfänger einstellbar (leer =
-  Administrator-Adresse), Vorschau mit `studio wp azuresync bericht`.
+  Administrator-Adresse), Vorschau mit `studio wp entrasync bericht`.
 - **Auslöser:**
   - automatisch per WP-Cron (stündlich, zweimal täglich oder täglich),
   - im Backend per Button,
@@ -123,7 +123,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 - **Probelauf:** Zeigt, was angelegt, geändert, deaktiviert oder gelöscht würde, ohne etwas zu ändern.
 - **Protokoll:** Jeder Lauf wird mit Auslöser, Status, Zählern (auch der Zahl unveränderter Benutzer) und Meldungen
   festgehalten. Dazu kommen Einzelheiten: wer angelegt, aktualisiert (mit Grund, z. B. „Nachname, Foto, Rollen“),
-  deaktiviert, reaktiviert oder gelöscht wurde und wem welche Rollen bzw. Azure-Rollen zugewiesen oder entzogen wurden. Einträge werden nach 3 Monaten automatisch gelöscht (täglicher Cron).
+  deaktiviert, reaktiviert oder gelöscht wurde und wem welche Rollen bzw. Entra-Rollen zugewiesen oder entzogen wurden. Einträge werden nach 3 Monaten automatisch gelöscht (täglicher Cron).
 - **Drosselung:** Antwortet Graph mit 429 (zu viele Anfragen) oder 503, wartet das Plugin die verlangte Zeit
   (`Retry-After`, sonst 2, 4, 8 Sekunden) und versucht es bis zu dreimal erneut. Bei 504 nur für Abfragen, nicht beim
   Mailversand. Verlangt Graph mehr als 30 Sekunden oder wurde in einem Vorgang schon 60 Sekunden gewartet, bricht das
@@ -139,7 +139,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
   - Parallele Läufe sind gesperrt.
   - Neue Benutzer und Profiländerungen lösen keine E-Mails aus.
 
-**Datenschutz:** Profilfotos liegen unter `wp-content/uploads/hbaes-azuresync/fotos/` und sind wie alle Avatare
+**Datenschutz:** Profilfotos liegen unter `wp-content/uploads/hbaes-entrasync/fotos/` und sind wie alle Avatare
 öffentlich abrufbar (nicht erratbarer Dateiname). Wer Fotos von Beschäftigten auf einer öffentlichen Seite zeigt, braucht
 dafür eine Rechtsgrundlage. Telefon, Adresse und Manager erscheinen nur im Backend-Profil und dort, wo du sie mit dem
 Block *Entra-Profil* selbst einfügst.
@@ -150,13 +150,13 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
 ## Installation
 
 1. Plugin [Members](https://wordpress.org/plugins/members/) installieren und aktivieren. Ohne Members lässt sich
-   Azure-Sync nicht aktivieren (`Requires Plugins`).
+   Sync for Microsoft Entra ID nicht aktivieren (`Requires Plugins`).
 2. Repository in den Plugin-Ordner klonen und das Plugin aktivieren:
 
    ```powershell
    studio wp plugin install members --activate    # auf einem Server: wp plugin install …
-   git clone https://github.com/hbaes/hbaes_azuresync.git wp-content\plugins\hbaes-azuresync
-   studio wp plugin activate hbaes-azuresync      # auf einem Server: wp plugin activate …
+   git clone https://github.com/hbaes/hbaes_azuresync.git wp-content\plugins\hbaes-entrasync
+   studio wp plugin activate hbaes-entrasync      # auf einem Server: wp plugin activate …
    ```
 
    Die Aktivierung legt die Protokolltabelle an. Composer wird zur Laufzeit nicht benötigt.
@@ -177,18 +177,18 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
 4. **Client-Secret in `wp-config.php` hinterlegen** (empfohlen, sonst landet es im Klartext in der Datenbank):
 
    ```php
-   define( 'HBAES_AZURESYNC_CLIENT_SECRET', '…' );
+   define( 'HBAES_ENTRASYNC_CLIENT_SECRET', '…' );
    ```
 
    Optional ein eigener Schlüssel für gespeicherte, nicht zugestellte Mails (sonst aus den Salts abgeleitet; ändern sich
    Schlüssel bzw. Salts, sind gespeicherte Inhalte nicht mehr lesbar):
 
    ```php
-   define( 'HBAES_AZURESYNC_SCHLUESSEL', '…langer Zufallstext…' );
-   define( 'HBAES_AZURESYNC_SMTP_PASSWORT', '…' ); // optional, für den SMTP-Ausweichweg
+   define( 'HBAES_ENTRASYNC_SCHLUESSEL', '…langer Zufallstext…' );
+   define( 'HBAES_ENTRASYNC_SMTP_PASSWORT', '…' ); // optional, für den SMTP-Ausweichweg
    ```
 
-5. **Einstellungen → Azure-Sync** öffnen:
+5. **Einstellungen → Sync for Microsoft Entra ID** öffnen:
    - Tab *Entra ID*: Mandanten-ID, Client-ID und das Secret, falls es nicht in `wp-config.php` steht.
    - Tab *Synchronisierung*: optional Gruppen-ID, Benutzer-White-/Blacklist, Standardrolle, Intervall, Optionen,
      Löschfrist, Rollenzuordnung sowie Gruppen als Rollen mit Gruppen-White-/Blacklist.
@@ -212,14 +212,14 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
 
    # Einmalig: Service Principal der App in Exchange anlegen.
    # AppId = Client-ID, ObjectId = Objekt-ID der Unternehmensanwendung (nicht der App-Registrierung).
-   New-ServicePrincipal -AppId <Client-ID> -ObjectId <Objekt-ID der Unternehmensanwendung> -DisplayName "Azure-Sync"
+   New-ServicePrincipal -AppId <Client-ID> -ObjectId <Objekt-ID der Unternehmensanwendung> -DisplayName "Sync for Microsoft Entra ID"
 
    # Einmalig: Bereich, der nur das Absenderpostfach umfasst.
-   New-ManagementScope -Name "Azure-Sync Absender" -RecipientRestrictionFilter "PrimarySmtpAddress -eq 'absender@firma.de'"
+   New-ManagementScope -Name "Sync for Microsoft Entra ID Absender" -RecipientRestrictionFilter "PrimarySmtpAddress -eq 'absender@firma.de'"
 
    # Rollen auf diesen Bereich beschränkt zuweisen.
-   New-ManagementRoleAssignment -App <Client-ID> -Role "Application Mail.Send"      -CustomResourceScope "Azure-Sync Absender"
-   New-ManagementRoleAssignment -App <Client-ID> -Role "Application Mail.ReadWrite" -CustomResourceScope "Azure-Sync Absender"
+   New-ManagementRoleAssignment -App <Client-ID> -Role "Application Mail.Send"      -CustomResourceScope "Sync for Microsoft Entra ID Absender"
+   New-ManagementRoleAssignment -App <Client-ID> -Role "Application Mail.ReadWrite" -CustomResourceScope "Sync for Microsoft Entra ID Absender"
 
    # Prüfen: beim Absenderpostfach InScope = True, bei jedem anderen Postfach False.
    Test-ServicePrincipalAuthorization -Identity <Client-ID> -Resource absender@firma.de
@@ -243,7 +243,7 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
 
 ## Bedienung
 
-**Backend:** *Einstellungen → Azure-Sync* zeigt oben eine Statusübersicht (Verbindung, Client-Secret, letzter Abgleich,
+**Backend:** *Einstellungen → Sync for Microsoft Entra ID* zeigt oben eine Statusübersicht (Verbindung, Client-Secret, letzter Abgleich,
 E-Mail, nicht zugestellte Mails, jeweils mit Link zum passenden Tab), die Einstellungen stehen in Karten. Es gibt acht Tabs: *Entra ID* (Zugangsdaten, Ablauf des Secrets, Erinnerung), *SSO* (Anmeldung mit Microsoft,
 Abmeldung, Anmeldeseite),
 *Synchronisierung* (Einstellungen, Listen, Buttons *Jetzt synchronisieren* und *Probelauf*), *E-Mail* (Versand über
@@ -265,15 +265,15 @@ erste Seite auswählen. Name und Button „Details“ verlinken dann auf `…/pr
 **WP-CLI** (in WordPress Studio mit `studio wp`, auf einem Server mit `wp`):
 
 ```powershell
-studio wp azuresync ausfuehren --probelauf     # was würde sich ändern?
-studio wp azuresync ausfuehren                 # Abgleich (Alias: run); Exit-Code 1 bei Fehler
-studio wp azuresync gruppen [--probelauf]      # nur Gruppenrollen und Rollenzuordnung der vorhandenen Benutzer
-studio wp azuresync status                     # Konfiguration, nächster und letzter Lauf, E-Mail-Versand
-studio wp azuresync testmail ich@firma.de      # Testmail über Graph
-studio wp azuresync protokoll --anzahl=50 --format=csv
-studio wp azuresync mailprotokoll --anzahl=50  # gesendete und gescheiterte Mails (ohne Inhalt)
-studio wp azuresync gesperrte                  # nach einer Neuinstallation: gesperrte Benutzer auflisten
-studio wp azuresync gesperrte --alle           # … bzw. alle (oder einzelne Logins) wiederherstellen
+studio wp entrasync ausfuehren --probelauf     # was würde sich ändern?
+studio wp entrasync ausfuehren                 # Abgleich (Alias: run); Exit-Code 1 bei Fehler
+studio wp entrasync gruppen [--probelauf]      # nur Gruppenrollen und Rollenzuordnung der vorhandenen Benutzer
+studio wp entrasync status                     # Konfiguration, nächster und letzter Lauf, E-Mail-Versand
+studio wp entrasync testmail ich@firma.de      # Testmail über Graph
+studio wp entrasync protokoll --anzahl=50 --format=csv
+studio wp entrasync mailprotokoll --anzahl=50  # gesendete und gescheiterte Mails (ohne Inhalt)
+studio wp entrasync gesperrte                  # nach einer Neuinstallation: gesperrte Benutzer auflisten
+studio wp entrasync gesperrte --alle           # … bzw. alle (oder einzelne Logins) wiederherstellen
 ```
 
 **Status eines Laufs:**
@@ -287,7 +287,7 @@ studio wp azuresync gesperrte --alle           # … bzw. alle (oder einzelne Lo
 
 Häufige Fehlermeldungen und ihre Ursachen stehen in [docs/api-spec.md](docs/api-spec.md#fehlermeldungen).
 
-**Für Entwickler:** Nach jedem Abgleich wird die Action `hbaes_azuresync_abgeschlossen` ausgelöst (Ergebnis-Array und
+**Für Entwickler:** Nach jedem Abgleich wird die Action `hbaes_entrasync_abgeschlossen` ausgelöst (Ergebnis-Array und
 Auslöser). Alle Hooks und PHP-Dienste stehen in [docs/api-spec.md](docs/api-spec.md).
 
 ## Deinstallation
@@ -296,21 +296,21 @@ Beim Löschen über das Backend entfernt das Plugin seine Tabelle, Optionen, das
 Benutzern. **Die WordPress-Benutzer selbst bleiben bestehen.** Ausnahme: Ist *Deaktivierte Benutzer löschen* an, werden
 Benutzer, die seit Ablauf der Löschfrist deaktiviert sind und weder Beiträge noch Kommentare haben, vorher gelöscht.
 Die übrigen deaktivierten Benutzer werden **gesperrt**, weil die Anmeldesperre des Plugins mit ihm verschwindet: Sie
-bekommen ein zufälliges Passwort und die E-Mail-Adresse `deaktiviert-<ID>@azuresync.invalid` (kein „Passwort vergessen“
+bekommen ein zufälliges Passwort und die E-Mail-Adresse `deaktiviert-<ID>@entrasync.invalid` (kein „Passwort vergessen“
 möglich), Sitzungen und Anwendungspasswörter werden gelöscht. Inhalte und Name bleiben erhalten. Ein reines Deaktivieren
 des Plugins stoppt nur den automatischen Abgleich, alle Daten bleiben erhalten.
 
 Damit eine spätere Neuinstallation diese Benutzer nicht doppelt anlegt, bleibt bei ihnen eine **Spur** erhalten
-(Metas `hbaes_azuresync_gesperrt_*`: Objekt-ID, ursprüngliche E-Mail-Adresse, Rollen, Deaktivierungszeitpunkt). Der
+(Metas `hbaes_entrasync_gesperrt_*`: Objekt-ID, ursprüngliche E-Mail-Adresse, Rollen, Deaktivierungszeitpunkt). Der
 erste Abgleich nach der Neuinstallation verknüpft sie wieder, setzt die E-Mail-Adresse zurück und reaktiviert sie, wenn
-sie in Entra ID aktiv sind (Protokoll „Wiederhergestellt“). Von Hand geht das mit `studio wp azuresync gesperrte`.
+sie in Entra ID aktiv sind (Protokoll „Wiederhergestellt“). Von Hand geht das mit `studio wp entrasync gesperrte`.
 Datenschutz: Die ursprüngliche E-Mail-Adresse bleibt dafür in der Benutzer-Meta gespeichert. Wer das nicht möchte,
-löscht diese Metas nach der Deinstallation (`wp user meta delete <ID> hbaes_azuresync_gesperrt_email`) oder die Benutzer.
+löscht diese Metas nach der Deinstallation (`wp user meta delete <ID> hbaes_entrasync_gesperrt_email`) oder die Benutzer.
 
 **Entsperren ohne Neuinstallation:** Das Skript `werkzeuge/entsperren.php` läuft ohne das Plugin. Weil die
 Deinstallation den Plugin-Ordner löscht, die Datei **vorher** an einen anderen Ort kopieren (z. B. in den Site-Ordner)
 oder später aus dem Repository laden. Es setzt die ursprüngliche E-Mail-Adresse (nur wenn sie noch frei ist) und die
-gemerkten Rollen zurück (ohne Azure-Rollen, sonst die Standardrolle der Site) und löscht die Spur. Das Passwort bleibt
+gemerkten Rollen zurück (ohne Entra-Rollen, sonst die Standardrolle der Site) und löscht die Spur. Das Passwort bleibt
 zufällig, mit `mail` bekommen die Benutzer die WordPress-Mail „Passwort zurücksetzen“.
 
 ```powershell
@@ -320,7 +320,7 @@ studio wp eval-file entsperren.php alle mail          # alle entsperren und Mail
 studio wp eval-file entsperren.php max anna           # einzelne entsperren
 ```
 
-Solange Azure-Sync aktiv ist, verweigert das Skript die Arbeit (dann übernimmt `studio wp azuresync gesperrte`).
+Solange Sync for Microsoft Entra ID aktiv ist, verweigert das Skript die Arbeit (dann übernimmt `studio wp entrasync gesperrte`).
 
 ## Entwicklung
 
@@ -344,20 +344,20 @@ composer lint        # prüfen
 composer lint:fix    # automatisch korrigierbare Befunde beheben
 ```
 
-**Übersetzungen:** Quellsprache Deutsch, Vorlage `languages/hbaes-azuresync.pot`, Englisch in
-`languages/hbaes-azuresync-en_US.po`. Die britische Fassung `en_GB` entsteht aus `en_US` (nur Schreibweise, z. B.
+**Übersetzungen:** Quellsprache Deutsch, Vorlage `languages/hbaes-entrasync.pot`, Englisch in
+`languages/hbaes-entrasync-en_US.po`. Die britische Fassung `en_GB` entsteht aus `en_US` (nur Schreibweise, z. B.
 *synchronise*, *colour*) und wird danach genauso mit `make-mo` und `make-json` übersetzt. Nach Textänderungen die Vorlage neu erzeugen, die `.po` abgleichen, neue Texte
 übersetzen und die `.mo` kompilieren (aus dem Site-Ordner):
 
 ```powershell
-studio wp i18n make-pot wp-content\plugins\hbaes-azuresync wp-content\plugins\hbaes-azuresync\languages\hbaes-azuresync.pot --exclude=tests,docs,vendor
-studio wp i18n update-po wp-content\plugins\hbaes-azuresync\languages\hbaes-azuresync.pot wp-content\plugins\hbaes-azuresync\languages
-studio wp i18n make-mo wp-content\plugins\hbaes-azuresync\languages
-studio wp i18n make-json wp-content\plugins\hbaes-azuresync\languages\hbaes-azuresync-en_US.po
-studio wp eval-file wp-content\plugins\hbaes-azuresync\tests\en_gb_erzeugen.php     # en_GB aus en_US
-studio wp i18n make-json wp-content\plugins\hbaes-azuresync\languages\hbaes-azuresync-en_GB.po
-studio wp eval-file wp-content\plugins\hbaes-azuresync\tests\en_gb_erzeugen.php     # .po wieder vollständig
-studio wp i18n make-mo wp-content\plugins\hbaes-azuresync\languages\hbaes-azuresync-en_GB.po
+studio wp i18n make-pot wp-content\plugins\hbaes-entrasync wp-content\plugins\hbaes-entrasync\languages\hbaes-entrasync.pot --exclude=tests,docs,vendor
+studio wp i18n update-po wp-content\plugins\hbaes-entrasync\languages\hbaes-entrasync.pot wp-content\plugins\hbaes-entrasync\languages
+studio wp i18n make-mo wp-content\plugins\hbaes-entrasync\languages
+studio wp i18n make-json wp-content\plugins\hbaes-entrasync\languages\hbaes-entrasync-en_US.po
+studio wp eval-file wp-content\plugins\hbaes-entrasync\tests\en_gb_erzeugen.php     # en_GB aus en_US
+studio wp i18n make-json wp-content\plugins\hbaes-entrasync\languages\hbaes-entrasync-en_GB.po
+studio wp eval-file wp-content\plugins\hbaes-entrasync\tests\en_gb_erzeugen.php     # .po wieder vollständig
+studio wp i18n make-mo wp-content\plugins\hbaes-entrasync\languages\hbaes-entrasync-en_GB.po
 ```
 
 Die `make-json`-Befehle erzeugen die JSON-Übersetzung für die Editor-Skripte der Blöcke (`blocks/profil/index.js`, `blocks/profilliste/index.js`, `blocks/anmeldung/index.js`). Er entfernt
@@ -366,10 +366,30 @@ nächsten Mal wieder aus der Vorlage. Die
 Textdomain muss dort als String in jedem `__()` stehen, sonst findet `make-pot` die Texte nicht. Der Block braucht
 keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 
-**Aufbau:** PSR-4-Klassen unter `src/` (Namespace `Hbaes\AzureSync\`) mit eigenem Autoloader, Einstieg ist
+**Aufbau:** PSR-4-Klassen unter `src/` (Namespace `Hbaes\EntraSync\`) mit eigenem Autoloader, Einstieg ist
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
 
+**Screenshots für wordpress.org** liegen in `.wordpress-org/screenshot-<n>.png` (Reihenfolge und Beschriftung im
+Abschnitt *Screenshots* der `readme.txt`). Sie sind nur mit Demo-Daten aufgenommen (Mandant „contoso“, erfundene
+Benutzer) und gehören ins `assets/`-Verzeichnis des SVN-Repositorys, nicht ins Plugin-Paket (`export-ignore`).
+
 ## Changelog
+
+### 2.0.0
+
+- Neuer Name „Sync for Microsoft Entra ID“ (vorher „Azure-Sync“). Microsoft-Marken sind auf wordpress.org nur nach
+  „for“ erlaubt.
+- Neue Bezeichner: Ordner und Textdomain `hbaes-entrasync`, Präfix `hbaes_entrasync_` (Optionen, Metas, Tabellen,
+  Hooks, Crons), Konstanten `HBAES_ENTRASYNC_*`, Namespace `Hbaes\EntraSync`, Blöcke `hbaes-entrasync/…`, WP-CLI
+  `entrasync`, Gruppen-Rollen `entra_…` / „Entra: …“.
+- Die Daten aus 1.x werden beim ersten Laden automatisch übernommen (Klasse `Migration`, Schema-Version 7):
+  Einstellungen, beide Protokolle, Benutzer-Metas, Rollen samt Zuweisungen und Rechten, Blöcke in Seiten und Vorlagen,
+  geplante Crons, Sperradressen und Profilfotos.
+- **Nicht kompatibel:** Die alten Hooks, Konstanten und `wp azuresync` gibt es nicht mehr. Beim Update
+  `HBAES_AZURESYNC_*` in `wp-config.php` in `HBAES_ENTRASYNC_*` umbenennen und in der App-Registrierung die
+  Redirect-URIs (`action=entrasync_sso`) und die Front-Channel-Logout-URL (`action=entrasync_abmelden`) neu eintragen.
+  Für Benutzer, die eine Deinstallation von 1.x gesperrt hat, gilt das Skript `werkzeuge/entsperren.php` aus 1.x.
+- `readme.txt` nach den Vorgaben von wordpress.org mit Screenshots.
 
 ### 1.22.0
 
@@ -379,8 +399,8 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 ### 1.21.0
 
 - Drosselung beim Einzelabgleich (Anmeldung): höchstens 10 Sekunden Wartezeit statt 60, bei einem Abbruch ein
-  Nachlauf nur für diesen Benutzer (Cron `hbaes_azuresync_nachlauf_benutzer`, frühestens nach einer Minute, einer je
-  Benutzer, entfällt, wenn ein vollständiger Nachlauf geplant ist). `studio wp azuresync status` zeigt die geplanten
+  Nachlauf nur für diesen Benutzer (Cron `hbaes_entrasync_nachlauf_benutzer`, frühestens nach einer Minute, einer je
+  Benutzer, entfällt, wenn ein vollständiger Nachlauf geplant ist). `studio wp entrasync status` zeigt die geplanten
   Einzel-Nachläufe.
 
 ### 1.20.3
@@ -392,14 +412,14 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 
 - „Erneut senden“ im Tab *Nicht zugestellt* nutzt jetzt auch den SMTP-Ausweichweg, wenn Graph scheitert oder der
   Versand über Graph aus ist.
-- „Über Azure-Sync“ ist ein eigener Tab *Über* statt eines Abschnitts auf dem Tab *Konfiguration*.
+- „Über Sync for Microsoft Entra ID“ ist ein eigener Tab *Über* statt eines Abschnitts auf dem Tab *Konfiguration*.
 - Der Tab *Konfiguration* ist geteilt: *Entra ID* (Zugangsdaten, Ablauf des Secrets, Erinnerung) und *SSO* (Anmeldung
   mit Microsoft, Abmeldung, Anmeldeseite). Jeder Tab speichert nur seine Felder, die Adresse `tab=konfiguration` gilt
   weiter für *Entra ID*.
 
 ### 1.20.1
 
-- Knopf „SMTP-Testmail senden“ auf dem Tab *E-Mail* und `studio wp azuresync testmail <an> --smtp`: Testmail direkt
+- Knopf „SMTP-Testmail senden“ auf dem Tab *E-Mail* und `studio wp entrasync testmail <an> --smtp`: Testmail direkt
   über SMTP, ohne Graph, mit Eintrag im Mail-Protokoll.
 - SMTP: Option „Alle Zertifikate akzeptieren“ (`smtp_alle_zertifikate`), Hinweis zum Zertifikat bei
   Verbindungsfehlern mit TLS.
@@ -408,17 +428,17 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 ### 1.20.0
 
 - Neue Optik der Einstellungsseite: Statusübersicht über den Tabs, Abschnitte als Karten, Schalter statt Checkboxen,
-  Speichern-Leiste bleibt sichtbar (`assets/admin.css`). Abschnitt „Über Azure-Sync“ auf dem Tab *Konfiguration*.
+  Speichern-Leiste bleibt sichtbar (`assets/admin.css`). Abschnitt „Über Sync for Microsoft Entra ID“ auf dem Tab *Konfiguration*.
 - Zusammenfassung per E-Mail: Option „Nur bei Problemen senden“ (`bericht_nur_fehler`).
 - Automatische Wiederholung nicht zugestellter Mails bei vorübergehenden Graph-Fehlern (Cron
-  `hbaes_azuresync_mail_wiederholen`, Spalten `versuche` und `naechster_versuch`, Schema-Version 6).
+  `hbaes_entrasync_mail_wiederholen`, Spalten `versuche` und `naechster_versuch`, Schema-Version 6).
 - SMTP als Ausweichweg nach allen Wiederholungen bzw. sofort bei dauerhaften Fehlern (neue Klasse `SmtpVersand`,
-  Passwort verschlüsselt oder aus `HBAES_AZURESYNC_SMTP_PASSWORT`). WP-CLI `status` zeigt Wiederholung und SMTP.
+  Passwort verschlüsselt oder aus `HBAES_ENTRASYNC_SMTP_PASSWORT`). WP-CLI `status` zeigt Wiederholung und SMTP.
 
 ### 1.19.0
 
 - Nicht zugestellte Mails: Inhalt und Anhänge (bis 5 MB) 30 Tage verschlüsselt gespeichert (AES-256-GCM, Schlüssel aus
-  `HBAES_AZURESYNC_SCHLUESSEL` oder den Salts, neue Klasse `Tresor`). Neuer Tab *Nicht zugestellt* mit Ansicht im Popup,
+  `HBAES_ENTRASYNC_SCHLUESSEL` oder den Salts, neue Klasse `Tresor`). Neuer Tab *Nicht zugestellt* mit Ansicht im Popup,
   *Erneut senden* (Auslöser `erneut` im Mail-Protokoll) und *Verwerfen*. Spalte `inhalt` im Mail-Protokoll
   (Schema-Version 5), Aufräumen im täglichen Cron.
 
@@ -426,7 +446,7 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 
 - Zusammenfassung per E-Mail (Tab *E-Mail*): aus, täglich oder wöchentlich zu einer Uhrzeit, an einstellbare
   Adressen. Inhalt aus Abgleichs- und Mail-Protokoll (ohne Tests und Probeläufe) und Ablauf des Secrets, nur bei
-  Ereignissen. Neue Klasse `Bericht`, Cron `hbaes_azuresync_bericht`, WP-CLI `azuresync bericht [--senden]`.
+  Ereignissen. Neue Klasse `Bericht`, Cron `hbaes_entrasync_bericht`, WP-CLI `entrasync bericht [--senden]`.
 
 ### 1.17.0
 
@@ -436,10 +456,10 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 
 ### 1.16.0
 
-- Neuer Block *Entra-Anmeldung* (`hbaes-azuresync/anmeldung`): Microsoft-Button, Benutzername und Passwort
+- Neuer Block *Entra-Anmeldung* (`hbaes-entrasync/anmeldung`): Microsoft-Button, Benutzername und Passwort
   (aufklappbar über `<details>`, immer oder nie), „Angemeldet bleiben“, Ziel nach der Anmeldung, Ansicht für
   Angemeldete. Die Vorschau im Editor zeigt die Ansicht für Besucher. Neue Klasse `Anmeldeblock`.
-- Alle Blöcke des Plugins in der eigenen Blockkategorie „Azure-Sync“ (`block_categories_all`).
+- Alle Blöcke des Plugins in der eigenen Blockkategorie „Sync for Microsoft Entra ID“ (`block_categories_all`).
 
 ### 1.15.0
 
@@ -473,21 +493,21 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 - Ablauf des Client-Secrets: Datum und Resttage auf dem Tab *Entra ID* (aus Entra ID über
   `GET /applications(appId=…)`, Anwendungsberechtigung `Application.Read.All`, das verwendete Secret erkannt an den
   ersten drei Zeichen), weitere Secrets der App aufklappbar, Link „Jetzt prüfen“.
-- Warnung im Backend ab 30 Tagen vor Ablauf (Filter `hbaes_azuresync_secret_warntage`), Fehler nach Ablauf.
+- Warnung im Backend ab 30 Tagen vor Ablauf (Filter `hbaes_entrasync_secret_warntage`), Fehler nach Ablauf.
 - Ohne `Application.Read.All`: Hinweis auf die fehlende Berechtigung, Ablaufdatum von Hand (`secret_ablauf`).
-- `studio wp azuresync status` zeigt den Ablauf.
+- `studio wp entrasync status` zeigt den Ablauf.
 
 ### 1.10.0
 
 - Abteilungen wahlweise als Liste: Option „Mehrere Abteilungen als Liste“ im Unterblock *Abteilung* (`alsListe`) und
   in der *Entra-Profilliste* (`abteilungAlsListe`). Mehrere Abteilungen erscheinen dann als Aufzählung
-  (`<ul class="hbaes-azuresync-abteilungen">`), eine einzelne bleibt Text.
+  (`<ul class="hbaes-entrasync-abteilungen">`), eine einzelne bleibt Text.
 
 ### 1.9.0
 
 - Neues Feld *E-Mail* im Block *Entra-Profil* (Unterblock) und als Spalte der *Entra-Profilliste*: Adresse des
   WordPress-Kontos (aus Entra ID abgeglichen), als `mailto:`-Link (abschaltbar), mit `antispambot()` kodiert. Die
-  Sperradresse `…@azuresync.invalid` wird nie ausgegeben.
+  Sperradresse `…@entrasync.invalid` wird nie ausgegeben.
 - Abteilung mit mehreren, kommagetrennten Werten: Fester Filter und Auswahl für Besucher prüfen jede Abteilung
   einzeln, Auswahllisten und Editor-Vorschläge zeigen sie einzeln. Feste Filter mit der ganzen Angabe passen weiter.
 
@@ -498,51 +518,51 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 
 ### 1.8.0
 
-- Gesperrte Rollen (Rollenzuordnung, Azure-Rollen) sind jetzt überall geschützt, nicht nur im Profil: Massenaktionen
+- Gesperrte Rollen (Rollenzuordnung, Entra-Rollen) sind jetzt überall geschützt, nicht nur im Profil: Massenaktionen
   des Kerns und von Members, WP-CLI und Code (`set_role()`, `add_role()`, `remove_role()`) können sie nicht mehr ändern
-  (Klasse `Rollenschutz`, Filter `hbaes_azuresync_rollenschutz`).
+  (Klasse `Rollenschutz`, Filter `hbaes_entrasync_rollenschutz`).
 - Profilliste: Suche und Auswahl laufen auf dem Server über alle Einträge (GET-Parameter je Block, ohne JavaScript als
   Formular), optional mit Seiten (`proSeite`) und Seitenlinks. Die Grenze von 1000 Einträgen gilt nur noch ohne Seiten.
 
 ### 1.7.0
 
-- Rollenzuordnung: Verwaltete Rollen (zugeordnete und Standardrolle) und Azure-Rollen sind in der Rollenauswahl des
+- Rollenzuordnung: Verwaltete Rollen (zugeordnete und Standardrolle) und Entra-Rollen sind in der Rollenauswahl des
   Profils gesperrt und werden beim Speichern geschützt. Administratoren und deaktivierte Benutzer sind ausgenommen.
 - Deinstallation: Gesperrte Benutzer behalten eine Spur. Eine Neuinstallation verknüpft sie wieder statt sie doppelt
-  anzulegen, setzt die E-Mail-Adresse zurück und reaktiviert sie bei Bedarf. WP-CLI `azuresync gesperrte`.
-- Drosselung: Nachlauf auch für den reinen Gruppenabgleich (Cron `hbaes_azuresync_nachlauf_gruppen`).
+  anzulegen, setzt die E-Mail-Adresse zurück und reaktiviert sie bei Bedarf. WP-CLI `entrasync gesperrte`.
+- Drosselung: Nachlauf auch für den reinen Gruppenabgleich (Cron `hbaes_entrasync_nachlauf_gruppen`).
 - Neuer Block *Entra-Profilliste* (Tabelle oder Karten, feste Filter, Suche und Auswahl für Besucher, Details-Button).
 - Block *Entra-Profil*: Benutzer aus der Adresse (`?profil=<ID>`) und Sichtbarkeit (alle / nur angemeldete).
 - Britisches Englisch (`en_GB`).
 
 ### 1.6.0
 
-- Eigenes Mail-Protokoll (Tabelle `hbaes_azuresync_mail_protokoll`, Schema-Version 4, Tab *Mail-Protokoll*, WP-CLI
-  `azuresync mailprotokoll`): jede gesendete und gescheiterte Mail mit Empfängern, Betreff, Anhängen, Verfahren und
+- Eigenes Mail-Protokoll (Tabelle `hbaes_entrasync_mail_protokoll`, Schema-Version 4, Tab *Mail-Protokoll*, WP-CLI
+  `entrasync mailprotokoll`): jede gesendete und gescheiterte Mail mit Empfängern, Betreff, Anhängen, Verfahren und
   Dauer, nie mit Inhalt. Auch Fehler vor dem Versand (`wp_mail_failed`). Das Abgleichsprotokoll enthält keine Mails mehr.
 - Anhänge über 3 MB bis 150 MB: Entwurf, Upload-Session in Teilen, Senden (`Mail.ReadWrite`, per RBAC for Applications auf das Absenderpostfach beschränkt).
   Scheitert ein Schritt, wird der Entwurf gelöscht.
 - Drosselung: Bei `Retry-After` über 30 s oder mehr als 60 s Wartezeit je Vorgang Abbruch statt Blockieren, danach
-  Nachlauf per WP-Cron (Hook `hbaes_azuresync_nachlauf`, Filter `hbaes_azuresync_drosselung_budget`).
+  Nachlauf per WP-Cron (Hook `hbaes_entrasync_nachlauf`, Filter `hbaes_entrasync_drosselung_budget`).
 - SSO: Signaturprüfung des ID-Tokens (RS256, Schlüssel des Mandanten aus JWKS, Cache 1 Tag, neu laden bei unbekannter
   Schlüssel-ID). Abmeldung in beide Richtungen (Option *Abmeldung in beide Richtungen*, Standard an): WordPress → Microsoft
   per `logout_redirect`, Microsoft → WordPress per Front-Channel-Logout mit `sid`.
 - Rollenzuordnung: Hinweis „Verwaltete Rollen“ im Benutzerprofil und Spalte *Entra ID* in der Benutzerliste.
-- Block *Entra-Profil*: Vorschau mit echten Werten im Editor (REST-Route `hbaes-azuresync/v1/profil`).
+- Block *Entra-Profil*: Vorschau mit echten Werten im Editor (REST-Route `hbaes-entrasync/v1/profil`).
 
 ### 1.5.0
 
 - Protokoll mit Einzelheiten je Lauf, auch im Probelauf und beim Einzelabgleich: angelegte, aktualisierte (mit
   geänderten Feldern bzw. Foto/Rollen), deaktivierte (Grund: in Entra ID deaktiviert oder fehlt) und reaktivierte
-  Benutzer, zugewiesene und entzogene Rollen (Rollenzuordnung, Standardrolle) und Azure-Rollen sowie angelegte,
-  umbenannte und gelöschte Azure-Rollen. Je Zeile höchstens 100 Einträge, Meldung höchstens 60 000 Bytes.
+  Benutzer, zugewiesene und entzogene Rollen (Rollenzuordnung, Standardrolle) und Entra-Rollen sowie angelegte,
+  umbenannte und gelöschte Entra-Rollen. Je Zeile höchstens 100 Einträge, Meldung höchstens 60 000 Bytes.
 - Ergebnis eines Abgleichs mit neuem Schlüssel `details` (Backend-Hinweis und WP-CLI bleiben kurz).
 
 ### 1.4.0
 
 - Rollenzuordnung Entra-Gruppe → WordPress-Rolle (Tabelle auf dem Tab *Synchronisierung*): zugeordnete Rollen werden
   vergeben und entzogen, ohne zugeordnete Rolle gilt die Standardrolle. Wirkt beim Abgleich, beim Gruppenabgleich und bei
-  der Anmeldung. Administratoren, Azure-Rollen und von Hand vergebene andere Rollen bleiben unverändert.
+  der Anmeldung. Administratoren, Entra-Rollen und von Hand vergebene andere Rollen bleiben unverändert.
 - Block *Entra-Profil* mit Unterblöcken je Profilfeld (Autor des Beitrags oder gewählter Benutzer).
 - Wiederholung bei Drosselung durch Graph (429, 503, bei Abfragen auch 504) mit `Retry-After`, höchstens dreimal.
 - Löschfrist als Feld auf dem Tab *Synchronisierung* (1–365 Tage, Standard 30).
@@ -553,18 +573,18 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 ### 1.3.0
 
 - E-Mail-Versand über Microsoft Graph (`sendMail`, Anwendungsberechtigung `Mail.Send`): neuer Tab *E-Mail* mit
-  Absenderpostfach, *Gesendete Elemente* (Standard an) und Testmail, WP-CLI `azuresync testmail`. Fehler landen im
+  Absenderpostfach, *Gesendete Elemente* (Standard an) und Testmail, WP-CLI `entrasync testmail`. Fehler landen im
   Protokoll (Auslöser `mail`), kein Rückfall auf den Server.
 - Benötigt WordPress 6.8 (`WP_PHPMailer`).
 
 ### 1.2.0
 
-- Verknüpfte Benutzer ohne Rolle (außer Azure-Rollen) bekommen beim Abgleich die Standardrolle, auch bei der Anmeldung.
+- Verknüpfte Benutzer ohne Rolle (außer Entra-Rollen) bekommen beim Abgleich die Standardrolle, auch bei der Anmeldung.
 - Neue Option *Deaktivierte Benutzer löschen* (standardmäßig aus): löscht Benutzer, die seit mindestens 30 Tagen
   deaktiviert sind und weder Rolle noch Beiträge noch Kommentare haben, bei jedem vollständigen Abgleich und bei der
-  Deinstallation. Der Zeitpunkt der Deaktivierung steht im Meta `hbaes_azuresync_deaktiviert_seit`. Bei früher
-  deaktivierten Benutzern beginnt die Frist mit dem ersten Lauf. Filter `hbaes_azuresync_hat_inhalte` und
-  `hbaes_azuresync_loeschfrist`.
+  Deinstallation. Der Zeitpunkt der Deaktivierung steht im Meta `hbaes_entrasync_deaktiviert_seit`. Bei früher
+  deaktivierten Benutzern beginnt die Frist mit dem ersten Lauf. Filter `hbaes_entrasync_hat_inhalte` und
+  `hbaes_entrasync_loeschfrist`.
 - Protokoll mit neuer Spalte `geloescht` (Schema-Version 2), Ergebnis und WP-CLI mit Zähler `geloescht`.
 - Englische Übersetzung (`en_US`).
 
@@ -579,7 +599,7 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 - Anmeldung mit Microsoft (SSO, OpenID Connect mit PKCE): Button auf der Anmeldeseite, Passwortanmeldung bleibt.
   Fehlende Konten werden nach den Regeln des Abgleichs angelegt bzw. verknüpft.
 - Profilfotos werden höchstens alle 6 Stunden bei Graph geprüft (einstellbar, 0 = bei jedem Lauf).
-- Übersetzungsvorlage `languages/hbaes-azuresync.pot`, Textdomain wird geladen.
+- Übersetzungsvorlage `languages/hbaes-entrasync.pot`, Textdomain wird geladen.
 
 ### 1.0.0
 
@@ -591,7 +611,7 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 
 ### 0.5.0
 
-- Eigener Gruppenabgleich (Buttons *Nur Gruppen abgleichen* / *Probelauf (nur Gruppen)*, `studio wp azuresync gruppen`).
+- Eigener Gruppenabgleich (Buttons *Nur Gruppen abgleichen* / *Probelauf (nur Gruppen)*, `studio wp entrasync gruppen`).
 - Gruppenrollen werden auch bei der Anmeldung für den angemeldeten Benutzer abgeglichen (`transitiveMemberOf`).
 - Vorhandene Konten zuordnen: Kontenzuordnung `wp-benutzername = UPN/E-Mail/Objekt-ID`, optional über den Benutzernamen.
 - Option *Neue Benutzer anlegen* (aus = nur vorhandene Konten abgleichen).
@@ -605,7 +625,7 @@ keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 ### 0.3.0
 
 - Abhängigkeit zum Plugin Members (`Requires Plugins: members`).
-- Alle Entra-Gruppen als WordPress-Rollen „Azure: <Gruppenname>“ ohne Rechte, transitiv den verknüpften Benutzern
+- Alle Entra-Gruppen als WordPress-Rollen „Entra: <Gruppenname>“ ohne Rechte, transitiv den verknüpften Benutzern
   zusätzlich zugewiesen. Umbenennen und Löschen von Gruppen wird nachgezogen. Neue Option „Gruppen als Rollen“.
 - Zusammenfassung des Gruppenabgleichs als Hinweis in Backend, WP-CLI und Protokoll.
 - Reaktivierung stellt nur noch Rollen wieder her, die es noch gibt.

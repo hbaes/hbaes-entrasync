@@ -2,10 +2,10 @@
 /**
  * Einstiegspunkt: baut die Dienste und registriert alle Hooks.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -18,22 +18,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Plugin {
 
 	/** Name des WP-Cron-Hooks für den zeitgesteuerten Abgleich. */
-	public const CRON_HOOK = 'hbaes_azuresync_cron';
+	public const CRON_HOOK = 'hbaes_entrasync_cron';
 
 	/** Täglicher Cron zum Aufräumen des Protokolls (unabhängig vom Sync-Intervall). */
-	public const AUFRAEUMEN_HOOK = 'hbaes_azuresync_protokoll_aufraeumen';
+	public const AUFRAEUMEN_HOOK = 'hbaes_entrasync_protokoll_aufraeumen';
 
 	/** Einmaliger Cron: Nachlauf eines Abgleichs, den Graph wegen Drosselung abgebrochen hat. */
-	public const NACHLAUF_HOOK = 'hbaes_azuresync_nachlauf';
+	public const NACHLAUF_HOOK = 'hbaes_entrasync_nachlauf';
 
 	/** Einmaliger Cron: Nachlauf eines Gruppenabgleichs, den Graph wegen Drosselung abgebrochen hat. */
-	public const NACHLAUF_GRUPPEN_HOOK = 'hbaes_azuresync_nachlauf_gruppen';
+	public const NACHLAUF_GRUPPEN_HOOK = 'hbaes_entrasync_nachlauf_gruppen';
 
 	/** Cron-Hook (einmalig, Argument Benutzer-ID): Einzelabgleich nach Abbruch wegen Drosselung. */
-	public const NACHLAUF_BENUTZER_HOOK = 'hbaes_azuresync_nachlauf_benutzer';
+	public const NACHLAUF_BENUTZER_HOOK = 'hbaes_entrasync_nachlauf_benutzer';
 
 	/** Slug der Blockkategorie für alle Blöcke des Plugins. */
-	public const BLOCKKATEGORIE = 'hbaes-azuresync';
+	public const BLOCKKATEGORIE = 'hbaes-entrasync';
 
 	/**
 	 * Einzige Instanz.
@@ -169,6 +169,13 @@ final class Plugin {
 	public readonly Bericht $bericht;
 
 	/**
+	 * Übernahme der Daten aus Version 1.x.
+	 *
+	 * @var Migration
+	 */
+	public readonly Migration $migration;
+
+	/**
 	 * Erzeugt die Dienste (keine Hooks, keine Datenbankzugriffe).
 	 */
 	private function __construct() {
@@ -190,6 +197,7 @@ final class Plugin {
 		$this->secretablauf     = new SecretAblauf( $this->einstellungen, $this->graph );
 		$this->loginseite       = new Loginseite( $this->einstellungen );
 		$this->bericht          = new Bericht( $this->einstellungen, $this->protokoll, $this->mailprotokoll, $this->secretablauf, $this->mailversand );
+		$this->migration        = new Migration( $this->protokoll );
 	}
 
 	/**
@@ -207,7 +215,8 @@ final class Plugin {
 	 * @return void
 	 */
 	public function starten(): void {
-		// Der Aktivierungs-Hook läuft bei Updates nicht, deshalb das Schema hier nachziehen.
+		// Der Aktivierungs-Hook läuft bei Updates nicht, deshalb Migration (Daten aus 1.x) und Schema hier nachziehen.
+		add_action( 'plugins_loaded', array( $this->migration, 'bei_bedarf' ), 5 );
 		add_action( 'plugins_loaded', array( $this->protokoll, 'schema_aktualisieren' ) );
 
 		add_action(
@@ -260,7 +269,7 @@ final class Plugin {
 		add_action(
 			'init',
 			static function (): void {
-				load_plugin_textdomain( 'hbaes-azuresync', false, dirname( plugin_basename( HBAES_AZURESYNC_FILE ) ) . '/languages' );
+				load_plugin_textdomain( 'hbaes-entrasync', false, dirname( plugin_basename( HBAES_ENTRASYNC_FILE ) ) . '/languages' );
 			}
 		);
 
@@ -270,7 +279,7 @@ final class Plugin {
 		}
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
-			\WP_CLI::add_command( 'azuresync', new Cli( $this->einstellungen, $this->synchronisierung, $this->protokoll, $this->mailversand, $this->mailprotokoll, $this->secretablauf ) );
+			\WP_CLI::add_command( 'entrasync', new Cli( $this->einstellungen, $this->synchronisierung, $this->protokoll, $this->mailversand, $this->mailprotokoll, $this->secretablauf ) );
 		}
 	}
 
@@ -280,6 +289,8 @@ final class Plugin {
 	 * @return void
 	 */
 	public function aktivieren(): void {
+		// Zuerst die Daten aus 1.x übernehmen, sonst entstünden leere neue Tabellen und Optionen daneben.
+		$this->migration->bei_bedarf();
 		$this->protokoll->tabelle_anlegen();
 		add_option( Einstellungen::OPTION, array(), '', false );
 		$this->cron_planen();
@@ -361,6 +372,7 @@ final class Plugin {
 		$this->mailprotokoll->tabelle_loeschen();
 		delete_option( Einstellungen::OPTION );
 		delete_option( Protokoll::OPTION_SCHEMA );
+		delete_option( Migration::OPTION );
 		delete_option( Synchronisierung::SPERRE );
 		$this->profilfoto->ordner_loeschen();
 		$this->gruppen->alle_entfernen();
@@ -383,7 +395,7 @@ final class Plugin {
 	}
 
 	/**
-	 * Eigene Kategorie „Azure-Sync“ im Block-Inserter für alle Blöcke des Plugins.
+	 * Eigene Kategorie „Sync for Microsoft Entra ID“ im Block-Inserter für alle Blöcke des Plugins.
 	 *
 	 * @param array<int, array<string, mixed>> $kategorien Vorhandene Kategorien.
 	 * @return array<int, array<string, mixed>>
@@ -394,7 +406,7 @@ final class Plugin {
 		}
 		$kategorien[] = array(
 			'slug'  => self::BLOCKKATEGORIE,
-			'title' => __( 'Azure-Sync', 'hbaes-azuresync' ),
+			'title' => __( 'Sync for Microsoft Entra ID', 'hbaes-entrasync' ),
 			'icon'  => null,
 		);
 		return $kategorien;

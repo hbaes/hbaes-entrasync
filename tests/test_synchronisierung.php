@@ -2,11 +2,11 @@
 /**
  * Abgleich: anlegen, aktualisieren, verknüpfen, deaktivieren, reaktivieren, Schutzmechanismen.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-use Hbaes\AzureSync\Plugin;
-use Hbaes\AzureSync\Synchronisierung;
+use Hbaes\EntraSync\Plugin;
+use Hbaes\EntraSync\Synchronisierung;
 
 require __DIR__ . '/bootstrap.php';
 

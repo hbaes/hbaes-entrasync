@@ -2,18 +2,18 @@
 /**
  * Automatische Wiederholung nicht zugestellter Mails und SMTP als Ausweichweg.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
 // phpcs:disable WordPress.DB.DirectDatabaseQuery -- Rohdaten prüfen.
 
-use Hbaes\AzureSync\GraphFehler;
-use Hbaes\AzureSync\GraphMailer;
-use Hbaes\AzureSync\MailProtokoll;
-use Hbaes\AzureSync\Mailversand;
-use Hbaes\AzureSync\Plugin;
-use Hbaes\AzureSync\SmtpVersand;
-use Hbaes\AzureSync\Tresor;
+use Hbaes\EntraSync\GraphFehler;
+use Hbaes\EntraSync\GraphMailer;
+use Hbaes\EntraSync\MailProtokoll;
+use Hbaes\EntraSync\Mailversand;
+use Hbaes\EntraSync\Plugin;
+use Hbaes\EntraSync\SmtpVersand;
+use Hbaes\EntraSync\Tresor;
 
 require __DIR__ . '/bootstrap.php';
 
@@ -31,7 +31,7 @@ add_filter(
 $GLOBALS['az_smtp']          = array();
 $GLOBALS['az_smtp_ergebnis'] = true;
 add_filter(
-	'hbaes_azuresync_smtp_versand',
+	'hbaes_entrasync_smtp_versand',
 	static function ( $vorher, $mailer ) {
 		$GLOBALS['az_smtp'][] = $mailer;
 		return $GLOBALS['az_smtp_ergebnis'];
@@ -356,7 +356,7 @@ $id_k = $protokoll->schreiben(
 	)
 );
 az_pruefen( "The requested user 'x' is invalid." === az_zeile( $id_k )->meldung, 'Mail-Protokoll: maskierte Meldung als Klartext gespeichert' );
-az_pruefen( "a'b" === \Hbaes\AzureSync\Protokoll::meldung( array( 'fehler' => array( esc_html( "a'b" ) ) ) ), 'Abgleichsprotokoll: Klartext' );
+az_pruefen( "a'b" === \Hbaes\EntraSync\Protokoll::meldung( array( 'fehler' => array( esc_html( "a'b" ) ) ) ), 'Abgleichsprotokoll: Klartext' );
 
 // Aufräumen beendet auch geplante Wiederholungen.
 $GLOBALS['az_fehler'] = array( '#/sendMail$#' => 503 );

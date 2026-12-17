@@ -3,9 +3,9 @@
  *
  * Beide Blöcke sind dynamisch (render.php). Der Elternblock speichert nur die Unterblöcke, die Unterblöcke speichern
  * nichts. Jedes Feld erscheint als eigene Variation im Block-Inserter. Im Editor zeigen die Unterblöcke die echten
- * Werte (REST-Route hbaes-azuresync/v1/profil, nur mit edit_posts), solange sie laden einen Platzhalter.
+ * Werte (REST-Route hbaes-entrasync/v1/profil, nur mit edit_posts), solange sie laden einen Platzhalter.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
 ( function ( blocks, element, blockEditor, components, data, i18n, apiFetch, url ) {
@@ -17,15 +17,15 @@
 	const { PanelBody, ComboboxControl, ToggleControl, RangeControl, SelectControl } = components;
 
 	const FELDER = [
-		{ name: 'name', title: __( 'Name', 'hbaes-azuresync' ), icon: 'admin-users' },
-		{ name: 'foto', title: __( 'Foto', 'hbaes-azuresync' ), icon: 'format-image' },
-		{ name: 'position', title: __( 'Position', 'hbaes-azuresync' ), icon: 'businessman' },
-		{ name: 'abteilung', title: __( 'Abteilung', 'hbaes-azuresync' ), icon: 'groups' },
-		{ name: 'telefon', title: __( 'Telefon', 'hbaes-azuresync' ), icon: 'phone' },
-		{ name: 'mobiltelefon', title: __( 'Mobiltelefon', 'hbaes-azuresync' ), icon: 'smartphone' },
-		{ name: 'email', title: __( 'E-Mail', 'hbaes-azuresync' ), icon: 'email' },
-		{ name: 'adresse', title: __( 'Adresse', 'hbaes-azuresync' ), icon: 'location' },
-		{ name: 'manager', title: __( 'Manager', 'hbaes-azuresync' ), icon: 'networking' },
+		{ name: 'name', title: __( 'Name', 'hbaes-entrasync' ), icon: 'admin-users' },
+		{ name: 'foto', title: __( 'Foto', 'hbaes-entrasync' ), icon: 'format-image' },
+		{ name: 'position', title: __( 'Position', 'hbaes-entrasync' ), icon: 'businessman' },
+		{ name: 'abteilung', title: __( 'Abteilung', 'hbaes-entrasync' ), icon: 'groups' },
+		{ name: 'telefon', title: __( 'Telefon', 'hbaes-entrasync' ), icon: 'phone' },
+		{ name: 'mobiltelefon', title: __( 'Mobiltelefon', 'hbaes-entrasync' ), icon: 'smartphone' },
+		{ name: 'email', title: __( 'E-Mail', 'hbaes-entrasync' ), icon: 'email' },
+		{ name: 'adresse', title: __( 'Adresse', 'hbaes-entrasync' ), icon: 'location' },
+		{ name: 'manager', title: __( 'Manager', 'hbaes-entrasync' ), icon: 'networking' },
 	];
 
 	const titel = ( feld ) => ( FELDER.find( ( f ) => f.name === feld ) || FELDER[ 0 ] ).title;
@@ -48,7 +48,7 @@
 			if ( ! cache[ schluessel ] ) {
 				const eintrag = { werte: null };
 				eintrag.anfrage = apiFetch( {
-					path: url.addQueryArgs( '/hbaes-azuresync/v1/profil', { benutzer, beitrag: benutzer ? 0 : beitrag } ),
+					path: url.addQueryArgs( '/hbaes-entrasync/v1/profil', { benutzer, beitrag: benutzer ? 0 : beitrag } ),
 				} )
 					.then( ( antwort ) => {
 						eintrag.werte = antwort;
@@ -101,14 +101,14 @@
 			optionen.unshift( { value: String( gewaehlt.id ), label: gewaehlt.name } );
 		}
 
-		const blockProps = useBlockProps( { className: 'hbaes-azuresync-profil' } );
+		const blockProps = useBlockProps( { className: 'hbaes-entrasync-profil' } );
 		const innerBlocksProps = useInnerBlocksProps( blockProps, {
-			allowedBlocks: [ 'hbaes-azuresync/profilfeld' ],
+			allowedBlocks: [ 'hbaes-entrasync/profilfeld' ],
 			template: [
-				[ 'hbaes-azuresync/profilfeld', { feld: 'foto' } ],
-				[ 'hbaes-azuresync/profilfeld', { feld: 'name' } ],
-				[ 'hbaes-azuresync/profilfeld', { feld: 'position' } ],
-				[ 'hbaes-azuresync/profilfeld', { feld: 'telefon', beschriftung: true } ],
+				[ 'hbaes-entrasync/profilfeld', { feld: 'foto' } ],
+				[ 'hbaes-entrasync/profilfeld', { feld: 'name' } ],
+				[ 'hbaes-entrasync/profilfeld', { feld: 'position' } ],
+				[ 'hbaes-entrasync/profilfeld', { feld: 'telefon', beschriftung: true } ],
 			],
 		} );
 
@@ -120,10 +120,10 @@
 				null,
 				el(
 					PanelBody,
-					{ title: __( 'Benutzer', 'hbaes-azuresync' ) },
+					{ title: __( 'Benutzer', 'hbaes-entrasync' ) },
 					el( ComboboxControl, {
-						label: __( 'Profil von', 'hbaes-azuresync' ),
-						help: __( 'Leer = Autor des Beitrags. Deaktivierte Benutzer werden nie angezeigt.', 'hbaes-azuresync' ),
+						label: __( 'Profil von', 'hbaes-entrasync' ),
+						help: __( 'Leer = Autor des Beitrags. Deaktivierte Benutzer werden nie angezeigt.', 'hbaes-entrasync' ),
 						value: attributes.benutzerId ? String( attributes.benutzerId ) : null,
 						options: optionen,
 						onChange: ( wert ) => setAttributes( { benutzerId: wert ? parseInt( wert, 10 ) : 0 } ),
@@ -132,18 +132,18 @@
 						__nextHasNoMarginBottom: true,
 					} ),
 					el( ToggleControl, {
-						label: __( 'Benutzer aus der Adresse (?profil=)', 'hbaes-azuresync' ),
-						help: __( 'Für die Detailseite der Entra-Profilliste: zeigt den Benutzer, dessen Details-Button geklickt wurde. Ohne Parameter gilt die Auswahl oben.', 'hbaes-azuresync' ),
+						label: __( 'Benutzer aus der Adresse (?profil=)', 'hbaes-entrasync' ),
+						help: __( 'Für die Detailseite der Entra-Profilliste: zeigt den Benutzer, dessen Details-Button geklickt wurde. Ohne Parameter gilt die Auswahl oben.', 'hbaes-entrasync' ),
 						checked: attributes.ausAdresse,
 						onChange: ( wert ) => setAttributes( { ausAdresse: wert } ),
 						__nextHasNoMarginBottom: true,
 					} ),
 					el( SelectControl, {
-						label: __( 'Sichtbar für', 'hbaes-azuresync' ),
+						label: __( 'Sichtbar für', 'hbaes-entrasync' ),
 						value: attributes.sichtbarkeit,
 						options: [
-							{ value: 'alle', label: __( 'Alle Besucher', 'hbaes-azuresync' ) },
-							{ value: 'angemeldet', label: __( 'Nur angemeldete Besucher', 'hbaes-azuresync' ) },
+							{ value: 'alle', label: __( 'Alle Besucher', 'hbaes-entrasync' ) },
+							{ value: 'angemeldet', label: __( 'Nur angemeldete Besucher', 'hbaes-entrasync' ) },
 						],
 						onChange: ( wert ) => setAttributes( { sichtbarkeit: wert } ),
 						__next40pxDefaultSize: true,
@@ -165,11 +165,11 @@
 		const { attributes, setAttributes, context } = props;
 		const feld = attributes.feld;
 		const t = titel( feld );
-		const blockProps = useBlockProps( { className: 'hbaes-azuresync-feld-' + feld } );
+		const blockProps = useBlockProps( { className: 'hbaes-entrasync-feld-' + feld } );
 
 		// Ohne gewählten Benutzer gilt der Autor. Im gerade bearbeiteten Beitrag der (auch ungespeicherte) Autor aus dem
 		// Editor, sonst (z. B. in einer Abfrageschleife) der Autor des Beitrags aus dem Kontext.
-		const gewaehlt = context[ 'hbaes-azuresync/benutzerId' ] || 0;
+		const gewaehlt = context[ 'hbaes-entrasync/benutzerId' ] || 0;
 		const beitrag = context.postId || 0;
 		const autor = data.useSelect(
 			( select ) => {
@@ -186,7 +186,7 @@
 		const leer = el(
 			'em',
 			{ style: { opacity: 0.6 } },
-			'[' + t + ']' + ( werte ? ' – ' + ( werte.gefunden ? __( 'leer', 'hbaes-azuresync' ) : __( 'kein Benutzer', 'hbaes-azuresync' ) ) : '' )
+			'[' + t + ']' + ( werte ? ' – ' + ( werte.gefunden ? __( 'leer', 'hbaes-entrasync' ) : __( 'kein Benutzer', 'hbaes-entrasync' ) ) : '' )
 		);
 
 		const platzhalter =
@@ -210,7 +210,7 @@
 				: el(
 						element.Fragment,
 						null,
-						attributes.beschriftung ? el( 'span', { className: 'hbaes-azuresync-beschriftung' }, t + ': ' ) : null,
+						attributes.beschriftung ? el( 'span', { className: 'hbaes-entrasync-beschriftung' }, t + ': ' ) : null,
 						leer
 				  );
 
@@ -228,12 +228,12 @@
 			const teile = html.split( ', ' );
 			const ausgabe =
 				'abteilung' === feld && attributes.alsListe && teile.length > 1
-					? '<ul class="hbaes-azuresync-abteilungen"><li>' + teile.join( '</li><li>' ) + '</li></ul>'
+					? '<ul class="hbaes-entrasync-abteilungen"><li>' + teile.join( '</li><li>' ) + '</li></ul>'
 					: html;
 			inhalt = el(
 				element.Fragment,
 				null,
-				attributes.beschriftung ? el( 'span', { className: 'hbaes-azuresync-beschriftung' }, t + ': ' ) : null,
+				attributes.beschriftung ? el( 'span', { className: 'hbaes-entrasync-beschriftung' }, t + ': ' ) : null,
 				el( element.RawHTML, null, ausgabe )
 			);
 		}
@@ -243,7 +243,7 @@
 			einstellungen.push(
 				el( RangeControl, {
 					key: 'groesse',
-					label: __( 'Größe (Pixel)', 'hbaes-azuresync' ),
+					label: __( 'Größe (Pixel)', 'hbaes-entrasync' ),
 					min: 32,
 					max: 256,
 					value: attributes.groesse,
@@ -256,7 +256,7 @@
 			einstellungen.push(
 				el( ToggleControl, {
 					key: 'beschriftung',
-					label: __( 'Beschriftung anzeigen', 'hbaes-azuresync' ),
+					label: __( 'Beschriftung anzeigen', 'hbaes-entrasync' ),
 					checked: attributes.beschriftung,
 					onChange: ( wert ) => setAttributes( { beschriftung: wert } ),
 					__nextHasNoMarginBottom: true,
@@ -267,8 +267,8 @@
 			einstellungen.push(
 				el( ToggleControl, {
 					key: 'alsListe',
-					label: __( 'Mehrere Abteilungen als Liste', 'hbaes-azuresync' ),
-					help: __( 'Untereinander als Aufzählung statt mit Komma getrennt.', 'hbaes-azuresync' ),
+					label: __( 'Mehrere Abteilungen als Liste', 'hbaes-entrasync' ),
+					help: __( 'Untereinander als Aufzählung statt mit Komma getrennt.', 'hbaes-entrasync' ),
 					checked: attributes.alsListe,
 					onChange: ( wert ) => setAttributes( { alsListe: wert } ),
 					__nextHasNoMarginBottom: true,
@@ -279,7 +279,7 @@
 			einstellungen.push(
 				el( ToggleControl, {
 					key: 'verlinken',
-					label: 'email' === feld ? __( 'Als E-Mail-Link (mailto:)', 'hbaes-azuresync' ) : __( 'Als Telefon-Link (tel:)', 'hbaes-azuresync' ),
+					label: 'email' === feld ? __( 'Als E-Mail-Link (mailto:)', 'hbaes-entrasync' ) : __( 'Als Telefon-Link (tel:)', 'hbaes-entrasync' ),
 					checked: attributes.verlinken,
 					onChange: ( wert ) => setAttributes( { verlinken: wert } ),
 					__nextHasNoMarginBottom: true,
@@ -295,7 +295,7 @@
 		);
 	}
 
-	blocks.registerBlockType( 'hbaes-azuresync/profilfeld', {
+	blocks.registerBlockType( 'hbaes-entrasync/profilfeld', {
 		edit: FeldEdit,
 		save: () => null,
 		__experimentalLabel: ( attrs ) => titel( attrs.feld ),
@@ -309,7 +309,7 @@
 		} ) ),
 	} );
 
-	blocks.registerBlockType( 'hbaes-azuresync/profil', {
+	blocks.registerBlockType( 'hbaes-entrasync/profil', {
 		edit: ProfilEdit,
 		save: () => el( InnerBlocks.Content ),
 	} );

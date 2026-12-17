@@ -2,13 +2,13 @@
 /**
  * Anmeldung mit Microsoft (SSO) und Foto-Intervall.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-use Hbaes\AzureSync\Plugin;
-use Hbaes\AzureSync\Profilfoto;
-use Hbaes\AzureSync\Sso;
-use Hbaes\AzureSync\Synchronisierung;
+use Hbaes\EntraSync\Plugin;
+use Hbaes\EntraSync\Profilfoto;
+use Hbaes\EntraSync\Sso;
+use Hbaes\EntraSync\Synchronisierung;
 
 require __DIR__ . '/bootstrap.php';
 
@@ -40,7 +40,7 @@ $s = az_sso_start( admin_url( 'profile.php' ) );
 wp_parse_str( (string) wp_parse_url( $s['url'], PHP_URL_QUERY ), $p );
 az_pruefen( str_starts_with( $s['url'], 'https://login.microsoftonline.com/aztest-mandant/oauth2/v2.0/authorize?' ), 'Autorisierungs-URL des Mandanten' );
 az_pruefen( 'aztest-client' === $p['client_id'] && 'code' === $p['response_type'] && Sso::redirect_uri() === $p['redirect_uri'] && 'S256' === $p['code_challenge_method'] && $p['state'] === $s['state'], 'Parameter: client_id, code, redirect_uri, PKCE, state' );
-az_pruefen( str_contains( Sso::redirect_uri(), 'wp-login.php?action=azuresync_sso' ), 'Redirect-URI auf wp-login.php' );
+az_pruefen( str_contains( Sso::redirect_uri(), 'wp-login.php?action=entrasync_sso' ), 'Redirect-URI auf wp-login.php' );
 
 // Bestehender, verknüpfter Benutzer meldet sich an.
 $GLOBALS['az_entra'] = array( az_entra_benutzer( 'anna' ), az_entra_benutzer( 'bert' ) );
@@ -331,4 +331,4 @@ for ( $i = 1; $i <= 25; $i++ ) {
 }
 $sids = get_user_meta( $anna_id, Sso::META_SID, false );
 az_pruefen( 20 === count( $sids ) && in_array( 'aztest-sid-x25', $sids, true ) && ! in_array( 'aztest-sid-x1', $sids, true ), 'Höchstens 20 sid je Benutzer, älteste fallen weg' );
-az_pruefen( str_contains( Sso::abmelde_uri(), 'wp-login.php?action=azuresync_abmelden' ) && str_contains( Sso::abmelde_ziel(), 'loggedout=true' ), 'Front-Channel-URL und Rücksprung auf wp-login.php' );
+az_pruefen( str_contains( Sso::abmelde_uri(), 'wp-login.php?action=entrasync_abmelden' ) && str_contains( Sso::abmelde_ziel(), 'loggedout=true' ), 'Front-Channel-URL und Rücksprung auf wp-login.php' );

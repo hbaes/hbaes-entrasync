@@ -2,20 +2,20 @@
 /**
  * Gutenberg-Block „Entra-Profil“ mit Unterblöcken je Profilfeld (Ausgabe über render.php).
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-use Hbaes\AzureSync\Profilfelder;
-use Hbaes\AzureSync\Synchronisierung;
+use Hbaes\EntraSync\Profilfelder;
+use Hbaes\EntraSync\Synchronisierung;
 
 require __DIR__ . '/bootstrap.php';
 
 $registry = WP_Block_Type_Registry::get_instance();
-az_pruefen( $registry->is_registered( 'hbaes-azuresync/profil' ) && $registry->is_registered( 'hbaes-azuresync/profilfeld' ), 'Beide Blöcke sind registriert' );
-$feld_typ = $registry->get_registered( 'hbaes-azuresync/profilfeld' );
-az_pruefen( array( 'hbaes-azuresync/profil' ) === $feld_typ->parent, 'Profilfeld nur innerhalb von Entra-Profil' );
-az_pruefen( in_array( 'hbaes-azuresync/benutzerId', $feld_typ->uses_context, true ), 'Profilfeld nutzt den Kontext benutzerId' );
-$profil_typ = $registry->get_registered( 'hbaes-azuresync/profil' );
+az_pruefen( $registry->is_registered( 'hbaes-entrasync/profil' ) && $registry->is_registered( 'hbaes-entrasync/profilfeld' ), 'Beide Blöcke sind registriert' );
+$feld_typ = $registry->get_registered( 'hbaes-entrasync/profilfeld' );
+az_pruefen( array( 'hbaes-entrasync/profil' ) === $feld_typ->parent, 'Profilfeld nur innerhalb von Entra-Profil' );
+az_pruefen( in_array( 'hbaes-entrasync/benutzerId', $feld_typ->uses_context, true ), 'Profilfeld nutzt den Kontext benutzerId' );
+$profil_typ = $registry->get_registered( 'hbaes-entrasync/profil' );
 az_pruefen( ! empty( $profil_typ->editor_script_handles ) && wp_script_is( $profil_typ->editor_script_handles[0], 'registered' ), 'Editor-Skript ist registriert' );
 
 /**
@@ -78,10 +78,10 @@ function az_block( array $felder, int $benutzer_id = 0 ): string {
 	$post  = get_post( $GLOBALS['az_beitrag_id'] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 	$innen = '';
 	foreach ( $felder as $attribute ) {
-		$innen .= '<!-- wp:hbaes-azuresync/profilfeld ' . wp_json_encode( $attribute ) . ' /-->';
+		$innen .= '<!-- wp:hbaes-entrasync/profilfeld ' . wp_json_encode( $attribute ) . ' /-->';
 	}
 	$aussen = $benutzer_id ? ' ' . wp_json_encode( array( 'benutzerId' => $benutzer_id ) ) : '';
-	return do_blocks( '<!-- wp:hbaes-azuresync/profil' . $aussen . ' --><div class="wp-block-hbaes-azuresync-profil">' . $innen . '</div><!-- /wp:hbaes-azuresync/profil -->' );
+	return do_blocks( '<!-- wp:hbaes-entrasync/profil' . $aussen . ' --><div class="wp-block-hbaes-entrasync-profil">' . $innen . '</div><!-- /wp:hbaes-entrasync/profil -->' );
 }
 
 // Autor des Beitrags.
@@ -106,15 +106,15 @@ $html = az_block(
 		),
 	)
 );
-az_pruefen( str_contains( $html, 'class="wp-block-hbaes-azuresync-profil' ), 'Elternblock gibt den Wrapper aus' );
+az_pruefen( str_contains( $html, 'class="wp-block-hbaes-entrasync-profil' ), 'Elternblock gibt den Wrapper aus' );
 az_pruefen( str_contains( $html, 'Anna Test' ), 'Ohne Auswahl: Profil des Beitragsautors (Name)' );
-az_pruefen( (bool) preg_match( '#<span class="hbaes-azuresync-beschriftung">Position: </span>Kassenwartin#', $html ), 'Position mit Beschriftung' );
+az_pruefen( (bool) preg_match( '#<span class="hbaes-entrasync-beschriftung">Position: </span>Kassenwartin#', $html ), 'Position mit Beschriftung' );
 az_pruefen( str_contains( $html, '<a href="tel:+4989123">+49 89 123</a>, <a href="tel:+4989456">+49 89 456</a>' ), 'Telefon: mehrere Nummern als tel:-Links' );
 az_pruefen( str_contains( $html, '0170 1234567' ) && ! str_contains( $html, 'tel:01701234567' ), 'Mobiltelefon ohne Link (verlinken aus)' );
 az_pruefen( str_contains( $html, 'Hauptstraße 1<br>85301 Schweitenkirchen<br>Deutschland' ), 'Adresse zeilenweise' );
 az_pruefen( str_contains( $html, 'Bernd &lt;Boss&gt;' ) && ! str_contains( $html, '<Boss>' ), 'Manager escaped' );
-az_pruefen( ! str_contains( $html, 'hbaes-azuresync-feld-abteilung' ), 'Leere Abteilung gibt nichts aus' );
-az_pruefen( (bool) preg_match( '#hbaes-azuresync-feld-foto[^>]*>\s*<img[^>]+(width|height)=.64.#', $html ), 'Foto als Avatar mit 64 Pixeln' );
+az_pruefen( ! str_contains( $html, 'hbaes-entrasync-feld-abteilung' ), 'Leere Abteilung gibt nichts aus' );
+az_pruefen( (bool) preg_match( '#hbaes-entrasync-feld-foto[^>]*>\s*<img[^>]+(width|height)=.64.#', $html ), 'Foto als Avatar mit 64 Pixeln' );
 
 // E-Mail (user_email): mailto:-Link, gegen Adresssammler kodiert, wahlweise ohne Link.
 $html = az_block(
@@ -147,7 +147,7 @@ wp_update_user(
 		'user_email' => Synchronisierung::gesperrte_email( $ben_id ),
 	)
 );
-az_pruefen( ! str_contains( az_block( array( array( 'feld' => 'email' ) ), $ben_id ), 'hbaes-azuresync-feld-email' ), 'Sperradresse (…@azuresync.invalid) wird nicht ausgegeben' );
+az_pruefen( ! str_contains( az_block( array( array( 'feld' => 'email' ) ), $ben_id ), 'hbaes-entrasync-feld-email' ), 'Sperradresse (…@entrasync.invalid) wird nicht ausgegeben' );
 wp_update_user(
 	array(
 		'ID'         => $ben_id,
@@ -168,7 +168,7 @@ az_pruefen(
 				),
 			)
 		),
-		'<ul class="hbaes-azuresync-abteilungen"><li>Vorstand</li><li>Jugend</li></ul>'
+		'<ul class="hbaes-entrasync-abteilungen"><li>Vorstand</li><li>Jugend</li></ul>'
 	),
 	'Abteilungen wahlweise als Liste'
 );
@@ -192,7 +192,7 @@ az_pruefen( str_contains( $html, 'Ben Test' ) && str_contains( $html, 'Trainer' 
 
 // Vorschau im Editor über die REST-Route (nur mit edit_posts).
 $rest = static function ( array $parameter ): WP_REST_Response {
-	$anfrage = new WP_REST_Request( 'GET', '/hbaes-azuresync/v1/profil' );
+	$anfrage = new WP_REST_Request( 'GET', '/hbaes-entrasync/v1/profil' );
 	$anfrage->set_query_params( $parameter );
 	return rest_do_request( $anfrage );
 };
@@ -220,7 +220,7 @@ wp_set_current_user( 0 );
 
 // Deaktivierte Benutzer werden nie angezeigt.
 update_user_meta( $anna_id, Synchronisierung::META_DEAKTIVIERT, 1 );
-az_pruefen( false === \Hbaes\AzureSync\Profilblock::vorschau( \Hbaes\AzureSync\Profilblock::benutzer( $anna_id, array() ) )['gefunden'], 'REST-Vorschau: deaktivierte Benutzer nicht gefunden' );
+az_pruefen( false === \Hbaes\EntraSync\Profilblock::vorschau( \Hbaes\EntraSync\Profilblock::benutzer( $anna_id, array() ) )['gefunden'], 'REST-Vorschau: deaktivierte Benutzer nicht gefunden' );
 $html = az_block( array( array( 'feld' => 'name' ), array( 'feld' => 'position' ) ) );
 az_pruefen( '' === trim( $html ), 'Deaktivierte Anna: keine Ausgabe' );
 

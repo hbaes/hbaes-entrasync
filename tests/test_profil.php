@@ -2,12 +2,12 @@
 /**
  * Zusätzliche Profilfelder (Telefon, Position, Abteilung, Adresse, Manager) und Profilfoto als Avatar.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-use Hbaes\AzureSync\Plugin;
-use Hbaes\AzureSync\Profilfelder;
-use Hbaes\AzureSync\Profilfoto;
+use Hbaes\EntraSync\Plugin;
+use Hbaes\EntraSync\Profilfelder;
+use Hbaes\EntraSync\Profilfoto;
 
 require __DIR__ . '/bootstrap.php';
 
@@ -64,12 +64,12 @@ $pfad  = $foto->pfad( $datei );
 $info  = $datei ? getimagesize( $pfad ) : false;
 az_pruefen( '' !== $datei && file_exists( $pfad ), 'Foto gespeichert' );
 az_pruefen( $info && Profilfoto::GROESSE === $info[0] && Profilfoto::GROESSE === $info[1], 'Foto auf 256×256 zugeschnitten' );
-az_pruefen( (bool) preg_match( '#^hbaes-azuresync/fotos/' . $anna->ID . '-[A-Za-z0-9]{20}\.(jpg|webp|avif)$#', $datei ), 'Dateiname mit Zufallsteil' );
+az_pruefen( (bool) preg_match( '#^hbaes-entrasync/fotos/' . $anna->ID . '-[A-Za-z0-9]{20}\.(jpg|webp|avif)$#', $datei ), 'Dateiname mit Zufallsteil' );
 az_pruefen( 1 === count( glob( $foto->pfad( Profilfoto::ORDNER ) . '/' . $anna->ID . '-*' ) ), 'Nur eine Fotodatei (Original bei Formatwechsel entfernt)' );
 az_pruefen( file_exists( $foto->pfad( Profilfoto::ORDNER . '/index.php' ) ), 'index.php gegen Verzeichnisauflistung' );
 az_pruefen( get_avatar_url( $anna->ID ) === $basis . $datei, 'Avatar über Benutzer-ID' );
 az_pruefen( get_avatar_url( 'aztest_anna@example.test' ) === $basis . $datei, 'Avatar über E-Mail' );
-az_pruefen( ! str_contains( (string) get_avatar_url( $bert->ID ), 'hbaes-azuresync' ), 'Ohne Foto bleibt der Standard-Avatar' );
+az_pruefen( ! str_contains( (string) get_avatar_url( $bert->ID ), 'hbaes-entrasync' ), 'Ohne Foto bleibt der Standard-Avatar' );
 
 // Zweiter Lauf: ETag gleich → kein Download, nichts geändert.
 $GLOBALS['az_anfragen'] = array();
@@ -112,7 +112,7 @@ $GLOBALS['az_einstellungen']['profilfoto_uebernehmen'] = false;
 $GLOBALS['az_anfragen']                                = array();
 az_sync();
 az_pruefen( ! array_filter( $GLOBALS['az_anfragen'], static fn( $u ) => str_contains( $u, '/photo' ) ), 'Option aus: keine Foto-Abfragen' );
-az_pruefen( ! str_contains( (string) get_avatar_url( $anna->ID ), 'hbaes-azuresync' ), 'Option aus: Standard-Avatar' );
+az_pruefen( ! str_contains( (string) get_avatar_url( $anna->ID ), 'hbaes-entrasync' ), 'Option aus: Standard-Avatar' );
 $GLOBALS['az_einstellungen']['profilfoto_uebernehmen'] = true;
 
 // Foto in Entra ID entfernt → Datei und Metas weg.

@@ -3,22 +3,22 @@
  * Block „Entra-Profilliste“ (Filter, Sortierung, Darstellung, Detailseite, Sichtbarkeit) und „Benutzer aus der Adresse“
  * im Block „Entra-Profil“.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-use Hbaes\AzureSync\Profilblock;
-use Hbaes\AzureSync\Profilfelder;
-use Hbaes\AzureSync\Profilliste;
-use Hbaes\AzureSync\Rollenschutz;
-use Hbaes\AzureSync\Synchronisierung;
+use Hbaes\EntraSync\Profilblock;
+use Hbaes\EntraSync\Profilfelder;
+use Hbaes\EntraSync\Profilliste;
+use Hbaes\EntraSync\Rollenschutz;
+use Hbaes\EntraSync\Synchronisierung;
 
 require __DIR__ . '/bootstrap.php';
 
-az_pruefen( WP_Block_Type_Registry::get_instance()->is_registered( 'hbaes-azuresync/profilliste' ), 'Block Entra-Profilliste ist registriert' );
+az_pruefen( WP_Block_Type_Registry::get_instance()->is_registered( 'hbaes-entrasync/profilliste' ), 'Block Entra-Profilliste ist registriert' );
 
 // Nur Testbenutzer anzeigen (die echte Site hat verknüpfte Benutzer).
 add_filter(
-	'hbaes_azuresync_profilliste_abfrage',
+	'hbaes_entrasync_profilliste_abfrage',
 	static function ( array $abfrage ): array {
 		$abfrage['search']         = 'aztest_*';
 		$abfrage['search_columns'] = array( 'user_login' );
@@ -113,32 +113,32 @@ function az_namen( string $html ): array {
  */
 function az_liste( array $attribute = array() ): string {
 	Profilliste::nummer_zuruecksetzen();
-	return do_blocks( '<!-- wp:hbaes-azuresync/profilliste ' . wp_json_encode( (object) $attribute ) . ' /-->' );
+	return do_blocks( '<!-- wp:hbaes-entrasync/profilliste ' . wp_json_encode( (object) $attribute ) . ' /-->' );
 }
 
 // Standard: Tabelle, nach Nachname, nur verknüpfte und aktive Benutzer.
 $html = az_liste();
 az_pruefen( array( 'Bernd Albrecht', 'Clara Meier', 'Anna Zeller' ) === az_namen( $html ), 'Nach Nachname sortiert, ohne Deaktivierte und Unverknüpfte' );
-az_pruefen( str_contains( $html, '<table class="hbaes-azuresync-profilliste-tabelle">' ) && str_contains( $html, '<th class="hbaes-azuresync-feld-position">Position</th>' ), 'Tabelle mit Spaltenköpfen' );
+az_pruefen( str_contains( $html, '<table class="hbaes-entrasync-profilliste-tabelle">' ) && str_contains( $html, '<th class="hbaes-entrasync-feld-position">Position</th>' ), 'Tabelle mit Spaltenköpfen' );
 az_pruefen( str_contains( $html, 'Kassenwartin &lt;b&gt;' ) && ! str_contains( $html, 'Kassenwartin <b>' ), 'Werte escaped' );
 az_pruefen( str_contains( $html, 'href="tel:+49891"' ), 'Telefon als tel:-Link' );
-az_pruefen( str_contains( $html, 'class="hbaes-azuresync-profilliste-suche"' ) && ! str_contains( $html, '<select' ), 'Suchfeld standardmäßig an, keine Auswahllisten' );
+az_pruefen( str_contains( $html, 'class="hbaes-entrasync-profilliste-suche"' ) && ! str_contains( $html, '<select' ), 'Suchfeld standardmäßig an, keine Auswahllisten' );
 az_pruefen( str_contains( $html, 'name="liste1_suche"' ) && str_contains( $html, 'data-liste="1" data-praefix="liste1_"' ), 'Suchfeld mit Parameter je Block' );
-az_pruefen( str_contains( $html, '<p class="hbaes-azuresync-profilliste-anzahl" role="status">3 Einträge</p>' ) && ! str_contains( $html, 'profilliste-seiten' ), 'Anzahl, ohne Seiten keine Seitenlinks' );
+az_pruefen( str_contains( $html, '<p class="hbaes-entrasync-profilliste-anzahl" role="status">3 Einträge</p>' ) && ! str_contains( $html, 'profilliste-seiten' ), 'Anzahl, ohne Seiten keine Seitenlinks' );
 az_pruefen( ! str_contains( $html, 'profilliste-details' ), 'Ohne Detailseite kein Button' );
 
 // Feste Filter.
 az_pruefen( array( 'Clara Meier', 'Anna Zeller' ) === az_namen( az_liste( array( 'abteilungen' => array( 'AZTEST-Vorstand' ) ) ) ), 'Filter Abteilung' );
 az_pruefen( array( 'Bernd Albrecht' ) === az_namen( az_liste( array( 'orte' => array( 'Pfaffenhofen' ) ) ) ), 'Filter Ort' );
 az_pruefen( array( 'Bernd Albrecht' ) === az_namen( az_liste( array( 'rolle' => 'editor' ) ) ), 'Filter WordPress-Rolle' );
-add_role( 'azure_aztestliste', 'Azure: AZTEST-Liste', array() );
-Rollenschutz::frei( static fn() => get_userdata( $clara )->add_role( 'azure_aztestliste' ) );
-az_pruefen( array( 'Clara Meier' ) === az_namen( az_liste( array( 'gruppe' => 'azure_aztestliste' ) ) ), 'Filter Entra-Gruppe (Azure-Rolle)' );
+add_role( 'entra_aztestliste', 'Entra: AZTEST-Liste', array() );
+Rollenschutz::frei( static fn() => get_userdata( $clara )->add_role( 'entra_aztestliste' ) );
+az_pruefen( array( 'Clara Meier' ) === az_namen( az_liste( array( 'gruppe' => 'entra_aztestliste' ) ) ), 'Filter Entra-Gruppe (Entra-Rolle)' );
 az_pruefen(
 	array() === az_namen(
 		az_liste(
 			array(
-				'gruppe' => 'azure_aztestliste',
+				'gruppe' => 'entra_aztestliste',
 				'rolle'  => 'editor',
 			)
 		)
@@ -161,7 +161,7 @@ $html = az_liste(
 		'spalten'     => array( 'name', 'abteilung' ),
 	)
 );
-az_pruefen( str_contains( $html, '<ul class="hbaes-azuresync-profilliste-karten">' ) && 3 === substr_count( $html, '<li class="hbaes-azuresync-profilliste-eintrag"' ), 'Karten mit drei Einträgen' );
+az_pruefen( str_contains( $html, '<ul class="hbaes-entrasync-profilliste-karten">' ) && 3 === substr_count( $html, '<li class="hbaes-entrasync-profilliste-eintrag"' ), 'Karten mit drei Einträgen' );
 az_pruefen( ! str_contains( $html, 'profilliste-suche' ) && str_contains( $html, 'data-filter="abteilung"' ) && str_contains( $html, 'data-filter="ort"' ), 'Auswahllisten statt Suchfeld' );
 az_pruefen( str_contains( $html, 'data-filter="ort" aria-label="Ort"' ), 'Auswahlliste Ort mit Bezeichnung' );
 $warnungen = array();
@@ -180,7 +180,7 @@ az_liste(
 restore_error_handler();
 az_pruefen( array() === $warnungen, 'Rendern mit allen Auswahllisten und Seiten ohne PHP-Warnung' . ( $warnungen ? ': ' . implode( '; ', $warnungen ) : '' ) );
 az_pruefen( 1 === substr_count( $html, '<option value="AZTEST-Vorstand">' ) && str_contains( $html, '<option value="AZTEST-Jugend">' ), 'Auswahl enthält jeden Wert einmal' );
-az_pruefen( str_contains( $html, '<span class="hbaes-azuresync-beschriftung">Abteilung: </span>' ), 'Karten mit Beschriftung' );
+az_pruefen( str_contains( $html, '<span class="hbaes-entrasync-beschriftung">Abteilung: </span>' ), 'Karten mit Beschriftung' );
 
 // Suche, Auswahl und Seiten für Besucher: serverseitig über GET-Parameter je Block.
 /**
@@ -246,9 +246,9 @@ az_pruefen(
 	'Seiten und Suche zusammen'
 );
 
-$zwei = '<!-- wp:hbaes-azuresync/profilliste /--><!-- wp:hbaes-azuresync/profilliste {"darstellung":"karten"} /-->';
+$zwei = '<!-- wp:hbaes-entrasync/profilliste /--><!-- wp:hbaes-entrasync/profilliste {"darstellung":"karten"} /-->';
 $html = az_liste_get( array( 'liste2_suche' => 'trainer' ), array(), $zwei );
-az_pruefen( str_contains( $html, 'data-liste="1"' ) && str_contains( $html, 'data-liste="2"' ) && 1 === substr_count( $html, '<li class="hbaes-azuresync-profilliste-eintrag"' ) && 3 === substr_count( $html, '<tr class="hbaes-azuresync-profilliste-eintrag"' ), 'Zwei Listen auf einer Seite filtern getrennt' );
+az_pruefen( str_contains( $html, 'data-liste="1"' ) && str_contains( $html, 'data-liste="2"' ) && 1 === substr_count( $html, '<li class="hbaes-entrasync-profilliste-eintrag"' ) && 3 === substr_count( $html, '<tr class="hbaes-entrasync-profilliste-eintrag"' ), 'Zwei Listen auf einer Seite filtern getrennt' );
 
 // Abteilung mit mehreren Werten (kommagetrennt).
 update_user_meta( $bernd, Profilfelder::meta_schluessel( 'abteilung' ), 'AZTEST-Jugend, AZTEST-Vorstand' );
@@ -264,13 +264,13 @@ az_pruefen( array( 'Bernd Albrecht', 'Clara Meier', 'Anna Zeller' ) === az_namen
 az_pruefen( array( 'Bernd Albrecht' ) === az_namen( az_liste_get( array( 'liste1_abteilung' => 'AZTEST-Jugend' ), $attr ) ), 'Auswahl: zweite Abteilung passt' );
 az_pruefen( in_array( 'AZTEST-Jugend', Profilliste::filterwerte()['abteilungen'], true ) && ! in_array( 'AZTEST-Jugend, AZTEST-Vorstand', Profilliste::filterwerte()['abteilungen'], true ), 'Filterwerte im Editor: Abteilungen einzeln' );
 $text = html_entity_decode( $html, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-az_pruefen( str_contains( $text, '<th class="hbaes-azuresync-feld-email">E-Mail</th>' ) && str_contains( $text, 'href="mailto:aztest_bernd@example.test"' ), 'Spalte E-Mail mit mailto:-Link' );
-az_pruefen( str_contains( $html, '>AZTEST-Jugend, AZTEST-Vorstand</td>' ) && ! str_contains( $html, 'hbaes-azuresync-abteilungen' ), 'Abteilungen standardmäßig mit Komma' );
+az_pruefen( str_contains( $text, '<th class="hbaes-entrasync-feld-email">E-Mail</th>' ) && str_contains( $text, 'href="mailto:aztest_bernd@example.test"' ), 'Spalte E-Mail mit mailto:-Link' );
+az_pruefen( str_contains( $html, '>AZTEST-Jugend, AZTEST-Vorstand</td>' ) && ! str_contains( $html, 'hbaes-entrasync-abteilungen' ), 'Abteilungen standardmäßig mit Komma' );
 $attr['abteilungAlsListe'] = true;
 $html                      = az_liste( $attr );
-az_pruefen( str_contains( $html, '<ul class="hbaes-azuresync-abteilungen"><li>AZTEST-Jugend</li><li>AZTEST-Vorstand</li></ul>' ) && str_contains( $html, '>AZTEST-Vorstand</td>' ), 'Abteilungen als Liste, einzelne bleiben Text' );
+az_pruefen( str_contains( $html, '<ul class="hbaes-entrasync-abteilungen"><li>AZTEST-Jugend</li><li>AZTEST-Vorstand</li></ul>' ) && str_contains( $html, '>AZTEST-Vorstand</td>' ), 'Abteilungen als Liste, einzelne bleiben Text' );
 $html = az_liste( $attr + array( 'darstellung' => 'karten' ) );
-az_pruefen( str_contains( $html, 'Abteilung: </span><ul class="hbaes-azuresync-abteilungen">' ), 'Karten: Beschriftung und Liste' );
+az_pruefen( str_contains( $html, 'Abteilung: </span><ul class="hbaes-entrasync-abteilungen">' ), 'Karten: Beschriftung und Liste' );
 update_user_meta( $bernd, Profilfelder::meta_schluessel( 'abteilung' ), 'AZTEST-Jugend' );
 
 // Detailseite.
@@ -279,7 +279,7 @@ $seite = wp_insert_post(
 		'post_title'   => 'AZTEST-Detail',
 		'post_type'    => 'page',
 		'post_status'  => 'publish',
-		'post_content' => '<!-- wp:hbaes-azuresync/profil {"ausAdresse":true} --><div class="wp-block-hbaes-azuresync-profil"><!-- wp:hbaes-azuresync/profilfeld {"feld":"name"} /--><!-- wp:hbaes-azuresync/profilfeld {"feld":"position"} /--></div><!-- /wp:hbaes-azuresync/profil -->',
+		'post_content' => '<!-- wp:hbaes-entrasync/profil {"ausAdresse":true} --><div class="wp-block-hbaes-entrasync-profil"><!-- wp:hbaes-entrasync/profilfeld {"feld":"name"} /--><!-- wp:hbaes-entrasync/profilfeld {"feld":"position"} /--></div><!-- /wp:hbaes-entrasync/profil -->',
 	)
 );
 $html  = az_liste(
@@ -311,9 +311,9 @@ az_pruefen( str_contains( $html, 'Bernd Albrecht' ) && str_contains( $html, 'Tra
 az_pruefen( '' === trim( $detail( $emil ) ), 'Nicht verknüpfter Benutzer über die Adresse: keine Ausgabe' );
 az_pruefen( '' === trim( $detail( $dora ) ), 'Deaktivierter Benutzer über die Adresse: keine Ausgabe' );
 az_pruefen( '' === trim( $detail( 'abc' ) ), 'Ungültiger Parameter: keine Ausgabe' );
-$ohne                           = do_blocks( '<!-- wp:hbaes-azuresync/profil {"benutzerId":' . $clara . '} --><div class="wp-block-hbaes-azuresync-profil"><!-- wp:hbaes-azuresync/profilfeld {"feld":"name"} /--></div><!-- /wp:hbaes-azuresync/profil -->' );
+$ohne                           = do_blocks( '<!-- wp:hbaes-entrasync/profil {"benutzerId":' . $clara . '} --><div class="wp-block-hbaes-entrasync-profil"><!-- wp:hbaes-entrasync/profilfeld {"feld":"name"} /--></div><!-- /wp:hbaes-entrasync/profil -->' );
 $_GET[ Profilblock::PARAMETER ] = (string) $bernd;
-$ohne_param                     = do_blocks( '<!-- wp:hbaes-azuresync/profil {"benutzerId":' . $clara . '} --><div class="wp-block-hbaes-azuresync-profil"><!-- wp:hbaes-azuresync/profilfeld {"feld":"name"} /--></div><!-- /wp:hbaes-azuresync/profil -->' );
+$ohne_param                     = do_blocks( '<!-- wp:hbaes-entrasync/profil {"benutzerId":' . $clara . '} --><div class="wp-block-hbaes-entrasync-profil"><!-- wp:hbaes-entrasync/profilfeld {"feld":"name"} /--></div><!-- /wp:hbaes-entrasync/profil -->' );
 unset( $_GET[ Profilblock::PARAMETER ] );
 az_pruefen( str_contains( $ohne, 'Clara Meier' ) && str_contains( $ohne_param, 'Clara Meier' ) && ! str_contains( $ohne_param, 'Bernd' ), 'Ohne Option wird ?profil= ignoriert' );
 
@@ -321,7 +321,7 @@ az_pruefen( str_contains( $ohne, 'Clara Meier' ) && str_contains( $ohne_param, '
 wp_set_current_user( 0 );
 az_pruefen( '' === trim( az_liste( array( 'sichtbarkeit' => 'angemeldet' ) ) ), 'Liste „nur angemeldete“: Gäste sehen nichts' );
 az_pruefen( '' !== trim( az_liste() ), 'Liste „alle“: Gäste sehen sie' );
-az_pruefen( '' === trim( do_blocks( '<!-- wp:hbaes-azuresync/profil {"benutzerId":' . $clara . ',"sichtbarkeit":"angemeldet"} --><div class="wp-block-hbaes-azuresync-profil"><!-- wp:hbaes-azuresync/profilfeld {"feld":"name"} /--></div><!-- /wp:hbaes-azuresync/profil -->' ) ), 'Profil „nur angemeldete“: Gäste sehen nichts' );
+az_pruefen( '' === trim( do_blocks( '<!-- wp:hbaes-entrasync/profil {"benutzerId":' . $clara . ',"sichtbarkeit":"angemeldet"} --><div class="wp-block-hbaes-entrasync-profil"><!-- wp:hbaes-entrasync/profilfeld {"feld":"name"} /--></div><!-- /wp:hbaes-entrasync/profil -->' ) ), 'Profil „nur angemeldete“: Gäste sehen nichts' );
 wp_set_current_user( $anna );
 az_pruefen( 3 === count( az_namen( az_liste( array( 'sichtbarkeit' => 'angemeldet' ) ) ) ), 'Angemeldet: Liste sichtbar' );
 wp_set_current_user( 0 );
@@ -329,10 +329,10 @@ wp_set_current_user( 0 );
 // Filterwerte für den Editor.
 $werte = Profilliste::filterwerte();
 az_pruefen( in_array( 'AZTEST-Vorstand', $werte['abteilungen'], true ) && in_array( 'Pfaffenhofen', $werte['orte'], true ) && in_array( 'Trainer', $werte['positionen'], true ), 'Filterwerte: Abteilungen, Orte, Positionen' );
-az_pruefen( in_array( 'editor', wp_list_pluck( $werte['rollen'], 'value' ), true ) && ! in_array( 'azure_aztestliste', wp_list_pluck( $werte['rollen'], 'value' ), true ), 'Filterwerte: Rollen ohne Azure-Rollen' );
-az_pruefen( in_array( 'azure_aztestliste', wp_list_pluck( $werte['gruppen'], 'value' ), true ), 'Filterwerte: Azure-Rollen als Gruppen' );
-$anfrage = new WP_REST_Request( 'GET', '/hbaes-azuresync/v1/filterwerte' );
+az_pruefen( in_array( 'editor', wp_list_pluck( $werte['rollen'], 'value' ), true ) && ! in_array( 'entra_aztestliste', wp_list_pluck( $werte['rollen'], 'value' ), true ), 'Filterwerte: Rollen ohne Entra-Rollen' );
+az_pruefen( in_array( 'entra_aztestliste', wp_list_pluck( $werte['gruppen'], 'value' ), true ), 'Filterwerte: Entra-Rollen als Gruppen' );
+$anfrage = new WP_REST_Request( 'GET', '/hbaes-entrasync/v1/filterwerte' );
 az_pruefen( in_array( rest_do_request( $anfrage )->get_status(), array( 401, 403 ), true ), 'REST-Filterwerte ohne Anmeldung abgelehnt' );
 
 wp_delete_post( $seite, true );
-remove_role( 'azure_aztestliste' );
+remove_role( 'entra_aztestliste' );

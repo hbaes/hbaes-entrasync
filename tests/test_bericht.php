@@ -2,13 +2,13 @@
 /**
  * Zusammenfassung per E-Mail: Termine, Daten aus beiden Protokollen, Text, Versand nur bei Ereignissen.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-use Hbaes\AzureSync\Bericht;
-use Hbaes\AzureSync\Einstellungen;
-use Hbaes\AzureSync\MailProtokoll;
-use Hbaes\AzureSync\Plugin;
+use Hbaes\EntraSync\Bericht;
+use Hbaes\EntraSync\Einstellungen;
+use Hbaes\EntraSync\MailProtokoll;
+use Hbaes\EntraSync\Plugin;
 
 require __DIR__ . '/bootstrap.php';
 
@@ -241,9 +241,9 @@ az_pruefen( array( 'bericht@example.test' ) === (array) $GLOBALS['az_bericht_mai
 az_pruefen( 1 === count( $bericht->senden( $von + 12 * HOUR_IN_SECONDS + 30 * MINUTE_IN_SECONDS, $von + 12 * HOUR_IN_SECONDS + 45 * MINUTE_IN_SECONDS, true ) ), 'Mit „immer“: auch ohne Ereignisse' );
 $GLOBALS['az_einstellungen']['bericht_nur_fehler'] = true;
 $GLOBALS['az_bericht_mails']                       = array();
-add_filter( 'hbaes_azuresync_secret_warntage', '__return_zero' );
+add_filter( 'hbaes_entrasync_secret_warntage', '__return_zero' );
 $probleme_vorher = $bericht->senden( $von, $bis );
-remove_filter( 'hbaes_azuresync_secret_warntage', '__return_zero' );
+remove_filter( 'hbaes_entrasync_secret_warntage', '__return_zero' );
 az_pruefen( array( 'bericht@example.test' ) === $probleme_vorher, 'Nur Probleme: Zeitraum mit Fehlern wird gesendet' );
 $GLOBALS['az_einstellungen']['bericht_nur_fehler'] = false;
 remove_filter( 'pre_wp_mail', $abfangen, 4 );

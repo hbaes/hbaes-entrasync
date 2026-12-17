@@ -1,14 +1,14 @@
 {
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
-	"name": "hbaes-azuresync/anmeldung",
+	"name": "hbaes-entrasync/anmeldung",
 	"version": "1.17.0",
 	"title": "Entra-Anmeldung",
-	"category": "hbaes-azuresync",
+	"category": "hbaes-entrasync",
 	"icon": "lock",
 	"description": "Anmeldung auf einer Seite: Button „Mit Microsoft anmelden“ und wahlweise Benutzername und Passwort. Angemeldete sehen ihren Namen und einen Link zum Abmelden.",
-	"keywords": [ "entra", "azure", "login", "anmelden", "microsoft", "sso" ],
-	"textdomain": "hbaes-azuresync",
+	"keywords": [ "entra", "entra", "login", "anmelden", "microsoft", "sso" ],
+	"textdomain": "hbaes-entrasync",
 	"attributes": {
 		"passwort": {
 			"type": "string",

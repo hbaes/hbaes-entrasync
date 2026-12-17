@@ -2,10 +2,10 @@
 /**
  * SMTP als Ausweichweg, wenn Microsoft Graph eine Mail nicht zustellen kann.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -14,13 +14,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Verschickt eine gespeicherte Mail (Format von Mailversand::ablage()) über einen frei einstellbaren SMTP-Server. Das
- * Passwort kommt aus der Konstante HBAES_AZURESYNC_SMTP_PASSWORT oder verschlüsselt (Tresor) aus der Option. Die
+ * Passwort kommt aus der Konstante HBAES_ENTRASYNC_SMTP_PASSWORT oder verschlüsselt (Tresor) aus der Option. Die
  * Instanz ist ein eigener PHPMailer, unabhängig von der globalen Instanz von wp_mail() und ohne phpmailer_init.
  */
 final class SmtpVersand {
 
 	/** Konstante für das SMTP-Passwort (Vorrang vor der Option). */
-	public const KONSTANTE = 'HBAES_AZURESYNC_SMTP_PASSWORT';
+	public const KONSTANTE = 'HBAES_ENTRASYNC_SMTP_PASSWORT';
 
 	/** Gültige Werte für smtp_verschluesselung. */
 	public const VERSCHLUESSELUNGEN = array( 'tls', 'ssl', 'keine' );
@@ -87,7 +87,7 @@ final class SmtpVersand {
 			|| ( ! str_contains( $meldung, 'connect' ) && ! str_contains( $meldung, 'Verbindung' ) ) ) {
 			return '';
 		}
-		return ' – ' . __( 'Prüfe Server und Port. Passt das Zertifikat des Servers nicht zum eingetragenen Namen, den Namen aus dem Zertifikat eintragen oder „Alle Zertifikate akzeptieren“ einschalten.', 'hbaes-azuresync' );
+		return ' – ' . __( 'Prüfe Server und Port. Passt das Zertifikat des Servers nicht zum eingetragenen Namen, den Namen aus dem Zertifikat eintragen oder „Alle Zertifikate akzeptieren“ einschalten.', 'hbaes-entrasync' );
 	}
 
 	/**
@@ -173,7 +173,7 @@ final class SmtpVersand {
 			 * @param true|string|null              $ergebnis null = normal senden, true = erledigt, string = Fehler.
 			 * @param \PHPMailer\PHPMailer\PHPMailer $mailer   Befüllte Instanz.
 			 */
-			$vorher = apply_filters( 'hbaes_azuresync_smtp_versand', null, $mailer );
+			$vorher = apply_filters( 'hbaes_entrasync_smtp_versand', null, $mailer );
 			if ( null !== $vorher ) {
 				return true === $vorher ? true : (string) $vorher;
 			}

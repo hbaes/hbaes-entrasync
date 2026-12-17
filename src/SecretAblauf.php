@@ -2,10 +2,10 @@
 /**
  * Ablauf des Client-Secrets: aus Entra ID (Application.Read.All) oder von Hand eingetragen, mit Warnung im Backend.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -19,9 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class SecretAblauf {
 
 	/** Präfix des Transients (dazu md5 aus Mandant und Client-ID). */
-	public const TRANSIENT = 'hbaes_azuresync_secret_';
+	public const TRANSIENT = 'hbaes_entrasync_secret_';
 
-	/** Ab so vielen Tagen vor Ablauf warnen (Filter hbaes_azuresync_secret_warntage). */
+	/** Ab so vielen Tagen vor Ablauf warnen (Filter hbaes_entrasync_secret_warntage). */
 	public const WARNTAGE = 30;
 
 	/** Ab so vielen Tagen vor Ablauf täglich eine Erinnerungsmail an die eingestellten Adressen. */
@@ -31,7 +31,7 @@ final class SecretAblauf {
 	public const ADMIN_TAGE = 7;
 
 	/** Option mit dem Datum (JJJJ-MM-TT, Zeitzone der Site) der letzten Erinnerung, damit es nur eine je Tag gibt. */
-	public const OPTION_ERINNERT = 'hbaes_azuresync_secret_erinnert';
+	public const OPTION_ERINNERT = 'hbaes_entrasync_secret_erinnert';
 
 	/** Nach so vielen Sekunden gilt der gespeicherte Stand als veraltet (die Seite fragt dann neu). */
 	private const ALTER = DAY_IN_SECONDS;
@@ -201,7 +201,7 @@ final class SecretAblauf {
 		 *
 		 * @param int $tage Tage (Standard WARNTAGE).
 		 */
-		return max( 0, (int) apply_filters( 'hbaes_azuresync_secret_warntage', self::WARNTAGE ) );
+		return max( 0, (int) apply_filters( 'hbaes_entrasync_secret_warntage', self::WARNTAGE ) );
 	}
 
 	/**
@@ -229,7 +229,7 @@ final class SecretAblauf {
 		$ergebnis = array();
 		foreach ( $liste as $adresse ) {
 			$adresse = strtolower( trim( $adresse ) );
-			if ( is_email( $adresse ) && ! str_ends_with( $adresse, '@azuresync.invalid' ) ) {
+			if ( is_email( $adresse ) && ! str_ends_with( $adresse, '@entrasync.invalid' ) ) {
 				$ergebnis[ $adresse ] = $adresse;
 			}
 		}
@@ -261,26 +261,26 @@ final class SecretAblauf {
 		$abgelaufen = $ablauf['ende'] <= time();
 		$betreff    = $abgelaufen
 			/* translators: %s: Name der Site */
-			? sprintf( __( '[%s] Azure-Sync: Das Client-Secret ist abgelaufen', 'hbaes-azuresync' ), $seite )
+			? sprintf( __( '[%s] Sync for Microsoft Entra ID: Das Client-Secret ist abgelaufen', 'hbaes-entrasync' ), $seite )
 			/* translators: 1: Name der Site, 2: Anzahl Tage */
-			: sprintf( _n( '[%1$s] Azure-Sync: Das Client-Secret läuft in %2$d Tag ab', '[%1$s] Azure-Sync: Das Client-Secret läuft in %2$d Tagen ab', $ablauf['tage'], 'hbaes-azuresync' ), $seite, $ablauf['tage'] );
+			: sprintf( _n( '[%1$s] Sync for Microsoft Entra ID: Das Client-Secret läuft in %2$d Tag ab', '[%1$s] Sync for Microsoft Entra ID: Das Client-Secret läuft in %2$d Tagen ab', $ablauf['tage'], 'hbaes-entrasync' ), $seite, $ablauf['tage'] );
 		$zeilen = array(
 			$abgelaufen
 				/* translators: 1: Name der Site, 2: Adresse der Site, 3: Datum */
-				? sprintf( __( 'Das Client-Secret der App-Registrierung, mit der Azure-Sync auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, ist am %3$s abgelaufen. Abgleich, Anmeldung mit Microsoft und E-Mail-Versand über Graph funktionieren nicht mehr.', 'hbaes-azuresync' ), $seite, home_url( '/' ), $datum )
+				? sprintf( __( 'Das Client-Secret der App-Registrierung, mit der Sync for Microsoft Entra ID auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, ist am %3$s abgelaufen. Abgleich, Anmeldung mit Microsoft und E-Mail-Versand über Graph funktionieren nicht mehr.', 'hbaes-entrasync' ), $seite, home_url( '/' ), $datum )
 				/* translators: 1: Name der Site, 2: Adresse der Site, 3: Datum */
-				: sprintf( __( 'Das Client-Secret der App-Registrierung, mit der Azure-Sync auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, läuft am %3$s ab. Danach funktionieren Abgleich, Anmeldung mit Microsoft und E-Mail-Versand über Graph nicht mehr.', 'hbaes-azuresync' ), $seite, home_url( '/' ), $datum ),
+				: sprintf( __( 'Das Client-Secret der App-Registrierung, mit der Sync for Microsoft Entra ID auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, läuft am %3$s ab. Danach funktionieren Abgleich, Anmeldung mit Microsoft und E-Mail-Versand über Graph nicht mehr.', 'hbaes-entrasync' ), $seite, home_url( '/' ), $datum ),
 		);
 		if ( '' !== $ablauf['name'] ) {
 			/* translators: %s: Beschreibung des Secrets in Entra ID */
-			$zeilen[] = sprintf( __( 'Secret in Entra ID: „%s“', 'hbaes-azuresync' ), $ablauf['name'] );
+			$zeilen[] = sprintf( __( 'Secret in Entra ID: „%s“', 'hbaes-entrasync' ), $ablauf['name'] );
 		}
-		$zeilen[] = __( 'So wird es erneuert:', 'hbaes-azuresync' ) . "\n"
-			. __( '1. In Microsoft Entra ID unter „App-Registrierungen“ die App öffnen, dann „Zertifikate & Geheimnisse“ → „Neuer geheimer Clientschlüssel“.', 'hbaes-azuresync' ) . "\n"
-			. __( '2. Den neuen Wert in wp-config.php (HBAES_AZURESYNC_CLIENT_SECRET) bzw. auf dem Tab „Entra ID“ eintragen.', 'hbaes-azuresync' ) . "\n"
-			. __( '3. Das alte Secret in Entra ID löschen.', 'hbaes-azuresync' );
-		$zeilen[] = __( 'Einstellungen:', 'hbaes-azuresync' ) . ' ' . admin_url( 'options-general.php?page=hbaes-azuresync&tab=konfiguration' );
-		$zeilen[] = __( 'Diese Erinnerung kommt täglich, bis ein neues Secret eingetragen ist. Abschalten lässt sie sich auf dem Tab „Entra ID“.', 'hbaes-azuresync' );
+		$zeilen[] = __( 'So wird es erneuert:', 'hbaes-entrasync' ) . "\n"
+			. __( '1. In Microsoft Entra ID unter „App-Registrierungen“ die App öffnen, dann „Zertifikate & Geheimnisse“ → „Neuer geheimer Clientschlüssel“.', 'hbaes-entrasync' ) . "\n"
+			. __( '2. Den neuen Wert in wp-config.php (HBAES_ENTRASYNC_CLIENT_SECRET) bzw. auf dem Tab „Entra ID“ eintragen.', 'hbaes-entrasync' ) . "\n"
+			. __( '3. Das alte Secret in Entra ID löschen.', 'hbaes-entrasync' );
+		$zeilen[] = __( 'Einstellungen:', 'hbaes-entrasync' ) . ' ' . admin_url( 'options-general.php?page=hbaes-entrasync&tab=konfiguration' );
+		$zeilen[] = __( 'Diese Erinnerung kommt täglich, bis ein neues Secret eingetragen ist. Abschalten lässt sie sich auf dem Tab „Entra ID“.', 'hbaes-entrasync' );
 
 		if ( ! wp_mail( $an, $betreff, implode( "\n\n", $zeilen ) ) ) {
 			return array();
@@ -306,15 +306,15 @@ final class SecretAblauf {
 		$datum = wp_date( (string) get_option( 'date_format' ), $ablauf['ende'] );
 		$text  = $ablauf['ende'] <= time()
 			/* translators: %s: Datum */
-			? sprintf( __( 'Azure-Sync: Das Client-Secret ist am %s abgelaufen. Abgleich, SSO und E-Mail-Versand funktionieren nicht mehr.', 'hbaes-azuresync' ), $datum )
+			? sprintf( __( 'Sync for Microsoft Entra ID: Das Client-Secret ist am %s abgelaufen. Abgleich, SSO und E-Mail-Versand funktionieren nicht mehr.', 'hbaes-entrasync' ), $datum )
 			/* translators: 1: Datum, 2: Anzahl Tage */
-			: sprintf( _n( 'Azure-Sync: Das Client-Secret läuft am %1$s ab (in %2$d Tag).', 'Azure-Sync: Das Client-Secret läuft am %1$s ab (in %2$d Tagen).', $ablauf['tage'], 'hbaes-azuresync' ), $datum, $ablauf['tage'] );
+			: sprintf( _n( 'Sync for Microsoft Entra ID: Das Client-Secret läuft am %1$s ab (in %2$d Tag).', 'Sync for Microsoft Entra ID: Das Client-Secret läuft am %1$s ab (in %2$d Tagen).', $ablauf['tage'], 'hbaes-entrasync' ), $datum, $ablauf['tage'] );
 		printf(
 			'<div class="notice %1$s"><p>%2$s <a href="%3$s">%4$s</a></p></div>',
 			esc_attr( $ablauf['ende'] <= time() ? 'notice-error' : 'notice-warning' ),
 			esc_html( $text ),
-			esc_url( admin_url( 'options-general.php?page=hbaes-azuresync&tab=konfiguration' ) ),
-			esc_html__( 'Neues Secret in Entra ID anlegen und hier eintragen', 'hbaes-azuresync' )
+			esc_url( admin_url( 'options-general.php?page=hbaes-entrasync&tab=konfiguration' ) ),
+			esc_html__( 'Neues Secret in Entra ID anlegen und hier eintragen', 'hbaes-entrasync' )
 		);
 	}
 }

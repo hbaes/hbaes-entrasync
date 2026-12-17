@@ -2,14 +2,14 @@
 /**
  * Rollenzuordnung Entra-Gruppe → WordPress-Rolle und Anpassung vorhandener Rollen.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-use Hbaes\AzureSync\Einstellungen;
-use Hbaes\AzureSync\Plugin;
-use Hbaes\AzureSync\Profilfelder;
-use Hbaes\AzureSync\Rollenschutz;
-use Hbaes\AzureSync\Synchronisierung;
+use Hbaes\EntraSync\Einstellungen;
+use Hbaes\EntraSync\Plugin;
+use Hbaes\EntraSync\Profilfelder;
+use Hbaes\EntraSync\Rollenschutz;
+use Hbaes\EntraSync\Synchronisierung;
 
 require __DIR__ . '/bootstrap.php';
 
@@ -38,7 +38,7 @@ $zeilen = Einstellungen::rollenzuordnung_bereinigen(
 		),
 		array(
 			'gruppe' => $guid,
-			'rolle'  => 'azure_irgendwas',
+			'rolle'  => 'entra_irgendwas',
 		),
 		array(
 			'gruppe' => $guid,
@@ -57,7 +57,7 @@ az_pruefen(
 			'rolle'  => 'editor',
 		),
 	) === $zeilen,
-	'Bereinigung: nur gültige Zeile bleibt (GUID klein, ohne Duplikat, ohne Administrator/Azure-/unbekannte Rolle)'
+	'Bereinigung: nur gültige Zeile bleibt (GUID klein, ohne Duplikat, ohne Administrator/Entra-/unbekannte Rolle)'
 );
 
 // --- Abgleich ---------------------------------------------------------------------------------------------------
@@ -205,14 +205,14 @@ $bulk->add_role( 'contributor' );
 $bulk->remove_role( 'author' );
 az_pruefen( array( 'author', 'contributor' ) === az_rollen( 'fritz' ), 'Veraltetes Objekt (Members-Schleife) überschreibt den Schutz nicht' );
 
-// Ausweg für Code: Rollenschutz::frei() und Filter hbaes_azuresync_rollenschutz.
+// Ausweg für Code: Rollenschutz::frei() und Filter hbaes_entrasync_rollenschutz.
 Rollenschutz::frei( static fn() => az_wp_benutzer( 'fritz' )->add_role( 'editor' ) );
 az_pruefen( in_array( 'editor', az_rollen( 'fritz' ), true ), 'Rollenschutz::frei() lässt die Änderung zu' );
 Rollenschutz::frei( static fn() => az_wp_benutzer( 'fritz' )->remove_role( 'editor' ) );
-add_filter( 'hbaes_azuresync_rollenschutz', '__return_false' );
+add_filter( 'hbaes_entrasync_rollenschutz', '__return_false' );
 az_wp_benutzer( 'fritz' )->remove_role( 'author' );
-remove_filter( 'hbaes_azuresync_rollenschutz', '__return_false' );
-az_pruefen( array( 'contributor' ) === az_rollen( 'fritz' ), 'Filter hbaes_azuresync_rollenschutz schaltet den Schutz ab' );
+remove_filter( 'hbaes_entrasync_rollenschutz', '__return_false' );
+az_pruefen( array( 'contributor' ) === az_rollen( 'fritz' ), 'Filter hbaes_entrasync_rollenschutz schaltet den Schutz ab' );
 Rollenschutz::frei( static fn() => az_wp_benutzer( 'fritz' )->add_role( 'author' ) );
 
 // Administratoren, Deaktivierte und Unverknüpfte sind ausgenommen.
@@ -259,8 +259,8 @@ $zeilen = Synchronisierung::details_formatieren(
 	array( 'Angelegt' )
 );
 az_pruefen( 2 === count( $zeilen ) && str_starts_with( $zeilen[0], 'Angelegt (' . ( Synchronisierung::MAX_DETAILS + 5 ) . '): b1; b2' ) && str_ends_with( $zeilen[0], ' … und 5 weitere' ) && 'Extra (1): x' === $zeilen[1], 'Details: gekürzt, ohne Duplikate, Reihenfolge' );
-$lang = \Hbaes\AzureSync\Protokoll::meldung( array( 'details' => array( str_repeat( 'ä', 40000 ) ) ) );
-az_pruefen( strlen( $lang ) <= \Hbaes\AzureSync\Protokoll::MAX_MELDUNG_BYTES && str_ends_with( $lang, '(gekürzt)' ) && mb_check_encoding( $lang, 'UTF-8' ), 'Meldung wird auf MAX_MELDUNG_BYTES gekürzt (gültiges UTF-8)' );
+$lang = \Hbaes\EntraSync\Protokoll::meldung( array( 'details' => array( str_repeat( 'ä', 40000 ) ) ) );
+az_pruefen( strlen( $lang ) <= \Hbaes\EntraSync\Protokoll::MAX_MELDUNG_BYTES && str_ends_with( $lang, '(gekürzt)' ) && mb_check_encoding( $lang, 'UTF-8' ), 'Meldung wird auf MAX_MELDUNG_BYTES gekürzt (gültiges UTF-8)' );
 
 // Mitglieder einer Gruppe nicht lesbar: Rollen werden nicht entzogen.
 $GLOBALS['az_einstellungen']['rollenzuordnung'][]         = array(

@@ -1,16 +1,16 @@
 <?php
 /**
- * Erzeugt languages/hbaes-azuresync-en_GB.po aus der en_US-Übersetzung mit britischer Schreibweise (nur msgstr).
+ * Erzeugt languages/hbaes-entrasync-en_GB.po aus der en_US-Übersetzung mit britischer Schreibweise (nur msgstr).
  *
- * Aufruf aus dem Site-Ordner: studio wp eval-file wp-content\plugins\hbaes-azuresync\tests\en_gb_erzeugen.php
+ * Aufruf aus dem Site-Ordner: studio wp eval-file wp-content\plugins\hbaes-entrasync\tests\en_gb_erzeugen.php
  * Danach make-mo und make-json für die en_GB-.po (siehe README, Entwicklung).
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
 // phpcs:disable WordPress.WP.AlternativeFunctions -- Werkzeug für die Entwicklung, nur über WP-CLI.
-$dir = WP_CONTENT_DIR . '/plugins/hbaes-azuresync/languages/';
-$po  = file_get_contents( $dir . 'hbaes-azuresync-en_US.po' );
+$dir = WP_CONTENT_DIR . '/plugins/hbaes-entrasync/languages/';
+$po  = file_get_contents( $dir . 'hbaes-entrasync-en_US.po' );
 
 $po = str_replace(
 	array( '"Language-Team: English (United States)\n"', '"Language: en_US\n"' ),
@@ -49,5 +49,5 @@ $po        = preg_replace_callback(
 	$po
 );
 
-file_put_contents( $dir . 'hbaes-azuresync-en_GB.po', $po );
+file_put_contents( $dir . 'hbaes-entrasync-en_GB.po', $po );
 echo 'en_GB: ' . $geaendert . ' Übersetzungen auf britische Schreibweise angepasst' . PHP_EOL;

@@ -6,7 +6,7 @@
  * tauscht nur das Ergebnis des Blocks aus und schreibt die Adresse in den Verlauf (Neuladen behält den Stand). Schlägt
  * das Laden fehl, wird die Adresse normal aufgerufen. Texte kommen vom Server, das Skript braucht keine Übersetzungen.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
 ( function () {
@@ -23,11 +23,11 @@
 		if ( ! nummer || ! praefix ) {
 			return;
 		}
-		const formular = block.querySelector( '.hbaes-azuresync-profilliste-filter' );
+		const formular = block.querySelector( '.hbaes-entrasync-profilliste-filter' );
 		let laufend = null;
 		let zeitgeber = null;
 
-		block.classList.add( 'hbaes-azuresync-profilliste-js' );
+		block.classList.add( 'hbaes-entrasync-profilliste-js' );
 
 		/**
 		 * Adresse mit den Eingaben dieses Blocks (Seite 1), andere Parameter bleiben.
@@ -71,16 +71,16 @@
 				} )
 				.then( ( text ) => {
 					const seite = new window.DOMParser().parseFromString( text, 'text/html' );
-					const neu = seite.querySelector( '.wp-block-hbaes-azuresync-profilliste[data-liste="' + nummer + '"]' );
-					const neuErgebnis = neu && neu.querySelector( '.hbaes-azuresync-profilliste-ergebnis' );
-					const altErgebnis = block.querySelector( '.hbaes-azuresync-profilliste-ergebnis' );
+					const neu = seite.querySelector( '.wp-block-hbaes-entrasync-profilliste[data-liste="' + nummer + '"]' );
+					const neuErgebnis = neu && neu.querySelector( '.hbaes-entrasync-profilliste-ergebnis' );
+					const altErgebnis = block.querySelector( '.hbaes-entrasync-profilliste-ergebnis' );
 					if ( ! neuErgebnis || ! altErgebnis ) {
 						throw new Error( 'Block fehlt' );
 					}
 					altErgebnis.replaceWith( document.importNode( neuErgebnis, true ) );
 					// Die Anzahl ist eine Statusmeldung (role=status): nur den Text tauschen, damit sie angesagt wird.
-					const neuAnzahl = neu.querySelector( '.hbaes-azuresync-profilliste-anzahl' );
-					const altAnzahl = block.querySelector( '.hbaes-azuresync-profilliste-anzahl' );
+					const neuAnzahl = neu.querySelector( '.hbaes-entrasync-profilliste-anzahl' );
+					const altAnzahl = block.querySelector( '.hbaes-entrasync-profilliste-anzahl' );
 					if ( neuAnzahl && altAnzahl ) {
 						altAnzahl.textContent = neuAnzahl.textContent;
 					}
@@ -105,14 +105,14 @@
 				laden( adresse(), false );
 			} );
 			formular.addEventListener( 'input', ( ereignis ) => {
-				if ( ! ereignis.target.classList.contains( 'hbaes-azuresync-profilliste-suche' ) ) {
+				if ( ! ereignis.target.classList.contains( 'hbaes-entrasync-profilliste-suche' ) ) {
 					return;
 				}
 				window.clearTimeout( zeitgeber );
 				zeitgeber = window.setTimeout( () => laden( adresse(), false ), 300 );
 			} );
 			formular.addEventListener( 'change', ( ereignis ) => {
-				if ( ereignis.target.classList.contains( 'hbaes-azuresync-profilliste-auswahl' ) ) {
+				if ( ereignis.target.classList.contains( 'hbaes-entrasync-profilliste-auswahl' ) ) {
 					window.clearTimeout( zeitgeber );
 					laden( adresse(), false );
 				}
@@ -120,7 +120,7 @@
 		}
 
 		block.addEventListener( 'click', ( ereignis ) => {
-			const link = ereignis.target.closest( 'a.hbaes-azuresync-profilliste-seite' );
+			const link = ereignis.target.closest( 'a.hbaes-entrasync-profilliste-seite' );
 			if ( ! link || ereignis.ctrlKey || ereignis.metaKey || ereignis.shiftKey || ereignis.button !== 0 ) {
 				return;
 			}
@@ -130,7 +130,7 @@
 	}
 
 	function starten() {
-		document.querySelectorAll( '.wp-block-hbaes-azuresync-profilliste' ).forEach( einrichten );
+		document.querySelectorAll( '.wp-block-hbaes-entrasync-profilliste' ).forEach( einrichten );
 	}
 
 	if ( 'loading' === document.readyState ) {

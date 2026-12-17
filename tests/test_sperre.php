@@ -2,12 +2,12 @@
 /**
  * Sperre deaktivierter Benutzer (Anwendungspasswörter, Deinstallation) und Löschfrist aus der Einstellung.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-use Hbaes\AzureSync\Einstellungen;
-use Hbaes\AzureSync\Plugin;
-use Hbaes\AzureSync\Synchronisierung;
+use Hbaes\EntraSync\Einstellungen;
+use Hbaes\EntraSync\Plugin;
+use Hbaes\EntraSync\Synchronisierung;
 
 require __DIR__ . '/bootstrap.php';
 
@@ -51,13 +51,13 @@ list( $lena_app ) = WP_Application_Passwords::create_new_application_password( $
 
 add_filter( 'application_password_is_api_request', '__return_true' );
 $ergebnis = wp_authenticate_application_password( null, 'aztest_karl', $karl_app );
-az_pruefen( is_wp_error( $ergebnis ) && in_array( 'hbaes_azuresync_deaktiviert', $ergebnis->get_error_codes(), true ), 'Deaktivierter Benutzer: Anwendungspasswort abgewiesen' );
+az_pruefen( is_wp_error( $ergebnis ) && in_array( 'hbaes_entrasync_deaktiviert', $ergebnis->get_error_codes(), true ), 'Deaktivierter Benutzer: Anwendungspasswort abgewiesen' );
 $ergebnis = wp_authenticate_application_password( null, 'aztest_lena', $lena_app );
 az_pruefen( $ergebnis instanceof WP_User && $lena_id === $ergebnis->ID, 'Aktiver Benutzer: Anwendungspasswort funktioniert' );
 remove_filter( 'application_password_is_api_request', '__return_true' );
 
 $ergebnis = wp_authenticate( 'aztest_karl', 'AZTEST-Passwort-1' );
-az_pruefen( is_wp_error( $ergebnis ) && 'hbaes_azuresync_deaktiviert' === $ergebnis->get_error_code(), 'Deaktivierter Benutzer: Passwortanmeldung abgewiesen' );
+az_pruefen( is_wp_error( $ergebnis ) && 'hbaes_entrasync_deaktiviert' === $ergebnis->get_error_code(), 'Deaktivierter Benutzer: Passwortanmeldung abgewiesen' );
 
 // --- Sperre bei der Deinstallation ------------------------------------------------------------------------------
 
@@ -126,7 +126,7 @@ $karl                = get_userdata( $karl_id );
 az_pruefen( 1 === $e['reaktiviert'] && ! Synchronisierung::ist_deaktiviert( $karl_id ) && in_array( 'author', $karl->roles, true ), 'In Entra ID aktiv: reaktiviert mit gemerkter Rolle' );
 az_pruefen( 'aztest_karl@example.test' === $karl->user_email && 0 === $e['angelegt'], 'Reaktiviert: E-Mail zurück, kein Duplikat' );
 
-// Von Hand (WP-CLI azuresync gesperrte): wiederherstellen ohne Abgleich.
+// Von Hand (WP-CLI entrasync gesperrte): wiederherstellen ohne Abgleich.
 update_user_meta( $karl_id, Synchronisierung::META_DEAKTIVIERT, 1 );
 $sync->deaktivierte_sperren();
 az_deinstallation_simulieren( $karl_id );
@@ -160,7 +160,7 @@ $e = az_sync();
 az_pruefen( false === get_userdata( $max_id ) && false !== get_userdata( $nina_id ), 'Nach 11 Tagen gelöscht, nach 9 Tagen nicht' );
 az_pruefen( str_contains( implode( ' ', $e['hinweise'] ), 'seit mindestens 10 Tagen' ), 'Hinweis nennt die eingestellte Frist' );
 
-add_filter( 'hbaes_azuresync_loeschfrist', static fn( int $sekunden ): int => $sekunden - 2 * DAY_IN_SECONDS );
+add_filter( 'hbaes_entrasync_loeschfrist', static fn( int $sekunden ): int => $sekunden - 2 * DAY_IN_SECONDS );
 az_pruefen( 8 * DAY_IN_SECONDS === $sync->aktuelle_loeschfrist(), 'Filter bekommt die eingestellte Frist und kann sie ändern' );
 $e = az_sync();
 az_pruefen( false === get_userdata( $nina_id ), 'Mit Filter (8 Tage): Nina nach 9 Tagen gelöscht' );

@@ -2,10 +2,10 @@
 /**
  * Fehler bei der Anmeldung an oder Abfrage von Microsoft Graph.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {

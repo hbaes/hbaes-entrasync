@@ -1,12 +1,12 @@
 <?php
 /**
- * Entra-Gruppen als WordPress-Rollen „Azure: …“: anlegen, zuweisen, entziehen, umbenennen, löschen.
+ * Entra-Gruppen als WordPress-Rollen „Entra: …“: anlegen, zuweisen, entziehen, umbenennen, löschen.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-use Hbaes\AzureSync\Gruppen;
-use Hbaes\AzureSync\Synchronisierung;
+use Hbaes\EntraSync\Gruppen;
+use Hbaes\EntraSync\Synchronisierung;
 
 require __DIR__ . '/bootstrap.php';
 
@@ -14,7 +14,7 @@ $redaktion = Gruppen::rollen_slug( 'aztest-redaktion' );
 $alle      = Gruppen::rollen_slug( 'aztest-alle' );
 $rollen    = static fn( string $kurz ): array => array_values( az_wp_benutzer( $kurz )->roles );
 
-az_pruefen( 'azure_aztestredaktion' === $redaktion, 'Rollen-Slug aus der Objekt-ID' );
+az_pruefen( 'entra_aztestredaktion' === $redaktion, 'Rollen-Slug aus der Objekt-ID' );
 
 $GLOBALS['az_entra']   = array( az_entra_benutzer( 'anna' ), az_entra_benutzer( 'bert' ), az_entra_benutzer( 'carl' ) );
 $GLOBALS['az_gruppen'] = array(
@@ -37,10 +37,10 @@ az_pruefen( ! wp_roles()->is_role( $redaktion ), 'Probelauf legt keine Rolle an'
 // Erster Lauf: Benutzer und Rollen anlegen, Rollen zusätzlich zur Hauptrolle zuweisen.
 $e = az_sync();
 az_pruefen( 'erfolg' === $e['status'] && 3 === $e['angelegt'], 'Benutzer angelegt' );
-az_pruefen( 'Azure: Redaktion' === ( wp_roles()->get_names()[ $redaktion ] ?? '' ), 'Rolle „Azure: Redaktion“ angelegt' );
-az_pruefen( array() === get_role( $redaktion )->capabilities, 'Azure-Rolle ohne Rechte' );
-az_pruefen( array( 'subscriber', $redaktion, $alle ) == $rollen( 'anna' ), 'Anna: Hauptrolle plus beide Azure-Rollen' ); // phpcs:ignore Universal.Operators.StrictComparisons -- Reihenfolge egal.
-az_pruefen( array( 'subscriber', $alle ) === $rollen( 'bert' ), 'Bert: Hauptrolle plus „Azure: Alle“' );
+az_pruefen( 'Entra: Redaktion' === ( wp_roles()->get_names()[ $redaktion ] ?? '' ), 'Rolle „Entra: Redaktion“ angelegt' );
+az_pruefen( array() === get_role( $redaktion )->capabilities, 'Entra-Rolle ohne Rechte' );
+az_pruefen( array( 'subscriber', $redaktion, $alle ) == $rollen( 'anna' ), 'Anna: Hauptrolle plus beide Entra-Rollen' ); // phpcs:ignore Universal.Operators.StrictComparisons -- Reihenfolge egal.
+az_pruefen( array( 'subscriber', $alle ) === $rollen( 'bert' ), 'Bert: Hauptrolle plus „Entra: Alle“' );
 az_pruefen( array( 'subscriber' ) === $rollen( 'carl' ), 'Carl ohne Gruppe nur mit Hauptrolle' );
 az_pruefen( 3 === $e['gruppen']['zugewiesen'] && str_contains( implode( ' ', $e['hinweise'] ), 'Gruppen: 2' ), 'Zähler und Hinweis im Ergebnis' );
 az_pruefen( ! empty( get_users( array( 'role' => $alle ) ) ) && ! array_filter( get_users( array( 'role' => $alle ) ), static fn( $u ) => ! str_starts_with( $u->user_login, 'aztest_' ) ), 'Nur Testbenutzer haben die Testrolle (fremdes Mitglied ohne WP-Konto ignoriert)' );
@@ -61,12 +61,12 @@ $GLOBALS['az_gruppen']['aztest-redaktion'] = array(
 );
 $e = az_sync();
 az_pruefen( ! in_array( $redaktion, $rollen( 'anna' ), true ) && in_array( $redaktion, $rollen( 'carl' ), true ), 'Mitgliedschaft von Anna zu Carl gewechselt' );
-az_pruefen( 'Azure: Online-Redaktion' === ( wp_roles()->get_names()[ $redaktion ] ?? '' ) && 1 === $e['gruppen']['umbenannt'], 'Rolle umbenannt, Slug unverändert' );
+az_pruefen( 'Entra: Online-Redaktion' === ( wp_roles()->get_names()[ $redaktion ] ?? '' ) && 1 === $e['gruppen']['umbenannt'], 'Rolle umbenannt, Slug unverändert' );
 $details = implode( "\n", $e['details'] );
-az_pruefen( str_contains( $details, 'Azure-Rollen entzogen (1): aztest_anna@example.test: Azure: Online-Redaktion' ) && str_contains( $details, 'Azure-Rollen zugewiesen (1): aztest_carl@example.test: Azure: Online-Redaktion' ), 'Details: wem welche Azure-Rolle entzogen bzw. zugewiesen wurde' );
-az_pruefen( str_contains( $details, 'Azure-Rollen umbenannt (1): Azure: Redaktion → Azure: Online-Redaktion' ) && ! isset( $e['gruppen']['details'] ), 'Details: umbenannte Rolle, nicht in den Gruppenzählern' );
+az_pruefen( str_contains( $details, 'Entra-Rollen entzogen (1): aztest_anna@example.test: Entra: Online-Redaktion' ) && str_contains( $details, 'Entra-Rollen zugewiesen (1): aztest_carl@example.test: Entra: Online-Redaktion' ), 'Details: wem welche Entra-Rolle entzogen bzw. zugewiesen wurde' );
+az_pruefen( str_contains( $details, 'Entra-Rollen umbenannt (1): Entra: Redaktion → Entra: Online-Redaktion' ) && ! isset( $e['gruppen']['details'] ), 'Details: umbenannte Rolle, nicht in den Gruppenzählern' );
 
-// Deaktivierte Benutzer bekommen keine Azure-Rollen.
+// Deaktivierte Benutzer bekommen keine Entra-Rollen.
 $GLOBALS['az_entra'][2] = az_entra_benutzer( 'carl', array( 'accountEnabled' => false ) );
 az_sync();
 $carl = az_wp_benutzer( 'carl' );
@@ -77,7 +77,7 @@ unset( $GLOBALS['az_gruppen']['aztest-redaktion'] );
 $GLOBALS['az_entra'][2] = az_entra_benutzer( 'carl' );
 $e                      = az_sync();
 az_pruefen( 1 === $e['gruppen']['geloescht'] && ! wp_roles()->is_role( $redaktion ), 'Rolle der gelöschten Gruppe entfernt' );
-az_pruefen( str_contains( implode( "\n", $e['details'] ), 'Azure-Rollen gelöscht (1): Azure: Online-Redaktion' ) && str_contains( implode( "\n", $e['details'] ), 'Reaktiviert (1): aztest_carl@example.test' ), 'Details: gelöschte Rolle und reaktivierter Benutzer' );
+az_pruefen( str_contains( implode( "\n", $e['details'] ), 'Entra-Rollen gelöscht (1): Entra: Online-Redaktion' ) && str_contains( implode( "\n", $e['details'] ), 'Reaktiviert (1): aztest_carl@example.test' ), 'Details: gelöschte Rolle und reaktivierter Benutzer' );
 az_pruefen( array( 'subscriber' ) === $rollen( 'carl' ), 'Reaktivierter Carl ohne Rolle der gelöschten Gruppe' );
 
 // Leere Gruppenliste löscht nichts.
@@ -124,5 +124,5 @@ az_pruefen( 'teilweise' === $e['status'] && str_contains( implode( ' ', $e['fehl
 // Protokoll enthält den Hinweis.
 remove_all_filters( 'pre_http_request', 20 );
 az_sync();
-$zeile = Hbaes\AzureSync\Plugin::instanz()->protokoll->letzte( 1 )[0] ?? null;
+$zeile = Hbaes\EntraSync\Plugin::instanz()->protokoll->letzte( 1 )[0] ?? null;
 az_pruefen( $zeile && str_contains( (string) $zeile->meldung, 'Gruppen: 1' ), 'Hinweis im Protokoll' );

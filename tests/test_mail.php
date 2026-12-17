@@ -2,16 +2,16 @@
 /**
  * E-Mail-Versand über Microsoft Graph (wp_mail → sendMail).
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
 // phpcs:disable WordPress.WP.AlternativeFunctions, WordPress.PHP.DiscouragedPHPFunctions -- Testdateien und Anhänge prüfen.
 
-use Hbaes\AzureSync\Einstellungen;
-use Hbaes\AzureSync\GraphClient;
-use Hbaes\AzureSync\GraphMailer;
-use Hbaes\AzureSync\MailProtokoll;
-use Hbaes\AzureSync\Plugin;
+use Hbaes\EntraSync\Einstellungen;
+use Hbaes\EntraSync\GraphClient;
+use Hbaes\EntraSync\GraphMailer;
+use Hbaes\EntraSync\MailProtokoll;
+use Hbaes\EntraSync\Plugin;
 
 require __DIR__ . '/bootstrap.php';
 
@@ -210,7 +210,7 @@ az_pruefen( ! $ok && $zeile && MailProtokoll::FEHLER === $zeile->status && 'Ung�
 // Testmail.
 $GLOBALS['az_mails'] = array();
 $ergebnis            = $versand->testmail( $an );
-az_pruefen( true === $ergebnis && 'Azure-Sync: Testmail' === ( $GLOBALS['az_mails'][0]['daten']['message']['subject'] ?? '' ), 'Testmail über Graph' );
+az_pruefen( true === $ergebnis && 'Sync for Microsoft Entra ID: Testmail' === ( $GLOBALS['az_mails'][0]['daten']['message']['subject'] ?? '' ), 'Testmail über Graph' );
 az_pruefen( 'test' === ( az_mailprotokoll()->ausloeser ?? '' ), 'Mail-Protokoll: Testmail mit Auslöser test' );
 az_pruefen( true !== $versand->testmail( 'keine-adresse' ), 'Testmail an ungültige Adresse abgelehnt' );
 

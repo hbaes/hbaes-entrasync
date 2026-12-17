@@ -2,12 +2,12 @@
 /**
  * Mustervergleich für White-/Blacklists und das Aufräumen des Protokolls.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-use Hbaes\AzureSync\Muster;
-use Hbaes\AzureSync\Plugin;
-use Hbaes\AzureSync\Protokoll;
+use Hbaes\EntraSync\Muster;
+use Hbaes\EntraSync\Plugin;
+use Hbaes\EntraSync\Protokoll;
 
 require __DIR__ . '/bootstrap.php';
 

@@ -1,9 +1,9 @@
 <?php
 /**
- * Entsperrt Benutzer, die die Deinstallation von Azure-Sync gesperrt hat, ohne das Plugin.
+ * Entsperrt Benutzer, die die Deinstallation von Sync for Microsoft Entra ID gesperrt hat, ohne das Plugin.
  *
  * Bei der Deinstallation bekommen übrige deaktivierte Benutzer ein zufälliges Passwort und die E-Mail-Adresse
- * deaktiviert-<ID>@azuresync.invalid, ihre Spur steht in den Metas hbaes_azuresync_gesperrt_*. Dieses Skript setzt
+ * deaktiviert-<ID>@entrasync.invalid, ihre Spur steht in den Metas hbaes_entrasync_gesperrt_*. Dieses Skript setzt
  * die ursprüngliche E-Mail-Adresse und die gemerkten Rollen zurück und löscht die Spur. Das Passwort bleibt zufällig,
  * mit „mail“ bekommen die Benutzer die WordPress-Mail „Passwort zurücksetzen“.
  *
@@ -15,20 +15,20 @@
  *   wp eval-file entsperren.php max anna mail       Einzelne entsperren und Mail „Passwort zurücksetzen“ senden
  *   wp eval-file entsperren.php alle probelauf      Nur anzeigen, was passieren würde
  *
- * Läuft nur über WP-CLI und nicht, solange Azure-Sync aktiv ist (dann „wp azuresync gesperrte“ verwenden).
+ * Läuft nur über WP-CLI und nicht, solange Sync for Microsoft Entra ID aktiv ist (dann „wp entrasync gesperrte“ verwenden).
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
 if ( ! defined( 'ABSPATH' ) || ! defined( 'WP_CLI' ) || ! WP_CLI ) {
 	exit;
 }
 
-const HBAES_AZURESYNC_ENTSPERREN_METAS = array(
-	'objekt_id' => 'hbaes_azuresync_gesperrt_objekt_id',
-	'email'     => 'hbaes_azuresync_gesperrt_email',
-	'rollen'    => 'hbaes_azuresync_gesperrt_rollen',
-	'seit'      => 'hbaes_azuresync_gesperrt_seit',
+const HBAES_ENTRASYNC_ENTSPERREN_METAS = array(
+	'objekt_id' => 'hbaes_entrasync_gesperrt_objekt_id',
+	'email'     => 'hbaes_entrasync_gesperrt_email',
+	'rollen'    => 'hbaes_entrasync_gesperrt_rollen',
+	'seit'      => 'hbaes_entrasync_gesperrt_seit',
 );
 
 /**
@@ -36,10 +36,10 @@ const HBAES_AZURESYNC_ENTSPERREN_METAS = array(
  *
  * @return array<int, WP_User> Benutzer-ID => Benutzer.
  */
-function hbaes_azuresync_entsperren_gesperrte(): array {
+function hbaes_entrasync_entsperren_gesperrte(): array {
 	$treffer = array();
 	$abfrage = array(
-		'meta_key' => HBAES_AZURESYNC_ENTSPERREN_METAS['objekt_id'], // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+		'meta_key' => HBAES_ENTRASYNC_ENTSPERREN_METAS['objekt_id'], // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
 		'orderby'  => 'login',
 	);
 	foreach ( get_users( $abfrage ) as $benutzer ) {
@@ -54,23 +54,23 @@ function hbaes_azuresync_entsperren_gesperrte(): array {
  * @param string $email Adresse.
  * @return bool
  */
-function hbaes_azuresync_entsperren_ist_sperradresse( string $email ): bool {
-	return (bool) preg_match( '/^deaktiviert-\d+@azuresync\.invalid$/i', $email );
+function hbaes_entrasync_entsperren_ist_sperradresse( string $email ): bool {
+	return (bool) preg_match( '/^deaktiviert-\d+@entrasync\.invalid$/i', $email );
 }
 
 /**
- * Rollen, die ein Benutzer beim Entsperren bekommt: gemerkte Rollen, die es noch gibt, ohne Azure-Rollen und
+ * Rollen, die ein Benutzer beim Entsperren bekommt: gemerkte Rollen, die es noch gibt, ohne Entra-Rollen und
  * Administrator, sonst die Standardrolle der Site.
  *
  * @param WP_User $benutzer Benutzer.
  * @return string[]
  */
-function hbaes_azuresync_entsperren_rollen( WP_User $benutzer ): array {
-	$gemerkt = get_user_meta( $benutzer->ID, HBAES_AZURESYNC_ENTSPERREN_METAS['rollen'], true );
+function hbaes_entrasync_entsperren_rollen( WP_User $benutzer ): array {
+	$gemerkt = get_user_meta( $benutzer->ID, HBAES_ENTRASYNC_ENTSPERREN_METAS['rollen'], true );
 	$rollen  = array();
 	foreach ( is_array( $gemerkt ) ? $gemerkt : array() as $rolle ) {
 		$rolle = (string) $rolle;
-		if ( '' !== $rolle && 'administrator' !== $rolle && ! str_starts_with( $rolle, 'azure_' ) && wp_roles()->is_role( $rolle ) ) {
+		if ( '' !== $rolle && 'administrator' !== $rolle && ! str_starts_with( $rolle, 'entra_' ) && wp_roles()->is_role( $rolle ) ) {
 			$rollen[] = $rolle;
 		}
 	}
@@ -90,10 +90,10 @@ function hbaes_azuresync_entsperren_rollen( WP_User $benutzer ): array {
  * @param bool    $probelauf Nichts ändern.
  * @return true|string True oder Grund, warum nicht entsperrt wurde.
  */
-function hbaes_azuresync_entsperren_benutzer( WP_User $benutzer, bool $mail = false, bool $probelauf = false ): bool|string {
+function hbaes_entrasync_entsperren_benutzer( WP_User $benutzer, bool $mail = false, bool $probelauf = false ): bool|string {
 	$email = $benutzer->user_email;
-	if ( hbaes_azuresync_entsperren_ist_sperradresse( $email ) ) {
-		$email = strtolower( trim( (string) get_user_meta( $benutzer->ID, HBAES_AZURESYNC_ENTSPERREN_METAS['email'], true ) ) );
+	if ( hbaes_entrasync_entsperren_ist_sperradresse( $email ) ) {
+		$email = strtolower( trim( (string) get_user_meta( $benutzer->ID, HBAES_ENTRASYNC_ENTSPERREN_METAS['email'], true ) ) );
 		if ( ! is_email( $email ) ) {
 			return 'keine gültige ursprüngliche E-Mail-Adresse gespeichert';
 		}
@@ -120,13 +120,13 @@ function hbaes_azuresync_entsperren_benutzer( WP_User $benutzer, bool $mail = fa
 		}
 	}
 
-	$rollen   = hbaes_azuresync_entsperren_rollen( $benutzer );
+	$rollen   = hbaes_entrasync_entsperren_rollen( $benutzer );
 	$benutzer = new WP_User( $benutzer->ID );
 	$benutzer->set_role( array_shift( $rollen ) );
 	foreach ( $rollen as $rolle ) {
 		$benutzer->add_role( $rolle );
 	}
-	foreach ( HBAES_AZURESYNC_ENTSPERREN_METAS as $schluessel ) {
+	foreach ( HBAES_ENTRASYNC_ENTSPERREN_METAS as $schluessel ) {
 		delete_user_meta( $benutzer->ID, $schluessel );
 	}
 
@@ -145,15 +145,15 @@ function hbaes_azuresync_entsperren_benutzer( WP_User $benutzer, bool $mail = fa
  * @param string[] $eingaben Logins und die Wörter alle, mail, probelauf.
  * @return void
  */
-function hbaes_azuresync_entsperren_ausfuehren( array $eingaben ): void {
-	if ( class_exists( 'Hbaes\AzureSync\Plugin' ) ) {
-		WP_CLI::error( 'Azure-Sync ist aktiv. Gesperrte Benutzer stellt dann „wp azuresync gesperrte“ bzw. der nächste Abgleich wieder her.' );
+function hbaes_entrasync_entsperren_ausfuehren( array $eingaben ): void {
+	if ( class_exists( 'Hbaes\EntraSync\Plugin' ) ) {
+		WP_CLI::error( 'Sync for Microsoft Entra ID ist aktiv. Gesperrte Benutzer stellt dann „wp entrasync gesperrte“ bzw. der nächste Abgleich wieder her.' );
 	}
 	$alle      = in_array( 'alle', $eingaben, true );
 	$mail      = in_array( 'mail', $eingaben, true );
 	$probelauf = in_array( 'probelauf', $eingaben, true );
 	$logins    = array_values( array_diff( $eingaben, array( 'alle', 'mail', 'probelauf' ) ) );
-	$gesperrte = hbaes_azuresync_entsperren_gesperrte();
+	$gesperrte = hbaes_entrasync_entsperren_gesperrte();
 
 	if ( ! $alle && ! $logins ) {
 		if ( ! $gesperrte ) {
@@ -162,11 +162,11 @@ function hbaes_azuresync_entsperren_ausfuehren( array $eingaben ): void {
 		}
 		$zeilen = array();
 		foreach ( $gesperrte as $benutzer ) {
-			$seit     = (int) get_user_meta( $benutzer->ID, HBAES_AZURESYNC_ENTSPERREN_METAS['seit'], true );
+			$seit     = (int) get_user_meta( $benutzer->ID, HBAES_ENTRASYNC_ENTSPERREN_METAS['seit'], true );
 			$zeilen[] = array(
 				'login'  => $benutzer->user_login,
-				'email'  => (string) get_user_meta( $benutzer->ID, HBAES_AZURESYNC_ENTSPERREN_METAS['email'], true ),
-				'rollen' => implode( ', ', hbaes_azuresync_entsperren_rollen( $benutzer ) ),
+				'email'  => (string) get_user_meta( $benutzer->ID, HBAES_ENTRASYNC_ENTSPERREN_METAS['email'], true ),
+				'rollen' => implode( ', ', hbaes_entrasync_entsperren_rollen( $benutzer ) ),
 				'seit'   => $seit ? wp_date( 'Y-m-d', $seit ) : '',
 			);
 		}
@@ -191,7 +191,7 @@ function hbaes_azuresync_entsperren_ausfuehren( array $eingaben ): void {
 
 	$fehler = 0;
 	foreach ( $ziele as $benutzer ) {
-		$ergebnis = hbaes_azuresync_entsperren_benutzer( $benutzer, $mail, $probelauf );
+		$ergebnis = hbaes_entrasync_entsperren_benutzer( $benutzer, $mail, $probelauf );
 		if ( true === $ergebnis ) {
 			WP_CLI::log( $benutzer->user_login . ': ' . ( $probelauf ? 'würde entsperrt' : 'entsperrt' . ( $mail ? ', Mail „Passwort zurücksetzen“ gesendet' : '' ) ) );
 		} else {
@@ -206,7 +206,7 @@ function hbaes_azuresync_entsperren_ausfuehren( array $eingaben ): void {
 }
 
 // Tests laden nur die Funktionen.
-if ( ! defined( 'HBAES_AZURESYNC_ENTSPERREN_NUR_LADEN' ) ) {
+if ( ! defined( 'HBAES_ENTRASYNC_ENTSPERREN_NUR_LADEN' ) ) {
 	// $args kommt von „wp eval-file“.
-	hbaes_azuresync_entsperren_ausfuehren( isset( $args ) && is_array( $args ) ? array_map( 'strval', $args ) : array() );
+	hbaes_entrasync_entsperren_ausfuehren( isset( $args ) && is_array( $args ) ? array_map( 'strval', $args ) : array() );
 }

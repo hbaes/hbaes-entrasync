@@ -1,6 +1,6 @@
-/* Einstellungsseite Azure-Sync: Statusübersicht, Karten, Schalter. Nur auf settings_page_hbaes-azuresync geladen. */
+/* Einstellungsseite Sync for Microsoft Entra ID: Statusübersicht, Karten, Schalter. Nur auf settings_page_hbaes-entrasync geladen. */
 
-.hbaes-azuresync-seite {
+.hbaes-entrasync-seite {
 	--hbaes-rand: #dcdcde;
 	--hbaes-ok: #00a32a;
 	--hbaes-warnung: #dba617;
@@ -10,12 +10,12 @@
 	max-width: 1200px;
 }
 
-.hbaes-azuresync-seite > h1 {
+.hbaes-entrasync-seite > h1 {
 	margin-bottom: 16px;
 }
 
 /* Statusübersicht */
-.hbaes-azuresync-status {
+.hbaes-entrasync-status {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
 	gap: 12px;
@@ -24,11 +24,11 @@
 	list-style: none;
 }
 
-.hbaes-azuresync-status li {
+.hbaes-entrasync-status li {
 	margin: 0;
 }
 
-.hbaes-azuresync-status a {
+.hbaes-entrasync-status a {
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
@@ -44,55 +44,55 @@
 	transition: box-shadow 0.15s ease, transform 0.15s ease;
 }
 
-.hbaes-azuresync-status a:hover,
-.hbaes-azuresync-status a:focus {
+.hbaes-entrasync-status a:hover,
+.hbaes-entrasync-status a:focus {
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 	transform: translateY(-1px);
 	color: #1d2327;
 }
 
-.hbaes-azuresync-status a:focus {
+.hbaes-entrasync-status a:focus {
 	outline: 2px solid var(--hbaes-akzent);
 	outline-offset: 1px;
 }
 
-.hbaes-azuresync-status-ok a {
+.hbaes-entrasync-status-ok a {
 	border-left-color: var(--hbaes-ok);
 }
 
-.hbaes-azuresync-status-warnung a {
+.hbaes-entrasync-status-warnung a {
 	border-left-color: var(--hbaes-warnung);
 }
 
-.hbaes-azuresync-status-fehler a {
+.hbaes-entrasync-status-fehler a {
 	border-left-color: var(--hbaes-fehler);
 }
 
-.hbaes-azuresync-status-titel {
+.hbaes-entrasync-status-titel {
 	color: #50575e;
 	font-size: 12px;
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
 }
 
-.hbaes-azuresync-status strong {
+.hbaes-entrasync-status strong {
 	font-size: 15px;
 	line-height: 1.4;
 }
 
-.hbaes-azuresync-status-zusatz {
+.hbaes-entrasync-status-zusatz {
 	color: #646970;
 	font-size: 12px;
 	min-height: 1.4em;
 }
 
 /* Tabs */
-.hbaes-azuresync-seite .nav-tab-wrapper {
+.hbaes-entrasync-seite .nav-tab-wrapper {
 	margin-bottom: 4px;
 }
 
 /* Karten */
-.hbaes-azuresync-karte {
+.hbaes-entrasync-karte {
 	margin: 20px 0;
 	padding: 4px 24px 12px;
 	border: 1px solid var(--hbaes-rand);
@@ -101,38 +101,38 @@
 	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
-.hbaes-azuresync-karte > h2 {
+.hbaes-entrasync-karte > h2 {
 	margin: 18px 0 6px;
 	padding-bottom: 10px;
 	border-bottom: 1px solid #f0f0f1;
 	font-size: 16px;
 }
 
-.hbaes-azuresync-karte > h3 {
+.hbaes-entrasync-karte > h3 {
 	margin: 20px 0 8px;
 	font-size: 14px;
 }
 
-.hbaes-azuresync-karte .form-table {
+.hbaes-entrasync-karte .form-table {
 	margin-top: 0;
 }
 
-.hbaes-azuresync-karte .form-table th {
+.hbaes-entrasync-karte .form-table th {
 	width: 220px;
 	padding-left: 0;
 }
 
-.hbaes-azuresync-karte .form-table tr + tr th,
-.hbaes-azuresync-karte .form-table tr + tr td {
+.hbaes-entrasync-karte .form-table tr + tr th,
+.hbaes-entrasync-karte .form-table tr + tr td {
 	border-top: 1px solid #f6f7f7;
 }
 
-.hbaes-azuresync-karte p.description {
+.hbaes-entrasync-karte p.description {
 	max-width: 760px;
 }
 
 /* Schalter statt Checkboxen */
-.hbaes-azuresync-karte input[type="checkbox"] {
+.hbaes-entrasync-karte input[type="checkbox"] {
 	position: relative;
 	width: 34px;
 	min-width: 34px;
@@ -149,7 +149,7 @@
 	appearance: none;
 }
 
-.hbaes-azuresync-karte input[type="checkbox"]::before {
+.hbaes-entrasync-karte input[type="checkbox"]::before {
 	content: "";
 	position: absolute;
 	top: 3px;
@@ -163,34 +163,34 @@
 	transition: transform 0.15s ease;
 }
 
-.hbaes-azuresync-karte input[type="checkbox"]:checked {
+.hbaes-entrasync-karte input[type="checkbox"]:checked {
 	background: var(--hbaes-akzent);
 }
 
-.hbaes-azuresync-karte input[type="checkbox"]:checked::before {
+.hbaes-entrasync-karte input[type="checkbox"]:checked::before {
 	transform: translateX(14px);
 }
 
-.hbaes-azuresync-karte input[type="checkbox"]:focus-visible {
+.hbaes-entrasync-karte input[type="checkbox"]:focus-visible {
 	outline: 2px solid var(--hbaes-akzent);
 	outline-offset: 2px;
 }
 
-.hbaes-azuresync-karte input[type="checkbox"]:disabled {
+.hbaes-entrasync-karte input[type="checkbox"]:disabled {
 	opacity: 0.5;
 	cursor: not-allowed;
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.hbaes-azuresync-status a,
-	.hbaes-azuresync-karte input[type="checkbox"],
-	.hbaes-azuresync-karte input[type="checkbox"]::before {
+	.hbaes-entrasync-status a,
+	.hbaes-entrasync-karte input[type="checkbox"],
+	.hbaes-entrasync-karte input[type="checkbox"]::before {
 		transition: none;
 	}
 }
 
 /* Speichern-Leiste bleibt am unteren Rand sichtbar */
-.hbaes-azuresync-seite form > p.submit {
+.hbaes-entrasync-seite form > p.submit {
 	position: sticky;
 	bottom: 0;
 	z-index: 10;
@@ -203,39 +203,39 @@
 }
 
 /* Tabellen in Protokoll-Tabs */
-.hbaes-azuresync-seite .widefat {
+.hbaes-entrasync-seite .widefat {
 	border-radius: 8px;
 	overflow: hidden;
 }
 
 /* Über */
-.hbaes-azuresync-ueber .hbaes-azuresync-ueber-daten {
+.hbaes-entrasync-ueber .hbaes-entrasync-ueber-daten {
 	max-width: 640px;
 	border-radius: 6px;
 }
 
-.hbaes-azuresync-ueber .hbaes-azuresync-ueber-daten th {
+.hbaes-entrasync-ueber .hbaes-entrasync-ueber-daten th {
 	width: 160px;
 	font-weight: 600;
 }
 
-.hbaes-azuresync-ueber-funktionen {
+.hbaes-entrasync-ueber-funktionen {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
 	gap: 12px 24px;
 	margin: 0;
 }
 
-.hbaes-azuresync-ueber-funktionen dt {
+.hbaes-entrasync-ueber-funktionen dt {
 	font-weight: 600;
 }
 
-.hbaes-azuresync-ueber-funktionen dd {
+.hbaes-entrasync-ueber-funktionen dd {
 	margin: 2px 0 0;
 	color: #50575e;
 }
 
-.hbaes-azuresync-ueber-funktionen > div {
+.hbaes-entrasync-ueber-funktionen > div {
 	padding: 12px 14px;
 	border: 1px solid #f0f0f1;
 	border-radius: 6px;
@@ -243,11 +243,11 @@
 }
 
 @media screen and (max-width: 782px) {
-	.hbaes-azuresync-karte {
+	.hbaes-entrasync-karte {
 		padding: 4px 14px 10px;
 	}
 
-	.hbaes-azuresync-karte .form-table th {
+	.hbaes-entrasync-karte .form-table th {
 		width: auto;
 	}
 }

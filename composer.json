@@ -1,5 +1,5 @@
 {
-	"name": "hbaes/hbaes-azuresync",
+	"name": "hbaes/hbaes-entrasync",
 	"description": "Synchronisiert WordPress-Benutzer mit Microsoft Entra ID über Microsoft Graph.",
 	"type": "wordpress-plugin",
 	"license": "GPL-2.0-or-later",

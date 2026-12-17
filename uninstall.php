@@ -2,7 +2,7 @@
 /**
  * Entfernt alle Plugin-Daten beim Löschen über das Backend (Logik in Plugin::deinstallieren()).
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
 // Nur über den WordPress-Deinstallationsprozess ausführen.
@@ -12,4 +12,4 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 
 require_once __DIR__ . '/src/autoload.php';
 
-\Hbaes\AzureSync\Plugin::instanz()->deinstallieren();
+\Hbaes\EntraSync\Plugin::instanz()->deinstallieren();

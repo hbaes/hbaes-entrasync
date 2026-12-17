@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
-Alle Schnittstellen des Plugins „Azure-Sync“ nach außen und zu Microsoft Graph.
-Stand: Version 1.22.0. Das Datenbankschema steht in [architecture.md](architecture.md).
+Alle Schnittstellen des Plugins „Sync for Microsoft Entra ID“ nach außen und zu Microsoft Graph.
+Stand: Version 2.0.0. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -26,35 +26,35 @@ Für das Frontend gibt es den dynamischen Block *Entra-Profil*.
 
 | Art | Einstieg | Antwort |
 |---|---|---|
-| Seite | `wp-admin/options-general.php?page=hbaes-azuresync` (GET) | HTML |
-| Einstellungen speichern | `wp-admin/options.php` (POST, Settings API, Gruppe `hbaes_azuresync`) | Redirect zurück |
-| Abgleich starten | `wp-admin/admin-post.php` (POST, `action=hbaes_azuresync_ausfuehren`) | Redirect (302) zurück auf die Seite |
-| Kommandozeile | `studio wp azuresync …` | Text/Tabelle |
-| Zeitgesteuert | WP-Cron-Hook `hbaes_azuresync_cron` | – |
+| Seite | `wp-admin/options-general.php?page=hbaes-entrasync` (GET) | HTML |
+| Einstellungen speichern | `wp-admin/options.php` (POST, Settings API, Gruppe `hbaes_entrasync`) | Redirect zurück |
+| Abgleich starten | `wp-admin/admin-post.php` (POST, `action=hbaes_entrasync_ausfuehren`) | Redirect (302) zurück auf die Seite |
+| Kommandozeile | `studio wp entrasync …` | Text/Tabelle |
+| Zeitgesteuert | WP-Cron-Hook `hbaes_entrasync_cron` | – |
 | Benutzerprofil | `wp-admin/profile.php` bzw. `user-edit.php`: Abschnitt „Microsoft Entra ID“ (nur lesend) | HTML |
-| Anmeldung mit Microsoft | `wp-login.php?action=azuresync_sso` (GET): ohne `code` Start, mit `code`/`error` + `state` Rückruf | Redirect zu Microsoft bzw. ins Backend / zurück auf `wp-login.php?azuresync_fehler=<code>` |
-| Avatar | `get_avatar()` / `get_avatar_url()` über `pre_get_avatar_data` | URL unter `uploads/hbaes-azuresync/fotos/` |
+| Anmeldung mit Microsoft | `wp-login.php?action=entrasync_sso` (GET): ohne `code` Start, mit `code`/`error` + `state` Rückruf | Redirect zu Microsoft bzw. ins Backend / zurück auf `wp-login.php?entrasync_fehler=<code>` |
+| Avatar | `get_avatar()` / `get_avatar_url()` über `pre_get_avatar_data` | URL unter `uploads/hbaes-entrasync/fotos/` |
 | Abmeldung | `wp-login.php?action=logout` (Filter `logout_redirect`, nur bei `sso_aktiv` und `sso_abmelden`) | Redirect zum Logout von Microsoft, zurück auf `wp-login.php?loggedout=true` |
-| Front-Channel-Logout | `wp-login.php?action=azuresync_abmelden&sid=…&iss=…` (GET, Aufruf durch Microsoft im iframe) | leere Seite (200) |
-| REST | `GET /wp-json/hbaes-azuresync/v1/profil?benutzer=<id>&beitrag=<id>` (`edit_posts`) | JSON `{ gefunden, felder, foto }` |
-| REST | `GET /wp-json/hbaes-azuresync/v1/filterwerte` (`edit_posts`) | JSON `{ abteilungen, orte, positionen, rollen, gruppen }` |
+| Front-Channel-Logout | `wp-login.php?action=entrasync_abmelden&sid=…&iss=…` (GET, Aufruf durch Microsoft im iframe) | leere Seite (200) |
+| REST | `GET /wp-json/hbaes-entrasync/v1/profil?benutzer=<id>&beitrag=<id>` (`edit_posts`) | JSON `{ gefunden, felder, foto }` |
+| REST | `GET /wp-json/hbaes-entrasync/v1/filterwerte` (`edit_posts`) | JSON `{ abteilungen, orte, positionen, rollen, gruppen }` |
 | Detailseite | Seite mit Block *Entra-Profil* (`ausAdresse`) und `?profil=<Benutzer-ID>` | HTML |
 | E-Mail-Versand | `wp_mail()` über `pre_wp_mail` (nur bei `mail_aktiv`) | `true` bzw. `false` + `wp_mail_failed`, Eintrag im Mail-Protokoll |
-| Testmail | `wp-admin/admin-post.php` (POST, `action=hbaes_azuresync_testmail`) | Redirect (302) auf den Tab `mail` |
-| Nicht zugestellte Mail ansehen | `wp-admin/admin-post.php?action=hbaes_azuresync_mail_ansehen&id=<id>&_wpnonce=…` (GET, im iframe des Popups) | HTML-Dokument (CSP, Inhalt im sandbox-iframe) |
-| Erneut senden / Verwerfen | `wp-admin/admin-post.php` (POST, `action=hbaes_azuresync_mail_erneut` bzw. `…_mail_verwerfen`, `id`) | Redirect (302) auf den Tab `nichtzugestellt` |
-| Ablauf des Secrets prüfen | `wp-admin/admin-post.php?action=hbaes_azuresync_secret_pruefen&_wpnonce=…` (GET) | Redirect (302) auf den Tab `konfiguration` |
-| Block | `hbaes-azuresync/profil` mit Unterblöcken `hbaes-azuresync/profilfeld`, `hbaes-azuresync/profilliste`, `hbaes-azuresync/anmeldung` (serverseitig gerendert, Kategorie „Azure-Sync“) | HTML |
-| Erweiterung | Action `hbaes_azuresync_abgeschlossen`, Filter `hbaes_azuresync_verknuepfte_benutzer` | – |
+| Testmail | `wp-admin/admin-post.php` (POST, `action=hbaes_entrasync_testmail`) | Redirect (302) auf den Tab `mail` |
+| Nicht zugestellte Mail ansehen | `wp-admin/admin-post.php?action=hbaes_entrasync_mail_ansehen&id=<id>&_wpnonce=…` (GET, im iframe des Popups) | HTML-Dokument (CSP, Inhalt im sandbox-iframe) |
+| Erneut senden / Verwerfen | `wp-admin/admin-post.php` (POST, `action=hbaes_entrasync_mail_erneut` bzw. `…_mail_verwerfen`, `id`) | Redirect (302) auf den Tab `nichtzugestellt` |
+| Ablauf des Secrets prüfen | `wp-admin/admin-post.php?action=hbaes_entrasync_secret_pruefen&_wpnonce=…` (GET) | Redirect (302) auf den Tab `konfiguration` |
+| Block | `hbaes-entrasync/profil` mit Unterblöcken `hbaes-entrasync/profilfeld`, `hbaes-entrasync/profilliste`, `hbaes-entrasync/anmeldung` (serverseitig gerendert, Kategorie „Sync for Microsoft Entra ID“) | HTML |
+| Erweiterung | Action `hbaes_entrasync_abgeschlossen`, Filter `hbaes_entrasync_verknuepfte_benutzer` | – |
 
 Alle Backend-Zugriffe erfordern die Capability `manage_options` (die REST-Route `edit_posts`).
 
 ## Seite im Backend
 
-**Einstellungen → Azure-Sync** (`options-general.php?page=hbaes-azuresync&tab=<tab>`). Über den Tabs steht eine
+**Einstellungen → Sync for Microsoft Entra ID** (`options-general.php?page=hbaes-entrasync&tab=<tab>`). Über den Tabs steht eine
 Statusübersicht (`Einstellungsseite::status_kacheln()`: Verbindung, Client-Secret, letzter Abgleich, E-Mail, nicht
 zugestellte Mails mit Stufe `ok`, `warnung`, `fehler` oder `neutral`, je ein Link zum Tab, liest nur gespeicherte Stände).
-Die Formulare stehen in Karten (`.hbaes-azuresync-karte`), Stylesheet `assets/admin.css`. Acht Tabs:
+Die Formulare stehen in Karten (`.hbaes-entrasync-karte`), Stylesheet `assets/admin.css`. Acht Tabs:
 
 | Tab | Inhalt |
 |---|---|
@@ -65,38 +65,38 @@ Die Formulare stehen in Karten (`.hbaes-azuresync-karte`), Stylesheet `assets/ad
 | `protokoll` | Die letzten 50 Protokolleinträge und der nächste Aufräumtermin |
 | `mailprotokoll` | Die letzten 50 Mails: Zeitpunkt, Status (Testmail und erneut gesendete markiert, Link zu gespeicherten), Empfänger, Betreff, Anhänge mit Größe, Verfahren, Dauer, Meldung |
 | `nichtzugestellt` | „Nicht zugestellt (n)“: gespeicherte, nicht zugestellte Mails (Zeitpunkt, Empfänger, Betreff, Anhänge, Fehler) mit *Ansehen* (Popup), *Erneut senden* (Graph, sonst SMTP, deaktiviert, wenn keins von beiden eingerichtet ist) und *Verwerfen* (mit Rückfrage) |
-| `ueber` | „Über Azure-Sync“: Beschreibung, Version, Autor, Quellcode, Voraussetzungen, Lizenz (aus dem Plugin-Kopf) und Funktionen (`Admin\Ueber`) |
+| `ueber` | „Über Sync for Microsoft Entra ID“: Beschreibung, Version, Autor, Quellcode, Voraussetzungen, Lizenz (aus dem Plugin-Kopf) und Funktionen (`Admin\Ueber`) |
 
 Jeder Tab ist ein eigenes Formular für dieselbe Option. Das versteckte Feld `_tab` sorgt dafür, dass
 `Einstellungen::bereinigen()` nur die Felder dieses Tabs übernimmt (`Einstellungen::TABS`), alle anderen bleiben
 gespeichert. Nach dem Button-Lauf geht es zurück auf den Tab `synchronisierung` mit einem einmaligen Hinweis zum
-Ergebnis (Transient `hbaes_azuresync_ergebnis_<user_id>`).
+Ergebnis (Transient `hbaes_entrasync_ergebnis_<user_id>`).
 
 Das Secret-Feld wird nie vorbelegt. Kommt das Secret aus der Konstante, wird statt des Felds ein Hinweis angezeigt.
 
 **Rollenzuordnung:** Je Zeile ein Textfeld `rollenzuordnung[<i>][gruppe]` (Objekt-ID, Vorschläge per `<datalist>`) und
-eine Auswahl `rollenzuordnung[<i>][rolle]` (alle Rollen außer `administrator` und `azure_…`). Neue Zeilen kommen aus
+eine Auswahl `rollenzuordnung[<i>][rolle]` (alle Rollen außer `administrator` und `entra_…`). Neue Zeilen kommen aus
 einem `<template>` (kleines Inline-Skript). Die Gruppenliste stammt aus `GET /groups` und wird eine Stunde im Transient
-`hbaes_azuresync_gruppenliste` gehalten (bei Fehlern 5 Minuten leer). Ohne Graph werden die Gruppen aus den vorhandenen
-Azure-Rollen abgeleitet.
+`hbaes_entrasync_gruppenliste` gehalten (bei Fehlern 5 Minuten leer). Ohne Graph werden die Gruppen aus den vorhandenen
+Entra-Rollen abgeleitet.
 
 **Benutzerprofil:** Bei verknüpften Benutzern zeigt das Profil (eigenes und fremdes) einen schreibgeschützten Abschnitt
 „Microsoft Entra ID“ mit Position, Abteilung, Telefon, Mobiltelefon, Adresse und Manager. Der Manager ist auf sein Profil
 verlinkt, wenn er ein WordPress-Konto hat und der Betrachter es bearbeiten darf (`edit_user`). Ist eine Rollenzuordnung
 eingetragen, nennt die Zeile „Verwaltete Rollen“ die Rollen, die der Abgleich bei diesem Benutzer setzt, und die Zahl
-seiner Azure-Rollen (Änderungen von Hand werden beim nächsten Abgleich überschrieben).
+seiner Entra-Rollen (Änderungen von Hand werden beim nächsten Abgleich überschrieben).
 
-**Benutzerliste:** Spalte *Entra ID* (`manage_users_columns`, Schlüssel `hbaes_azuresync`): „verknüpft“ bzw.
+**Benutzerliste:** Spalte *Entra ID* (`manage_users_columns`, Schlüssel `hbaes_entrasync`): „verknüpft“ bzw.
 „deaktiviert“, dazu „Rollen per Zuordnung: …“.
 
 ## Aktionen über admin-post.php
 
-### `hbaes_azuresync_ausfuehren`
+### `hbaes_entrasync_ausfuehren`
 
 | Parameter | Pflicht | Bedeutung |
 |---|---|---|
-| `action` | ja | `hbaes_azuresync_ausfuehren` |
-| `_wpnonce` | ja | Nonce zur Aktion `hbaes_azuresync_ausfuehren` |
+| `action` | ja | `hbaes_entrasync_ausfuehren` |
+| `_wpnonce` | ja | Nonce zur Aktion `hbaes_entrasync_ausfuehren` |
 | `probelauf` | nein | `1` = Probelauf |
 | `nur_gruppen` | nein | `1` = nur Gruppenabgleich (Buttons „Nur Gruppen abgleichen“ / „Probelauf (nur Gruppen)“) |
 
@@ -104,12 +104,12 @@ Ablauf: Rechteprüfung (`manage_options`, sonst 403), `check_admin_referer()`, d
 `Synchronisierung::ausfuehren( 'admin', $probelauf )` bzw. `gruppen_ausfuehren( 'admin', $probelauf )`. Das Ergebnis wird 60 s im Transient gehalten, danach folgt der
 Redirect auf die Einstellungsseite.
 
-### `hbaes_azuresync_secret_pruefen`
+### `hbaes_entrasync_secret_pruefen`
 
 GET mit `_wpnonce` (Link „Jetzt prüfen“ auf dem Tab *Entra ID*). Rechteprüfung (`manage_options`, sonst 403),
 `check_admin_referer()`, dann `SecretAblauf::aktualisieren()` und Redirect auf den Tab `konfiguration`.
 
-### `hbaes_azuresync_mail_ansehen`, `hbaes_azuresync_mail_erneut`, `hbaes_azuresync_mail_verwerfen`
+### `hbaes_entrasync_mail_ansehen`, `hbaes_entrasync_mail_erneut`, `hbaes_entrasync_mail_verwerfen`
 
 | Parameter | Pflicht | Bedeutung |
 |---|---|---|
@@ -120,26 +120,26 @@ GET mit `_wpnonce` (Link „Jetzt prüfen“ auf dem Tab *Entra ID*). Rechteprü
 Rechteprüfung (`manage_options`, sonst 403), `check_admin_referer()`. *Ansehen* gibt ein eigenständiges HTML-Dokument aus
 (`NichtZugestellt::html()`, Header `Content-Security-Policy` ohne Skripte und externe Quellen, `X-Frame-Options:
 SAMEORIGIN`). *Erneut senden* ruft `Mailversand::erneut_senden()`, *Verwerfen* `Mailversand::verwerfen()`, danach
-Redirect auf den Tab `nichtzugestellt` mit einem Hinweis (Transient `hbaes_azuresync_ablage_<user_id>`, 60 s).
+Redirect auf den Tab `nichtzugestellt` mit einem Hinweis (Transient `hbaes_entrasync_ablage_<user_id>`, 60 s).
 
-### `hbaes_azuresync_testmail`, `hbaes_azuresync_smtp_testmail`
+### `hbaes_entrasync_testmail`, `hbaes_entrasync_smtp_testmail`
 
 | Parameter | Pflicht | Bedeutung |
 |---|---|---|
-| `action` | ja | `hbaes_azuresync_testmail` bzw. `hbaes_azuresync_smtp_testmail` |
+| `action` | ja | `hbaes_entrasync_testmail` bzw. `hbaes_entrasync_smtp_testmail` |
 | `_wpnonce` | ja | Nonce zur jeweiligen Aktion |
 | `empfaenger` | ja | E-Mail-Adresse (`sanitize_email()`) |
 
 Ablauf: Rechteprüfung (`manage_options`, sonst 403), `check_admin_referer()`, dann `Mailversand::testmail()` bzw.
 `Mailversand::smtp_testmail()`. Das
-Ergebnis wird 60 s im Transient `hbaes_azuresync_testmail_<user_id>` gehalten, danach folgt der Redirect auf den Tab
+Ergebnis wird 60 s im Transient `hbaes_entrasync_testmail_<user_id>` gehalten, danach folgt der Redirect auf den Tab
 `mail`.
 
 ## WP-CLI
 
-Befehl `azuresync`, registriert nur bei `WP_CLI`. In Studio immer mit `studio wp` aufrufen.
+Befehl `entrasync`, registriert nur bei `WP_CLI`. In Studio immer mit `studio wp` aufrufen.
 
-### `studio wp azuresync ausfuehren [--probelauf]`
+### `studio wp entrasync ausfuehren [--probelauf]`
 
 Alias: `run`. Führt den vollständigen Abgleich mit dem Auslöser `cli` aus. Ausgabe: je Zähler eine Zeile, Fehler als
 `Warning:`. Der Exit-Code ist 1 bei Status `fehler` oder `uebersprungen`, sonst 0 (auch bei `teilweise`).
@@ -154,37 +154,37 @@ unveraendert: 14
 Success: Synchronisierung: erfolg
 ```
 
-### `studio wp azuresync gruppen [--probelauf]`
+### `studio wp entrasync gruppen [--probelauf]`
 
-Nur Gruppenabgleich mit dem Auslöser `cli`: Azure-Rollen, Zuweisungen und Rollenzuordnung der vorhandenen,
+Nur Gruppenabgleich mit dem Auslöser `cli`: Entra-Rollen, Zuweisungen und Rollenzuordnung der vorhandenen,
 verknüpften Benutzer. Ausgabe: Hinweise, Fehler als `Warning:`. Exit-Code 1 bei `fehler` (z. B. `gruppen_als_rollen`
 aus und Rollenzuordnung leer) oder `uebersprungen`.
 
-### `studio wp azuresync status`
+### `studio wp entrasync status`
 
 Zeigt, ob die Zugangsdaten vollständig sind, die Herkunft und den Ablauf des Secrets (`wp-config.php` oder Option), Gruppe,
 Standardrolle, Listen, Rollenzuordnung, Löschen samt Löschfrist, Intervall, den nächsten Cron-Lauf und einen geplanten
 Nachlauf (Ortszeit, auch Einzel-Nachläufe), SSO samt Abmeldung, den letzten Protokolleintrag (UTC) und den Stand des E-Mail-Versands.
 
-### `studio wp azuresync testmail <an> [--smtp]`
+### `studio wp entrasync testmail <an> [--smtp]`
 
 Sendet eine Testmail über `wp_mail()` und Graph (`Mailversand::testmail()`), mit `--smtp` direkt über den
 SMTP-Ausweichweg ohne Graph (`Mailversand::smtp_testmail()`). Exit-Code 1, wenn der Versand aus ist, die Adresse ungültig
 ist oder Graph bzw. der SMTP-Server den Versand ablehnt (mit der Fehlermeldung).
 
-### `studio wp azuresync bericht [--zeitraum=<taeglich|woechentlich>] [--senden]`
+### `studio wp entrasync bericht [--zeitraum=<taeglich|woechentlich>] [--senden]`
 
 Zeigt die Zusammenfassung für die letzten 24 Stunden bzw. 7 Tage bis jetzt (Standard: eingestelltes Intervall, sonst
 täglich) und ob sie gesendet würde. Mit `--senden` geht sie an die Empfänger, auch ohne Ereignisse. Exit-Code 1, wenn
 es keine Empfänger gibt oder der Versand scheitert.
 
-### `studio wp azuresync mailprotokoll [--anzahl=<n>] [--format=<format>]`
+### `studio wp entrasync mailprotokoll [--anzahl=<n>] [--format=<format>]`
 
 Gibt die letzten Einträge des Mail-Protokolls aus (Standard: 20, `table`). Formate: `table`, `csv`, `json`. Spalten:
 `id`, `zeitpunkt`, `ausloeser`, `status`, `verfahren`, `absender`, `empfaenger`, `betreff`, `anhaenge`, `groesse`,
 `dauer_ms`, `meldung`.
 
-### `studio wp azuresync gesperrte [<login>...] [--alle] [--format=<format>]`
+### `studio wp entrasync gesperrte [<login>...] [--alle] [--format=<format>]`
 
 Benutzer, die bei einer früheren Deinstallation gesperrt wurden und noch nicht wieder verknüpft sind
 (`Synchronisierung::gesperrte()`). Ohne Argumente eine Liste (`login`, `email`, `objekt_id`, `seit`; Formate `table`,
@@ -195,13 +195,13 @@ wenn ein Benutzer nicht wiederhergestellt werden konnte (z. B. Objekt-ID schon a
 ### `studio wp eval-file entsperren.php [<login>...] [alle] [mail] [probelauf]`
 
 Eigenständiges Skript `werkzeuge/entsperren.php` für die Zeit **nach** der Deinstallation (vorher kopieren, die
-Deinstallation löscht den Plugin-Ordner). Läuft nur über WP-CLI und bricht ab, solange Azure-Sync aktiv ist. Ohne
+Deinstallation löscht den Plugin-Ordner). Läuft nur über WP-CLI und bricht ab, solange Sync for Microsoft Entra ID aktiv ist. Ohne
 Argumente: Liste der gesperrten Benutzer (`login`, `email`, `rollen`, `seit`). Mit Logins bzw. `alle`: E-Mail-Adresse
 und Rollen zurück, Spur löschen. `mail` sendet die Mail „Passwort zurücksetzen“ (`retrieve_password()`), `probelauf`
 ändert nichts. Exit-Code 1, wenn ein Benutzer nicht entsperrt werden konnte (unbekannt, ursprüngliche Adresse vergeben
-oder ungültig). Funktionen: `hbaes_azuresync_entsperren_gesperrte()`, `…_rollen()`, `…_benutzer()`, `…_ausfuehren()`.
+oder ungültig). Funktionen: `hbaes_entrasync_entsperren_gesperrte()`, `…_rollen()`, `…_benutzer()`, `…_ausfuehren()`.
 
-### `studio wp azuresync protokoll [--anzahl=<n>] [--format=<format>]`
+### `studio wp entrasync protokoll [--anzahl=<n>] [--format=<format>]`
 
 Gibt die letzten Protokolleinträge aus (Standard: 20, `table`). Formate: `table`, `csv`, `json`. Spalten: `id`,
 `zeitpunkt`, `ausloeser`, `status`, `angelegt`, `aktualisiert`, `deaktiviert`, `reaktiviert`, `geloescht`,
@@ -209,17 +209,17 @@ Gibt die letzten Protokolleinträge aus (Standard: 20, `table`). Formate: `table
 
 ## Blöcke
 
-Dynamische Blöcke ohne Build-Schritt (`blocks/`, registriert über `block.json` bei `init` durch `Profilblock`, `Profilliste` und `Anmeldeblock`), alle in der Blockkategorie `hbaes-azuresync` („Azure-Sync“, `Plugin::BLOCKKATEGORIE`, Filter `block_categories_all`). Der
+Dynamische Blöcke ohne Build-Schritt (`blocks/`, registriert über `block.json` bei `init` durch `Profilblock`, `Profilliste` und `Anmeldeblock`), alle in der Blockkategorie `hbaes-entrasync` („Sync for Microsoft Entra ID“, `Plugin::BLOCKKATEGORIE`, Filter `block_categories_all`). Der
 Editor zeigt Platzhalter, die Ausgabe entsteht serverseitig in `render.php`. Gespeichert wird nur das Block-Markup mit
 den Attributen, nie Profildaten.
 
 | Block | Attribute | Kontext | Ausgabe |
 |---|---|---|---|
-| `hbaes-azuresync/profil` („Entra-Profil“) | `benutzerId` (int, 0 = Autor des Beitrags), `ausAdresse` (bool, Benutzer aus `?profil=<ID>`), `sichtbarkeit` (`alle`, `angemeldet`) | stellt `hbaes-azuresync/benutzerId` und `…/ausAdresse` bereit, nutzt `postId` | `<div class="wp-block-hbaes-azuresync-profil">` mit den Unterblöcken. Nichts, wenn es keinen Benutzer gibt, er deaktiviert ist oder alle Unterblöcke leer sind |
-| `hbaes-azuresync/profilfeld` („Entra-Profilfeld“, nur innerhalb von `profil`) | `feld` (`name`, `foto`, `position`, `abteilung`, `telefon`, `mobiltelefon`, `email`, `adresse`, `manager`), `beschriftung` (bool), `groesse` (Foto 16–512 px, Standard 96), `verlinken` (Telefon als `tel:`-, E-Mail als `mailto:`-Link, Standard an), `alsListe` (mehrere Abteilungen als `<ul class="hbaes-azuresync-abteilungen">`, Standard aus) | nutzt `hbaes-azuresync/benutzerId`, `…/ausAdresse`, `postId` | `<div class="… hbaes-azuresync-feld-<feld>">`, optional mit `<span class="hbaes-azuresync-beschriftung">`. Nichts bei leerem Wert |
+| `hbaes-entrasync/profil` („Entra-Profil“) | `benutzerId` (int, 0 = Autor des Beitrags), `ausAdresse` (bool, Benutzer aus `?profil=<ID>`), `sichtbarkeit` (`alle`, `angemeldet`) | stellt `hbaes-entrasync/benutzerId` und `…/ausAdresse` bereit, nutzt `postId` | `<div class="wp-block-hbaes-entrasync-profil">` mit den Unterblöcken. Nichts, wenn es keinen Benutzer gibt, er deaktiviert ist oder alle Unterblöcke leer sind |
+| `hbaes-entrasync/profilfeld` („Entra-Profilfeld“, nur innerhalb von `profil`) | `feld` (`name`, `foto`, `position`, `abteilung`, `telefon`, `mobiltelefon`, `email`, `adresse`, `manager`), `beschriftung` (bool), `groesse` (Foto 16–512 px, Standard 96), `verlinken` (Telefon als `tel:`-, E-Mail als `mailto:`-Link, Standard an), `alsListe` (mehrere Abteilungen als `<ul class="hbaes-entrasync-abteilungen">`, Standard aus) | nutzt `hbaes-entrasync/benutzerId`, `…/ausAdresse`, `postId` | `<div class="… hbaes-entrasync-feld-<feld>">`, optional mit `<span class="hbaes-entrasync-beschriftung">`. Nichts bei leerem Wert |
 
-| `hbaes-azuresync/profilliste` („Entra-Profilliste“) | `darstellung` (`tabelle`, `karten`), `spalten` (Felder wie oben), `abteilungen`, `orte` (string[]), `rolle`, `gruppe` (Rollen-Slug bzw. `azure_…`), `sortierung` (`nachname`, `name`, `abteilung`, `position`, `ort`), `anzahl` (0 = alle), `proSeite` (Einträge je Seite, 0 = keine Seiten und höchstens 1000 Einträge, höchstens 100), `suche` (bool), `auswahl` (`abteilung`, `ort`, `position`), `detailseite` (Seiten-ID), `detailText`, `sichtbarkeit`, `fotoGroesse` (16–256, Standard 48), `verlinken`, `abteilungAlsListe` (wie `alsListe`) | – | `<div class="wp-block-hbaes-azuresync-profilliste hbaes-azuresync-profilliste-<darstellung>" data-liste="<n>" data-praefix="liste<n>_">` mit Formular `.hbaes-azuresync-profilliste-filter` (GET), Anzahl `.hbaes-azuresync-profilliste-anzahl` (`role="status"`), Ergebnis `.hbaes-azuresync-profilliste-ergebnis` mit `<table>` bzw. `<ul>` und Einträgen `.hbaes-azuresync-profilliste-eintrag` bzw. Hinweis „Keine Einträge gefunden.“ und Seitenlinks `.hbaes-azuresync-profilliste-seiten` |
-| `hbaes-azuresync/anmeldung` („Entra-Anmeldung“) | `passwort` (`aufklappbar`, `immer`, `nie`; ohne SSO immer `immer`), `merken` (bool, „Angemeldet bleiben“, Standard an), `ziel` (Adresse auf der eigenen Site nach `wp_validate_redirect()`, leer = aktuelle Seite), `angemeldet` (`abmelden`, `nichts`) | – | Besucher: `<div class="wp-block-hbaes-azuresync-anmeldung">` mit `a.hbaes-azuresync-sso-button` (SSO-Start mit `redirect_to`, nur bei aktivem SSO), Trenner `.hbaes-azuresync-sso-trenner` und `wp_login_form()` (IDs je Block nummeriert, `hbaes-azuresync-anmeldung-<n>`) samt „Passwort vergessen?“ und den versteckten Feldern `hbaes_azuresync_block` (Nummer) und `hbaes_azuresync_zurueck` (Seite), bei `aufklappbar` in `<details class="hbaes-azuresync-anmeldung-passwort">`. Nach einem Fehlversuch `div.hbaes-azuresync-anmeldung-fehler` (`role="alert"`, `id="hbaes-azuresync-fehler-<n>"`) mit festem Text, Passwortanmeldung aufgeklappt. Angemeldet: „Angemeldet als …“ mit `wp_logout_url()` bzw. nichts. Vorschau im Editor (REST, `context=edit`): Ansicht für Besucher |
+| `hbaes-entrasync/profilliste` („Entra-Profilliste“) | `darstellung` (`tabelle`, `karten`), `spalten` (Felder wie oben), `abteilungen`, `orte` (string[]), `rolle`, `gruppe` (Rollen-Slug bzw. `entra_…`), `sortierung` (`nachname`, `name`, `abteilung`, `position`, `ort`), `anzahl` (0 = alle), `proSeite` (Einträge je Seite, 0 = keine Seiten und höchstens 1000 Einträge, höchstens 100), `suche` (bool), `auswahl` (`abteilung`, `ort`, `position`), `detailseite` (Seiten-ID), `detailText`, `sichtbarkeit`, `fotoGroesse` (16–256, Standard 48), `verlinken`, `abteilungAlsListe` (wie `alsListe`) | – | `<div class="wp-block-hbaes-entrasync-profilliste hbaes-entrasync-profilliste-<darstellung>" data-liste="<n>" data-praefix="liste<n>_">` mit Formular `.hbaes-entrasync-profilliste-filter` (GET), Anzahl `.hbaes-entrasync-profilliste-anzahl` (`role="status"`), Ergebnis `.hbaes-entrasync-profilliste-ergebnis` mit `<table>` bzw. `<ul>` und Einträgen `.hbaes-entrasync-profilliste-eintrag` bzw. Hinweis „Keine Einträge gefunden.“ und Seitenlinks `.hbaes-entrasync-profilliste-seiten` |
+| `hbaes-entrasync/anmeldung` („Entra-Anmeldung“) | `passwort` (`aufklappbar`, `immer`, `nie`; ohne SSO immer `immer`), `merken` (bool, „Angemeldet bleiben“, Standard an), `ziel` (Adresse auf der eigenen Site nach `wp_validate_redirect()`, leer = aktuelle Seite), `angemeldet` (`abmelden`, `nichts`) | – | Besucher: `<div class="wp-block-hbaes-entrasync-anmeldung">` mit `a.hbaes-entrasync-sso-button` (SSO-Start mit `redirect_to`, nur bei aktivem SSO), Trenner `.hbaes-entrasync-sso-trenner` und `wp_login_form()` (IDs je Block nummeriert, `hbaes-entrasync-anmeldung-<n>`) samt „Passwort vergessen?“ und den versteckten Feldern `hbaes_entrasync_block` (Nummer) und `hbaes_entrasync_zurueck` (Seite), bei `aufklappbar` in `<details class="hbaes-entrasync-anmeldung-passwort">`. Nach einem Fehlversuch `div.hbaes-entrasync-anmeldung-fehler` (`role="alert"`, `id="hbaes-entrasync-fehler-<n>"`) mit festem Text, Passwortanmeldung aufgeklappt. Angemeldet: „Angemeldet als …“ mit `wp_logout_url()` bzw. nichts. Vorschau im Editor (REST, `context=edit`): Ansicht für Besucher |
 
 **Benutzer aus der Adresse:** Mit `ausAdresse` zeigt der Profilblock den Benutzer aus `?profil=<ID>` (Parameter
 `Profilblock::PARAMETER`). Ist er unbekannt, nicht verknüpft oder deaktiviert, gibt der Block nichts aus. Ohne Parameter
@@ -227,7 +227,7 @@ gilt `benutzerId` bzw. der Autor. Die Liste verlinkt Name und Button „Details�
 diesem Parameter (nur bei veröffentlichter Seite).
 
 **Felder:** `email` ist die Adresse des WordPress-Kontos (`user_email`, beim Abgleich aus Entra ID übernommen), mit
-`antispambot()` kodiert, ungültige Adressen und `…@azuresync.invalid` erscheinen nie. `abteilung` kann mehrere,
+`antispambot()` kodiert, ungültige Adressen und `…@entrasync.invalid` erscheinen nie. `abteilung` kann mehrere,
 kommagetrennte Werte haben (`Profilfelder::MEHRFACH`), ausgegeben getrimmt und ohne Duplikate mit „, “ verbunden bzw.
 mit `alsListe` (Profilliste: `abteilungAlsListe`) ab zwei Abteilungen als Aufzählung.
 
@@ -246,10 +246,10 @@ Nummer des Blocks in der Reihenfolge der Ausgabe:
 Die Werte der Auswahllisten stammen aus allen Einträgen der festen Filter. Das Formular behält andere Parameter der
 Adresse (z. B. `page_id`, andere Listen) als versteckte Felder, eine neue Suche beginnt auf Seite 1. Ohne JavaScript ist
 es ein normales GET-Formular mit Seitenlinks. `view.js` lädt dieselbe Adresse mit `fetch()` (Suche nach 300 ms,
-Auswahl und Seitenlinks sofort), ersetzt `.hbaes-azuresync-profilliste-ergebnis` und die Anzahl und schreibt die Adresse
+Auswahl und Seitenlinks sofort), ersetzt `.hbaes-entrasync-profilliste-ergebnis` und die Anzahl und schreibt die Adresse
 mit `history.replaceState()`. Scheitert das Laden, wird die Adresse normal aufgerufen. Gespeichert werden nur Attribute.
 
-**Vorschau im Editor:** `GET /wp-json/hbaes-azuresync/v1/profil` mit `benutzer` (ID) oder `beitrag` (ID, dann dessen
+**Vorschau im Editor:** `GET /wp-json/hbaes-entrasync/v1/profil` mit `benutzer` (ID) oder `beitrag` (ID, dann dessen
 Autor, nur wenn der Betrachter den Beitrag bearbeiten darf). Berechtigung `edit_posts`. Antwort
 `{ "gefunden": bool, "felder": { name, position, …, manager: HTML wie im Frontend }, "foto": Avatar-URL }`.
 Deaktivierte Benutzer: `gefunden` = `false`. Das Skript nutzt `wp-api-fetch` und hält die Antworten je Benutzer im
@@ -257,7 +257,7 @@ Speicher.
 
 Jedes Feld ist als Variation eingetragen und erscheint im Inserter einzeln. Unterstützt werden Farben, Abstände,
 Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung des Editor-Skripts liegt als
-`languages/hbaes-azuresync-<locale>-<md5>.json` vor.
+`languages/hbaes-entrasync-<locale>-<md5>.json` vor.
 
 ## WordPress-Hooks
 
@@ -265,32 +265,32 @@ Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung
 
 | Hook | Art | Parameter | Wann |
 |---|---|---|---|
-| `hbaes_azuresync_abgeschlossen` | Action | `array $ergebnis`, `string $ausloeser` | Nach jedem vollständigen Abgleich (auch bei `fehler`, nicht bei `uebersprungen`) |
-| `hbaes_azuresync_verwaltete_rollen` | Filter | `array<string,string> $rollen` (Slug → Name) | Vor dem Gruppenabgleich. Nur die zurückgegebenen Azure-Rollen werden umbenannt, entzogen oder gelöscht |
-| `hbaes_azuresync_hat_inhalte` | Filter | `bool $inhalte`, `int $benutzer_id` | Vor dem Löschen eines deaktivierten Benutzers (`deaktivierte_loeschen`). `true` = hat Inhalte, wird nicht gelöscht |
-| `hbaes_azuresync_loeschfrist` | Filter | `int $sekunden` (aus `loeschfrist_tage`, Standard 30 Tage) | Vor dem Löschen deaktivierter Benutzer. Mindestdauer seit der Deaktivierung |
-| `hbaes_azuresync_drosselung_wartezeit` | Filter | `int $sekunden`, `int $code`, `int $versuch`, `string $url` | Vor jeder Wiederholung nach 429/503/504. Wartezeit (1–30 s), 0 = sofort wiederholen (Tests) |
-| `hbaes_azuresync_drosselung_budget` | Filter | `int $sekunden` (Standard 60, Einzelabgleich 10) | Höchste Wartezeit je Vorgang (Abgleich, Einzelabgleich, Mail). Darüber Abbruch statt Warten |
-| `hbaes_azuresync_nachlauf` | Cron-Action (einmalig) | – | Nach einem durch Drosselung abgebrochenen Abgleich (Auslöser `cron`, `admin`, `cli`, `nachlauf`). Abgleich mit Auslöser `nachlauf` |
-| `hbaes_azuresync_nachlauf_gruppen` | Cron-Action (einmalig) | – | Wie oben nach einem abgebrochenen reinen Gruppenabgleich. Gruppenabgleich mit Auslöser `nachlauf` |
-| `hbaes_azuresync_nachlauf_benutzer` | Cron-Action (einmalig) | `int $benutzer_id` | Nach einem durch Drosselung abgebrochenen Einzelabgleich (Auslöser `login`, `nachlauf`). Einzelabgleich mit Auslöser `nachlauf` |
-| `hbaes_azuresync_rollenschutz` | Filter | `bool $schuetzen`, `WP_User $benutzer`, `string $rolle` | Bevor eine Änderung an einer gesperrten Rolle zurückgedreht wird. `false` = Änderung zulassen |
-| `hbaes_azuresync_profilliste_abfrage` | Filter | `array $abfrage` (`WP_User_Query`-Argumente), `array $attribute` | Vor der Abfrage der Profilliste |
-| `hbaes_azuresync_foto_intervall` | Filter | `int $sekunden` | Vor jeder Foto-Prüfung. Mindestabstand zwischen zwei Prüfungen (0 = immer) |
-| `hbaes_azuresync_secret_warntage` | Filter | `int $tage` (Standard 30) | Ab wie vielen Tagen vor Ablauf des Client-Secrets im Backend gewarnt wird |
-| `hbaes_azuresync_verknuepfte_benutzer` | Filter | `array<int,string> $zuordnung` (Benutzer-ID → Objekt-ID) | Vor „fehlende deaktivieren“. Nur die zurückgegebenen Benutzer werden geprüft |
-| `hbaes_azuresync_cron` | Cron-Action | – | Je nach Intervall. Führt den Abgleich mit Auslöser `cron` aus |
-| `hbaes_azuresync_mail_wiederholen` | Cron-Action (einmalig) | – | Zum nächsten fälligen Versuch. Sendet fällige nicht zugestellte Mails erneut (`Mailversand::wiederholen()`), danach ggf. SMTP |
-| `hbaes_azuresync_smtp_versand` | Filter | `true\|string\|null $ergebnis`, `PHPMailer $mailer` | Vor dem SMTP-Verbindungsaufbau. `null` = normal senden, `true` = erledigt, Text = Fehler (Tests, eigene Transporte) |
-| `hbaes_azuresync_bericht` | Cron-Action | – | Täglich bzw. wöchentlich (montags) zur Stunde `bericht_stunde` (Zeitzone der Site), neu geplant beim Speichern der Einstellungen. Sendet die Zusammenfassung des abgelaufenen Zeitraums (`Bericht::cron()`) |
-| `hbaes_azuresync_protokoll_aufraeumen` | Cron-Action | – | Täglich. Löscht Protokolleinträge, die älter als 3 Monate sind, fragt den Ablauf des Secrets ab und sendet ggf. die Erinnerungsmail |
+| `hbaes_entrasync_abgeschlossen` | Action | `array $ergebnis`, `string $ausloeser` | Nach jedem vollständigen Abgleich (auch bei `fehler`, nicht bei `uebersprungen`) |
+| `hbaes_entrasync_verwaltete_rollen` | Filter | `array<string,string> $rollen` (Slug → Name) | Vor dem Gruppenabgleich. Nur die zurückgegebenen Entra-Rollen werden umbenannt, entzogen oder gelöscht |
+| `hbaes_entrasync_hat_inhalte` | Filter | `bool $inhalte`, `int $benutzer_id` | Vor dem Löschen eines deaktivierten Benutzers (`deaktivierte_loeschen`). `true` = hat Inhalte, wird nicht gelöscht |
+| `hbaes_entrasync_loeschfrist` | Filter | `int $sekunden` (aus `loeschfrist_tage`, Standard 30 Tage) | Vor dem Löschen deaktivierter Benutzer. Mindestdauer seit der Deaktivierung |
+| `hbaes_entrasync_drosselung_wartezeit` | Filter | `int $sekunden`, `int $code`, `int $versuch`, `string $url` | Vor jeder Wiederholung nach 429/503/504. Wartezeit (1–30 s), 0 = sofort wiederholen (Tests) |
+| `hbaes_entrasync_drosselung_budget` | Filter | `int $sekunden` (Standard 60, Einzelabgleich 10) | Höchste Wartezeit je Vorgang (Abgleich, Einzelabgleich, Mail). Darüber Abbruch statt Warten |
+| `hbaes_entrasync_nachlauf` | Cron-Action (einmalig) | – | Nach einem durch Drosselung abgebrochenen Abgleich (Auslöser `cron`, `admin`, `cli`, `nachlauf`). Abgleich mit Auslöser `nachlauf` |
+| `hbaes_entrasync_nachlauf_gruppen` | Cron-Action (einmalig) | – | Wie oben nach einem abgebrochenen reinen Gruppenabgleich. Gruppenabgleich mit Auslöser `nachlauf` |
+| `hbaes_entrasync_nachlauf_benutzer` | Cron-Action (einmalig) | `int $benutzer_id` | Nach einem durch Drosselung abgebrochenen Einzelabgleich (Auslöser `login`, `nachlauf`). Einzelabgleich mit Auslöser `nachlauf` |
+| `hbaes_entrasync_rollenschutz` | Filter | `bool $schuetzen`, `WP_User $benutzer`, `string $rolle` | Bevor eine Änderung an einer gesperrten Rolle zurückgedreht wird. `false` = Änderung zulassen |
+| `hbaes_entrasync_profilliste_abfrage` | Filter | `array $abfrage` (`WP_User_Query`-Argumente), `array $attribute` | Vor der Abfrage der Profilliste |
+| `hbaes_entrasync_foto_intervall` | Filter | `int $sekunden` | Vor jeder Foto-Prüfung. Mindestabstand zwischen zwei Prüfungen (0 = immer) |
+| `hbaes_entrasync_secret_warntage` | Filter | `int $tage` (Standard 30) | Ab wie vielen Tagen vor Ablauf des Client-Secrets im Backend gewarnt wird |
+| `hbaes_entrasync_verknuepfte_benutzer` | Filter | `array<int,string> $zuordnung` (Benutzer-ID → Objekt-ID) | Vor „fehlende deaktivieren“. Nur die zurückgegebenen Benutzer werden geprüft |
+| `hbaes_entrasync_cron` | Cron-Action | – | Je nach Intervall. Führt den Abgleich mit Auslöser `cron` aus |
+| `hbaes_entrasync_mail_wiederholen` | Cron-Action (einmalig) | – | Zum nächsten fälligen Versuch. Sendet fällige nicht zugestellte Mails erneut (`Mailversand::wiederholen()`), danach ggf. SMTP |
+| `hbaes_entrasync_smtp_versand` | Filter | `true\|string\|null $ergebnis`, `PHPMailer $mailer` | Vor dem SMTP-Verbindungsaufbau. `null` = normal senden, `true` = erledigt, Text = Fehler (Tests, eigene Transporte) |
+| `hbaes_entrasync_bericht` | Cron-Action | – | Täglich bzw. wöchentlich (montags) zur Stunde `bericht_stunde` (Zeitzone der Site), neu geplant beim Speichern der Einstellungen. Sendet die Zusammenfassung des abgelaufenen Zeitraums (`Bericht::cron()`) |
+| `hbaes_entrasync_protokoll_aufraeumen` | Cron-Action | – | Täglich. Löscht Protokolleinträge, die älter als 3 Monate sind, fragt den Ablauf des Secrets ab und sendet ggf. die Erinnerungsmail |
 
 ### Vom Plugin genutzt
 
 | Hook | Priorität | Zweck |
 |---|---|---|
 | `plugins_loaded` | 10 | Schema-Version prüfen |
-| `authenticate` | 100 | Deaktivierte Benutzer abweisen (`WP_Error` mit Code `hbaes_azuresync_deaktiviert`) |
+| `authenticate` | 100 | Deaktivierte Benutzer abweisen (`WP_Error` mit Code `hbaes_entrasync_deaktiviert`) |
 | `wp_authenticate_application_password_errors` | 10 | Dasselbe für Anwendungspasswörter (REST, XML-RPC), die `authenticate` umgehen |
 | `init` | 10 | Blöcke registrieren, Übersetzung des Editor-Skripts setzen |
 | `pre_get_avatar_data` | 10 | Profilfoto als Avatar, wenn `profilfoto_uebernehmen` aktiv ist |
@@ -298,26 +298,26 @@ Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung
 | `show_user_profile`, `edit_user_profile` | 10 | Abschnitt „Microsoft Entra ID“ im Profil (nur Backend), Skript sperrt verwaltete Rollen in der Rollenauswahl |
 | `update_user_metadata` | 10 | Gesperrte Rollen beim Schreiben von `<prefix>capabilities` festhalten (`Rollenschutz`, überall außer in `Rollenschutz::frei()`) |
 | `wp_login` | 10 | Einzelabgleich, wenn `bei_login_aktualisieren` aktiv ist und die Zugangsdaten vollständig sind |
-| `login_form`, `login_form_azuresync_sso`, `wp_login_errors`, `login_body_class` | 10 | SSO: Button, Start/Rückruf, Fehlermeldung, Passwortanmeldung zugeklappt (nur bei `sso_aktiv`) |
+| `login_form`, `login_form_entrasync_sso`, `wp_login_errors`, `login_body_class` | 10 | SSO: Button, Start/Rückruf, Fehlermeldung, Passwortanmeldung zugeklappt (nur bei `sso_aktiv`) |
 | `login_enqueue_scripts`, `login_headerurl`, `login_headertext` | 10 | Anmeldeseite: CSS (Button, Logo, Farben), Logo-Link und -Text (`login_logo`) |
 | `admin_enqueue_scripts` | 10 | Farbauswahl (`wp-color-picker`) und Mediathek (`wp_enqueue_media()`) auf der Einstellungsseite |
 | `attach_session_information` | 10 | SSO: `sid` von Microsoft in der neuen Sitzung merken |
 | `logout_redirect` | 100 | Nach der Abmeldung zum Logout von Microsoft (nur bei SSO-Sitzung und `sso_abmelden`) |
-| `login_form_azuresync_abmelden` | 10 | Front-Channel-Logout von Microsoft (nur bei `sso_abmelden`) |
-| `rest_api_init` | 10 | REST-Routen `hbaes-azuresync/v1/profil` und `…/filterwerte` |
-| `block_categories_all` | 10 | Blockkategorie „Azure-Sync“ (`Plugin::blockkategorie()`) |
-| `login_form_login` | 10 | Anmeldung aus dem Block *Entra-Anmeldung* (POST mit `hbaes_azuresync_block`): `wp_signon()`, bei Erfolg Ziel (`login_redirect`), sonst zurück auf die Seite mit `?azuresync_anmeldung=<code>&azuresync_block=<n>` |
+| `login_form_entrasync_abmelden` | 10 | Front-Channel-Logout von Microsoft (nur bei `sso_abmelden`) |
+| `rest_api_init` | 10 | REST-Routen `hbaes-entrasync/v1/profil` und `…/filterwerte` |
+| `block_categories_all` | 10 | Blockkategorie „Sync for Microsoft Entra ID“ (`Plugin::blockkategorie()`) |
+| `login_form_login` | 10 | Anmeldung aus dem Block *Entra-Anmeldung* (POST mit `hbaes_entrasync_block`): `wp_signon()`, bei Erfolg Ziel (`login_redirect`), sonst zurück auf die Seite mit `?entrasync_anmeldung=<code>&entrasync_block=<n>` |
 | `manage_users_columns`, `manage_users_custom_column` | 10 | Spalte *Entra ID* in der Benutzerliste |
-| `init` | 10 | Textdomain `hbaes-azuresync` aus `languages/` laden |
-| `add_option_hbaes_azuresync_einstellungen`, `update_option_hbaes_azuresync_einstellungen` | 10 | Cron neu planen |
-| `admin_menu`, `admin_init`, `admin_post_hbaes_azuresync_ausfuehren`, `admin_post_hbaes_azuresync_testmail` | 10 | Seite, Settings API, Button-Aktionen |
+| `init` | 10 | Textdomain `hbaes-entrasync` aus `languages/` laden |
+| `add_option_hbaes_entrasync_einstellungen`, `update_option_hbaes_entrasync_einstellungen` | 10 | Cron neu planen |
+| `admin_menu`, `admin_init`, `admin_post_hbaes_entrasync_ausfuehren`, `admin_post_hbaes_entrasync_testmail` | 10 | Seite, Settings API, Button-Aktionen |
 | `pre_wp_mail` | 10 | PHPMailer-Instanz durch `GraphMailer` ersetzen bzw. zurücksetzen (Rückgabewert unverändert) |
 | `wp_mail_failed` | 10 | Fehler vor dem Versand ins Mail-Protokoll (nur wenn noch nicht protokolliert) |
 | `send_email_change_email` | – | Während eines Profilabgleichs vorübergehend `false` |
 
 ## Optionen
 
-Option `hbaes_azuresync_einstellungen` (Array, Autoload aus), bereinigt durch `Einstellungen::bereinigen()`:
+Option `hbaes_entrasync_einstellungen` (Array, Autoload aus), bereinigt durch `Einstellungen::bereinigen()`:
 
 | Schlüssel | Typ | Standard | Gültige Werte / Bereinigung |
 |---|---|---|---|
@@ -328,14 +328,14 @@ Option `hbaes_azuresync_einstellungen` (Array, Autoload aus), bereinigt durch `E
 | `secret_erinnerung` | bool | `true` | Checkbox. Tägliche Erinnerungsmail ab 14 Tagen vor Ablauf des Secrets (`SecretAblauf::ERINNERUNG_TAGE`), ab 7 Tagen (`ADMIN_TAGE`) auch an alle Administratoren, nach Ablauf weiter täglich |
 | `secret_erinnerung_an` | string[] | `[]` | Empfänger der Erinnerung (wie `mail_immer_cc` bereinigt). Leer = `admin_email` |
 | `gruppe_id` | string | `''` | GUID einer Gruppe oder `''` (= alle Benutzer) |
-| `standardrolle` | string | `subscriber` | Vorhandene Rolle außer `administrator`, sonst `subscriber`. Für neue Benutzer und verknüpfte Benutzer ohne Rolle außer Azure-Rollen bzw. (mit Rollenzuordnung) ohne zugeordnete Rolle |
-| `rollenzuordnung` | array[] | `[]` | Zeilen `array( 'gruppe' => GUID klein, 'rolle' => Slug )`, höchstens 200. Rolle muss existieren, nicht `administrator`, nicht `azure_…`. Ungültige Zeilen werden verworfen (Hinweis), leere übersprungen, doppelte entfernt. Mehrere Rollen je Gruppe und mehrere Gruppen je Rolle sind erlaubt |
+| `standardrolle` | string | `subscriber` | Vorhandene Rolle außer `administrator`, sonst `subscriber`. Für neue Benutzer und verknüpfte Benutzer ohne Rolle außer Entra-Rollen bzw. (mit Rollenzuordnung) ohne zugeordnete Rolle |
+| `rollenzuordnung` | array[] | `[]` | Zeilen `array( 'gruppe' => GUID klein, 'rolle' => Slug )`, höchstens 200. Rolle muss existieren, nicht `administrator`, nicht `entra_…`. Ungültige Zeilen werden verworfen (Hinweis), leere übersprungen, doppelte entfernt. Mehrere Rollen je Gruppe und mehrere Gruppen je Rolle sind erlaubt |
 | `intervall` | string | `aus` | `aus`, `hourly`, `twicedaily`, `daily` |
 | `fehlende_deaktivieren` | bool | `false` | Checkbox |
 | `deaktivierte_loeschen` | bool | `false` | Checkbox. Benutzer, die seit Ablauf der Löschfrist deaktiviert sind und weder Rolle noch Beiträge noch Kommentare haben, beim vollständigen Abgleich und bei der Deinstallation löschen |
-| `loeschfrist_tage` | int | `30` | 1–365, leer = 30. Mindestdauer der Deaktivierung vor dem Löschen (Filter `hbaes_azuresync_loeschfrist` kann sie ändern) |
+| `loeschfrist_tage` | int | `30` | 1–365, leer = 30. Mindestdauer der Deaktivierung vor dem Löschen (Filter `hbaes_entrasync_loeschfrist` kann sie ändern) |
 | `bei_login_aktualisieren` | bool | `true` | Checkbox |
-| `gruppen_als_rollen` | bool | `true` | Checkbox. Aus: keine Gruppenabfragen, vorhandene Azure-Rollen bleiben unverändert |
+| `gruppen_als_rollen` | bool | `true` | Checkbox. Aus: keine Gruppenabfragen, vorhandene Entra-Rollen bleiben unverändert |
 | `benutzer_anlegen` | bool | `true` | Checkbox. Aus: Entra-Benutzer ohne WP-Konto werden nicht angelegt |
 | `login_zuordnen` | bool | `false` | Checkbox. Unverknüpfte WP-Konten auch über den Benutzernamen zuordnen (= UPN oder Teil vor dem @, nur eindeutig) |
 | `kontenzuordnung` | string[] | `[]` | Zeilen `wp-benutzername = UPN, E-Mail oder Objekt-ID` (Ziel klein gespeichert), Vorrang vor der E-Mail |
@@ -386,15 +386,15 @@ Weitere Optionen und Transients: siehe [architecture.md](architecture.md#optione
 
 | Konstante | Ort | Bedeutung |
 |---|---|---|
-| `HBAES_AZURESYNC_CLIENT_SECRET` | `wp-config.php` | Client-Secret. Hat Vorrang vor der Option (empfohlen) |
-| `HBAES_AZURESYNC_SMTP_PASSWORT` | `wp-config.php` | Optional: Passwort für den SMTP-Ausweichweg, Vorrang vor der Option |
-| `HBAES_AZURESYNC_SCHLUESSEL` | `wp-config.php` | Optional: Schlüssel (beliebiger langer Text) für gespeicherte, nicht zugestellte Mails. Ohne ihn wird er aus den Salts abgeleitet. Wird er geändert, sind gespeicherte Inhalte nicht mehr lesbar |
-| `HBAES_AZURESYNC_VERSION` | Plugin | Plugin-Version |
-| `HBAES_AZURESYNC_FILE`, `HBAES_AZURESYNC_DIR` | Plugin | Pfad der Hauptdatei bzw. des Plugin-Ordners |
+| `HBAES_ENTRASYNC_CLIENT_SECRET` | `wp-config.php` | Client-Secret. Hat Vorrang vor der Option (empfohlen) |
+| `HBAES_ENTRASYNC_SMTP_PASSWORT` | `wp-config.php` | Optional: Passwort für den SMTP-Ausweichweg, Vorrang vor der Option |
+| `HBAES_ENTRASYNC_SCHLUESSEL` | `wp-config.php` | Optional: Schlüssel (beliebiger langer Text) für gespeicherte, nicht zugestellte Mails. Ohne ihn wird er aus den Salts abgeleitet. Wird er geändert, sind gespeicherte Inhalte nicht mehr lesbar |
+| `HBAES_ENTRASYNC_VERSION` | Plugin | Plugin-Version |
+| `HBAES_ENTRASYNC_FILE`, `HBAES_ENTRASYNC_DIR` | Plugin | Pfad der Hauptdatei bzw. des Plugin-Ordners |
 
 ## Ergebnis eines Abgleichs
 
-Rückgabe von `Synchronisierung::ausfuehren()`. Dasselbe Array bekommt auch `hbaes_azuresync_abgeschlossen`:
+Rückgabe von `Synchronisierung::ausfuehren()`. Dasselbe Array bekommt auch `hbaes_entrasync_abgeschlossen`:
 
 ```php
 array(
@@ -423,7 +423,7 @@ array(
 
 ## PHP-Dienste
 
-Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
+Zugriff über `\Hbaes\EntraSync\Plugin::instanz()`:
 
 | Aufruf | Rückgabe | Beschreibung |
 |---|---|---|
@@ -433,7 +433,7 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `->sso->id_token_pruefen( string $jwt, string $nonce )` | `array\|WP_Error` | Claims prüfen |
 | `Sso::redirect_uri()` | `string` | In Entra ID einzutragende Redirect-URI |
 | `->secretablauf->ablauf( bool $abrufen = true )` | `?array` | Ablauf des verwendeten Secrets: `ende` (Unix-Zeit), `tage` (negativ = abgelaufen), `quelle` (`graph`, `manuell`), `name`. `null`, wenn unbekannt |
-| `->secretablauf->erinnern()` / `->empfaenger( int $tage )` | `string[]` | Erinnerungsmail senden (höchstens eine je Tag, Option `hbaes_azuresync_secret_erinnert`), Empfänger zurück, leer wenn nichts zu tun war oder der Versand scheiterte / Empfänger zu einer Restlaufzeit |
+| `->secretablauf->erinnern()` / `->empfaenger( int $tage )` | `string[]` | Erinnerungsmail senden (höchstens eine je Tag, Option `hbaes_entrasync_secret_erinnert`), Empfänger zurück, leer wenn nichts zu tun war oder der Versand scheiterte / Empfänger zu einer Restlaufzeit |
 | `->secretablauf->stand( bool $abrufen = true )` / `->aktualisieren()` / `->zuruecksetzen()` | `?array` / `array` / `void` | Gespeicherte Secrets (`secrets`, `fehler`, `zeit`), neu abfragen bzw. verwerfen |
 | `->graph->secrets_abrufen()` | `array[]` | Secrets der eigenen App-Registrierung (`name`, `hinweis`, `start`, `ende`), nach Ablauf sortiert. Wirft `GraphFehler` |
 | `Anmeldeblock::html( array $attribute )` / `::attribute( array $a )` / `::ziel( string $ziel )` / `::nummer_zuruecksetzen()` | `string` / `array` / `string` / `void` | Ausgabe des Blocks *Entra-Anmeldung*, bereinigte Attribute, Ziel nach der Anmeldung (eigene Site, sonst aktuelle Seite ohne alten Fehlercode), Nummerierung zurücksetzen (Tests) |
@@ -443,7 +443,7 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `Sso::ziel( string $ziel, ?WP_User $benutzer )` | `string` | Ziel nach der SSO-Anmeldung, nie leer (Backend, Profil bzw. Startseite wie `wp-login.php`) |
 | `->graph->code_einloesen( string $code, string $verifier, string $redirect_uri )` | `string` | ID-Token zu einem Autorisierungscode. Wirft `GraphFehler` |
 | `->synchronisierung->gruppen_ausfuehren( string $ausloeser, bool $probelauf = false )` | `array` | Nur Gruppenabgleich, Ergebnis mit `nur_gruppen` = `true` |
-| `->gruppen->benutzer_abgleichen( WP_User $benutzer, string $objekt_id, bool $probelauf, ?array $gruppen = null )` | `array` | Azure-Rollen eines Benutzers (`angelegt`, `zugewiesen`, `entzogen`, `details`). `$gruppen`: schon abgefragte Gruppen (sonst eigene Abfrage). Wirft `GraphFehler` |
+| `->gruppen->benutzer_abgleichen( WP_User $benutzer, string $objekt_id, bool $probelauf, ?array $gruppen = null )` | `array` | Entra-Rollen eines Benutzers (`angelegt`, `zugewiesen`, `entzogen`, `details`). `$gruppen`: schon abgefragte Gruppen (sonst eigene Abfrage). Wirft `GraphFehler` |
 | `->graph->benutzer_gruppen( string $objekt_id )` | `array` | Gruppen eines Benutzers (transitiv) |
 | `->einstellungen->kontenzuordnung()` | `array` | Kontenzuordnung: Ziel (klein) → WP-Benutzername |
 | `->einstellungen->rollenzuordnung()` | `array<string,string[]>` | Rollenzuordnung: Gruppen-ID (klein) → Rollen-Slugs |
@@ -455,19 +455,20 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `->synchronisierung->deaktivierte_sperren()` | `string[]` | Bei der Deinstallation: deaktivierte, verknüpfte Benutzer (keine Administratoren) sperren. Zufälliges Passwort, E-Mail `gesperrte_email()`, Sitzungen und Anwendungspasswörter löschen, ohne Benachrichtigungen. Login-Namen zurück |
 | `Synchronisierung::gesperrte( string $objekt_id = '' )` | `array<int,WP_User>` | Bei einer Deinstallation gesperrte, nicht wieder verknüpfte Benutzer (optional zu einer Objekt-ID) |
 | `->synchronisierung->wiederherstellen( WP_User $benutzer )` | `bool` | Gesperrten Benutzer wieder verknüpfen (E-Mail zurück, deaktiviert mit gemerkten Rollen). `false`, wenn keine Spur da ist oder die Objekt-ID schon verknüpft ist |
-| `->profilfelder->gesperrte_rollen( WP_User $benutzer )` | `string[]` | Gesperrte Rollen (verwaltete und Azure-Rollen, geschützt durch `Rollenschutz`), leer bei Administratoren, Deaktivierten und Unverknüpften |
+| `->profilfelder->gesperrte_rollen( WP_User $benutzer )` | `string[]` | Gesperrte Rollen (verwaltete und Entra-Rollen, geschützt durch `Rollenschutz`), leer bei Administratoren, Deaktivierten und Unverknüpften |
 | `Profilliste::html( array $attribute )` / `::benutzer( array $attribute )` | `string` / `WP_User[]` | Ausgabe bzw. Benutzer der festen Filter, sortiert und auf `anzahl` begrenzt (Attribute vorher mit `Profilliste::attribute()` bereinigen) |
 | `Profilliste::eingaben( array $a, int $nummer, array $optionen )` / `::filtern( array $benutzer, array $eingaben )` | `array` / `WP_User[]` | Suche, Seite und Auswahl der Besucher aus `$_GET` bzw. Benutzer danach filtern |
 | `Profilliste::parameter( int $nummer, string $name )` / `::nummer_zuruecksetzen()` | `string` / `void` | Name eines GET-Parameters (`liste<n>_<name>`) bzw. Nummerierung der Blöcke zurücksetzen (Tests) |
+| `->migration->ausfuehren()` / `->migration->bei_bedarf()` | `array` / `void` | Daten aus 1.x übernehmen (Zähler je Schritt, `fertig`) bzw. nur, wenn der Merker `hbaes_entrasync_migriert` fehlt |
 | `Rollenschutz::frei( callable $aufruf )` | `mixed` | Rollenänderung ohne Rollenschutz ausführen (eigene Änderungen des Plugins) |
 | `Profilliste::filterwerte()` | `array` | Auswahlwerte für den Editor |
 | `Profilliste::detail_url( int $seite, int $benutzer_id )` | `string` | Adresse der Detailseite mit `?profil=` |
 | `Profilblock::sichtbar( array $attribute )` | `bool` | Sichtbarkeit `alle` bzw. `angemeldet` |
-| `Synchronisierung::gesperrte_email( int $benutzer_id )` | `string` | `deaktiviert-<ID>@azuresync.invalid` (Top-Level-Domain `.invalid` nach RFC 2606, nie zustellbar) |
+| `Synchronisierung::gesperrte_email( int $benutzer_id )` | `string` | `deaktiviert-<ID>@entrasync.invalid` (Top-Level-Domain `.invalid` nach RFC 2606, nie zustellbar) |
 | `->synchronisierung->aktuelle_loeschfrist()` | `int` | Löschfrist in Sekunden aus `loeschfrist_tage` (nach Filter) |
-| `Synchronisierung::loeschfrist( int $tage = 30 )` | `int` | Löschfrist in Sekunden zu `$tage`, Filter `hbaes_azuresync_loeschfrist` |
+| `Synchronisierung::loeschfrist( int $tage = 30 )` | `int` | Löschfrist in Sekunden zu `$tage`, Filter `hbaes_entrasync_loeschfrist` |
 | `Profilblock::benutzer( int $benutzer_id, array $kontext )` | `?WP_User` | Benutzer für den Block: gewählter Benutzer, sonst Autor aus `postId`, `null` bei deaktivierten |
-| `Synchronisierung::hat_inhalte( int $benutzer_id )` | `bool` | Beiträge (alle Typen und Status) oder Kommentare vorhanden, Filter `hbaes_azuresync_hat_inhalte` |
+| `Synchronisierung::hat_inhalte( int $benutzer_id )` | `bool` | Beiträge (alle Typen und Status) oder Kommentare vorhanden, Filter `hbaes_entrasync_hat_inhalte` |
 | `->graph->benutzer_abrufen()` | `array[]` | Alle Benutzer bzw. Gruppenmitglieder, normalisiert. Wirft `GraphFehler` |
 | `->graph->benutzer_holen( string $objekt_id )` | `?array` | Ein Benutzer, `null` bei 404. Wirft `GraphFehler` |
 | `GraphClient::normalisieren( array $eintrag )` | `array` | Graph-Rohdaten ins interne Format |
@@ -482,8 +483,8 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `->gruppen->abgleichen( array $verknuepft, bool $probelauf )` | `array` | Gruppenabgleich allein (`$verknuepft`: Benutzer-ID → Objekt-ID), Zähler plus `warnungen` und `details` (Art → Einträge). Wirft `GraphFehler` |
 | `Synchronisierung::details_formatieren( array $details, array $reihenfolge = array() )` | `string[]` | Einzelheiten (Art → Einträge) als Protokollzeilen, höchstens `MAX_DETAILS` Einträge je Zeile |
 | `Protokoll::meldung( array $ergebnis )` | `string` | Text der Spalte `meldung` (Fehler, Hinweise, Einzelheiten), höchstens `MAX_MELDUNG_BYTES` |
-| `Gruppen::rollen_slug( string $objekt_id )` | `string` | Rollen-Slug `azure_…` zu einer Gruppe |
-| `->gruppen->verwaltete_rollen()` | `array` | Vorhandene Azure-Rollen (Slug → Name), gefiltert |
+| `Gruppen::rollen_slug( string $objekt_id )` | `string` | Rollen-Slug `entra_…` zu einer Gruppe |
+| `->gruppen->verwaltete_rollen()` | `array` | Vorhandene Entra-Rollen (Slug → Name), gefiltert |
 | `->graph->gruppen_abrufen()` / `->gruppenmitglieder( string $gruppe_id )` | `array` | Alle Gruppen bzw. Objekt-IDs der (transitiven) Mitglieder |
 | `->protokoll->letzte( int $anzahl = 20 )` | `object[]` | Protokolleinträge, neueste zuerst |
 | `->protokoll->schreiben( string $ausloeser, array $ergebnis )` | `int` | Eintrag schreiben, gibt die ID zurück (0 bei Fehler) |
@@ -504,7 +505,7 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `->mailprotokoll->faellige( int $anzahl = 20 )` / `->naechste_wiederholung()` / `->ablage_aendern( int $id, array $felder, string $zusatz = '' )` | `int[]` / `int` / `bool` | Fällige IDs / frühester geplanter Versuch / Eintrag mit Inhalt ändern (status, verfahren, dauer_ms, inhalt, versuche, naechster_versuch) und Meldung ergänzen |
 | `->smtp->aktiv()` / `->senden( array $daten )` / `->passwort()` / `->absender()` / `SmtpVersand::passwort_aus_konstante()` | `bool` / `true\|string` / `string` / `string` / `bool` | SMTP-Ausweichweg |
 | `Bericht::hat_probleme( array $daten )` / `::hat_ereignisse( array $daten, bool $nur_fehler = false )` | `bool` | Probleme im Zeitraum / ob gesendet wird |
-| `Tresor::verschluesseln( string $text )` / `::entschluesseln( string $gespeichert )` / `::verfuegbar()` / `::eigener_schluessel()` | `string` / `?string` / `bool` / `bool` | AES-256-GCM mit Schlüssel aus `HBAES_AZURESYNC_SCHLUESSEL` bzw. den Salts. Leer bzw. `null` bei Fehlern |
+| `Tresor::verschluesseln( string $text )` / `::entschluesseln( string $gespeichert )` / `::verfuegbar()` / `::eigener_schluessel()` | `string` / `?string` / `bool` / `bool` | AES-256-GCM mit Schlüssel aus `HBAES_ENTRASYNC_SCHLUESSEL` bzw. den Salts. Leer bzw. `null` bei Fehlern |
 | `NichtZugestellt::html( ?array $daten, ?object $zeile )` | `string` | Ansicht einer nicht zugestellten Mail als HTML-Dokument |
 | `->graph->wartezeit_zuruecksetzen( int $budget = 60 )` | `void` | Wartezeit-Budget für einen neuen Vorgang zurücksetzen (Einzelabgleich: `Synchronisierung::EINZEL_WARTEZEIT`) |
 | `Synchronisierung::benutzer_nachlauf_planen( int $benutzer_id, int $sekunden )` / `::benutzer_nachlaeufe()` / `->synchronisierung->benutzer_nachlauf( int $benutzer_id )` | `int` / `array<int,int>` / `void` | Einzel-Nachlauf planen (mindestens 60 s, einer je Benutzer, entfällt bei geplantem vollständigem Nachlauf, Zeitpunkt zurück) / geplante Einzel-Nachläufe (Benutzer-ID → Zeit) / Cron-Callback |
@@ -517,7 +518,7 @@ Zugriff über `\Hbaes\AzureSync\Plugin::instanz()`:
 | `Sso::abmelde_uri()` / `Sso::abmelde_ziel()` | `string` | Front-Channel-Logout-URL bzw. Rücksprung nach der Abmeldung (beide in Entra ID eintragen) |
 | `Profilblock::vorschau( ?WP_User $benutzer )` | `array` | Daten für die Vorschau im Editor (`gefunden`, `felder`, `foto`) |
 | `->einstellungen->verwaltete_rollen()` | `string[]` | Von der Rollenzuordnung verwaltete Rollen (zugeordnete und Standardrolle), leer ohne Zuordnung |
-| `->profilfelder->verwaltete_rollen( WP_User $benutzer )` | `array` | `zuordnung` (Rollen per Zuordnung) und `azure` (Azure-Rollen) eines Benutzers |
+| `->profilfelder->verwaltete_rollen( WP_User $benutzer )` | `array` | `zuordnung` (Rollen per Zuordnung) und `entra` (Entra-Rollen) eines Benutzers |
 | `->graph->mail_senden( string $postfach, array $nachricht, bool $speichern )` | `void` | `POST /users/{postfach}/sendMail`. Wirft `GraphFehler` |
 
 Internes Benutzerformat (`normalisieren()`):
@@ -587,9 +588,9 @@ Mit `$expand` liefert Graph höchstens 100 Benutzer je Seite (`$top=999` wird ge
 
 **Drosselung und vorübergehende Fehler:** Bei 429 und 503 (bei `GET` auch 504) wiederholt `GraphClient` die Anfrage
 bis zu dreimal (`MAX_WIEDERHOLUNGEN`). Gewartet wird so lange, wie der Header `Retry-After` verlangt (Sekunden oder
-HTTP-Datum), sonst 2, 4 und 8 Sekunden (Filter `hbaes_azuresync_drosselung_wartezeit`). Verlangt Graph mehr als 30 s
+HTTP-Datum), sonst 2, 4 und 8 Sekunden (Filter `hbaes_entrasync_drosselung_wartezeit`). Verlangt Graph mehr als 30 s
 (`MAX_WARTEZEIT`) oder würde die Wartezeit des Vorgangs 60 s überschreiten (`MAX_WARTEZEIT_GESAMT`, Filter
-`hbaes_azuresync_drosselung_budget`), bricht der Client sofort mit `GraphFehler` ab (`wiederholen_nach()`), der Abgleich
+`hbaes_entrasync_drosselung_budget`), bricht der Client sofort mit `GraphFehler` ab (`wiederholen_nach()`), der Abgleich
 plant dann einen Nachlauf. `sendMail` und andere `POST` werden bei 504 nicht wiederholt, weil die Mail dann schon
 verschickt sein kann. Bleibt der Fehler, wirft der Client `GraphFehler` mit dem Zusatz „(nach 3 Wiederholungen)“.
 
@@ -619,7 +620,7 @@ der Anmeldung keine zusätzliche (die Gruppen des Benutzers werden einmal geholt
 | `Graph-Fehler 429: … (nach 3 Wiederholungen)` | Graph drosselt auch nach drei Wiederholungen noch. Später erneut versuchen, ggf. das Intervall verlängern |
 | `Rollenzuordnung: Graph-Fehler …: … – Rollen werden in diesem Lauf nur ergänzt, nicht angepasst.` | Mitglieder einer zugeordneten Gruppe nicht lesbar (Gruppe gelöscht, `GroupMember.Read.All` fehlt). Status `teilweise`, es wird keine Rolle entzogen |
 | `Gruppen als Rollen ist ausgeschaltet und die Rollenzuordnung ist leer.` | Nur Gruppenabgleich ohne etwas zu tun (Status `fehler`) |
-| `Rollenzuordnung: <n> ungültige Zeile(n) verworfen …` (Hinweis beim Speichern) | Gruppe keine Objekt-ID, Rolle unbekannt, `administrator` oder Azure-Rolle |
+| `Rollenzuordnung: <n> ungültige Zeile(n) verworfen …` (Hinweis beim Speichern) | Gruppe keine Objekt-ID, Rolle unbekannt, `administrator` oder Entra-Rolle |
 | `Graph-Fehler 403: … Mail.Send …` (Mail-Protokoll, Status `fehler`) | `Mail.Send` fehlt, keine Administratorzustimmung, oder eine Exchange-Zugriffsrichtlinie erlaubt das Postfach nicht |
 | `Graph-Fehler 403: … Mail.ReadWrite …` (Mail-Protokoll, Verfahren `upload`) | Anhänge über 3 MB ohne `Mail.ReadWrite` bzw. ohne Freigabe für das Postfach. Der Entwurf wird gelöscht |
 | `Graph-Fehler 404: …` (Mail-Protokoll) | Absenderpostfach gibt es nicht bzw. es hat keine Exchange-Online-Lizenz |
@@ -636,13 +637,13 @@ der Anmeldung keine zusätzliche (die Gruppen des Benutzers werden einmal geholt
 | `<upn>: Profilfoto: Profilfoto ist größer als 5 MB.` | Foto zu groß, wird nicht übernommen |
 | `<upn>: Profilfoto: Fotoordner kann nicht angelegt werden.` / `… kann nicht gespeichert werden.` | Keine Schreibrechte in `wp-content/uploads` |
 | `Gruppen: Graph-Fehler 403: …` | `GroupMember.Read.All` fehlt. Benutzer sind abgeglichen, Rollen nicht (Status `teilweise`) |
-| `Graph lieferte keine Gruppen – Azure-Rollen nicht verändert.` | Leere Gruppenliste, es wird nichts gelöscht |
+| `Graph lieferte keine Gruppen – Entra-Rollen nicht verändert.` | Leere Gruppenliste, es wird nichts gelöscht |
 | `White-/Blacklist schließt alle Benutzer aus – Deaktivierung fehlender Benutzer übersprungen.` | Kein Benutzer passiert die Listen (z. B. Tippfehler in der Whitelist), niemand wird deaktiviert |
-| `White-/Blacklist schließt alle Gruppen aus – Azure-Rollen nicht verändert.` | Keine Gruppe passiert die Listen, es wird nichts gelöscht |
+| `White-/Blacklist schließt alle Gruppen aus – Entra-Rollen nicht verändert.` | Keine Gruppe passiert die Listen, es wird nichts gelöscht |
 | `Die Anmeldung mit Microsoft ist abgelaufen oder ungültig. …` (`sso_status`) | SSO-Rückruf ohne gültigen state (älter als 10 min, schon verwendet, anderer Browser) |
 | `Die Anmeldung bei Microsoft wurde abgebrochen oder abgelehnt.` (`sso_microsoft`) | Microsoft lieferte `error` (z. B. Abbruch, fehlende Zustimmung, falsche Redirect-URI) |
 | `Die Antwort von Microsoft konnte nicht bestätigt werden.` (`sso_token`) | Code-Einlösung gescheitert oder ID-Token passt nicht (Signatur, Schlüssel nicht abrufbar, aud, iss, tid, exp, nonce) |
 | `Für dieses Microsoft-Konto gibt es kein WordPress-Konto.` (`sso_kein_konto`) | Kein Konto und Anlegen nicht erlaubt (Filter, „Neue Benutzer anlegen“ aus, inaktiv) |
 | `Microsoft Entra ID ist gerade nicht erreichbar. …` (`sso_nicht_verfuegbar`) | Graph-Fehler beim Anlegen per SSO |
 | `Benutzername oder Passwort ist falsch.` / `Bitte Benutzername und Passwort eingeben.` (Block *Entra-Anmeldung*) | Fehlversuch im Block, zurück auf derselben Seite. Unbekannter Benutzer und falsches Passwort haben bewusst denselben Text |
-| `Dieses Konto ist in Microsoft Entra ID deaktiviert.` | Anmeldeversuch eines deaktivierten Benutzers (`WP_Error` `hbaes_azuresync_deaktiviert`) |
+| `Dieses Konto ist in Microsoft Entra ID deaktiviert.` | Anmeldeversuch eines deaktivierten Benutzers (`WP_Error` `hbaes_entrasync_deaktiviert`) |

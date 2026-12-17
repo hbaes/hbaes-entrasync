@@ -2,10 +2,10 @@
 /**
  * Verschlüsselung gespeicherter Daten (z. B. Inhalte nicht zugestellter Mails) mit AES-256-GCM.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,14 +13,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Ver- und entschlüsselt Texte. Der Schlüssel kommt aus der Konstante HBAES_AZURESYNC_SCHLUESSEL in wp-config.php,
+ * Ver- und entschlüsselt Texte. Der Schlüssel kommt aus der Konstante HBAES_ENTRASYNC_SCHLUESSEL in wp-config.php,
  * sonst wird er aus den Salts von WordPress abgeleitet. Ändert sich der Schlüssel (z. B. neue Salts), sind gespeicherte
  * Daten nicht mehr lesbar. Ein Datenbank-Dump allein verrät die Inhalte nicht.
  */
 final class Tresor {
 
 	/** Konstante für einen eigenen Schlüssel (beliebiger, langer Text). */
-	public const KONSTANTE = 'HBAES_AZURESYNC_SCHLUESSEL';
+	public const KONSTANTE = 'HBAES_ENTRASYNC_SCHLUESSEL';
 
 	/** Präfix des gespeicherten Formats (Version 1: komprimiert, AES-256-GCM). */
 	private const PRAEFIX = 'v1:';
@@ -55,6 +55,7 @@ final class Tresor {
 	 */
 	private static function schluessel(): string {
 		$quelle = self::eigener_schluessel() ? (string) constant( self::KONSTANTE ) : wp_salt( 'auth' ) . wp_salt( 'secure_auth' );
+		// Bewusst der alte Name aus Version 1.x: Ein anderer Text würde gespeicherte Inhalte unlesbar machen.
 		return hash_hmac( 'sha256', 'hbaes-azuresync-tresor', $quelle, true );
 	}
 

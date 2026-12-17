@@ -2,10 +2,10 @@
 /**
  * Profilfoto aus Entra ID als WordPress-Profilbild (Avatar).
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,22 +13,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Lädt Fotos nur bei geändertem ETag, speichert sie verkleinert unter uploads/hbaes-azuresync/fotos/
+ * Lädt Fotos nur bei geändertem ETag, speichert sie verkleinert unter uploads/hbaes-entrasync/fotos/
  * (Dateiname mit Zufallsteil) und liefert sie über pre_get_avatar_data aus.
  */
 final class Profilfoto {
 
 	/** Dateipfad relativ zum Upload-Basisordner. */
-	public const META_DATEI = 'hbaes_azuresync_foto';
+	public const META_DATEI = 'hbaes_entrasync_foto';
 
 	/** ETag des übernommenen Fotos. */
-	public const META_ETAG = 'hbaes_azuresync_foto_etag';
+	public const META_ETAG = 'hbaes_entrasync_foto_etag';
 
 	/** Zeitpunkt (Unix-Zeit) der letzten Foto-Prüfung bei Graph. */
-	public const META_GEPRUEFT = 'hbaes_azuresync_foto_geprueft';
+	public const META_GEPRUEFT = 'hbaes_entrasync_foto_geprueft';
 
 	/** Ordner relativ zum Upload-Basisordner. */
-	public const ORDNER = 'hbaes-azuresync/fotos';
+	public const ORDNER = 'hbaes-entrasync/fotos';
 
 	/** Kantenlänge des gespeicherten Fotos in Pixeln (quadratisch zugeschnitten). */
 	public const GROESSE = 256;
@@ -104,7 +104,7 @@ final class Profilfoto {
 		 *
 		 * @param int $sekunden Sekunden (0 = bei jedem Lauf).
 		 */
-		return max( 0, (int) apply_filters( 'hbaes_azuresync_foto_intervall', $sekunden ) );
+		return max( 0, (int) apply_filters( 'hbaes_entrasync_foto_intervall', $sekunden ) );
 	}
 
 	/**

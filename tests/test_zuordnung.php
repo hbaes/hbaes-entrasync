@@ -2,12 +2,12 @@
 /**
  * Nur Gruppenabgleich, Gruppenrollen bei der Anmeldung, Zuordnung lokaler Konten, Option „Neue Benutzer anlegen“.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-use Hbaes\AzureSync\Gruppen;
-use Hbaes\AzureSync\Plugin;
-use Hbaes\AzureSync\Synchronisierung;
+use Hbaes\EntraSync\Gruppen;
+use Hbaes\EntraSync\Plugin;
+use Hbaes\EntraSync\Synchronisierung;
 
 require __DIR__ . '/bootstrap.php';
 
@@ -127,7 +127,7 @@ $GLOBALS['az_gruppen']['aztest-neu']                     = array(
 $aktion = $sync->benutzer_aktualisieren( get_userdata( $lokal_login ), 'test' );
 $lena   = get_userdata( $lokal_login );
 az_pruefen( 'aktualisiert' === $aktion && in_array( $redaktion, $lena->roles, true ) && in_array( Gruppen::rollen_slug( 'aztest-neu' ), $lena->roles, true ), 'Anmeldung: Lena bekommt Redaktion und neue Rolle' );
-az_pruefen( 'Azure: Neu' === ( wp_roles()->get_names()[ Gruppen::rollen_slug( 'aztest-neu' ) ] ?? '' ), 'Anmeldung legt fehlende Azure-Rolle an' );
+az_pruefen( 'Entra: Neu' === ( wp_roles()->get_names()[ Gruppen::rollen_slug( 'aztest-neu' ) ] ?? '' ), 'Anmeldung legt fehlende Entra-Rolle an' );
 az_pruefen( in_array( $redaktion, get_userdata( $lokal_map )->roles, true ), 'Anmeldung von Lena ändert Max nicht' );
 $GLOBALS['az_gruppen']['aztest-redaktion']['mitglieder'] = array();
 $sync->benutzer_aktualisieren( get_userdata( $lokal_login ), 'test' );

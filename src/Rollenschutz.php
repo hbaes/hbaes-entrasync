@@ -2,10 +2,10 @@
 /**
  * Schutz der Rollen, die der Abgleich setzt, gegen Änderungen von Hand und aus fremdem Code.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -98,7 +98,7 @@ final class Rollenschutz {
 			 * @param \WP_User $benutzer  Benutzer (gespeicherter Stand).
 			 * @param string   $rolle     Rollen-Slug.
 			 */
-			if ( ! apply_filters( 'hbaes_azuresync_rollenschutz', true, $benutzer, $rolle ) ) {
+			if ( ! apply_filters( 'hbaes_entrasync_rollenschutz', true, $benutzer, $rolle ) ) {
 				continue;
 			}
 			$war = ! empty( $benutzer->caps[ $rolle ] );

@@ -1,14 +1,14 @@
 {
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
-	"name": "hbaes-azuresync/profilliste",
+	"name": "hbaes-entrasync/profilliste",
 	"version": "1.10.0",
 	"title": "Entra-Profilliste",
-	"category": "hbaes-azuresync",
+	"category": "hbaes-entrasync",
 	"icon": "list-view",
 	"description": "Tabelle oder Karten der Profile aus Microsoft Entra ID mit festen Filtern, Suche, Auswahl und Seiten für Besucher und Link zur Detailseite.",
-	"keywords": [ "entra", "azure", "team", "mitarbeiter", "telefonliste", "verzeichnis", "profil" ],
-	"textdomain": "hbaes-azuresync",
+	"keywords": [ "entra", "entra", "team", "mitarbeiter", "telefonliste", "verzeichnis", "profil" ],
+	"textdomain": "hbaes-entrasync",
 	"attributes": {
 		"darstellung": {
 			"type": "string",

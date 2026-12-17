@@ -2,10 +2,10 @@
 /**
  * Zusammenfassung per E-Mail: täglich oder wöchentlich Abgleiche, Benutzeränderungen, Mails und Ablauf des Secrets.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Bericht {
 
 	/** Cron-Hook der Zusammenfassung. */
-	public const HOOK = 'hbaes_azuresync_bericht';
+	public const HOOK = 'hbaes_entrasync_bericht';
 
 	/** Auslöser der Zusammenfassung im Mail-Protokoll (zählt selbst nicht als Ereignis). */
 	public const AUSLOESER = 'bericht';
@@ -293,29 +293,29 @@ final class Bericht {
 		$probleme = count( $daten['fehler'] ) + count( $daten['gescheitert'] );
 		$betreff  = $probleme > 0
 			/* translators: 1: Name der Site, 2: Anzahl Probleme */
-			? sprintf( _n( '[%1$s] Azure-Sync: Zusammenfassung (%2$d Problem)', '[%1$s] Azure-Sync: Zusammenfassung (%2$d Probleme)', $probleme, 'hbaes-azuresync' ), $seite, $probleme )
+			? sprintf( _n( '[%1$s] Sync for Microsoft Entra ID: Zusammenfassung (%2$d Problem)', '[%1$s] Sync for Microsoft Entra ID: Zusammenfassung (%2$d Probleme)', $probleme, 'hbaes-entrasync' ), $seite, $probleme )
 			/* translators: %s: Name der Site */
-			: sprintf( __( '[%s] Azure-Sync: Zusammenfassung', 'hbaes-azuresync' ), $seite );
+			: sprintf( __( '[%s] Sync for Microsoft Entra ID: Zusammenfassung', 'hbaes-entrasync' ), $seite );
 
 		$teile = array(
 			/* translators: 1: Name der Site, 2: Beginn, 3: Ende */
-			sprintf( __( 'Zusammenfassung von Azure-Sync auf „%1$s“ für %2$s bis %3$s.', 'hbaes-azuresync' ), $seite, $zeit( $daten['von'] ), $zeit( $daten['bis'] ) ),
+			sprintf( __( 'Zusammenfassung von Sync for Microsoft Entra ID auf „%1$s“ für %2$s bis %3$s.', 'hbaes-entrasync' ), $seite, $zeit( $daten['von'] ), $zeit( $daten['bis'] ) ),
 		);
 
 		// Abgleiche.
-		$abschnitt = array( __( 'ABGLEICHE', 'hbaes-azuresync' ) );
+		$abschnitt = array( __( 'ABGLEICHE', 'hbaes-entrasync' ) );
 		if ( 0 === $daten['laeufe'] ) {
-			$abschnitt[] = __( 'Keine Abgleiche im Zeitraum.', 'hbaes-azuresync' );
+			$abschnitt[] = __( 'Keine Abgleiche im Zeitraum.', 'hbaes-entrasync' );
 		} else {
 			$status = array();
 			foreach ( $daten['status'] as $name => $anzahl ) {
 				$status[] = $anzahl . ' × ' . $name;
 			}
 			/* translators: 1: Anzahl Läufe, 2: Läufe je Status */
-			$abschnitt[] = sprintf( _n( '%1$d Lauf (%2$s)', '%1$d Läufe (%2$s)', $daten['laeufe'], 'hbaes-azuresync' ), $daten['laeufe'], implode( ', ', $status ) );
+			$abschnitt[] = sprintf( _n( '%1$d Lauf (%2$s)', '%1$d Läufe (%2$s)', $daten['laeufe'], 'hbaes-entrasync' ), $daten['laeufe'], implode( ', ', $status ) );
 			$s           = $daten['summen'];
 			/* translators: 1–5: Anzahl angelegt, aktualisiert, deaktiviert, reaktiviert, gelöscht */
-			$abschnitt[] = sprintf( __( 'Angelegt: %1$d, aktualisiert: %2$d, deaktiviert: %3$d, reaktiviert: %4$d, gelöscht: %5$d', 'hbaes-azuresync' ), $s['angelegt'], $s['aktualisiert'], $s['deaktiviert'], $s['reaktiviert'], $s['geloescht'] );
+			$abschnitt[] = sprintf( __( 'Angelegt: %1$d, aktualisiert: %2$d, deaktiviert: %3$d, reaktiviert: %4$d, gelöscht: %5$d', 'hbaes-entrasync' ), $s['angelegt'], $s['aktualisiert'], $s['deaktiviert'], $s['reaktiviert'], $s['geloescht'] );
 		}
 		foreach ( array_slice( $daten['fehler'], 0, self::MAX_EINTRAEGE ) as $f ) {
 			$abschnitt[] = '- ' . $zeit( $f['zeitpunkt'] ) . ' (' . $f['ausloeser'] . '): ' . $f['text'];
@@ -324,12 +324,12 @@ final class Bericht {
 
 		// Benutzeränderungen.
 		$namen     = array(
-			'Angelegt'    => __( 'Angelegt', 'hbaes-azuresync' ),
-			'Reaktiviert' => __( 'Reaktiviert', 'hbaes-azuresync' ),
-			'Deaktiviert' => __( 'Deaktiviert', 'hbaes-azuresync' ),
-			'Gelöscht'    => __( 'Gelöscht', 'hbaes-azuresync' ),
+			'Angelegt'    => __( 'Angelegt', 'hbaes-entrasync' ),
+			'Reaktiviert' => __( 'Reaktiviert', 'hbaes-entrasync' ),
+			'Deaktiviert' => __( 'Deaktiviert', 'hbaes-entrasync' ),
+			'Gelöscht'    => __( 'Gelöscht', 'hbaes-entrasync' ),
 		);
-		$abschnitt = array( __( 'BENUTZER', 'hbaes-azuresync' ) );
+		$abschnitt = array( __( 'BENUTZER', 'hbaes-entrasync' ) );
 		foreach ( $namen as $art => $name ) {
 			$eintraege = $daten['benutzer'][ $art ] ?? array();
 			if ( ! $eintraege ) {
@@ -338,7 +338,7 @@ final class Bericht {
 			$zeile = $name . ' (' . count( $eintraege ) . '): ' . implode( ', ', array_slice( $eintraege, 0, self::MAX_EINTRAEGE ) );
 			if ( count( $eintraege ) > self::MAX_EINTRAEGE ) {
 				/* translators: %d: Anzahl weiterer Einträge */
-				$zeile .= ' ' . sprintf( __( '… und %d weitere', 'hbaes-azuresync' ), count( $eintraege ) - self::MAX_EINTRAEGE );
+				$zeile .= ' ' . sprintf( __( '… und %d weitere', 'hbaes-entrasync' ), count( $eintraege ) - self::MAX_EINTRAEGE );
 			}
 			$abschnitt[] = $zeile;
 		}
@@ -346,17 +346,17 @@ final class Bericht {
 		$ohne = $s['angelegt'] + $s['deaktiviert'] + $s['reaktiviert'] + $s['geloescht'] - count( array_merge( ...array_values( $daten['benutzer'] ) ) );
 		if ( $ohne > 0 ) {
 			/* translators: %d: Anzahl Änderungen */
-			$abschnitt[] = sprintf( _n( '%d Änderung ohne Namen im Protokoll (ältere Einträge oder gekürzte Einzelheiten).', '%d Änderungen ohne Namen im Protokoll (ältere Einträge oder gekürzte Einzelheiten).', $ohne, 'hbaes-azuresync' ), $ohne );
+			$abschnitt[] = sprintf( _n( '%d Änderung ohne Namen im Protokoll (ältere Einträge oder gekürzte Einzelheiten).', '%d Änderungen ohne Namen im Protokoll (ältere Einträge oder gekürzte Einzelheiten).', $ohne, 'hbaes-entrasync' ), $ohne );
 		} elseif ( 1 === count( $abschnitt ) ) {
-			$abschnitt[] = __( 'Keine Benutzer angelegt, deaktiviert, reaktiviert oder gelöscht.', 'hbaes-azuresync' );
+			$abschnitt[] = __( 'Keine Benutzer angelegt, deaktiviert, reaktiviert oder gelöscht.', 'hbaes-entrasync' );
 		}
 		$teile[] = implode( "\n", $abschnitt );
 
 		// Mails.
 		$abschnitt = array(
-			__( 'E-MAILS', 'hbaes-azuresync' ),
+			__( 'E-MAILS', 'hbaes-entrasync' ),
 			/* translators: 1: Anzahl gesendet, 2: Anzahl gescheitert */
-			sprintf( __( 'Gesendet: %1$d, gescheitert: %2$d', 'hbaes-azuresync' ), $daten['gesendet'], count( $daten['gescheitert'] ) ),
+			sprintf( __( 'Gesendet: %1$d, gescheitert: %2$d', 'hbaes-entrasync' ), $daten['gesendet'], count( $daten['gescheitert'] ) ),
 		);
 		foreach ( array_slice( $daten['gescheitert'], 0, self::MAX_EINTRAEGE ) as $m ) {
 			$abschnitt[] = '- ' . $zeit( $m['zeitpunkt'] ) . ': ' . $m['empfaenger'] . ' – „' . $m['betreff'] . '“: ' . $m['meldung'];
@@ -365,20 +365,20 @@ final class Bericht {
 
 		// Secret.
 		$secret    = $daten['secret'];
-		$abschnitt = array( __( 'CLIENT-SECRET', 'hbaes-azuresync' ) );
+		$abschnitt = array( __( 'CLIENT-SECRET', 'hbaes-entrasync' ) );
 		if ( ! is_array( $secret ) ) {
-			$abschnitt[] = __( 'Ablaufdatum unbekannt.', 'hbaes-azuresync' );
+			$abschnitt[] = __( 'Ablaufdatum unbekannt.', 'hbaes-entrasync' );
 		} elseif ( $secret['ende'] <= $daten['bis'] ) {
 			/* translators: %s: Datum */
-			$abschnitt[] = sprintf( __( 'Abgelaufen am %s.', 'hbaes-azuresync' ), wp_date( (string) get_option( 'date_format' ), $secret['ende'] ) );
+			$abschnitt[] = sprintf( __( 'Abgelaufen am %s.', 'hbaes-entrasync' ), wp_date( (string) get_option( 'date_format' ), $secret['ende'] ) );
 		} else {
 			/* translators: 1: Datum, 2: Anzahl Tage */
-			$abschnitt[] = sprintf( _n( 'Läuft am %1$s ab (in %2$d Tag).', 'Läuft am %1$s ab (in %2$d Tagen).', $secret['tage'], 'hbaes-azuresync' ), wp_date( (string) get_option( 'date_format' ), $secret['ende'] ), $secret['tage'] );
+			$abschnitt[] = sprintf( _n( 'Läuft am %1$s ab (in %2$d Tag).', 'Läuft am %1$s ab (in %2$d Tagen).', $secret['tage'], 'hbaes-entrasync' ), wp_date( (string) get_option( 'date_format' ), $secret['ende'] ), $secret['tage'] );
 		}
 		$teile[] = implode( "\n", $abschnitt );
 
-		$teile[] = __( 'Protokoll und Einstellungen:', 'hbaes-azuresync' ) . ' ' . admin_url( 'options-general.php?page=hbaes-azuresync&tab=protokoll' ) . "\n"
-			. __( 'Diese Zusammenfassung kommt nur, wenn im Zeitraum etwas passiert ist. Einstellen bzw. abschalten lässt sie sich auf dem Tab „E-Mail“.', 'hbaes-azuresync' );
+		$teile[] = __( 'Protokoll und Einstellungen:', 'hbaes-entrasync' ) . ' ' . admin_url( 'options-general.php?page=hbaes-entrasync&tab=protokoll' ) . "\n"
+			. __( 'Diese Zusammenfassung kommt nur, wenn im Zeitraum etwas passiert ist. Einstellen bzw. abschalten lässt sie sich auf dem Tab „E-Mail“.', 'hbaes-entrasync' );
 
 		return array(
 			'betreff' => $betreff,

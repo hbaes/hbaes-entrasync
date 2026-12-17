@@ -1,11 +1,11 @@
 <?php
 /**
- * WP-CLI-Befehle (studio wp azuresync …).
+ * WP-CLI-Befehle (studio wp entrasync …).
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -47,7 +47,7 @@ final class Cli {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     studio wp azuresync ausfuehren --probelauf
+	 *     studio wp entrasync ausfuehren --probelauf
 	 *
 	 * @alias run
 	 *
@@ -76,7 +76,7 @@ final class Cli {
 	}
 
 	/**
-	 * Gleicht nur die Gruppen ab: Azure-Rollen, Zuweisungen und Rollenzuordnung der vorhandenen, verknüpften Benutzer.
+	 * Gleicht nur die Gruppen ab: Entra-Rollen, Zuweisungen und Rollenzuordnung der vorhandenen, verknüpften Benutzer.
 	 *
 	 * ## OPTIONS
 	 *
@@ -85,7 +85,7 @@ final class Cli {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     studio wp azuresync gruppen --probelauf
+	 *     studio wp entrasync gruppen --probelauf
 	 *
 	 * @param array<int, string>   $args  Positionsargumente.
 	 * @param array<string, mixed> $assoc Optionen.
@@ -186,8 +186,8 @@ final class Cli {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     studio wp azuresync testmail ich@firma.de
-	 *     studio wp azuresync testmail ich@firma.de --smtp
+	 *     studio wp entrasync testmail ich@firma.de
+	 *     studio wp entrasync testmail ich@firma.de --smtp
 	 *
 	 * @param array<int, string>   $args  Positionsargumente.
 	 * @param array<string, mixed> $assoc Optionen.
@@ -221,8 +221,8 @@ final class Cli {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     studio wp azuresync bericht --zeitraum=woechentlich
-	 *     studio wp azuresync bericht --senden
+	 *     studio wp entrasync bericht --zeitraum=woechentlich
+	 *     studio wp entrasync bericht --senden
 	 *
 	 * @param array<int, string>   $args  Positionsargumente.
 	 * @param array<string, mixed> $assoc Optionen.
@@ -313,9 +313,9 @@ final class Cli {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     studio wp azuresync gesperrte
-	 *     studio wp azuresync gesperrte max.mustermann
-	 *     studio wp azuresync gesperrte --alle
+	 *     studio wp entrasync gesperrte
+	 *     studio wp entrasync gesperrte max.mustermann
+	 *     studio wp entrasync gesperrte --alle
 	 *
 	 * @param array<int, string>   $args  Logins.
 	 * @param array<string, mixed> $assoc Optionen.
@@ -385,7 +385,7 @@ final class Cli {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     studio wp azuresync mailprotokoll --anzahl=50
+	 *     studio wp entrasync mailprotokoll --anzahl=50
 	 *
 	 * @param array<int, string>   $args  Positionsargumente.
 	 * @param array<string, mixed> $assoc Optionen.

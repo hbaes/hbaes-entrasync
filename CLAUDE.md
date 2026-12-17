@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Kontext
 
-Eigenes WordPress-Plugin „Azure-Sync“: gleicht WordPress-Benutzer mit Microsoft Entra ID (Azure AD) über Microsoft Graph
+Eigenes WordPress-Plugin „Sync for Microsoft Entra ID“: gleicht WordPress-Benutzer mit Microsoft Entra ID (Azure AD) über Microsoft Graph
 ab. Nur lesend gegenüber Entra ID. Setzt das Plugin **Members** voraus (`Requires Plugins: members`, nur für mehrere
 Rollen je Benutzer und Rechtevergabe, im Code wird Members nicht aufgerufen). Allgemeine Studio-/WP-CLI- und Datenbankregeln stehen in der Root-`CLAUDE.md` →
 `AGENTS.md` → `STUDIO.md` sowie `.claude/rules/`. Eigenes Git-Repository (Branch `main`); das Site-Repo ignoriert den Ordner.
@@ -17,10 +17,10 @@ Rollen je Benutzer und Rechtevergabe, im Code wird Members nicht aufgerufen). Al
 ```powershell
 .\tests\alle-tests.ps1                              # alle tests/test_*.php, Exit-Code 1 bei Fehlern
 .\tests\alle-tests.ps1 -Muster 'test_sync*'         # einzelne Tests
-studio wp eval-file wp-content\plugins\hbaes-azuresync\tests\test_synchronisierung.php   # aus dem Site-Ordner
-studio wp azuresync ausfuehren [--probelauf]        # Alias: run
-studio wp azuresync status
-studio wp azuresync protokoll [--anzahl=20] [--format=table|csv|json]
+studio wp eval-file wp-content\plugins\hbaes-entrasync\tests\test_synchronisierung.php   # aus dem Site-Ordner
+studio wp entrasync ausfuehren [--probelauf]        # Alias: run
+studio wp entrasync status
+studio wp entrasync protokoll [--anzahl=20] [--format=table|csv|json]
 composer install; composer lint / composer lint:fix # WPCS 3 (phpcs.xml.dist), braucht PHP + Composer im PATH
 ```
 
@@ -41,17 +41,17 @@ $a   = @('-d', "extension_dir=$dir\ext", '-d', 'extension=openssl', '-d', 'exten
 
 Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Ändern kennen muss:
 
-- PSR-4 unter `src/` (Namespace `Hbaes\AzureSync\`) mit eigenem Autoloader `src/autoload.php`. Das Plugin läuft also
+- PSR-4 unter `src/` (Namespace `Hbaes\EntraSync\`) mit eigenem Autoloader `src/autoload.php`. Das Plugin läuft also
   ohne `vendor/`, Composer dient nur für phpcs. **Neue Klassen** werden in `Plugin::__construct()` erzeugt
   (Konstruktor-Injektion) und über `readonly`-Eigenschaften bereitgestellt. Hooks registriert `Plugin::starten()`,
   Admin-Code nur bei `is_admin()`.
 - Alle HTTP-Aufrufe zu Entra ID laufen über `wp_remote_*()` in `GraphClient`. Nur so greift der Mock der Tests.
 - Schutzregeln in `Synchronisierung`, die nicht aufgeweicht werden dürfen: Administratoren werden **nie** deaktiviert.
-  Liefert Graph eine leere Liste, werden fehlende Benutzer **nicht** deaktiviert. Die Sperre `hbaes_azuresync_sperre`
+  Liefert Graph eine leere Liste, werden fehlende Benutzer **nicht** deaktiviert. Die Sperre `hbaes_entrasync_sperre`
   wird im `finally` gelöst. Gelöscht werden Benutzer nur mit der Option `deaktivierte_loeschen` und nur, wenn sie
-  verknüpft und seit Ablauf der Löschfrist (`loeschfrist_tage`, 1–365) deaktiviert sind (`hbaes_azuresync_deaktiviert_seit`) und weder Rolle noch
+  verknüpft und seit Ablauf der Löschfrist (`loeschfrist_tage`, 1–365) deaktiviert sind (`hbaes_entrasync_deaktiviert_seit`) und weder Rolle noch
   Beiträge (alle Typen und Status) noch Kommentare haben (`deaktivierte_loeschen()`, `hat_inhalte()`).
-  Die Metas `hbaes_azuresync_gesperrt_*` (Spur gesperrter Benutzer) löscht die Deinstallation **nicht**, sonst legt eine
+  Die Metas `hbaes_entrasync_gesperrt_*` (Spur gesperrter Benutzer) löscht die Deinstallation **nicht**, sonst legt eine
   Neuinstallation Duplikate an. `benutzer_finden()` stellt solche Benutzer über `wiederherstellen()` wieder her.
   Ohne Rollenzuordnung wird die Hauptrolle nur ergänzt, vorhandene Rollen werden nicht geändert. Bei der
   Deinstallation sperrt `deaktivierte_sperren()` übrige deaktivierte Benutzer, weil die Anmeldesperre wegfällt.
@@ -62,23 +62,23 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   nie Graph bei jedem Seitenaufruf. Abgefragt wird täglich im Aufräum-Cron und auf dem Tab *Entra ID*. Das
   verwendete Secret wird nur über die ersten drei Zeichen (`hint`) erkannt, das Secret selbst nie ausgeben oder
   speichern. Tests bilden den Hinweis aus `client_secret()` (auf dieser Site kommt es aus der Konstante). Die Erinnerungsmail
-  (`erinnern()`) läuft im Aufräum-Cron, Merker `hbaes_azuresync_secret_erinnert`: `test_secret.php` sichert ihn und
+  (`erinnern()`) läuft im Aufräum-Cron, Merker `hbaes_entrasync_secret_erinnert`: `test_secret.php` sichert ihn und
   stellt ihn am Ende wieder her, weil auch der Cron-Aufruf im Test ihn setzt.
 - Profilfelder: Ein neues Feld braucht einen Eintrag in `GraphClient::FELDER` (`$select`), in `normalisieren()` und in
   `Profilfelder::FELDER`. Speichern, Löschen und Deinstallation laufen dann automatisch. Der Manager wird als
   Objekt-ID gespeichert, nie als WordPress-ID. Die Abteilung ist ein 1:n-Feld (kommagetrennt, `Profilfelder::MEHRFACH`):
   Filter und Auswahl immer über `Profilfelder::werte_liste()`, nie über den Rohwert. Das Blockfeld `email` kommt aus
   `user_email` (kein Profilfeld) und wird nur mit `antispambot()` ausgegeben.
-- Gruppen als Rollen: Das Plugin fasst nur Rollen mit dem Präfix `azure_` an (Slug aus der Objekt-ID der Gruppe,
-  Name „Azure: …“). Azure-Rollen haben **keine Capabilities**, das bleibt so. Tests sehen per Filter
-  `hbaes_azuresync_verwaltete_rollen` nur `azure_aztest…`, damit ein Testlauf keine echten Azure-Rollen löscht.
-  Der Einzelabgleich (Anmeldung) legt fehlende Azure-Rollen an und weist zu/entzieht, **löscht und benennt aber nie
+- Gruppen als Rollen: Das Plugin fasst nur Rollen mit dem Präfix `entra_` an (Slug aus der Objekt-ID der Gruppe,
+  Name „Entra: …“). Entra-Rollen haben **keine Capabilities**, das bleibt so. Tests sehen per Filter
+  `hbaes_entrasync_verwaltete_rollen` nur `entra_aztest…`, damit ein Testlauf keine echten Entra-Rollen löscht.
+  Der Einzelabgleich (Anmeldung) legt fehlende Entra-Rollen an und weist zu/entzieht, **löscht und benennt aber nie
   um**. Das macht nur der vollständige bzw. der Gruppenabgleich, weil nur er alle Gruppen kennt.
 - Rollenzuordnung (`rollen_anpassen()`): Verwaltet werden nur die zugeordneten Rollen und die Standardrolle,
-  `administrator` und `azure_…` sind nicht zuordenbar, Administratoren und Deaktivierte werden übersprungen. Fehlen
+  `administrator` und `entra_…` sind nicht zuordenbar, Administratoren und Deaktivierte werden übersprungen. Fehlen
   Mitgliederdaten (Graph-Fehler, `$gruppen` = `null`), wird nur ergänzt, **nie entzogen**. Das bleibt so. Tests nutzen
   Gruppen `aztest-g-…` und echte Rollen (`editor`, `author`) nur an `aztest_`-Benutzern. Es gibt bewusst kein
-  Zurücksetzen beim Speichern eines Profils, aber verwaltete Rollen und (bei `gruppen_als_rollen`) Azure-Rollen sind
+  Zurücksetzen beim Speichern eines Profils, aber verwaltete Rollen und (bei `gruppen_als_rollen`) Entra-Rollen sind
   gesperrt (`Profilfelder::gesperrte_rollen()`, Skript für Members). `Rollenschutz` korrigiert jedes Schreiben von
   `<prefix>capabilities` (Filter `update_user_metadata`) gegen den gespeicherten Stand, also auch Massenaktionen,
   WP-CLI und Code. **Jede eigene Rollenänderung des Plugins läuft über `Rollenschutz::frei()`**, sonst wird sie
@@ -88,16 +88,16 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   30 s Retry-After oder 60 s Budget je Vorgang wird abgebrochen (`GraphFehler::wiederholen_nach()`), nie länger
   blockiert. Jeder neue Vorgang ruft zuerst `GraphClient::wartezeit_zuruecksetzen()`. Einen Nachlauf
   (`Synchronisierung::nachlauf_planen()`, beim Gruppenabgleich mit `$nur_gruppen` den Hook
-  `hbaes_azuresync_nachlauf_gruppen`) planen nur die Auslöser in `NACHLAUF_AUSLOESER`, nie `test` oder Probeläufe.
+  `hbaes_entrasync_nachlauf_gruppen`) planen nur die Auslöser in `NACHLAUF_AUSLOESER`, nie `test` oder Probeläufe.
   Der Einzelabgleich wartet höchstens `EINZEL_WARTEZEIT` (10 s) und plant nur bei `EINZEL_NACHLAUF_AUSLOESER`
   (`login`, `nachlauf`) einen Nachlauf je Benutzer (`benutzer_nachlauf_planen()`, Cron mit Benutzer-ID, entfernen mit
   `wp_unschedule_hook()`, weil `wp_clear_scheduled_hook()` nur Ereignisse ohne Argumente trifft).
-  Tests stellen die Wartezeit per Filter `hbaes_azuresync_drosselung_wartezeit` auf 0 (`bootstrap.php`, `az_drosseln`,
+  Tests stellen die Wartezeit per Filter `hbaes_entrasync_drosselung_wartezeit` auf 0 (`bootstrap.php`, `az_drosseln`,
   `az_fehler` für Fehler je URL) und entfernen einen selbst geplanten Nachlauf wieder.
-- Block (`Profilblock`, `blocks/`): kein Build-Schritt, kein JSX. Jeder Block steht in der Kategorie `hbaes-azuresync`
+- Block (`Profilblock`, `blocks/`): kein Build-Schritt, kein JSX. Jeder Block steht in der Kategorie `hbaes-entrasync`
   (`Plugin::BLOCKKATEGORIE`) in seiner `block.json`. Block *Entra-Anmeldung* (`Anmeldeblock`, `blocks/anmeldung/`):
   zeigt in der Editor-Vorschau (REST, `context=edit`) immer die Besucheransicht, Ziele nur über
-  `wp_validate_redirect()`. Anmeldungen aus dem Block (Feld `hbaes_azuresync_block`) verarbeitet
+  `wp_validate_redirect()`. Anmeldungen aus dem Block (Feld `hbaes_entrasync_block`) verarbeitet
   `Anmeldeblock::anmelden()` bei `login_form_login` über `wp_signon()`, Fehlermeldungen nur als feste Codes in der Adresse. Neue Abhängigkeiten in `index.asset.php` eintragen. In
   `index.js` die Textdomain in jedem `__()` als String schreiben (sonst findet `make-pot` die Texte nicht), danach
   `make-json` laufen lassen. Deaktivierte Benutzer werden nie gerendert, ein neues Profilfeld braucht zusätzlich einen
@@ -107,8 +107,8 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   `blocks/profilliste/`): nur verknüpfte, nicht deaktivierte Benutzer, Feldwerte über `Profilblock::wert_html()`
   (escaped). Suche, Auswahl und Seite kommen als GET-Parameter je Block (`liste<n>_…`, Nummer in Reihenfolge der
   Ausgabe) und werden serverseitig ausgewertet. `view.js` lädt dieselbe Adresse im Hintergrund und tauscht
-  `.hbaes-azuresync-profilliste-ergebnis` aus, es gibt bewusst keine öffentliche REST-Route (Sichtbarkeit und Attribute
-  bleiben so serverseitig). Tests beschränken die Liste per Filter `hbaes_azuresync_profilliste_abfrage` auf
+  `.hbaes-entrasync-profilliste-ergebnis` aus, es gibt bewusst keine öffentliche REST-Route (Sichtbarkeit und Attribute
+  bleiben so serverseitig). Tests beschränken die Liste per Filter `hbaes_entrasync_profilliste_abfrage` auf
   `aztest_`-Benutzer und rufen vor jedem Rendern `Profilliste::nummer_zuruecksetzen()`. Detailseite: Profilblock mit `ausAdresse` liest `?profil=<ID>`, ungültig = keine Ausgabe.
 - Zuordnung bestehender Konten (`Synchronisierung::kandidat()`): Kontenzuordnung → E-Mail → Benutzername (Option).
   Ein schon verknüpftes Konto wird nie umgehängt, ein mehrdeutiger Benutzername nie zugeordnet.
@@ -134,19 +134,19 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   (`Mailversand::voruebergehend()`), SMTP (`SmtpVersand`) erst nach allen Versuchen bzw. sofort bei dauerhaften Fehlern
   (mit `smtp_sofort` auch bei vorübergehenden).
   Das SMTP-Passwort nur verschlüsselt speichern, nie ausgeben. Tests: `bootstrap.php` schaltet Wiederholung und SMTP
-  aus und stellt den Cron `hbaes_azuresync_mail_wiederholen` am Ende wieder her, SMTP nur über den Filter
-  `hbaes_azuresync_smtp_versand` (nie echte Verbindung).
-- Einstellungsseite: Abschnitte als Karten (`.hbaes-azuresync-karte`), Styles nur in `assets/admin.css`, Status oben aus
+  aus und stellt den Cron `hbaes_entrasync_mail_wiederholen` am Ende wieder her, SMTP nur über den Filter
+  `hbaes_entrasync_smtp_versand` (nie echte Verbindung).
+- Einstellungsseite: Abschnitte als Karten (`.hbaes-entrasync-karte`), Styles nur in `assets/admin.css`, Status oben aus
   `Einstellungsseite::status_kacheln()` (nur gespeicherte Stände, nie Graph abfragen). Fehler führen zu `false`, nie zum Rückfall auf
   `mail()`. Über 3 MB Anhänge: Entwurf + Upload-Session (`mail_mit_upload_senden()`), bei Fehlern den Entwurf löschen.
   Tests: `sendMail` und gesendete Entwürfe landen im Mock in `$GLOBALS['az_mails']`, Entwürfe und Uploads in
   `az_entwuerfe`/`az_uploads`. Ohne aktiven `GraphMailer` blockiert `test_mail.php` jeden Versand, es gehen also keine
   echten Mails raus.
-- Zusammenfassung (`Bericht`): liest nur die Protokolle, schreibt nichts. Eigener Cron `hbaes_azuresync_bericht`,
+- Zusammenfassung (`Bericht`): liest nur die Protokolle, schreibt nichts. Eigener Cron `hbaes_entrasync_bericht`,
   `planen()` nur beim Speichern der Einstellungen bzw. wenn er fehlt, **nie in Tests** (würde den echten Cron ändern).
   Tests schreiben Einträge mit Zeitpunkt 2001 und löschen sie am Ende. Benutzer kommen aus den Protokoll-Einzelheiten
   („Art (n): a; b“), neue Arten dort ggf. in `Bericht::ARTEN` ergänzen.
-- Übersetzungen: Quellsprache Deutsch, Englisch in `languages/hbaes-azuresync-en_US.po`, `en_GB` daraus abgeleitet (nur britische Schreibweise, danach
+- Übersetzungen: Quellsprache Deutsch, Englisch in `languages/hbaes-entrasync-en_US.po`, `en_GB` daraus abgeleitet (nur britische Schreibweise, danach
   `make-mo` und `make-json` auch für `en_GB`). Nach Textänderungen die `.pot`
   neu erzeugen, die `.po` abgleichen und neue Texte übersetzen, dann die `.mo` kompilieren (Befehle im README unter
   „Entwicklung“). Protokollmeldungen bleiben deutsch (Daten, keine Oberfläche).
@@ -156,6 +156,12 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
 - Protokoll-Einzelheiten: Jede neue Änderung an Benutzern oder Rollen mit `Synchronisierung::detail()` (bzw. in `Gruppen`
   über `$z['details']`) melden, damit im Protokoll steht, wen sie betrifft. Benutzer immer mit Login nennen, nie mit
   Mailinhalt oder Secrets.
+- Umbenennung in 2.0.0 (vorher „Azure-Sync“, Präfix `hbaes_azuresync_`, Rollen `azure_`): `Migration` übernimmt alte
+  Daten einmal je Site (Merker `hbaes_entrasync_migriert`). Alte und neue Präfixe sind absichtlich gleich lang, damit
+  `REPLACE()` serialisierte Werte nicht zerstört. Tabellen nur per `dbDelta()` + `INSERT … SELECT` + `DROP` umziehen,
+  `RENAME TABLE` kennt die SQLite-Integration nicht (`ALTER TABLE … RENAME` meldet dort Erfolg ohne Wirkung).
+  `Tresor` leitet den Schlüssel weiter aus `hbaes-azuresync-tresor` ab, **nicht ändern**, sonst sind gespeicherte
+  Mails und das SMTP-Passwort unlesbar.
 - Zeitpunkte im Protokoll in UTC. **Bei jeder Schemaänderung `Protokoll::SCHEMA_VERSION` erhöhen** (wird bei
   `plugins_loaded` nachgezogen).
 - Bei Änderungen an Schema, Schnittstellen oder Umfang die passende Datei in `docs/` mitpflegen.
@@ -176,7 +182,7 @@ bzw. `development`. Jedes Skript beginnt mit `require __DIR__ . '/bootstrap.php'
   `$GLOBALS['az_entra']` (Rohdaten wie von Graph, Helfer `az_entra_benutzer()`). `$GLOBALS['az_http_code']` simuliert
   Fehler.
 - Die Einstellungen kommen per `pre_option_…`-Filter aus `$GLOBALS['az_einstellungen']`. **Die echte Option nie in
-  Tests speichern.** „Fehlende deaktivieren“ ist per Filter `hbaes_azuresync_verknuepfte_benutzer` auf Objekt-IDs
+  Tests speichern.** „Fehlende deaktivieren“ ist per Filter `hbaes_entrasync_verknuepfte_benutzer` auf Objekt-IDs
   `aztest-…` beschränkt.
 - Testdaten: Benutzer `aztest_…@example.test`, Abgleich mit Auslöser `test` (`az_sync()`). Das Sicherheitsnetz löscht
   am Skriptende nur diese Benutzer, die Protokolleinträge mit Auslöser `test` nach dem Start, das Test-Token und eine

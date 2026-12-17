@@ -2,10 +2,10 @@
 /**
  * Zusätzliche Profilfelder aus Entra ID (Telefon, Position, Abteilung, Adresse, Manager).
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,12 +13,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Speichert die Felder als Benutzer-Metas (hbaes_azuresync_<feld>) und zeigt sie schreibgeschützt im Benutzerprofil.
+ * Speichert die Felder als Benutzer-Metas (hbaes_entrasync_<feld>) und zeigt sie schreibgeschützt im Benutzerprofil.
  */
 final class Profilfelder {
 
 	/** Präfix der Meta-Schlüssel. */
-	public const PRAEFIX = 'hbaes_azuresync_';
+	public const PRAEFIX = 'hbaes_entrasync_';
 
 	/** Feld im normalisierten Eintrag (GraphClient::normalisieren()) => Bezeichnung. */
 	public const FELDER = array(
@@ -39,7 +39,7 @@ final class Profilfelder {
 	public const MEHRFACH = array( 'abteilung' );
 
 	/** Spalte „Entra ID“ in der Benutzerliste. */
-	public const SPALTE = 'hbaes_azuresync';
+	public const SPALTE = 'hbaes_entrasync';
 
 	/**
 	 * Konstruktor.
@@ -109,7 +109,7 @@ final class Profilfelder {
 	/**
 	 * Rollen, die nur der Abgleich ändern darf (Schutz in Rollenschutz, im Profil gesperrt): die von der
 	 * Rollenzuordnung verwalteten Rollen (zugeordnete und Standardrolle) und, wenn „Gruppen als Rollen“ an ist, alle
-	 * Azure-Rollen. Nur bei verknüpften, aktiven Benutzern ohne Administratorrechte (die überspringt der Abgleich).
+	 * Entra-Rollen. Nur bei verknüpften, aktiven Benutzern ohne Administratorrechte (die überspringt der Abgleich).
 	 *
 	 * @param \WP_User $benutzer Benutzer.
 	 * @return string[] Rollen-Slugs.
@@ -143,16 +143,16 @@ final class Profilfelder {
 	}
 
 	/**
-	 * Rollen eines Benutzers, die Azure-Sync verwaltet: per Rollenzuordnung (zugeordnete Rollen und Standardrolle) und
-	 * die Azure-Rollen der Gruppen. Leer bei nicht verknüpften Benutzern.
+	 * Rollen eines Benutzers, die Sync for Microsoft Entra ID verwaltet: per Rollenzuordnung (zugeordnete Rollen und Standardrolle) und
+	 * die Entra-Rollen der Gruppen. Leer bei nicht verknüpften Benutzern.
 	 *
 	 * @param \WP_User $benutzer Benutzer.
-	 * @return array{zuordnung: string[], azure: string[]}
+	 * @return array{zuordnung: string[], entra: string[]}
 	 */
 	public function verwaltete_rollen( \WP_User $benutzer ): array {
 		$leer = array(
 			'zuordnung' => array(),
-			'azure'     => array(),
+			'entra'     => array(),
 		);
 		if ( '' === (string) get_user_meta( $benutzer->ID, Synchronisierung::META_OBJEKT_ID, true ) ) {
 			return $leer;
@@ -160,12 +160,12 @@ final class Profilfelder {
 		$rollen = array_map( 'strval', $benutzer->roles );
 		if ( ! self::abgeglichen( $benutzer ) ) {
 			// Administratoren und Deaktivierte überspringt die Rollenzuordnung.
-			$leer['azure'] = array_values( array_filter( $rollen, static fn( string $r ): bool => str_starts_with( $r, Gruppen::ROLLEN_PRAEFIX ) ) );
+			$leer['entra'] = array_values( array_filter( $rollen, static fn( string $r ): bool => str_starts_with( $r, Gruppen::ROLLEN_PRAEFIX ) ) );
 			return $leer;
 		}
 		return array(
 			'zuordnung' => $this->einstellungen ? array_values( array_intersect( $rollen, $this->einstellungen->verwaltete_rollen() ) ) : array(),
-			'azure'     => array_values( array_filter( $rollen, static fn( string $r ): bool => str_starts_with( $r, Gruppen::ROLLEN_PRAEFIX ) ) ),
+			'entra'     => array_values( array_filter( $rollen, static fn( string $r ): bool => str_starts_with( $r, Gruppen::ROLLEN_PRAEFIX ) ) ),
 		);
 	}
 
@@ -187,7 +187,7 @@ final class Profilfelder {
 	 * @return array<string, string>
 	 */
 	public function spalte_anmelden( $spalten ) {
-		$spalten[ self::SPALTE ] = __( 'Entra ID', 'hbaes-azuresync' );
+		$spalten[ self::SPALTE ] = __( 'Entra ID', 'hbaes-entrasync' );
 		return $spalten;
 	}
 
@@ -207,13 +207,13 @@ final class Profilfelder {
 		if ( ! $benutzer || '' === (string) get_user_meta( $benutzer->ID, Synchronisierung::META_OBJEKT_ID, true ) ) {
 			return '–';
 		}
-		$text      = Synchronisierung::ist_deaktiviert( $benutzer->ID ) ? __( 'deaktiviert', 'hbaes-azuresync' ) : __( 'verknüpft', 'hbaes-azuresync' );
+		$text      = Synchronisierung::ist_deaktiviert( $benutzer->ID ) ? __( 'deaktiviert', 'hbaes-entrasync' ) : __( 'verknüpft', 'hbaes-entrasync' );
 		$verwaltet = $this->verwaltete_rollen( $benutzer );
 		if ( $verwaltet['zuordnung'] ) {
 			$text .= '<br><span class="description">' . esc_html(
 				sprintf(
 					/* translators: %s: Rollen */
-					__( 'Rollen per Zuordnung: %s', 'hbaes-azuresync' ),
+					__( 'Rollen per Zuordnung: %s', 'hbaes-entrasync' ),
 					implode( ', ', self::rollennamen( $verwaltet['zuordnung'] ) )
 				)
 			) . '</span>';
@@ -295,17 +295,17 @@ final class Profilfelder {
 		$ort     = trim( $w( 'plz' ) . ' ' . $w( 'ort' ) );
 		$adresse = implode( ', ', array_filter( array( $w( 'strasse' ), $ort, $w( 'bundesland' ), $w( 'land' ) ) ) );
 		$zeilen  = array(
-			__( 'Verwaltete Rollen', 'hbaes-azuresync' ) => $this->rollen_html( $benutzer ),
-			__( 'Position', 'hbaes-azuresync' )          => esc_html( $w( 'position' ) ),
-			__( 'Abteilung', 'hbaes-azuresync' )         => esc_html( $w( 'abteilung' ) ),
-			__( 'Telefon', 'hbaes-azuresync' )           => esc_html( $w( 'telefon' ) ),
-			__( 'Mobiltelefon', 'hbaes-azuresync' )      => esc_html( $w( 'mobiltelefon' ) ),
-			__( 'Adresse', 'hbaes-azuresync' )           => esc_html( $adresse ),
-			__( 'Manager', 'hbaes-azuresync' )           => $this->manager_html( $w( 'manager_objekt_id' ), $w( 'manager_name' ) ),
+			__( 'Verwaltete Rollen', 'hbaes-entrasync' ) => $this->rollen_html( $benutzer ),
+			__( 'Position', 'hbaes-entrasync' )          => esc_html( $w( 'position' ) ),
+			__( 'Abteilung', 'hbaes-entrasync' )         => esc_html( $w( 'abteilung' ) ),
+			__( 'Telefon', 'hbaes-entrasync' )           => esc_html( $w( 'telefon' ) ),
+			__( 'Mobiltelefon', 'hbaes-entrasync' )      => esc_html( $w( 'mobiltelefon' ) ),
+			__( 'Adresse', 'hbaes-entrasync' )           => esc_html( $adresse ),
+			__( 'Manager', 'hbaes-entrasync' )           => $this->manager_html( $w( 'manager_objekt_id' ), $w( 'manager_name' ) ),
 		);
 		?>
-		<h2><?php esc_html_e( 'Microsoft Entra ID', 'hbaes-azuresync' ); ?></h2>
-		<p class="description"><?php esc_html_e( 'Diese Angaben werden aus Microsoft Entra ID übernommen und beim nächsten Abgleich überschrieben.', 'hbaes-azuresync' ); ?></p>
+		<h2><?php esc_html_e( 'Microsoft Entra ID', 'hbaes-entrasync' ); ?></h2>
+		<p class="description"><?php esc_html_e( 'Diese Angaben werden aus Microsoft Entra ID übernommen und beim nächsten Abgleich überschrieben.', 'hbaes-entrasync' ); ?></p>
 		<table class="form-table" role="presentation">
 			<?php foreach ( $zeilen as $bezeichnung => $html ) : ?>
 				<tr>
@@ -331,15 +331,15 @@ final class Profilfelder {
 			return;
 		}
 		$skript = sprintf(
-			'document.addEventListener("DOMContentLoaded",function(){var r=%1$s,t=%2$s;document.querySelectorAll(\'input[name="members_user_roles[]"]\').forEach(function(c){if(r.indexOf(c.value)<0){return;}c.disabled=true;var s=document.createElement("span");s.className="description hbaes-azuresync-gesperrt";s.textContent=" "+t;c.parentNode.appendChild(s);});});',
+			'document.addEventListener("DOMContentLoaded",function(){var r=%1$s,t=%2$s;document.querySelectorAll(\'input[name="members_user_roles[]"]\').forEach(function(c){if(r.indexOf(c.value)<0){return;}c.disabled=true;var s=document.createElement("span");s.className="description hbaes-entrasync-gesperrt";s.textContent=" "+t;c.parentNode.appendChild(s);});});',
 			(string) wp_json_encode( $rollen ),
-			(string) wp_json_encode( __( '(aus Entra ID)', 'hbaes-azuresync' ) )
+			(string) wp_json_encode( __( '(aus Entra ID)', 'hbaes-entrasync' ) )
 		);
 		wp_print_inline_script_tag( $skript );
 	}
 
 	/**
-	 * Hinweis auf die Rollen, die Azure-Sync beim Abgleich setzt (Rollenzuordnung, Azure-Rollen).
+	 * Hinweis auf die Rollen, die Sync for Microsoft Entra ID beim Abgleich setzt (Rollenzuordnung, Entra-Rollen).
 	 *
 	 * @param \WP_User $benutzer Benutzer.
 	 * @return string Escaptes HTML ('' wenn nichts verwaltet wird).
@@ -352,18 +352,18 @@ final class Profilfelder {
 			$teile[] = esc_html(
 				sprintf(
 					/* translators: 1: Rollen des Benutzers, 2: alle verwalteten Rollen */
-					__( 'Per Rollenzuordnung: %1$s. Verwaltet werden %2$s. Diese Rollen setzt der Abgleich nach den Gruppen in Entra ID, in der Rollenauswahl sind sie deshalb gesperrt.', 'hbaes-azuresync' ),
-					$verwaltet['zuordnung'] ? implode( ', ', self::rollennamen( $verwaltet['zuordnung'] ) ) : __( 'keine', 'hbaes-azuresync' ),
+					__( 'Per Rollenzuordnung: %1$s. Verwaltet werden %2$s. Diese Rollen setzt der Abgleich nach den Gruppen in Entra ID, in der Rollenauswahl sind sie deshalb gesperrt.', 'hbaes-entrasync' ),
+					$verwaltet['zuordnung'] ? implode( ', ', self::rollennamen( $verwaltet['zuordnung'] ) ) : __( 'keine', 'hbaes-entrasync' ),
 					implode( ', ', self::rollennamen( $alle ) )
 				)
 			);
 		}
-		if ( $verwaltet['azure'] ) {
+		if ( $verwaltet['entra'] ) {
 			$teile[] = esc_html(
 				sprintf(
-					/* translators: %d: Anzahl Azure-Rollen */
-					_n( '%d Azure-Rolle aus den Gruppen, wird ebenfalls beim Abgleich gesetzt.', '%d Azure-Rollen aus den Gruppen, werden ebenfalls beim Abgleich gesetzt.', count( $verwaltet['azure'] ), 'hbaes-azuresync' ),
-					count( $verwaltet['azure'] )
+					/* translators: %d: Anzahl Entra-Rollen */
+					_n( '%d Entra-Rolle aus den Gruppen, wird ebenfalls beim Abgleich gesetzt.', '%d Entra-Rollen aus den Gruppen, werden ebenfalls beim Abgleich gesetzt.', count( $verwaltet['entra'] ), 'hbaes-entrasync' ),
+					count( $verwaltet['entra'] )
 				)
 			);
 		}

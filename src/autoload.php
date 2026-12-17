@@ -1,8 +1,8 @@
 <?php
 /**
- * PSR-4-Autoloader für den Namespace Hbaes\AzureSync (src/). Ohne Composer, damit das Plugin ohne vendor/ läuft.
+ * PSR-4-Autoloader für den Namespace Hbaes\EntraSync (src/). Ohne Composer, damit das Plugin ohne vendor/ läuft.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
 // Direkten Aufruf der Datei verhindern.
@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 spl_autoload_register(
 	static function ( string $klasse ): void {
-		$praefix = 'Hbaes\\AzureSync\\';
+		$praefix = 'Hbaes\\EntraSync\\';
 		if ( ! str_starts_with( $klasse, $praefix ) ) {
 			return;
 		}

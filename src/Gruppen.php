@@ -1,11 +1,11 @@
 <?php
 /**
- * Entra-Gruppen als WordPress-Rollen „Azure: <Gruppenname>“.
+ * Entra-Gruppen als WordPress-Rollen „Entra: <Gruppenname>“.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -20,10 +20,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Gruppen {
 
 	/** Präfix der Rollen-Slugs. */
-	public const ROLLEN_PRAEFIX = 'azure_';
+	public const ROLLEN_PRAEFIX = 'entra_';
 
 	/** Präfix der Rollennamen. */
-	public const NAMEN_PRAEFIX = 'Azure: ';
+	public const NAMEN_PRAEFIX = 'Entra: ';
 
 	/**
 	 * Konstruktor.
@@ -75,16 +75,16 @@ final class Gruppen {
 		$vorhanden           = $this->verwaltete_rollen();
 
 		if ( array() === $gruppen ) {
-			// Leere Antwort (fehlende Berechtigung, Tippfehler in der Whitelist …) darf nicht alle Azure-Rollen löschen.
+			// Leere Antwort (fehlende Berechtigung, Tippfehler in der Whitelist …) darf nicht alle Entra-Rollen löschen.
 			if ( $vorhanden ) {
 				$z['warnungen'][] = array() === $alle
-					? 'Graph lieferte keine Gruppen – Azure-Rollen nicht verändert.'
-					: 'White-/Blacklist schließt alle Gruppen aus – Azure-Rollen nicht verändert.';
+					? 'Graph lieferte keine Gruppen – Entra-Rollen nicht verändert.'
+					: 'White-/Blacklist schließt alle Gruppen aus – Entra-Rollen nicht verändert.';
 			}
 			return $z;
 		}
 
-		// Soll-Zustand: Rollen und je Benutzer die Azure-Rollen.
+		// Soll-Zustand: Rollen und je Benutzer die Entra-Rollen.
 		$benutzer_zu_objekt = array_flip( $verknuepft );
 		$soll_rollen        = array();
 		$soll_benutzer      = array_fill_keys( array_keys( $verknuepft ), array() );
@@ -102,13 +102,13 @@ final class Gruppen {
 		foreach ( $soll_rollen as $slug => $name ) {
 			if ( ! isset( $vorhanden[ $slug ] ) ) {
 				++$z['angelegt'];
-				$z['details']['Azure-Rollen angelegt'][] = $name;
+				$z['details']['Entra-Rollen angelegt'][] = $name;
 				if ( ! $probelauf ) {
 					add_role( $slug, $name, array() );
 				}
 			} elseif ( $vorhanden[ $slug ] !== $name ) {
 				++$z['umbenannt'];
-				$z['details']['Azure-Rollen umbenannt'][] = $vorhanden[ $slug ] . ' → ' . $name;
+				$z['details']['Entra-Rollen umbenannt'][] = $vorhanden[ $slug ] . ' → ' . $name;
 				if ( ! $probelauf ) {
 					$this->umbenennen( $slug, $name );
 				}
@@ -143,7 +143,7 @@ final class Gruppen {
 		// Rollen gelöschter Gruppen entziehen und entfernen.
 		foreach ( array_diff_key( $vorhanden, $soll_rollen ) as $slug => $name ) {
 			++$z['geloescht'];
-			$z['details']['Azure-Rollen gelöscht'][] = $name;
+			$z['details']['Entra-Rollen gelöscht'][] = $name;
 			if ( ! $probelauf ) {
 				$this->rolle_entfernen( $slug );
 			}
@@ -153,7 +153,7 @@ final class Gruppen {
 	}
 
 	/**
-	 * Gleicht die Azure-Rollen eines einzelnen verknüpften Benutzers ab (z. B. bei der Anmeldung).
+	 * Gleicht die Entra-Rollen eines einzelnen verknüpften Benutzers ab (z. B. bei der Anmeldung).
 	 *
 	 * Fehlende Rollen werden angelegt, Rollen werden hier aber weder umbenannt noch gelöscht. Das bleibt dem
 	 * vollständigen Abgleich vorbehalten, weil nur er alle Gruppen kennt.
@@ -187,7 +187,7 @@ final class Gruppen {
 			$soll[ $slug ] = self::NAMEN_PRAEFIX . ( '' !== $gruppe['name'] ? $gruppe['name'] : $gruppe['objekt_id'] );
 			if ( ! wp_roles()->is_role( $slug ) ) {
 				++$z['angelegt'];
-				$z['details']['Azure-Rollen angelegt'][] = $soll[ $slug ];
+				$z['details']['Entra-Rollen angelegt'][] = $soll[ $slug ];
 				if ( ! $probelauf ) {
 					add_role( $slug, $soll[ $slug ], array() );
 				}
@@ -214,7 +214,7 @@ final class Gruppen {
 	}
 
 	/**
-	 * Merkt sich zugewiesene und entzogene Azure-Rollen eines Benutzers für das Protokoll („login: Azure: A, Azure: B“).
+	 * Merkt sich zugewiesene und entzogene Entra-Rollen eines Benutzers für das Protokoll („login: Entra: A, Entra: B“).
 	 *
 	 * @param array<string, string[]> $details Details (werden ergänzt).
 	 * @param string                  $login   Login des Benutzers.
@@ -226,15 +226,15 @@ final class Gruppen {
 	private static function details_rollen( array &$details, string $login, array $neu, array $weg, array $namen ): void {
 		$name = static fn( string $slug ): string => $namen[ $slug ] ?? $slug;
 		if ( $neu ) {
-			$details['Azure-Rollen zugewiesen'][] = $login . ': ' . implode( ', ', array_map( $name, $neu ) );
+			$details['Entra-Rollen zugewiesen'][] = $login . ': ' . implode( ', ', array_map( $name, $neu ) );
 		}
 		if ( $weg ) {
-			$details['Azure-Rollen entzogen'][] = $login . ': ' . implode( ', ', array_map( $name, $weg ) );
+			$details['Entra-Rollen entzogen'][] = $login . ': ' . implode( ', ', array_map( $name, $weg ) );
 		}
 	}
 
 	/**
-	 * Entfernt alle Azure-Rollen (Deinstallation).
+	 * Entfernt alle Entra-Rollen (Deinstallation).
 	 *
 	 * @return void
 	 */
@@ -258,11 +258,11 @@ final class Gruppen {
 		}
 
 		/**
-		 * Filtert die Azure-Rollen, die der Abgleich verändern oder löschen darf (Tests schränken hier auf Testrollen ein).
+		 * Filtert die Entra-Rollen, die der Abgleich verändern oder löschen darf (Tests schränken hier auf Testrollen ein).
 		 *
 		 * @param array<string, string> $rollen Slug => Name.
 		 */
-		return (array) apply_filters( 'hbaes_azuresync_verwaltete_rollen', $rollen );
+		return (array) apply_filters( 'hbaes_entrasync_verwaltete_rollen', $rollen );
 	}
 
 	/**

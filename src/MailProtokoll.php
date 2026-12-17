@@ -2,10 +2,10 @@
 /**
  * Protokoll des E-Mail-Versands über Microsoft Graph (getrennt vom Protokoll der Synchronisierung).
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Ein Eintrag je Mail (gesendet oder gescheitert) in {prefix}hbaes_azuresync_mail_protokoll: Empfänger, Betreff,
+ * Ein Eintrag je Mail (gesendet oder gescheitert) in {prefix}hbaes_entrasync_mail_protokoll: Empfänger, Betreff,
  * Anhänge, Verfahren und Fehler, nie der Inhalt. Die Tabelle legt Protokoll::tabelle_anlegen() mit an (gemeinsame
  * Schema-Version), aufgeräumt wird wie das Sync-Protokoll nach Protokoll::AUFBEWAHRUNG_MONATE.
  */
@@ -35,7 +35,7 @@ final class MailProtokoll {
 	 */
 	public static function tabelle(): string {
 		global $wpdb;
-		return $wpdb->prefix . 'hbaes_azuresync_mail_protokoll';
+		return $wpdb->prefix . 'hbaes_entrasync_mail_protokoll';
 	}
 
 	/**

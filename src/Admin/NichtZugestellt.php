@@ -2,15 +2,15 @@
 /**
  * Tab „Nicht zugestellt“: gespeicherte, nicht zugestellte Mails ansehen (Popup), erneut senden oder verwerfen.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync\Admin;
+namespace Hbaes\EntraSync\Admin;
 
-use Hbaes\AzureSync\MailProtokoll;
-use Hbaes\AzureSync\Mailversand;
-use Hbaes\AzureSync\Plugin;
-use Hbaes\AzureSync\Tresor;
+use Hbaes\EntraSync\MailProtokoll;
+use Hbaes\EntraSync\Mailversand;
+use Hbaes\EntraSync\Plugin;
+use Hbaes\EntraSync\Tresor;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -24,16 +24,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class NichtZugestellt {
 
 	/** Aktion: Ansicht einer Mail (GET, im iframe des Popups). */
-	public const AKTION_ANSEHEN = 'hbaes_azuresync_mail_ansehen';
+	public const AKTION_ANSEHEN = 'hbaes_entrasync_mail_ansehen';
 
 	/** Aktion: erneut senden (POST). */
-	public const AKTION_ERNEUT = 'hbaes_azuresync_mail_erneut';
+	public const AKTION_ERNEUT = 'hbaes_entrasync_mail_erneut';
 
 	/** Aktion: Inhalt verwerfen (POST). */
-	public const AKTION_VERWERFEN = 'hbaes_azuresync_mail_verwerfen';
+	public const AKTION_VERWERFEN = 'hbaes_entrasync_mail_verwerfen';
 
 	/** Präfix des Transients mit dem Ergebnis der letzten Aktion (dazu die Benutzer-ID). */
-	private const TRANSIENT = 'hbaes_azuresync_ablage_';
+	private const TRANSIENT = 'hbaes_entrasync_ablage_';
 
 	/**
 	 * Konstruktor.
@@ -64,7 +64,7 @@ final class NichtZugestellt {
 	 */
 	private static function rechte(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Keine Berechtigung.', 'hbaes-azuresync' ), 403 );
+			wp_die( esc_html__( 'Keine Berechtigung.', 'hbaes-entrasync' ), 403 );
 		}
 	}
 
@@ -107,10 +107,10 @@ final class NichtZugestellt {
 		check_admin_referer( self::AKTION_ERNEUT );
 		$ergebnis = $this->mailversand->erneut_senden( self::id() );
 		if ( true === $ergebnis ) {
-			self::merken( true, __( 'Die Mail wurde erneut gesendet.', 'hbaes-azuresync' ) );
+			self::merken( true, __( 'Die Mail wurde erneut gesendet.', 'hbaes-entrasync' ) );
 		} else {
 			/* translators: %s: Fehlermeldung */
-			self::merken( false, sprintf( __( 'Erneutes Senden fehlgeschlagen: %s', 'hbaes-azuresync' ), $ergebnis ) );
+			self::merken( false, sprintf( __( 'Erneutes Senden fehlgeschlagen: %s', 'hbaes-entrasync' ), $ergebnis ) );
 		}
 		wp_safe_redirect( Einstellungsseite::url( 'nichtzugestellt' ) );
 		exit;
@@ -125,7 +125,7 @@ final class NichtZugestellt {
 		self::rechte();
 		check_admin_referer( self::AKTION_VERWERFEN );
 		$ok = $this->mailversand->verwerfen( self::id() );
-		self::merken( $ok, $ok ? __( 'Die Mail wurde verworfen.', 'hbaes-azuresync' ) : __( 'Zu dieser Mail ist kein Inhalt mehr gespeichert.', 'hbaes-azuresync' ) );
+		self::merken( $ok, $ok ? __( 'Die Mail wurde verworfen.', 'hbaes-entrasync' ) : __( 'Zu dieser Mail ist kein Inhalt mehr gespeichert.', 'hbaes-entrasync' ) );
 		wp_safe_redirect( Einstellungsseite::url( 'nichtzugestellt' ) );
 		exit;
 	}
@@ -155,7 +155,7 @@ final class NichtZugestellt {
 	 */
 	public function tab_titel(): string {
 		$anzahl = $this->mailprotokoll->anzahl_nicht_zugestellt();
-		return __( 'Nicht zugestellt', 'hbaes-azuresync' ) . ( $anzahl > 0 ? ' (' . number_format_i18n( $anzahl ) . ')' : '' );
+		return __( 'Nicht zugestellt', 'hbaes-entrasync' ) . ( $anzahl > 0 ? ' (' . number_format_i18n( $anzahl ) . ')' : '' );
 	}
 
 	/**
@@ -173,17 +173,17 @@ final class NichtZugestellt {
 		echo '<p>' . esc_html(
 			sprintf(
 				/* translators: %d: Anzahl Tage */
-				__( 'Mails, die Microsoft Graph nicht zustellen konnte. Ihr Inhalt (mit Anhängen bis 5 MB) bleibt %d Tage verschlüsselt gespeichert, danach steht nur noch der Eintrag im Mail-Protokoll. Erneut gesendet wird vom aktuellen Absenderpostfach.', 'hbaes-azuresync' ),
+				__( 'Mails, die Microsoft Graph nicht zustellen konnte. Ihr Inhalt (mit Anhängen bis 5 MB) bleibt %d Tage verschlüsselt gespeichert, danach steht nur noch der Eintrag im Mail-Protokoll. Erneut gesendet wird vom aktuellen Absenderpostfach.', 'hbaes-entrasync' ),
 				MailProtokoll::ABLAGE_TAGE
 			)
 		) . '</p>';
 		if ( ! Tresor::verfuegbar() ) {
-			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'OpenSSL (AES-256-GCM) oder zlib fehlt: Inhalte nicht zugestellter Mails können nicht gespeichert werden.', 'hbaes-azuresync' ) . '</p></div>';
+			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'OpenSSL (AES-256-GCM) oder zlib fehlt: Inhalte nicht zugestellter Mails können nicht gespeichert werden.', 'hbaes-entrasync' ) . '</p></div>';
 		} elseif ( ! Tresor::eigener_schluessel() ) {
 			echo '<p class="description">' . esc_html(
 				sprintf(
 					/* translators: %s: Name der Konstante */
-					__( 'Der Schlüssel wird aus den Salts in wp-config.php abgeleitet. Werden sie geändert, sind gespeicherte Inhalte nicht mehr lesbar. Ein eigener Schlüssel geht über die Konstante %s.', 'hbaes-azuresync' ),
+					__( 'Der Schlüssel wird aus den Salts in wp-config.php abgeleitet. Werden sie geändert, sind gespeicherte Inhalte nicht mehr lesbar. Ein eigener Schlüssel geht über die Konstante %s.', 'hbaes-entrasync' ),
 					Tresor::KONSTANTE
 				)
 			) . '</p>';
@@ -191,20 +191,20 @@ final class NichtZugestellt {
 
 		$zeilen = $this->mailprotokoll->nicht_zugestellt( 200 );
 		if ( ! $zeilen ) {
-			echo '<p>' . esc_html__( 'Keine nicht zugestellten Mails.', 'hbaes-azuresync' ) . '</p>';
+			echo '<p>' . esc_html__( 'Keine nicht zugestellten Mails.', 'hbaes-entrasync' ) . '</p>';
 			return;
 		}
 		$aktiv = $this->mailversand->aktiv() || Plugin::instanz()->smtp->aktiv();
 		?>
-		<table class="widefat striped hbaes-azuresync-nichtzugestellt">
+		<table class="widefat striped hbaes-entrasync-nichtzugestellt">
 			<thead>
 				<tr>
-					<th><?php esc_html_e( 'Zeitpunkt', 'hbaes-azuresync' ); ?></th>
-					<th><?php esc_html_e( 'Empfänger', 'hbaes-azuresync' ); ?></th>
-					<th><?php esc_html_e( 'Betreff', 'hbaes-azuresync' ); ?></th>
-					<th><?php esc_html_e( 'Anhänge', 'hbaes-azuresync' ); ?></th>
-					<th><?php esc_html_e( 'Fehler', 'hbaes-azuresync' ); ?></th>
-					<th><?php esc_html_e( 'Aktionen', 'hbaes-azuresync' ); ?></th>
+					<th><?php esc_html_e( 'Zeitpunkt', 'hbaes-entrasync' ); ?></th>
+					<th><?php esc_html_e( 'Empfänger', 'hbaes-entrasync' ); ?></th>
+					<th><?php esc_html_e( 'Betreff', 'hbaes-entrasync' ); ?></th>
+					<th><?php esc_html_e( 'Anhänge', 'hbaes-entrasync' ); ?></th>
+					<th><?php esc_html_e( 'Fehler', 'hbaes-entrasync' ); ?></th>
+					<th><?php esc_html_e( 'Aktionen', 'hbaes-entrasync' ); ?></th>
 				</tr>
 			</thead>
 			<tbody>
@@ -223,7 +223,7 @@ final class NichtZugestellt {
 								echo esc_html(
 									sprintf(
 										/* translators: 1: Datum und Uhrzeit, 2: Nummer des Versuchs */
-										__( 'Automatische Wiederholung %2$d am %1$s', 'hbaes-azuresync' ),
+										__( 'Automatische Wiederholung %2$d am %1$s', 'hbaes-entrasync' ),
 										get_date_from_gmt( (string) $zeile->naechster_versuch, 'd.m.Y H:i' ),
 										(int) $zeile->versuche + 1
 									)
@@ -234,56 +234,56 @@ final class NichtZugestellt {
 								<br><span class="description">
 								<?php
 								/* translators: %d: Anzahl der Wiederholungen */
-								echo esc_html( sprintf( _n( '%d automatische Wiederholung gescheitert', '%d automatische Wiederholungen gescheitert', (int) $zeile->versuche, 'hbaes-azuresync' ), (int) $zeile->versuche ) );
+								echo esc_html( sprintf( _n( '%d automatische Wiederholung gescheitert', '%d automatische Wiederholungen gescheitert', (int) $zeile->versuche, 'hbaes-entrasync' ), (int) $zeile->versuche ) );
 								?>
 								</span>
 							<?php endif; ?>
 						</td>
 						<td>
-							<button type="button" class="button hbaes-azuresync-ansehen" data-id="<?php echo esc_attr( (string) $id ); ?>"
-								data-url="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=' . self::AKTION_ANSEHEN . '&id=' . $id ), self::AKTION_ANSEHEN ) ); ?>"><?php esc_html_e( 'Ansehen', 'hbaes-azuresync' ); ?></button>
-							<?php self::formular( self::AKTION_ERNEUT, $id, __( 'Erneut senden', 'hbaes-azuresync' ), 'button button-primary', ! $aktiv ); ?>
-							<?php self::formular( self::AKTION_VERWERFEN, $id, __( 'Verwerfen', 'hbaes-azuresync' ), 'button button-link-delete' ); ?>
+							<button type="button" class="button hbaes-entrasync-ansehen" data-id="<?php echo esc_attr( (string) $id ); ?>"
+								data-url="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=' . self::AKTION_ANSEHEN . '&id=' . $id ), self::AKTION_ANSEHEN ) ); ?>"><?php esc_html_e( 'Ansehen', 'hbaes-entrasync' ); ?></button>
+							<?php self::formular( self::AKTION_ERNEUT, $id, __( 'Erneut senden', 'hbaes-entrasync' ), 'button button-primary', ! $aktiv ); ?>
+							<?php self::formular( self::AKTION_VERWERFEN, $id, __( 'Verwerfen', 'hbaes-entrasync' ), 'button button-link-delete' ); ?>
 						</td>
 					</tr>
 				<?php endforeach; ?>
 			</tbody>
 		</table>
 
-		<dialog class="hbaes-azuresync-mailansicht" aria-labelledby="hbaes-azuresync-mailansicht-titel">
-			<div class="hbaes-azuresync-mailansicht-kopf">
-				<h2 id="hbaes-azuresync-mailansicht-titel"><?php esc_html_e( 'Nicht zugestellte Mail', 'hbaes-azuresync' ); ?></h2>
-				<button type="button" class="button-link hbaes-azuresync-mailansicht-zu" aria-label="<?php esc_attr_e( 'Schließen', 'hbaes-azuresync' ); ?>"><span class="dashicons dashicons-no-alt" aria-hidden="true"></span></button>
+		<dialog class="hbaes-entrasync-mailansicht" aria-labelledby="hbaes-entrasync-mailansicht-titel">
+			<div class="hbaes-entrasync-mailansicht-kopf">
+				<h2 id="hbaes-entrasync-mailansicht-titel"><?php esc_html_e( 'Nicht zugestellte Mail', 'hbaes-entrasync' ); ?></h2>
+				<button type="button" class="button-link hbaes-entrasync-mailansicht-zu" aria-label="<?php esc_attr_e( 'Schließen', 'hbaes-entrasync' ); ?>"><span class="dashicons dashicons-no-alt" aria-hidden="true"></span></button>
 			</div>
-			<iframe title="<?php esc_attr_e( 'Inhalt der Mail', 'hbaes-azuresync' ); ?>" src="about:blank"></iframe>
-			<div class="hbaes-azuresync-mailansicht-fuss">
-				<?php self::formular( self::AKTION_ERNEUT, 0, __( 'Erneut senden', 'hbaes-azuresync' ), 'button button-primary', ! $aktiv ); ?>
-				<?php self::formular( self::AKTION_VERWERFEN, 0, __( 'Verwerfen', 'hbaes-azuresync' ), 'button button-link-delete' ); ?>
-				<button type="button" class="button hbaes-azuresync-mailansicht-zu"><?php esc_html_e( 'Schließen', 'hbaes-azuresync' ); ?></button>
+			<iframe title="<?php esc_attr_e( 'Inhalt der Mail', 'hbaes-entrasync' ); ?>" src="about:blank"></iframe>
+			<div class="hbaes-entrasync-mailansicht-fuss">
+				<?php self::formular( self::AKTION_ERNEUT, 0, __( 'Erneut senden', 'hbaes-entrasync' ), 'button button-primary', ! $aktiv ); ?>
+				<?php self::formular( self::AKTION_VERWERFEN, 0, __( 'Verwerfen', 'hbaes-entrasync' ), 'button button-link-delete' ); ?>
+				<button type="button" class="button hbaes-entrasync-mailansicht-zu"><?php esc_html_e( 'Schließen', 'hbaes-entrasync' ); ?></button>
 			</div>
 		</dialog>
 		<style>
-			.hbaes-azuresync-nichtzugestellt form { display: inline; }
-			.hbaes-azuresync-nichtzugestellt td:last-child { white-space: nowrap; }
-			.hbaes-azuresync-mailansicht { width: min( 1000px, 95vw ); height: 88vh; padding: 0; border: 0; border-radius: 6px; box-shadow: 0 10px 40px rgba( 0, 0, 0, .35 ); }
-			.hbaes-azuresync-mailansicht[open] { display: flex; flex-direction: column; }
-			.hbaes-azuresync-mailansicht::backdrop { background: rgba( 0, 0, 0, .45 ); }
-			.hbaes-azuresync-mailansicht-kopf, .hbaes-azuresync-mailansicht-fuss { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: #f6f7f7; }
-			.hbaes-azuresync-mailansicht-kopf { justify-content: space-between; border-bottom: 1px solid #dcdcde; }
-			.hbaes-azuresync-mailansicht-kopf h2 { margin: 0; font-size: 15px; }
-			.hbaes-azuresync-mailansicht-fuss { border-top: 1px solid #dcdcde; }
-			.hbaes-azuresync-mailansicht-fuss form { display: inline; }
-			.hbaes-azuresync-mailansicht-fuss > .hbaes-azuresync-mailansicht-zu { margin-left: auto; }
-			.hbaes-azuresync-mailansicht iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+			.hbaes-entrasync-nichtzugestellt form { display: inline; }
+			.hbaes-entrasync-nichtzugestellt td:last-child { white-space: nowrap; }
+			.hbaes-entrasync-mailansicht { width: min( 1000px, 95vw ); height: 88vh; padding: 0; border: 0; border-radius: 6px; box-shadow: 0 10px 40px rgba( 0, 0, 0, .35 ); }
+			.hbaes-entrasync-mailansicht[open] { display: flex; flex-direction: column; }
+			.hbaes-entrasync-mailansicht::backdrop { background: rgba( 0, 0, 0, .45 ); }
+			.hbaes-entrasync-mailansicht-kopf, .hbaes-entrasync-mailansicht-fuss { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: #f6f7f7; }
+			.hbaes-entrasync-mailansicht-kopf { justify-content: space-between; border-bottom: 1px solid #dcdcde; }
+			.hbaes-entrasync-mailansicht-kopf h2 { margin: 0; font-size: 15px; }
+			.hbaes-entrasync-mailansicht-fuss { border-top: 1px solid #dcdcde; }
+			.hbaes-entrasync-mailansicht-fuss form { display: inline; }
+			.hbaes-entrasync-mailansicht-fuss > .hbaes-entrasync-mailansicht-zu { margin-left: auto; }
+			.hbaes-entrasync-mailansicht iframe { flex: 1; width: 100%; border: 0; background: #fff; }
 		</style>
 		<script>
 			( function () {
-				var dialog = document.querySelector( '.hbaes-azuresync-mailansicht' );
+				var dialog = document.querySelector( '.hbaes-entrasync-mailansicht' );
 				if ( ! dialog || ! dialog.showModal ) {
 					return;
 				}
 				var rahmen = dialog.querySelector( 'iframe' );
-				document.querySelectorAll( '.hbaes-azuresync-ansehen' ).forEach( function ( knopf ) {
+				document.querySelectorAll( '.hbaes-entrasync-ansehen' ).forEach( function ( knopf ) {
 					knopf.addEventListener( 'click', function () {
 						rahmen.src = knopf.dataset.url;
 						dialog.querySelectorAll( 'input[name="id"]' ).forEach( function ( feld ) {
@@ -292,7 +292,7 @@ final class NichtZugestellt {
 						dialog.showModal();
 					} );
 				} );
-				dialog.querySelectorAll( '.hbaes-azuresync-mailansicht-zu' ).forEach( function ( knopf ) {
+				dialog.querySelectorAll( '.hbaes-entrasync-mailansicht-zu' ).forEach( function ( knopf ) {
 					knopf.addEventListener( 'click', function () {
 						dialog.close();
 					} );
@@ -323,7 +323,7 @@ final class NichtZugestellt {
 	 * @return void
 	 */
 	private static function formular( string $aktion, int $id, string $text, string $klasse, bool $gesperrt = false ): void {
-		$frage = self::AKTION_VERWERFEN === $aktion ? __( 'Diese Mail endgültig verwerfen? Der Inhalt wird gelöscht, der Eintrag im Mail-Protokoll bleibt.', 'hbaes-azuresync' ) : '';
+		$frage = self::AKTION_VERWERFEN === $aktion ? __( 'Diese Mail endgültig verwerfen? Der Inhalt wird gelöscht, der Eintrag im Mail-Protokoll bleibt.', 'hbaes-entrasync' ) : '';
 		?>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"<?php echo '' !== $frage ? ' data-bestaetigen="' . esc_attr( $frage ) . '"' : ''; ?>>
 			<input type="hidden" name="action" value="<?php echo esc_attr( $aktion ); ?>">
@@ -373,12 +373,12 @@ final class NichtZugestellt {
 			. 'pre{margin:0;padding:16px 20px;white-space:pre-wrap;word-break:break-word;font:inherit;overflow:auto;flex:1}'
 			. '.fehler{padding:24px 20px;color:#a4262c}';
 
-		$kopf = '<!DOCTYPE html><html lang="' . esc_attr( get_bloginfo( 'language' ) ) . '"><head><meta charset="utf-8"><title>' . esc_html__( 'Nicht zugestellte Mail', 'hbaes-azuresync' ) . '</title><style>' . $stil . '</style></head><body>';
+		$kopf = '<!DOCTYPE html><html lang="' . esc_attr( get_bloginfo( 'language' ) ) . '"><head><meta charset="utf-8"><title>' . esc_html__( 'Nicht zugestellte Mail', 'hbaes-entrasync' ) . '</title><style>' . $stil . '</style></head><body>';
 		if ( null === $zeile ) {
-			return $kopf . '<p class="fehler">' . esc_html__( 'Zu dieser Mail ist kein Inhalt mehr gespeichert.', 'hbaes-azuresync' ) . '</p></body></html>';
+			return $kopf . '<p class="fehler">' . esc_html__( 'Zu dieser Mail ist kein Inhalt mehr gespeichert.', 'hbaes-entrasync' ) . '</p></body></html>';
 		}
 		if ( null === $daten ) {
-			return $kopf . '<p class="fehler">' . esc_html__( 'Der gespeicherte Inhalt ist nicht lesbar (Schlüssel geändert?).', 'hbaes-azuresync' ) . '</p></body></html>';
+			return $kopf . '<p class="fehler">' . esc_html__( 'Der gespeicherte Inhalt ist nicht lesbar (Schlüssel geändert?).', 'hbaes-entrasync' ) . '</p></body></html>';
 		}
 
 		$n        = (array) $daten['nachricht'];
@@ -386,16 +386,16 @@ final class NichtZugestellt {
 		$von_adr  = (string) ( $n['from']['emailAddress']['address'] ?? '' );
 		$kuerzel  = mb_strtoupper( mb_substr( '' !== $von_name ? $von_name : $von_adr, 0, 1 ) );
 		$html     = $kopf . '<div class="kopf">';
-		$html    .= '<h1 class="betreff">' . esc_html( '' !== (string) ( $n['subject'] ?? '' ) ? (string) $n['subject'] : __( '(kein Betreff)', 'hbaes-azuresync' ) ) . '</h1>';
+		$html    .= '<h1 class="betreff">' . esc_html( '' !== (string) ( $n['subject'] ?? '' ) ? (string) $n['subject'] : __( '(kein Betreff)', 'hbaes-entrasync' ) ) . '</h1>';
 		/* translators: %s: Fehlermeldung */
-		$html .= '<p class="leiste">' . esc_html( sprintf( __( 'Nicht zugestellt: %s', 'hbaes-azuresync' ), (string) strtok( (string) $zeile->meldung, "\n" ) ) ) . '</p>';
+		$html .= '<p class="leiste">' . esc_html( sprintf( __( 'Nicht zugestellt: %s', 'hbaes-entrasync' ), (string) strtok( (string) $zeile->meldung, "\n" ) ) ) . '</p>';
 		$html .= '<div class="absender"><div class="bild" aria-hidden="true">' . esc_html( $kuerzel ) . '</div><div class="daten">';
 		$html .= '<div class="von">' . esc_html( '' !== $von_name ? $von_name . ' <' . $von_adr . '>' : $von_adr ) . '</div>';
 		foreach ( array(
-			'toRecipients'  => __( 'An', 'hbaes-azuresync' ),
-			'ccRecipients'  => __( 'Cc', 'hbaes-azuresync' ),
-			'bccRecipients' => __( 'Bcc', 'hbaes-azuresync' ),
-			'replyTo'       => __( 'Antwort an', 'hbaes-azuresync' ),
+			'toRecipients'  => __( 'An', 'hbaes-entrasync' ),
+			'ccRecipients'  => __( 'Cc', 'hbaes-entrasync' ),
+			'bccRecipients' => __( 'Bcc', 'hbaes-entrasync' ),
+			'replyTo'       => __( 'Antwort an', 'hbaes-entrasync' ),
 		) as $feld => $bezeichnung ) {
 			if ( ! empty( $n[ $feld ] ) ) {
 				$html .= '<div class="zeile"><b>' . esc_html( $bezeichnung ) . ':</b> ' . esc_html( self::adressen( $n[ $feld ] ) ) . '</div>';
@@ -418,7 +418,7 @@ final class NichtZugestellt {
 		if ( ! empty( $daten['anhaenge_fehlen'] ) ) {
 			foreach ( (array) $daten['anhaenge_namen'] as $anhang ) {
 				if ( empty( $anhang['inline'] ) ) {
-					$kacheln .= '<span class="anhang fehlt" title="' . esc_attr__( 'Nicht gespeichert', 'hbaes-azuresync' ) . '">' . esc_html( (string) $anhang['name'] ) . '</span>';
+					$kacheln .= '<span class="anhang fehlt" title="' . esc_attr__( 'Nicht gespeichert', 'hbaes-entrasync' ) . '">' . esc_html( (string) $anhang['name'] ) . '</span>';
 				}
 			}
 		}
@@ -426,16 +426,16 @@ final class NichtZugestellt {
 			$html .= '<div class="anhaenge">' . $kacheln . '</div>';
 		}
 		if ( ! empty( $daten['anhaenge_fehlen'] ) ) {
-			$html .= '<p class="hinweis" style="margin:12px 0 0">' . esc_html__( 'Die Anhänge wurden nicht gespeichert (zu groß oder nicht lesbar). Die Mail kann nicht erneut gesendet werden.', 'hbaes-azuresync' ) . '</p>';
+			$html .= '<p class="hinweis" style="margin:12px 0 0">' . esc_html__( 'Die Anhänge wurden nicht gespeichert (zu groß oder nicht lesbar). Die Mail kann nicht erneut gesendet werden.', 'hbaes-entrasync' ) . '</p>';
 		}
 
 		$text = (string) ( $n['body']['content'] ?? '' );
 		if ( 'HTML' === ( $n['body']['contentType'] ?? '' ) ) {
 			$text = strtr( $text, $inline );
 			if ( preg_match( '/<img[^>]+src\s*=\s*["\']?https?:/i', $text ) ) {
-				$html .= '<p class="hinweis" style="margin:12px 0 0">' . esc_html__( 'Externe Bilder werden nicht geladen.', 'hbaes-azuresync' ) . '</p>';
+				$html .= '<p class="hinweis" style="margin:12px 0 0">' . esc_html__( 'Externe Bilder werden nicht geladen.', 'hbaes-entrasync' ) . '</p>';
 			}
-			$html .= '</div><div class="inhalt"><iframe sandbox="" referrerpolicy="no-referrer" title="' . esc_attr__( 'Inhalt der Mail', 'hbaes-azuresync' ) . '" srcdoc="' . esc_attr( '<meta charset="utf-8"><style>body{margin:16px 20px;font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif;font-size:14px;line-height:1.5;color:#242424}</style>' . $text ) . '"></iframe></div>';
+			$html .= '</div><div class="inhalt"><iframe sandbox="" referrerpolicy="no-referrer" title="' . esc_attr__( 'Inhalt der Mail', 'hbaes-entrasync' ) . '" srcdoc="' . esc_attr( '<meta charset="utf-8"><style>body{margin:16px 20px;font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif;font-size:14px;line-height:1.5;color:#242424}</style>' . $text ) . '"></iframe></div>';
 		} else {
 			$html .= '</div><pre>' . esc_html( $text ) . '</pre>';
 		}

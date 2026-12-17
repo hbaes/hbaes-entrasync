@@ -2,12 +2,12 @@
 /**
  * Hauptrolle ergänzen (verknüpfte Benutzer ohne Rolle) und deaktivierte Benutzer ohne Inhalte löschen.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-use Hbaes\AzureSync\Plugin;
-use Hbaes\AzureSync\Protokoll;
-use Hbaes\AzureSync\Synchronisierung;
+use Hbaes\EntraSync\Plugin;
+use Hbaes\EntraSync\Protokoll;
+use Hbaes\EntraSync\Synchronisierung;
 
 require __DIR__ . '/bootstrap.php';
 
@@ -40,9 +40,9 @@ az_pruefen( Protokoll::SCHEMA_VERSION === (int) get_option( Protokoll::OPTION_SC
 
 // --- Hauptrolle ergänzen ----------------------------------------------------------------------------------------
 
-add_role( 'azure_aztestrolle', 'Azure: Testrolle', array() );
+add_role( 'entra_aztestrolle', 'Entra: Testrolle', array() );
 $eva_id  = az_verknuepft( 'eva', '' );
-$finn_id = az_verknuepft( 'finn', 'azure_aztestrolle' );
+$finn_id = az_verknuepft( 'finn', 'entra_aztestrolle' );
 $gina_id = az_verknuepft( 'gina', 'author' );
 foreach ( array( 'eva', 'finn', 'gina' ) as $kurz ) {
 	$GLOBALS['az_entra'][] = az_entra_benutzer( $kurz, array( 'displayName' => '' ) );
@@ -66,7 +66,7 @@ az_pruefen( 2 === $e['aktualisiert'] && 1 === $e['unveraendert'], 'Abgleich: 2 a
 az_pruefen( str_contains( implode( ' ', $e['hinweise'] ), '2 ohne Rolle bekamen die Standardrolle' ), 'Hinweis nennt die ergänzten Rollen' );
 az_pruefen( array( 'subscriber' ) === array_values( az_wp_benutzer( 'eva' )->roles ), 'Eva ohne Rolle bekommt die Standardrolle' );
 $finn = az_wp_benutzer( 'finn' );
-az_pruefen( in_array( 'subscriber', $finn->roles, true ) && in_array( 'azure_aztestrolle', $finn->roles, true ), 'Finn mit nur Azure-Rolle bekommt die Standardrolle zusätzlich' );
+az_pruefen( in_array( 'subscriber', $finn->roles, true ) && in_array( 'entra_aztestrolle', $finn->roles, true ), 'Finn mit nur Entra-Rolle bekommt die Standardrolle zusätzlich' );
 az_pruefen( array( 'author' ) === array_values( az_wp_benutzer( 'gina' )->roles ), 'Gina behält ihre Rolle author' );
 
 $e = az_sync();
@@ -180,15 +180,15 @@ az_pruefen( 1 === $e['deaktiviert'] && 0 === $e['geloescht'], 'Erneut deaktivier
 
 // Filter kann das Löschen verhindern.
 az_zurueckdatieren( $gina_id, 31 );
-add_filter( 'hbaes_azuresync_hat_inhalte', '__return_true' );
+add_filter( 'hbaes_entrasync_hat_inhalte', '__return_true' );
 $e = az_sync();
-remove_filter( 'hbaes_azuresync_hat_inhalte', '__return_true' );
-az_pruefen( 0 === $e['geloescht'] && false !== get_userdata( $gina_id ), 'Filter hbaes_azuresync_hat_inhalte verhindert das Löschen' );
+remove_filter( 'hbaes_entrasync_hat_inhalte', '__return_true' );
+az_pruefen( 0 === $e['geloescht'] && false !== get_userdata( $gina_id ), 'Filter hbaes_entrasync_hat_inhalte verhindert das Löschen' );
 
 // Filter für die Frist.
 az_zurueckdatieren( $gina_id, 5 );
-add_filter( 'hbaes_azuresync_loeschfrist', static fn() => 3 * DAY_IN_SECONDS );
+add_filter( 'hbaes_entrasync_loeschfrist', static fn() => 3 * DAY_IN_SECONDS );
 $e = az_sync();
-az_pruefen( 1 === $e['geloescht'] && false === get_userdata( $gina_id ), 'Filter hbaes_azuresync_loeschfrist verkürzt die Frist' );
+az_pruefen( 1 === $e['geloescht'] && false === get_userdata( $gina_id ), 'Filter hbaes_entrasync_loeschfrist verkürzt die Frist' );
 
 wp_delete_post( $beitrag_id, true );

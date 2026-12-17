@@ -2,7 +2,7 @@
 /**
  * Abhängigkeiten des Frontend-Skripts (keine).
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
 return array(

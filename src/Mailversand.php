@@ -2,10 +2,10 @@
 /**
  * E-Mail-Versand von WordPress über Microsoft Graph.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 use PHPMailer\PHPMailer\Exception as PhpMailerFehler;
 
@@ -40,7 +40,7 @@ final class Mailversand {
 	public const AUSLOESER_ERNEUT = 'erneut';
 
 	/** Cron für die automatische Wiederholung nicht zugestellter Mails (einmalig, zum nächsten fälligen Versuch). */
-	public const WIEDERHOLEN_HOOK = 'hbaes_azuresync_mail_wiederholen';
+	public const WIEDERHOLEN_HOOK = 'hbaes_entrasync_mail_wiederholen';
 
 	/** HTTP-Codes, bei denen Graph nur vorübergehend nicht zustellt (dazu 0 = Verbindungsfehler). */
 	public const VORUEBERGEHEND = array( 0, 429, 500, 502, 503, 504 );
@@ -456,18 +456,18 @@ final class Mailversand {
 	public function erneut_senden( int $id ): true|string {
 		$graph = $this->aktiv();
 		if ( ! $graph && ! $this->smtp->aktiv() ) {
-			return __( 'Weder der Versand über Microsoft Graph noch SMTP als Ausweichweg ist eingerichtet.', 'hbaes-azuresync' );
+			return __( 'Weder der Versand über Microsoft Graph noch SMTP als Ausweichweg ist eingerichtet.', 'hbaes-entrasync' );
 		}
 		$zeile = $this->protokoll->ablage( $id );
 		if ( null === $zeile ) {
-			return __( 'Zu dieser Mail ist kein Inhalt mehr gespeichert.', 'hbaes-azuresync' );
+			return __( 'Zu dieser Mail ist kein Inhalt mehr gespeichert.', 'hbaes-entrasync' );
 		}
 		$daten = $this->ablage( $id );
 		if ( null === $daten ) {
-			return __( 'Der gespeicherte Inhalt ist nicht lesbar (Schlüssel geändert?).', 'hbaes-azuresync' );
+			return __( 'Der gespeicherte Inhalt ist nicht lesbar (Schlüssel geändert?).', 'hbaes-entrasync' );
 		}
 		if ( ! empty( $daten['anhaenge_fehlen'] ) ) {
-			return __( 'Die Anhänge dieser Mail wurden nicht gespeichert (zu groß oder nicht lesbar). Sie kann nicht erneut gesendet werden.', 'hbaes-azuresync' );
+			return __( 'Die Anhänge dieser Mail wurden nicht gespeichert (zu groß oder nicht lesbar). Sie kann nicht erneut gesendet werden.', 'hbaes-entrasync' );
 		}
 
 		$postfach     = strtolower( (string) $this->einstellungen->wert( 'mail_absender' ) );
@@ -765,10 +765,10 @@ final class Mailversand {
 	 */
 	public function testmail( string $an ): true|string {
 		if ( ! $this->aktiv() ) {
-			return __( 'Der Versand über Microsoft Graph ist nicht eingeschaltet oder das Absenderpostfach fehlt.', 'hbaes-azuresync' );
+			return __( 'Der Versand über Microsoft Graph ist nicht eingeschaltet oder das Absenderpostfach fehlt.', 'hbaes-entrasync' );
 		}
 		if ( ! is_email( $an ) ) {
-			return __( 'Ungültige Empfängeradresse.', 'hbaes-azuresync' );
+			return __( 'Ungültige Empfängeradresse.', 'hbaes-entrasync' );
 		}
 		$fehler = '';
 		$merken = static function ( \WP_Error $e ) use ( &$fehler ): void {
@@ -778,10 +778,10 @@ final class Mailversand {
 		$this->ausloeser = 'test';
 		$ok              = wp_mail(
 			$an,
-			__( 'Azure-Sync: Testmail', 'hbaes-azuresync' ),
+			__( 'Sync for Microsoft Entra ID: Testmail', 'hbaes-entrasync' ),
 			sprintf(
 				/* translators: 1: Website-Name, 2: Absenderpostfach */
-				__( 'Diese Testmail von %1$s wurde über Microsoft Graph als %2$s gesendet.', 'hbaes-azuresync' ),
+				__( 'Diese Testmail von %1$s wurde über Microsoft Graph als %2$s gesendet.', 'hbaes-entrasync' ),
 				wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES ),
 				(string) $this->einstellungen->wert( 'mail_absender' )
 			)
@@ -791,7 +791,7 @@ final class Mailversand {
 		if ( $ok ) {
 			return true;
 		}
-		return '' !== $fehler ? $fehler : __( 'Unbekannter Fehler.', 'hbaes-azuresync' );
+		return '' !== $fehler ? $fehler : __( 'Unbekannter Fehler.', 'hbaes-entrasync' );
 	}
 
 	/**
@@ -802,13 +802,13 @@ final class Mailversand {
 	 */
 	public function smtp_testmail( string $an ): true|string {
 		if ( ! $this->smtp->aktiv() ) {
-			return __( 'SMTP ist nicht eingeschaltet oder Server bzw. Absender fehlen.', 'hbaes-azuresync' );
+			return __( 'SMTP ist nicht eingeschaltet oder Server bzw. Absender fehlen.', 'hbaes-entrasync' );
 		}
 		if ( ! is_email( $an ) ) {
-			return __( 'Ungültige Empfängeradresse.', 'hbaes-azuresync' );
+			return __( 'Ungültige Empfängeradresse.', 'hbaes-entrasync' );
 		}
 		$name     = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES );
-		$betreff  = __( 'Azure-Sync: SMTP-Testmail', 'hbaes-azuresync' );
+		$betreff  = __( 'Sync for Microsoft Entra ID: SMTP-Testmail', 'hbaes-entrasync' );
 		$daten    = array(
 			'nachricht' => array(
 				'subject'      => $betreff,
@@ -816,7 +816,7 @@ final class Mailversand {
 					'contentType' => 'Text',
 					'content'     => sprintf(
 						/* translators: 1: Website-Name, 2: SMTP-Server, 3: Absender */
-						__( 'Diese Testmail von %1$s wurde über den SMTP-Ausweichweg (%2$s) als %3$s gesendet.', 'hbaes-azuresync' ),
+						__( 'Diese Testmail von %1$s wurde über den SMTP-Ausweichweg (%2$s) als %3$s gesendet.', 'hbaes-entrasync' ),
 						$name,
 						(string) $this->einstellungen->wert( 'smtp_host' ),
 						$this->smtp->absender()
@@ -838,7 +838,7 @@ final class Mailversand {
 				'empfaenger' => $an,
 				'betreff'    => $betreff,
 				'dauer_ms'   => (int) round( ( microtime( true ) - $start ) * 1000 ),
-				'meldung'    => true === $ergebnis ? __( 'SMTP-Testmail (ohne Graph).', 'hbaes-azuresync' ) : $ergebnis,
+				'meldung'    => true === $ergebnis ? __( 'SMTP-Testmail (ohne Graph).', 'hbaes-entrasync' ) : $ergebnis,
 			)
 		);
 		return $ergebnis;

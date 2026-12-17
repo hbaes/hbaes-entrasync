@@ -2,10 +2,10 @@
 /**
  * Ereignisgesteuerte Teile: Anmeldesperre und Abgleich bei der Anmeldung.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -51,7 +51,7 @@ final class Ereignisse {
 	 */
 	public function anwendungspasswort_pruefen( \WP_Error $fehler, \WP_User $benutzer ): void {
 		if ( Synchronisierung::ist_deaktiviert( $benutzer->ID ) ) {
-			$fehler->add( 'hbaes_azuresync_deaktiviert', __( 'Dieses Konto ist in Microsoft Entra ID deaktiviert.', 'hbaes-azuresync' ) );
+			$fehler->add( 'hbaes_entrasync_deaktiviert', __( 'Dieses Konto ist in Microsoft Entra ID deaktiviert.', 'hbaes-entrasync' ) );
 		}
 	}
 
@@ -64,8 +64,8 @@ final class Ereignisse {
 	public function anmeldung_pruefen( $benutzer ) {
 		if ( $benutzer instanceof \WP_User && Synchronisierung::ist_deaktiviert( $benutzer->ID ) ) {
 			return new \WP_Error(
-				'hbaes_azuresync_deaktiviert',
-				__( 'Dieses Konto ist in Microsoft Entra ID deaktiviert.', 'hbaes-azuresync' )
+				'hbaes_entrasync_deaktiviert',
+				__( 'Dieses Konto ist in Microsoft Entra ID deaktiviert.', 'hbaes-entrasync' )
 			);
 		}
 		return $benutzer;

@@ -1,14 +1,14 @@
 /* Block „Entra-Anmeldung“: Button im Stil von Microsoft, Trenner, Passwortanmeldung (aufklappbar über <details>). */
-.wp-block-hbaes-azuresync-anmeldung {
+.wp-block-hbaes-entrasync-anmeldung {
 	max-width: 360px;
 }
 
-.wp-block-hbaes-azuresync-anmeldung.alignwide,
-.wp-block-hbaes-azuresync-anmeldung.alignfull {
+.wp-block-hbaes-entrasync-anmeldung.alignwide,
+.wp-block-hbaes-entrasync-anmeldung.alignfull {
 	max-width: none;
 }
 
-.wp-block-hbaes-azuresync-anmeldung a.hbaes-azuresync-sso-button {
+.wp-block-hbaes-entrasync-anmeldung a.hbaes-entrasync-sso-button {
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -30,22 +30,22 @@
 	box-shadow: none;
 }
 
-.wp-block-hbaes-azuresync-anmeldung a.hbaes-azuresync-sso-button:hover,
-.wp-block-hbaes-azuresync-anmeldung a.hbaes-azuresync-sso-button:focus {
+.wp-block-hbaes-entrasync-anmeldung a.hbaes-entrasync-sso-button:hover,
+.wp-block-hbaes-entrasync-anmeldung a.hbaes-entrasync-sso-button:focus {
 	background: #f3f3f3;
 	color: #5e5e5e;
 }
 
-.wp-block-hbaes-azuresync-anmeldung .hbaes-azuresync-sso-button:focus-visible {
+.wp-block-hbaes-entrasync-anmeldung .hbaes-entrasync-sso-button:focus-visible {
 	outline: 2px solid currentcolor;
 	outline-offset: 2px;
 }
 
-.wp-block-hbaes-azuresync-anmeldung .hbaes-azuresync-sso-button svg {
+.wp-block-hbaes-entrasync-anmeldung .hbaes-entrasync-sso-button svg {
 	flex: 0 0 auto;
 }
 
-.wp-block-hbaes-azuresync-anmeldung .hbaes-azuresync-sso-trenner {
+.wp-block-hbaes-entrasync-anmeldung .hbaes-entrasync-sso-trenner {
 	display: flex;
 	align-items: center;
 	gap: 10px;
@@ -54,48 +54,48 @@
 	font-size: 0.875em;
 }
 
-.wp-block-hbaes-azuresync-anmeldung .hbaes-azuresync-sso-trenner::before,
-.wp-block-hbaes-azuresync-anmeldung .hbaes-azuresync-sso-trenner::after {
+.wp-block-hbaes-entrasync-anmeldung .hbaes-entrasync-sso-trenner::before,
+.wp-block-hbaes-entrasync-anmeldung .hbaes-entrasync-sso-trenner::after {
 	content: "";
 	flex: 1;
 	border-top: 1px solid currentcolor;
 	opacity: 0.4;
 }
 
-.wp-block-hbaes-azuresync-anmeldung summary {
+.wp-block-hbaes-entrasync-anmeldung summary {
 	cursor: pointer;
 	text-align: center;
 	text-decoration: underline;
 }
 
-.wp-block-hbaes-azuresync-anmeldung details[open] summary {
+.wp-block-hbaes-entrasync-anmeldung details[open] summary {
 	margin-bottom: 12px;
 }
 
-.wp-block-hbaes-azuresync-anmeldung form p {
+.wp-block-hbaes-entrasync-anmeldung form p {
 	margin: 0 0 12px;
 }
 
-.wp-block-hbaes-azuresync-anmeldung form label {
+.wp-block-hbaes-entrasync-anmeldung form label {
 	display: block;
 }
 
-.wp-block-hbaes-azuresync-anmeldung form .login-remember label {
+.wp-block-hbaes-entrasync-anmeldung form .login-remember label {
 	display: inline;
 }
 
-.wp-block-hbaes-azuresync-anmeldung form input[type="text"],
-.wp-block-hbaes-azuresync-anmeldung form input[type="password"] {
+.wp-block-hbaes-entrasync-anmeldung form input[type="text"],
+.wp-block-hbaes-entrasync-anmeldung form input[type="password"] {
 	box-sizing: border-box;
 	width: 100%;
 }
 
-.wp-block-hbaes-azuresync-anmeldung .hbaes-azuresync-anmeldung-vergessen {
+.wp-block-hbaes-entrasync-anmeldung .hbaes-entrasync-anmeldung-vergessen {
 	margin: 0;
 	font-size: 0.875em;
 }
 
-.wp-block-hbaes-azuresync-anmeldung .hbaes-azuresync-anmeldung-fehler {
+.wp-block-hbaes-entrasync-anmeldung .hbaes-entrasync-anmeldung-fehler {
 	margin: 0 0 16px;
 	padding: 10px 12px;
 	border-left: 4px solid #d63638;

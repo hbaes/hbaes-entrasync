@@ -2,10 +2,10 @@
 /**
  * Abgleich der Entra-ID-Benutzer mit den WordPress-Benutzern.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -20,27 +20,27 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Synchronisierung {
 
-	public const META_OBJEKT_ID   = 'hbaes_azuresync_objekt_id';
-	public const META_DEAKTIVIERT = 'hbaes_azuresync_deaktiviert';
-	public const META_ROLLEN      = 'hbaes_azuresync_vorherige_rollen';
+	public const META_OBJEKT_ID   = 'hbaes_entrasync_objekt_id';
+	public const META_DEAKTIVIERT = 'hbaes_entrasync_deaktiviert';
+	public const META_ROLLEN      = 'hbaes_entrasync_vorherige_rollen';
 
 	/** Unix-Zeit der Deaktivierung (Grundlage der Löschfrist). */
-	public const META_DEAKTIVIERT_SEIT = 'hbaes_azuresync_deaktiviert_seit';
+	public const META_DEAKTIVIERT_SEIT = 'hbaes_entrasync_deaktiviert_seit';
 
 	/**
 	 * Spur gesperrter Benutzer: bleibt bei der Deinstallation stehen, damit eine Neuinstallation das Konto wieder
 	 * verknüpfen kann, statt ein zweites anzulegen.
 	 */
-	public const META_GESPERRT_OBJEKT_ID = 'hbaes_azuresync_gesperrt_objekt_id';
-	public const META_GESPERRT_EMAIL     = 'hbaes_azuresync_gesperrt_email';
-	public const META_GESPERRT_ROLLEN    = 'hbaes_azuresync_gesperrt_rollen';
-	public const META_GESPERRT_SEIT      = 'hbaes_azuresync_gesperrt_seit';
+	public const META_GESPERRT_OBJEKT_ID = 'hbaes_entrasync_gesperrt_objekt_id';
+	public const META_GESPERRT_EMAIL     = 'hbaes_entrasync_gesperrt_email';
+	public const META_GESPERRT_ROLLEN    = 'hbaes_entrasync_gesperrt_rollen';
+	public const META_GESPERRT_SEIT      = 'hbaes_entrasync_gesperrt_seit';
 
-	/** Deaktivierte Benutzer werden frühestens nach so vielen Tagen gelöscht (Filter hbaes_azuresync_loeschfrist). */
+	/** Deaktivierte Benutzer werden frühestens nach so vielen Tagen gelöscht (Filter hbaes_entrasync_loeschfrist). */
 	public const LOESCHFRIST_TAGE = 30;
 
 	/** Option als Sperre gegen parallele Läufe (Cron + Admin + CLI). */
-	public const SPERRE = 'hbaes_azuresync_sperre';
+	public const SPERRE = 'hbaes_entrasync_sperre';
 
 	/** Nach dieser Zeit gilt eine Sperre als verwaist. */
 	private const SPERRE_DAUER = 15 * MINUTE_IN_SECONDS;
@@ -216,13 +216,13 @@ final class Synchronisierung {
 		 * @param array  $ergebnis  Zähler, Status und Fehler.
 		 * @param string $ausloeser Auslöser.
 		 */
-		do_action( 'hbaes_azuresync_abgeschlossen', $ergebnis, $ausloeser );
+		do_action( 'hbaes_entrasync_abgeschlossen', $ergebnis, $ausloeser );
 
 		return $ergebnis;
 	}
 
 	/**
-	 * Nur Gruppenabgleich: Azure-Rollen, Zuweisungen und Rollenzuordnung der vorhandenen, verknüpften Benutzer.
+	 * Nur Gruppenabgleich: Entra-Rollen, Zuweisungen und Rollenzuordnung der vorhandenen, verknüpften Benutzer.
 	 * Benutzer werden weder angelegt noch aktualisiert oder deaktiviert.
 	 *
 	 * @param string $ausloeser Auslöser: 'admin', 'cli' oder 'test'.
@@ -553,7 +553,7 @@ final class Synchronisierung {
 				$ergebnis['hinweise'][] = sprintf( 'Gruppen: %d durch White-/Blacklist ausgeschlossen.', $gruppen['ausgeschlossen'] );
 			}
 			$ergebnis['hinweise'][] = sprintf(
-				'Gruppen: %d; Azure-Rollen %d angelegt, %d umbenannt, %d gelöscht; %d zugewiesen, %d entzogen.',
+				'Gruppen: %d; Entra-Rollen %d angelegt, %d umbenannt, %d gelöscht; %d zugewiesen, %d entzogen.',
 				$gruppen['gruppen'],
 				$gruppen['angelegt'],
 				$gruppen['umbenannt'],
@@ -608,7 +608,7 @@ final class Synchronisierung {
 				$this->detail( 'Deaktiviert', $benutzer->user_login . ' (fehlt in Entra ID)' );
 			}
 		} else {
-			// Gruppen dieses Benutzers (transitiveMemberOf), einmal für Azure-Rollen und Rollenzuordnung. Fehler dürfen die
+			// Gruppen dieses Benutzers (transitiveMemberOf), einmal für Entra-Rollen und Rollenzuordnung. Fehler dürfen die
 			// Anmeldung nicht stören: Rollen werden dann nur ergänzt, der nächste vollständige Abgleich holt den Rest nach.
 			$als_rollen = (bool) $this->einstellungen->wert( 'gruppen_als_rollen' );
 			$gruppen    = null;
@@ -628,7 +628,7 @@ final class Synchronisierung {
 			if ( $als_rollen && null !== $gruppen && 'deaktiviert' !== $aktion ) {
 				$z = $this->gruppen->benutzer_abgleichen( get_userdata( $benutzer->ID ), $objekt_id, false, $gruppen );
 				if ( $z['angelegt'] + $z['zugewiesen'] + $z['entzogen'] > 0 ) {
-					$hinweise[] = sprintf( 'Gruppen: Azure-Rollen %d angelegt; %d zugewiesen, %d entzogen.', $z['angelegt'], $z['zugewiesen'], $z['entzogen'] );
+					$hinweise[] = sprintf( 'Gruppen: Entra-Rollen %d angelegt; %d zugewiesen, %d entzogen.', $z['angelegt'], $z['zugewiesen'], $z['entzogen'] );
 					$this->details_uebernehmen( $z['details'] );
 					$aktion = 'unveraendert' === $aktion ? 'aktualisiert' : $aktion;
 				}
@@ -1040,7 +1040,7 @@ final class Synchronisierung {
 				static function () use ( $benutzer, $rollen ): void {
 					$benutzer->set_role( '' );
 					foreach ( $rollen as $rolle ) {
-						// Rollen, die es inzwischen nicht mehr gibt (z. B. Azure-Rolle einer gelöschten Gruppe), auslassen.
+						// Rollen, die es inzwischen nicht mehr gibt (z. B. Entra-Rolle einer gelöschten Gruppe), auslassen.
 						if ( wp_roles()->is_role( (string) $rolle ) ) {
 							$benutzer->add_role( (string) $rolle );
 						}
@@ -1060,10 +1060,10 @@ final class Synchronisierung {
 	 * Verwaltet werden nur die Rollen aus der Rollenzuordnung und die Standardrolle: Wer Mitglied einer zugeordneten
 	 * Gruppe ist, bekommt deren Rollen, alle anderen verwalteten Rollen werden entzogen. Ohne zugeordnete Rolle gilt die
 	 * Standardrolle, außer der Benutzer hat eine andere, von Hand vergebene Rolle (dann bleibt die Standardrolle, wie sie
-	 * ist). Andere Rollen und Azure-Rollen werden nie verändert.
+	 * ist). Andere Rollen und Entra-Rollen werden nie verändert.
 	 *
 	 * Ohne Rollenzuordnung oder bei unbekannten Mitgliedschaften wird nur die Standardrolle ergänzt, wenn der Benutzer
-	 * keine Rolle außer Azure-Rollen hat.
+	 * keine Rolle außer Entra-Rollen hat.
 	 *
 	 * @param \WP_User|false $benutzer  WordPress-Benutzer.
 	 * @param string[]|null  $gruppen   Gruppen des Benutzers (Objekt-IDs, klein), null wenn unbekannt.
@@ -1150,7 +1150,7 @@ final class Synchronisierung {
 		 *
 		 * @param int $sekunden Standard: Tage aus der Einstellung „Löschfrist“.
 		 */
-		return max( 0, (int) apply_filters( 'hbaes_azuresync_loeschfrist', max( 0, $tage ) * DAY_IN_SECONDS ) );
+		return max( 0, (int) apply_filters( 'hbaes_entrasync_loeschfrist', max( 0, $tage ) * DAY_IN_SECONDS ) );
 	}
 
 	/**
@@ -1275,7 +1275,7 @@ final class Synchronisierung {
 	 * @return string
 	 */
 	public static function gesperrte_email( int $benutzer_id ): string {
-		return sprintf( 'deaktiviert-%d@azuresync.invalid', $benutzer_id );
+		return sprintf( 'deaktiviert-%d@entrasync.invalid', $benutzer_id );
 	}
 
 	/**
@@ -1333,7 +1333,7 @@ final class Synchronisierung {
 		 * @param bool $inhalte     Beiträge oder Kommentare vorhanden.
 		 * @param int  $benutzer_id Benutzer-ID.
 		 */
-		return (bool) apply_filters( 'hbaes_azuresync_hat_inhalte', $inhalte, $benutzer_id );
+		return (bool) apply_filters( 'hbaes_entrasync_hat_inhalte', $inhalte, $benutzer_id );
 	}
 
 	/**
@@ -1367,7 +1367,7 @@ final class Synchronisierung {
 		 *
 		 * @param array<int, string> $zuordnung Benutzer-ID => Objekt-ID.
 		 */
-		return (array) apply_filters( 'hbaes_azuresync_verknuepfte_benutzer', $zuordnung );
+		return (array) apply_filters( 'hbaes_entrasync_verknuepfte_benutzer', $zuordnung );
 	}
 
 	/**

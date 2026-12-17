@@ -8,10 +8,10 @@
  * Lässt ein Mandant die Profilfotos damit nicht zu, hilft ProfilePhoto.Read.All. Für den Mailversand Mail.Send, für
  * Anhänge über 3 MB zusätzlich Mail.ReadWrite.
  *
- * @package HbaesAzureSync
+ * @package HbaesEntraSync
  */
 
-namespace Hbaes\AzureSync;
+namespace Hbaes\EntraSync;
 
 // Direkten Aufruf der Datei verhindern.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -55,7 +55,7 @@ final class GraphClient {
 	public const MAX_ANHANG_BYTES = 150 * MB_IN_BYTES;
 
 	/** Präfix des Transients mit den Signaturschlüsseln (JWKS) des Mandanten. */
-	private const JWKS_TRANSIENT = 'hbaes_azuresync_jwks_';
+	private const JWKS_TRANSIENT = 'hbaes_entrasync_jwks_';
 
 	/**
 	 * Im laufenden Vorgang schon gewartete Sekunden (vor dem Filter, siehe warten()).
@@ -65,7 +65,7 @@ final class GraphClient {
 	private int $gewartet = 0;
 
 	/**
-	 * Höchste Wartezeit des laufenden Vorgangs in Sekunden (vor dem Filter hbaes_azuresync_drosselung_budget).
+	 * Höchste Wartezeit des laufenden Vorgangs in Sekunden (vor dem Filter hbaes_entrasync_drosselung_budget).
 	 *
 	 * @var int
 	 */
@@ -255,7 +255,7 @@ final class GraphClient {
 	 * @return string
 	 */
 	public function token_schluessel(): string {
-		return 'hbaes_azuresync_token_' . md5( $this->einstellungen->wert( 'mandant_id' ) . '|' . $this->einstellungen->wert( 'client_id' ) );
+		return 'hbaes_entrasync_token_' . md5( $this->einstellungen->wert( 'mandant_id' ) . '|' . $this->einstellungen->wert( 'client_id' ) );
 	}
 
 	/**
@@ -630,7 +630,7 @@ final class GraphClient {
 	/**
 	 * Wartet vor einer Wiederholung: so lange, wie Retry-After verlangt (Sekunden oder HTTP-Datum), sonst 2, 4, 8 …
 	 * Sekunden. Verlangt Graph mehr als MAX_WARTEZEIT oder wäre das Budget des Vorgangs (MAX_WARTEZEIT_GESAMT, Filter
-	 * hbaes_azuresync_drosselung_budget) erschöpft, wird nicht gewartet, sondern abgebrochen. Der GraphFehler nennt
+	 * hbaes_entrasync_drosselung_budget) erschöpft, wird nicht gewartet, sondern abgebrochen. Der GraphFehler nennt
 	 * dann in wiederholen_nach(), wann ein neuer Versuch sinnvoll ist (der Abgleich plant damit einen Nachlauf).
 	 *
 	 * @param array<string, mixed> $antwort Antwort von wp_remote_request().
@@ -658,7 +658,7 @@ final class GraphClient {
 		 * @param int $budget Sekunden (Standard MAX_WARTEZEIT_GESAMT, beim Einzelabgleich
 		 *                    Synchronisierung::EINZEL_WARTEZEIT).
 		 */
-		$budget = (int) apply_filters( 'hbaes_azuresync_drosselung_budget', $this->budget );
+		$budget = (int) apply_filters( 'hbaes_entrasync_drosselung_budget', $this->budget );
 		if ( $sekunden > self::MAX_WARTEZEIT || $this->gewartet + $sekunden > $budget ) {
 			throw new GraphFehler(
 				esc_html( sprintf( 'Graph-Fehler %d: Microsoft Graph drosselt die Anfragen (Retry-After %d s, schon %d s gewartet) – abgebrochen statt zu warten.', $code, $sekunden, $this->gewartet ) ),
@@ -677,7 +677,7 @@ final class GraphClient {
 		 * @param int    $versuch  Nummer der Wiederholung (ab 1).
 		 * @param string $url      Angefragte URL.
 		 */
-		$sekunden = (int) apply_filters( 'hbaes_azuresync_drosselung_wartezeit', $sekunden, $code, $versuch, $url );
+		$sekunden = (int) apply_filters( 'hbaes_entrasync_drosselung_wartezeit', $sekunden, $code, $versuch, $url );
 		if ( $sekunden > 0 ) {
 			sleep( $sekunden );
 		}
