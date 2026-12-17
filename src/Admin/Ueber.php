@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Ueber {
 
 	/** Repository auf GitHub. */
-	public const GITHUB = 'https://github.com/hbaes/hbaes_azuresync';
+	public const GITHUB = 'https://github.com/hbaes/hbaes-entrasync';
 
 	/**
 	 * Angaben aus dem Kopf der Plugin-Datei.
@@ -86,7 +86,7 @@ final class Ueber {
 					</tr>
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Quellcode', 'hbaes-entrasync' ); ?></th>
-						<td><a href="<?php echo esc_url( self::GITHUB ); ?>" target="_blank" rel="noopener">github.com/hbaes/hbaes_azuresync</a></td>
+						<td><a href="<?php echo esc_url( self::GITHUB ); ?>" target="_blank" rel="noopener">github.com/hbaes/hbaes-entrasync</a></td>
 					</tr>
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Voraussetzungen', 'hbaes-entrasync' ); ?></th>

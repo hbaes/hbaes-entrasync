@@ -15,7 +15,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 | Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
 | Sprache | Deutsch, Englisch (`en_US`, `en_GB`) |
 | Dokumentation | [Architektur und DB-Schema](docs/architecture.md), [Schnittstellen](docs/api-spec.md), [Roadmap](docs/roadmap.md) |
-| Quellcode | [github.com/hbaes/hbaes_azuresync](https://github.com/hbaes/hbaes_azuresync) |
+| Quellcode | [github.com/hbaes/hbaes-entrasync](https://github.com/hbaes/hbaes-entrasync) |
 | Lizenz | [GPL-2.0-or-later](https://www.gnu.org/licenses/gpl-2.0.html) |
 
 ## Funktionen
@@ -155,7 +155,7 @@ Passwort über „Passwort vergessen“. Weitere Einschränkungen stehen in der 
 
    ```powershell
    studio wp plugin install members --activate    # auf einem Server: wp plugin install …
-   git clone https://github.com/hbaes/hbaes_azuresync.git wp-content\plugins\hbaes-entrasync
+   git clone https://github.com/hbaes/hbaes-entrasync.git wp-content\plugins\hbaes-entrasync
    studio wp plugin activate hbaes-entrasync      # auf einem Server: wp plugin activate …
    ```
 
