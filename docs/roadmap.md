@@ -256,6 +256,7 @@ Stand: Version 2.0.0.
 - [x] Migration der Daten aus 1.x (`Migration`, Schema-Version 7): Optionen, Crons, Tabellen, Metas, Rollen samt
       Zuweisungen, Block-Markup, Sperradressen, Fotoordner
 - [x] `readme.txt` nach den Vorgaben von wordpress.org mit Screenshots
+- [x] Zeitpunkte in der Oberfläche im Format der Site (`Einstellungsseite::zeitpunkt()`, `zeitpunkt_utc()`, `zeitpunkt_kurz()`)
 - [x] Tests (`test_migration.php`)
 
 ## Offen

@@ -294,6 +294,37 @@ final class Einstellungsseite {
 	}
 
 	/**
+	 * Zeitpunkt im Datums- und Zeitformat der Site (Einstellungen → Allgemein), Zeitzone der Site.
+	 *
+	 * @param int $zeit Unix-Zeit.
+	 * @return string
+	 */
+	public static function zeitpunkt( int $zeit ): string {
+		return wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $zeit );
+	}
+
+	/**
+	 * Wie zeitpunkt(), für einen in UTC gespeicherten Wert (DATETIME aus den Protokolltabellen).
+	 *
+	 * @param string $utc Zeitpunkt „Y-m-d H:i:s“ in UTC.
+	 * @return string Leer, wenn der Wert nicht lesbar ist.
+	 */
+	public static function zeitpunkt_utc( string $utc ): string {
+		$zeit = strtotime( $utc . ' UTC' );
+		return false === $zeit ? '' : self::zeitpunkt( $zeit );
+	}
+
+	/**
+	 * Kurze Form für die Statuskacheln: heute nur die Uhrzeit, sonst Datum und Uhrzeit.
+	 *
+	 * @param int $zeit Unix-Zeit.
+	 * @return string
+	 */
+	public static function zeitpunkt_kurz( int $zeit ): string {
+		return wp_date( 'Y-m-d', $zeit ) === wp_date( 'Y-m-d' ) ? wp_date( (string) get_option( 'time_format' ), $zeit ) : self::zeitpunkt( $zeit );
+	}
+
+	/**
 	 * URL der Seite mit Tab.
 	 *
 	 * @param string $tab Tab-Schlüssel.
@@ -668,7 +699,7 @@ final class Einstellungsseite {
 							<?php
 							echo esc_html(
 								$naechst
-									? sprintf( /* translators: %s: Datum und Uhrzeit */ __( 'Nächster Lauf: %s', 'hbaes-entrasync' ), wp_date( 'd.m.Y H:i', $naechst ) )
+									? sprintf( /* translators: %s: Datum und Uhrzeit */ __( 'Nächster Lauf: %s', 'hbaes-entrasync' ), self::zeitpunkt( $naechst ) )
 									: __( 'Kein Lauf geplant.', 'hbaes-entrasync' )
 							);
 							?>
@@ -1170,7 +1201,7 @@ final class Einstellungsseite {
 					/* translators: 1: Anzahl Monate, 2: Datum und Uhrzeit */
 					__( 'Einträge werden nach %1$d Monaten automatisch gelöscht. Nächstes Aufräumen: %2$s', 'hbaes-entrasync' ),
 					Protokoll::AUFBEWAHRUNG_MONATE,
-					$naechst ? wp_date( 'd.m.Y H:i', $naechst ) : __( 'nicht geplant', 'hbaes-entrasync' )
+					$naechst ? self::zeitpunkt( $naechst ) : __( 'nicht geplant', 'hbaes-entrasync' )
 				)
 			);
 			?>
@@ -1214,7 +1245,7 @@ final class Einstellungsseite {
 			<tbody>
 				<?php foreach ( $zeilen as $zeile ) : ?>
 					<tr>
-						<td><?php echo esc_html( get_date_from_gmt( $zeile->zeitpunkt, 'd.m.Y H:i:s' ) ); ?></td>
+						<td><?php echo esc_html( self::zeitpunkt_utc( (string) $zeile->zeitpunkt ) ); ?></td>
 						<td><?php echo esc_html( $zeile->status . ( 'test' === $zeile->ausloeser ? ' ' . __( '(Testmail)', 'hbaes-entrasync' ) : '' ) . ( Mailversand::AUSLOESER_ERNEUT === $zeile->ausloeser ? ' ' . __( '(erneut gesendet)', 'hbaes-entrasync' ) : '' ) ); ?>
 							<?php if ( ! empty( $zeile->gespeichert ) ) : ?>
 								<br><a href="<?php echo esc_url( self::url( 'nichtzugestellt' ) ); ?>"><?php esc_html_e( 'Ansehen / erneut senden', 'hbaes-entrasync' ); ?></a>
@@ -1279,7 +1310,7 @@ final class Einstellungsseite {
 		}
 		if ( $naechst ) {
 			/* translators: %s: Datum und Uhrzeit */
-			$zusatz = sprintf( __( 'Nächster: %s', 'hbaes-entrasync' ), wp_date( 'd.m. H:i', $naechst ) );
+			$zusatz = sprintf( __( 'Nächster: %s', 'hbaes-entrasync' ), self::zeitpunkt_kurz( $naechst ) );
 		}
 		$kacheln[] = array(
 			'titel'  => __( 'Letzter Abgleich', 'hbaes-entrasync' ),
@@ -1446,7 +1477,7 @@ final class Einstellungsseite {
 			<tbody>
 				<?php foreach ( $zeilen as $zeile ) : ?>
 					<tr>
-						<td><?php echo esc_html( get_date_from_gmt( $zeile->zeitpunkt, 'd.m.Y H:i:s' ) ); ?></td>
+						<td><?php echo esc_html( self::zeitpunkt_utc( (string) $zeile->zeitpunkt ) ); ?></td>
 						<td><?php echo esc_html( $zeile->ausloeser ); ?></td>
 						<td><?php echo esc_html( $zeile->status . ( (int) $zeile->probelauf ? ' ' . __( '(Probelauf)', 'hbaes-entrasync' ) : '' ) ); ?></td>
 						<td><?php echo (int) $zeile->angelegt; ?></td>

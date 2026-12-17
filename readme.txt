@@ -150,6 +150,7 @@ Preferably in `wp-config.php` (constant `HBAES_ENTRASYNC_CLIENT_SECRET`). If ent
 * New identifiers: folder and text domain `hbaes-entrasync`, prefix `hbaes_entrasync_`, constants `HBAES_ENTRASYNC_*`, blocks `hbaes-entrasync/…`, WP-CLI command `wp entrasync`, group roles `entra_…` / "Entra: …".
 * Existing data (settings, logs, user meta, roles and their assignments, blocks in content, scheduled events, profile photos) is migrated automatically on first load.
 * Breaking: the old hooks, constants and the `wp azuresync` command are gone. The single sign-on redirect URIs changed (`action=entrasync_sso`, `action=entrasync_abmelden`) and must be updated in the app registration.
+* Dates and times in the admin (logs, undelivered mail, status overview) use the site's date and time format.
 
 = 1.22.0 =
 * New: script `werkzeuge/entsperren.php` unlocks users locked during uninstall without the plugin.

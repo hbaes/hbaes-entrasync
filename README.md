@@ -389,6 +389,8 @@ Benutzer) und gehören ins `assets/`-Verzeichnis des SVN-Repositorys, nicht ins 
   `HBAES_AZURESYNC_*` in `wp-config.php` in `HBAES_ENTRASYNC_*` umbenennen und in der App-Registrierung die
   Redirect-URIs (`action=entrasync_sso`) und die Front-Channel-Logout-URL (`action=entrasync_abmelden`) neu eintragen.
   Für Benutzer, die eine Deinstallation von 1.x gesperrt hat, gilt das Skript `werkzeuge/entsperren.php` aus 1.x.
+- Zeitpunkte in der Oberfläche (Protokolle, Nicht zugestellt, Statuskacheln, nächster Lauf) im Datums- und Zeitformat
+  der Site statt fest „TT.MM.JJJJ HH:MM“.
 - `readme.txt` nach den Vorgaben von wordpress.org mit Screenshots.
 
 ### 1.22.0

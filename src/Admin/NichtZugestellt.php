@@ -211,7 +211,7 @@ final class NichtZugestellt {
 				<?php foreach ( $zeilen as $zeile ) : ?>
 					<?php $id = (int) $zeile->id; ?>
 					<tr>
-						<td><?php echo esc_html( get_date_from_gmt( $zeile->zeitpunkt, 'd.m.Y H:i:s' ) ); ?></td>
+						<td><?php echo esc_html( Einstellungsseite::zeitpunkt_utc( (string) $zeile->zeitpunkt ) ); ?></td>
 						<td><?php echo esc_html( (string) $zeile->empfaenger ); ?></td>
 						<td><?php echo esc_html( (string) $zeile->betreff ); ?></td>
 						<td><?php echo (int) $zeile->anhaenge ? esc_html( (int) $zeile->anhaenge . ' (' . size_format( (int) $zeile->groesse ) . ')' ) : '0'; ?></td>
@@ -224,7 +224,7 @@ final class NichtZugestellt {
 									sprintf(
 										/* translators: 1: Datum und Uhrzeit, 2: Nummer des Versuchs */
 										__( 'Automatische Wiederholung %2$d am %1$s', 'hbaes-entrasync' ),
-										get_date_from_gmt( (string) $zeile->naechster_versuch, 'd.m.Y H:i' ),
+										Einstellungsseite::zeitpunkt_utc( (string) $zeile->naechster_versuch ),
 										(int) $zeile->versuche + 1
 									)
 								);

@@ -460,6 +460,7 @@ Zugriff über `\Hbaes\EntraSync\Plugin::instanz()`:
 | `Profilliste::eingaben( array $a, int $nummer, array $optionen )` / `::filtern( array $benutzer, array $eingaben )` | `array` / `WP_User[]` | Suche, Seite und Auswahl der Besucher aus `$_GET` bzw. Benutzer danach filtern |
 | `Profilliste::parameter( int $nummer, string $name )` / `::nummer_zuruecksetzen()` | `string` / `void` | Name eines GET-Parameters (`liste<n>_<name>`) bzw. Nummerierung der Blöcke zurücksetzen (Tests) |
 | `->migration->ausfuehren()` / `->migration->bei_bedarf()` | `array` / `void` | Daten aus 1.x übernehmen (Zähler je Schritt, `fertig`) bzw. nur, wenn der Merker `hbaes_entrasync_migriert` fehlt |
+| `Admin\Einstellungsseite::zeitpunkt( int $zeit )` / `::zeitpunkt_utc( string $utc )` / `::zeitpunkt_kurz( int $zeit )` | `string` | Zeitpunkt im Datums- und Zeitformat der Site (aus UTC-DATETIME, Kurzform heute nur Uhrzeit) für die Oberfläche. CLI und Protokolltexte bleiben ISO/UTC |
 | `Rollenschutz::frei( callable $aufruf )` | `mixed` | Rollenänderung ohne Rollenschutz ausführen (eigene Änderungen des Plugins) |
 | `Profilliste::filterwerte()` | `array` | Auswahlwerte für den Editor |
 | `Profilliste::detail_url( int $seite, int $benutzer_id )` | `string` | Adresse der Detailseite mit `?profil=` |

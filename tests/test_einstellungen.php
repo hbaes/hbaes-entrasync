@@ -5,6 +5,7 @@
  * @package HbaesEntraSync
  */
 
+use Hbaes\EntraSync\Admin\Einstellungsseite;
 use Hbaes\EntraSync\Plugin;
 
 require __DIR__ . '/bootstrap.php';
@@ -77,3 +78,14 @@ az_pruefen( 'aztest-mandant' === $w['mandant_id'] && 'aztest-secret' === $w['cli
 $w = $einstellungen->bereinigen( array( 'kontenzuordnung' => "hbaes = Harald@Firma.de\nkaputt\n = x\nanna=aaaa-bbbb" ) );
 az_pruefen( array( 'hbaes = harald@firma.de', 'anna = aaaa-bbbb' ) === $w['kontenzuordnung'], 'Kontenzuordnung bereinigt' );
 az_pruefen( false === $w['benutzer_anlegen'] && false === $w['login_zuordnen'], 'Fehlende Checkboxen „anlegen“/„Login zuordnen“ → false' );
+
+// Zeitpunkte in der Oberfläche im Format der Site (nicht fest deutsch).
+add_filter( 'pre_option_date_format', static fn() => 'Y/m/d' );
+add_filter( 'pre_option_time_format', static fn() => 'g:i a' );
+$utc = '2001-02-03 04:05:06';
+az_pruefen( wp_date( 'Y/m/d g:i a', (int) strtotime( $utc . ' UTC' ) ) === Einstellungsseite::zeitpunkt_utc( $utc ), 'Zeitpunkt aus UTC im Format der Site' );
+az_pruefen( '' === Einstellungsseite::zeitpunkt_utc( 'kaputt' ), 'Unlesbarer Zeitpunkt → leer' );
+az_pruefen( wp_date( 'g:i a', time() ) === Einstellungsseite::zeitpunkt_kurz( time() ), 'Kurzform heute: nur Uhrzeit' );
+az_pruefen( Einstellungsseite::zeitpunkt( time() - 3 * DAY_IN_SECONDS ) === Einstellungsseite::zeitpunkt_kurz( time() - 3 * DAY_IN_SECONDS ), 'Kurzform an anderen Tagen: Datum und Uhrzeit' );
+remove_all_filters( 'pre_option_date_format' );
+remove_all_filters( 'pre_option_time_format' );
