@@ -7,7 +7,7 @@ versendet es alle E-Mails von WordPress über Microsoft Graph aus einem Exchange
 | | |
 |---|---|
 | Version | 1.22.0 |
-| Schema-Version | 4 |
+| Schema-Version | 6 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
 | Benötigt | Plugin [Members](https://wordpress.org/plugins/members/) (mehrere Rollen je Benutzer, Rechte für die Azure-Rollen) |

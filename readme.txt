@@ -1,0 +1,221 @@
+=== Azure-Sync ===
+Contributors: hbaes
+Tags: azure, entra-id, microsoft-graph, single-sign-on, user-sync
+Requires at least: 6.8
+Tested up to: 7.2
+Requires PHP: 8.2
+Requires Plugins: members
+Stable tag: 1.22.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Syncs WordPress users with Microsoft Entra ID (Azure AD) via Microsoft Graph: users, roles, profile fields, photos, SSO and mail.
+
+== Description ==
+
+Azure-Sync keeps your WordPress users in line with Microsoft Entra ID (formerly Azure AD). Entra ID is the source of truth: the plugin creates, updates, deactivates and reactivates WordPress accounts, but it never writes anything back to Entra ID. Optionally it sends all WordPress e-mail through Microsoft Graph from an Exchange Online mailbox.
+
+= User synchronisation =
+
+* Creates WordPress users from Entra ID and keeps first name, last name, display name and e-mail up to date.
+* Links existing accounts by e-mail, a fixed account mapping or (optionally) the user name instead of creating duplicates. After that, accounts are matched permanently by the Entra object ID.
+* Limit the sync to the (nested) members of one group, or filter users with white- and blacklists (wildcards `*` and `%`).
+* Deactivates users who are disabled in Entra ID (or missing, if enabled): roles are removed, logins and application passwords are rejected, all sessions end. Reactivation restores the previous roles.
+* Optionally deletes users who have been deactivated longer than a grace period (1–365 days) and own no posts or comments.
+* Triggers: WP-Cron (hourly, twice daily, daily), a button in the admin, WP-CLI and every login (for the user logging in).
+* Dry run shows what would change without changing anything.
+
+= Roles =
+
+* **Role mapping:** map Entra groups to WordPress roles. Members get the role, leavers lose it. Manually assigned other roles, Azure roles and administrators stay untouched.
+* **Groups as roles:** every Entra group becomes a role "Azure: <group name>" without capabilities, assigned in addition to the main role. Renamed and deleted groups are followed.
+* Roles managed by the sync are locked in the profile, in bulk actions, WP-CLI and code, so manual changes cannot drift.
+
+= Profile fields and photo =
+
+* Job title, department, phone, mobile, address and manager are stored as user meta and shown read-only in the user profile.
+* The Entra profile photo is used as the WordPress avatar (256×256, downloaded only when it changed).
+
+= Blocks =
+
+* **Entra profile:** shows a user's profile (post author or chosen user), each field as its own inner block.
+* **Entra profile list:** table or cards of linked users with fixed filters, visitor search, drop-down filters, pagination and a detail page.
+* **Entra login:** "Sign in with Microsoft" button and password form on any page.
+
+= Single sign-on =
+
+* "Sign in with Microsoft" on the login page (OpenID Connect, authorization code flow with PKCE, ID token signature checked against the tenant keys). Password login stays available.
+* Missing accounts are created or linked with the same rules as the sync.
+* Optional sign-out in both directions (WordPress → Microsoft and front-channel logout).
+* Login page styling: site logo, background colour or image, accent colour.
+
+= E-mail via Microsoft Graph =
+
+* All `wp_mail()` messages go out through Graph from one Exchange Online mailbox, including CC, BCC, HTML and attachments up to 150 MB.
+* Mail log for every message (recipients, subject, attachments, duration, error, never the content).
+* Undelivered mail is kept encrypted (AES-256-GCM) for 30 days and can be viewed, resent or discarded.
+* Automatic retries for temporary Graph errors and an SMTP fallback.
+* Optional daily or weekly summary e-mail.
+
+= Safeguards =
+
+* Administrators are never deactivated.
+* If Graph returns no users, or the lists exclude everyone, nobody is deactivated.
+* Parallel runs are locked; throttling (429/503) is retried with `Retry-After` and rescheduled instead of blocking.
+* New users and profile changes do not trigger e-mails.
+* Warning and reminder e-mail before the client secret expires.
+
+= WP-CLI =
+
+`wp azuresync ausfuehren [--probelauf]`, `gruppen`, `status`, `protokoll`, `mailprotokoll`, `testmail`, `bericht`, `gesperrte`.
+
+= Languages =
+
+The source language of the plugin is German. English translations (en_US, en_GB) are included.
+
+== External services ==
+
+This plugin connects to Microsoft services. Without them it does nothing. All connections are made from your server, only after you have entered a tenant ID, client ID and client secret.
+
+**Microsoft identity platform (login.microsoftonline.com)**
+
+* Purpose: obtaining access tokens for Microsoft Graph, single sign-on and sign-out, and downloading the tenant's public signing keys.
+* Data sent: tenant ID, client ID, client secret, requested scopes; for single sign-on the authorization code, PKCE verifier and redirect URI. The browser of a user who signs in with Microsoft is redirected there.
+* When: at every sync, mail delivery and single sign-on, and when a cached token or key expires.
+
+**Microsoft Graph (graph.microsoft.com)**
+
+* Purpose: reading users, groups, group memberships, profile photos and the expiry date of the app's client secret; sending e-mail.
+* Data sent: the access token, object IDs of users and groups; for e-mail the complete message (sender mailbox, recipients, subject, content, attachments).
+* When: at every sync (cron, button, WP-CLI, login), when e-mail is sent through Graph (only if enabled), and once a day for the secret expiry check.
+
+Microsoft terms of use: https://www.microsoft.com/legal/terms-of-use
+Microsoft privacy statement: https://privacy.microsoft.com/privacystatement
+
+If you enable the SMTP fallback, undelivered e-mail is sent to the SMTP server you configure.
+
+== Installation ==
+
+1. Install and activate the plugin [Members](https://wordpress.org/plugins/members/). Azure-Sync cannot be activated without it.
+2. Upload the plugin folder to `/wp-content/plugins/` or install it through the Plugins screen, then activate it.
+3. In the Microsoft Entra admin center, create an app registration. Under *API permissions → Microsoft Graph → Application permissions* add `User.Read.All` (and `GroupMember.Read.All` for groups, optionally `Application.Read.All` for the secret expiry date). Grant admin consent and create a client secret.
+4. Recommended: put the secret into `wp-config.php` instead of the database: `define( 'HBAES_AZURESYNC_CLIENT_SECRET', '…' );`
+5. Go to *Settings → Azure-Sync*, enter tenant ID and client ID on the *Entra ID* tab and adjust the *Synchronisation* tab.
+6. Run a dry run, check the result, then run the first sync or enable the schedule.
+
+Single sign-on: copy the redirect URI from the *SSO* tab into the app registration (*Authentication → Web*) and enable SSO.
+
+E-mail: grant `Mail.Send` (and `Mail.ReadWrite` for attachments over 3 MB) with RBAC for Applications in Exchange Online, scoped to the sender mailbox only, not as an Entra ID permission. Then enable sending on the *E-mail* tab and send a test mail.
+
+== Frequently Asked Questions ==
+
+= Does the plugin change anything in Entra ID? =
+
+No. It only reads from Entra ID. The only write operation towards Microsoft is sending e-mail, and only if you enable it.
+
+= Why does it require the Members plugin? =
+
+Users can have several roles (main role plus Azure roles). WordPress core shows only one role per user; Members shows all of them and lets you grant capabilities to the Azure roles.
+
+= How do new users sign in? =
+
+New users get a random password. They sign in with Microsoft (SSO) or set a password via "Lost your password?".
+
+= What happens if Graph returns an error or no users? =
+
+The run ends with status "error" or "partial" and nothing is deactivated. Throttled runs are rescheduled automatically.
+
+= What happens when I delete the plugin? =
+
+Its tables, options, user meta, photos and Azure roles are removed. WordPress users stay. Deactivated users are locked (random password, unusable e-mail address) because the plugin's login block disappears; a later reinstall restores them, and `werkzeuge/entsperren.php` unlocks them without the plugin.
+
+= Where is the client secret stored? =
+
+Preferably in `wp-config.php` (constant `HBAES_AZURESYNC_CLIENT_SECRET`). If entered in the settings, it is stored in an option without autoload and never displayed again.
+
+== Changelog ==
+
+= 1.22.0 =
+* New: script `werkzeuge/entsperren.php` unlocks users locked during uninstall without the plugin.
+
+= 1.21.0 =
+* Throttling at login waits at most 10 seconds and reschedules a follow-up run for that user only.
+
+= 1.20.3 =
+* New option: use SMTP immediately on temporary Graph errors.
+
+= 1.20.2 =
+* "Resend" uses the SMTP fallback if Graph fails or is disabled.
+* New tabs *Entra ID*, *SSO* and *About*.
+
+= 1.20.1 =
+* SMTP test mail button and `testmail --smtp`, option to accept all certificates.
+
+= 1.20.0 =
+* New settings page design with status overview.
+* Automatic retries for undelivered mail, SMTP fallback, summary "only on problems".
+
+= 1.19.0 =
+* Undelivered mail is stored encrypted for 30 days and can be viewed, resent or discarded.
+
+= 1.18.0 =
+* Daily or weekly summary e-mail.
+
+= 1.17.0 =
+* Login block shows error messages on the same page.
+
+= 1.16.0 =
+* New block "Entra login", block category "Azure-Sync".
+
+= 1.15.0 =
+* Background image for the login page.
+
+= 1.14.0 =
+* Login page styling: logo, colours, Microsoft button on top.
+
+= 1.13.0 =
+* Reminder e-mail before the client secret expires.
+
+= 1.12.0 =
+* Always CC / always BCC for mail via Graph.
+
+= 1.11.0 =
+* Client secret expiry date and admin warning.
+
+= 1.10.0 =
+* Several departments shown as a list.
+
+= 1.9.0 =
+* E-mail field in the profile blocks, department as multi-value field.
+
+= 1.8.0 =
+* Role lock for bulk actions, WP-CLI and code; profile list with server-side search and pagination.
+
+= 1.7.0 =
+* Locked roles in the profile, restore after reinstall, profile list block, British English.
+
+= 1.6.0 =
+* Mail log, attachments up to 150 MB, SSO signature check and sign-out in both directions.
+
+= 1.5.0 =
+* Detailed log entries (who was changed and why).
+
+= 1.4.0 =
+* Role mapping, profile block, throttling retries, grace period for deletion.
+
+= 1.3.0 =
+* E-mail via Microsoft Graph.
+
+= 1.2.0 =
+* Default role for linked users without role, delete deactivated users, English translation.
+
+= 1.1.0 =
+* Single sign-on with Microsoft, photo check interval, translation template.
+
+= 1.0.0 =
+* First stable release.
+
+== Upgrade Notice ==
+
+= 1.22.0 =
+Adds a standalone script to unlock users after uninstalling the plugin. Copy `werkzeuge/entsperren.php` before uninstalling if you may need it.
