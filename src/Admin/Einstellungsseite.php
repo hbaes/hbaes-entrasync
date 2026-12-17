@@ -1245,7 +1245,7 @@ final class Einstellungsseite {
 			<tbody>
 				<?php foreach ( $zeilen as $zeile ) : ?>
 					<tr>
-						<td><?php echo esc_html( self::zeitpunkt_utc( (string) $zeile->zeitpunkt ) ); ?></td>
+						<td class="hbaes-entrasync-zeit"><?php echo esc_html( self::zeitpunkt_utc( (string) $zeile->zeitpunkt ) ); ?></td>
 						<td><?php echo esc_html( $zeile->status . ( 'test' === $zeile->ausloeser ? ' ' . __( '(Testmail)', 'hbaes-entrasync' ) : '' ) . ( Mailversand::AUSLOESER_ERNEUT === $zeile->ausloeser ? ' ' . __( '(erneut gesendet)', 'hbaes-entrasync' ) : '' ) ); ?>
 							<?php if ( ! empty( $zeile->gespeichert ) ) : ?>
 								<br><a href="<?php echo esc_url( self::url( 'nichtzugestellt' ) ); ?>"><?php esc_html_e( 'Ansehen / erneut senden', 'hbaes-entrasync' ); ?></a>
@@ -1477,7 +1477,7 @@ final class Einstellungsseite {
 			<tbody>
 				<?php foreach ( $zeilen as $zeile ) : ?>
 					<tr>
-						<td><?php echo esc_html( self::zeitpunkt_utc( (string) $zeile->zeitpunkt ) ); ?></td>
+						<td class="hbaes-entrasync-zeit"><?php echo esc_html( self::zeitpunkt_utc( (string) $zeile->zeitpunkt ) ); ?></td>
 						<td><?php echo esc_html( $zeile->ausloeser ); ?></td>
 						<td><?php echo esc_html( $zeile->status . ( (int) $zeile->probelauf ? ' ' . __( '(Probelauf)', 'hbaes-entrasync' ) : '' ) ); ?></td>
 						<td><?php echo (int) $zeile->angelegt; ?></td>

@@ -251,3 +251,8 @@
 		width: auto;
 	}
 }
+
+/* Zeitspalte der Protokolle nicht umbrechen (Datumsformat der Site kann lang sein) */
+.hbaes-entrasync-seite td.hbaes-entrasync-zeit {
+	white-space: nowrap;
+}

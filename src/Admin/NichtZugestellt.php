@@ -211,7 +211,7 @@ final class NichtZugestellt {
 				<?php foreach ( $zeilen as $zeile ) : ?>
 					<?php $id = (int) $zeile->id; ?>
 					<tr>
-						<td><?php echo esc_html( Einstellungsseite::zeitpunkt_utc( (string) $zeile->zeitpunkt ) ); ?></td>
+						<td class="hbaes-entrasync-zeit"><?php echo esc_html( Einstellungsseite::zeitpunkt_utc( (string) $zeile->zeitpunkt ) ); ?></td>
 						<td><?php echo esc_html( (string) $zeile->empfaenger ); ?></td>
 						<td><?php echo esc_html( (string) $zeile->betreff ); ?></td>
 						<td><?php echo (int) $zeile->anhaenge ? esc_html( (int) $zeile->anhaenge . ' (' . size_format( (int) $zeile->groesse ) . ')' ) : '0'; ?></td>
