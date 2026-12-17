@@ -80,7 +80,7 @@ msgid "Über"
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:301
-msgid "App-Registrierung in Entra ID mit den Anwendungsberechtigungen User.Read.All, GroupMember.Read.All (für Gruppen), Mail.Send (für den E-Mail-Versand), Application.Read.All (für den Ablauf des Secrets) und Administratorzustimmung."
+msgid "App-Registrierung in Entra ID mit den Anwendungsberechtigungen User.Read.All, GroupMember.Read.All (für Gruppen), Application.Read.All (für den Ablauf des Secrets) und Administratorzustimmung."
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:305

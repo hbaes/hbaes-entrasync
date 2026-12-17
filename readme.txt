@@ -139,6 +139,7 @@ Preferably in `wp-config.php` (constant `HBAES_ENTRASYNC_CLIENT_SECRET`). If ent
 4. Read-only Entra ID profile fields and managed roles in the user profile.
 5. Profile list block with search and department and city filters.
 6. "Sign in with Microsoft" on the login page.
+7. Daily or weekly summary by e-mail.
 
 == Changelog ==
 

@@ -79,8 +79,8 @@ msgid "Über"
 msgstr "About"
 
 #: src/Admin/Einstellungsseite.php:301
-msgid "App-Registrierung in Entra ID mit den Anwendungsberechtigungen User.Read.All, GroupMember.Read.All (für Gruppen), Mail.Send (für den E-Mail-Versand), Application.Read.All (für den Ablauf des Secrets) und Administratorzustimmung."
-msgstr "App registration in Entra ID with the application permissions User.Read.All, GroupMember.Read.All (for groups), Mail.Send (for sending email), Application.Read.All (for the secret expiry) and admin consent."
+msgid "App-Registrierung in Entra ID mit den Anwendungsberechtigungen User.Read.All, GroupMember.Read.All (für Gruppen), Application.Read.All (für den Ablauf des Secrets) und Administratorzustimmung."
+msgstr "App registration in Entra ID with the application permissions User.Read.All, GroupMember.Read.All (for groups), Application.Read.All (for the secret expiry) and admin consent."
 
 #: src/Admin/Einstellungsseite.php:305
 msgid "Zugangsdaten (App-Registrierung)"

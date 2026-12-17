@@ -298,7 +298,7 @@ final class Einstellungsseite {
 		$name  = Einstellungen::OPTION;
 		?>
 		<p>
-			<?php esc_html_e( 'App-Registrierung in Entra ID mit den Anwendungsberechtigungen User.Read.All, GroupMember.Read.All (für Gruppen), Mail.Send (für den E-Mail-Versand), Application.Read.All (für den Ablauf des Secrets) und Administratorzustimmung.', 'hbaes-entrasync' ); ?>
+			<?php esc_html_e( 'App-Registrierung in Entra ID mit den Anwendungsberechtigungen User.Read.All, GroupMember.Read.All (für Gruppen), Application.Read.All (für den Ablauf des Secrets) und Administratorzustimmung.', 'hbaes-entrasync' ); ?>
 		</p>
 		<?php $this->formular_beginn( 'konfiguration' ); ?>
 			<div class="hbaes-entrasync-karte">

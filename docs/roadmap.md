@@ -266,10 +266,11 @@ Stand: Version 3.0.0.
 - [x] Übernahme der Daten durch das neue Plugin, Hinweis im Backend bis dahin
 - [x] Zusammenfassung bleibt hier (Tab *Zusammenfassung*), Mails per Filter `hbaes_entrasync_bericht_mails`
 - [x] Tests (`test_mailhinweis.php`, `test_bericht.php`), echte Daten lokal übernommen und verglichen
+- [x] Screenshots in `.wordpress-org/` neu aufgenommen (Demo-Daten)
 
 ## Offen
 
-- [ ] Screenshots in `.wordpress-org/` neu aufnehmen (Tabs und Statusübersicht haben sich mit 3.0.0 geändert)
+- [ ] (keine offenen Wünsche)
 
 
 
