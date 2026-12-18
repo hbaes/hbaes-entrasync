@@ -6,17 +6,19 @@ msgstr ""
 "Language-Team: Italian\n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-18T08:30:58+00:00\n"
+"PO-Revision-Date: 2026-12-18T08:42:50+00:00\n"
 "POT-Creation-Date: 2026-12-18T06:15:17+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
-"Project-Id-Version: Sync for Microsoft Entra ID 3.1.0\n"
+"Project-Id-Version: Sync for Microsoft Entra ID 3.3.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-entrasync\n"
 "X-Domain: hbaes-entrasync\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: hbaes-entrasync.php:3 src/Admin/Einstellungsseite.php:137
-#: src/Admin/Einstellungsseite.php:138 src/Admin/Einstellungsseite.php:202
+#: hbaes-entrasync.php:3
+#: src/Admin/Einstellungsseite.php:137
+#: src/Admin/Einstellungsseite.php:138
+#: src/Admin/Einstellungsseite.php:202
 #: src/Plugin.php:423
 msgid "Sync for Microsoft Entra ID"
 msgstr "Sync for Microsoft Entra ID"
@@ -44,16 +46,19 @@ msgstr "Scegli immagine di sfondo"
 msgid "Verwenden"
 msgstr "Usa"
 
-#: src/Admin/Einstellungsseite.php:120 src/Admin/Einstellungsseite.php:169
+#: src/Admin/Einstellungsseite.php:120
+#: src/Admin/Einstellungsseite.php:169
 #: src/Admin/Mailhinweis.php:89
 msgid "Keine Berechtigung."
 msgstr "Permesso negato."
 
-#: src/Admin/Einstellungsseite.php:188 src/Profilfelder.php:190
+#: src/Admin/Einstellungsseite.php:188
+#: src/Profilfelder.php:190
 msgid "Entra ID"
 msgstr "Entra ID"
 
-#: src/Admin/Einstellungsseite.php:189 src/Admin/Einstellungsseite.php:378
+#: src/Admin/Einstellungsseite.php:189
+#: src/Admin/Einstellungsseite.php:378
 msgid "SSO"
 msgstr "SSO"
 
@@ -61,7 +66,8 @@ msgstr "SSO"
 msgid "Synchronisierung"
 msgstr "Sincronizzazione"
 
-#: src/Admin/Einstellungsseite.php:191 src/Admin/Einstellungsseite.php:739
+#: src/Admin/Einstellungsseite.php:191
+#: src/Admin/Einstellungsseite.php:736
 msgid "Zusammenfassung"
 msgstr "Riepilogo"
 
@@ -89,7 +95,8 @@ msgstr "ID tenant"
 msgid "Client-ID (Anwendungs-ID)"
 msgstr "ID client (ID applicazione)"
 
-#: src/Admin/Einstellungsseite.php:311 src/Admin/Einstellungsseite.php:993
+#: src/Admin/Einstellungsseite.php:311
+#: src/Admin/Einstellungsseite.php:990
 msgid "Client-Secret"
 msgstr "Segreto client"
 
@@ -131,11 +138,13 @@ msgstr "Da %1$d giorni prima della scadenza viene inviata ogni giorno un'e-mail 
 msgid "Anmeldung mit dem Microsoft-Konto (OpenID Connect) über dieselbe App-Registrierung wie auf dem Tab „Entra ID“. Benötigt die delegierten Berechtigungen openid, profile und email."
 msgstr "Accesso con l'account Microsoft (OpenID Connect) tramite la stessa registrazione dell'app della scheda «Entra ID». Richiede le autorizzazioni delegate openid, profile ed email."
 
-#: src/Admin/Einstellungsseite.php:369 src/Admin/Einstellungsseite.php:570
+#: src/Admin/Einstellungsseite.php:369
+#: src/Admin/Einstellungsseite.php:567
 msgid "Die Zugangsdaten sind unvollständig."
 msgstr "Le credenziali sono incomplete."
 
-#: src/Admin/Einstellungsseite.php:370 src/Admin/Einstellungsseite.php:571
+#: src/Admin/Einstellungsseite.php:370
+#: src/Admin/Einstellungsseite.php:568
 msgid "Zu Entra ID"
 msgstr "Vai a Entra ID"
 
@@ -159,7 +168,8 @@ msgstr "URI di reindirizzamento"
 msgid "In der App-Registrierung unter „Authentifizierung“ → Plattform „Web“ eintragen. Benötigte delegierte Berechtigungen: openid, profile, email."
 msgstr "Aggiungilo nella registrazione dell'app in «Autenticazione» → piattaforma «Web». Autorizzazioni delegate richieste: openid, profile, email."
 
-#: src/Admin/Einstellungsseite.php:393 src/Anmeldeblock.php:217
+#: src/Admin/Einstellungsseite.php:393
+#: src/Anmeldeblock.php:217
 msgid "Abmelden"
 msgstr "Disconnessione"
 
@@ -223,7 +233,8 @@ msgstr "Immagine di sfondo"
 msgid "Bild auswählen"
 msgstr "Seleziona immagine"
 
-#: src/Admin/Einstellungsseite.php:450 src/Admin/Einstellungsseite.php:826
+#: src/Admin/Einstellungsseite.php:450
+#: src/Admin/Einstellungsseite.php:823
 msgid "Entfernen"
 msgstr "Rimuovi"
 
@@ -257,505 +268,519 @@ msgid_plural "%1$s (in %2$d Tagen)"
 msgstr[0] "%1$s (tra %2$d giorno)"
 msgstr[1] "%1$s (tra %2$d giorni)"
 
-#: src/Admin/Einstellungsseite.php:496
+#. translators: %s: Beschreibung des Secrets in Entra ID
+#: src/Admin/Einstellungsseite.php:495
 #, php-format
 msgid "aus Entra ID, Secret „%s“"
 msgstr "da Entra ID, segreto «%s»"
 
-#: src/Admin/Einstellungsseite.php:497
+#. translators: %s: Beschreibung des Secrets in Entra ID
+#: src/Admin/Einstellungsseite.php:496
 msgid "von Hand eingetragen"
 msgstr "inserito manualmente"
 
-#: src/Admin/Einstellungsseite.php:505
+#: src/Admin/Einstellungsseite.php:504
 msgid "Unbekannt."
 msgstr "Sconosciuto."
 
-#: src/Admin/Einstellungsseite.php:511
+#: src/Admin/Einstellungsseite.php:510
 msgid "Das verwendete Secret wurde in der App-Registrierung nicht gefunden (anderes Secret oder schon gelöscht)."
 msgstr "Il segreto in uso non è stato trovato nella registrazione dell'app (un altro segreto o già eliminato)."
 
 #. translators: %d: Anzahl
-#: src/Admin/Einstellungsseite.php:518
+#: src/Admin/Einstellungsseite.php:517
 #, php-format
 msgid "%d weiteres Secret der App"
 msgid_plural "%d weitere Secrets der App"
 msgstr[0] "%d altro segreto dell'app"
 msgstr[1] "%d altri segreti dell'app"
 
-#: src/Admin/Einstellungsseite.php:527
+#. translators: %s: Datum
+#: src/Admin/Einstellungsseite.php:525
 #, php-format
 msgid "abgelaufen am %s"
 msgstr "scaduto il %s"
 
-#: src/Admin/Einstellungsseite.php:529
+#. translators: %s: Datum
+#: src/Admin/Einstellungsseite.php:526
 #, php-format
 msgid "läuft ab am %s"
 msgstr "scade il %s"
 
 #. translators: %s: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:541
+#: src/Admin/Einstellungsseite.php:538
 #, php-format
 msgid "Geprüft: %s."
 msgstr "Controllato: %s."
 
-#: src/Admin/Einstellungsseite.php:544
+#: src/Admin/Einstellungsseite.php:541
 msgid "Jetzt prüfen"
 msgstr "Controlla ora"
 
-#: src/Admin/Einstellungsseite.php:561
+#: src/Admin/Einstellungsseite.php:558
 msgid "Aus (nur manuell)"
 msgstr "Disattivato (solo manuale)"
 
-#: src/Admin/Einstellungsseite.php:562
+#: src/Admin/Einstellungsseite.php:559
 msgid "Stündlich"
 msgstr "Ogni ora"
 
-#: src/Admin/Einstellungsseite.php:563
+#: src/Admin/Einstellungsseite.php:560
 msgid "Zweimal täglich"
 msgstr "Due volte al giorno"
 
-#: src/Admin/Einstellungsseite.php:564 src/Admin/Einstellungsseite.php:745
+#: src/Admin/Einstellungsseite.php:561
+#: src/Admin/Einstellungsseite.php:742
 msgid "Täglich"
 msgstr "Giornaliero"
 
-#: src/Admin/Einstellungsseite.php:566
+#: src/Admin/Einstellungsseite.php:563
 msgid "Ein Eintrag je Zeile. * oder % steht für beliebig viele Zeichen, Groß-/Kleinschreibung egal."
 msgstr "Una voce per riga. * o % indica un numero qualsiasi di caratteri, senza distinzione tra maiuscole e minuscole."
 
-#: src/Admin/Einstellungsseite.php:576
+#: src/Admin/Einstellungsseite.php:573
 msgid "Jetzt ausführen"
 msgstr "Esegui ora"
 
-#: src/Admin/Einstellungsseite.php:580
+#: src/Admin/Einstellungsseite.php:577
 msgid "Jetzt synchronisieren"
 msgstr "Sincronizza ora"
 
-#: src/Admin/Einstellungsseite.php:581
+#: src/Admin/Einstellungsseite.php:578
 msgid "Probelauf"
 msgstr "Prova"
 
-#: src/Admin/Einstellungsseite.php:588
+#: src/Admin/Einstellungsseite.php:585
 msgid "Nur Gruppen abgleichen"
 msgstr "Sincronizza solo i gruppi"
 
-#: src/Admin/Einstellungsseite.php:589
+#: src/Admin/Einstellungsseite.php:586
 msgid "Probelauf (nur Gruppen)"
 msgstr "Prova (solo gruppi)"
 
-#: src/Admin/Einstellungsseite.php:590
+#: src/Admin/Einstellungsseite.php:587
 msgid "Gleicht nur Entra-Rollen, Gruppenmitgliedschaften und die Rollenzuordnung der vorhandenen Benutzer ab."
 msgstr "Sincronizza solo i ruoli Entra, le appartenenze ai gruppi e la mappatura dei ruoli degli utenti esistenti."
 
-#: src/Admin/Einstellungsseite.php:596 blocks/profil/index.js:123
+#: src/Admin/Einstellungsseite.php:593
+#: blocks/profil/index.js:123
 msgid "Benutzer"
 msgstr "Utenti"
 
-#: src/Admin/Einstellungsseite.php:599
+#: src/Admin/Einstellungsseite.php:596
 msgid "Gruppen-ID (optional)"
 msgstr "ID gruppo (facoltativo)"
 
-#: src/Admin/Einstellungsseite.php:602
+#: src/Admin/Einstellungsseite.php:599
 msgid "Leer = alle Benutzer des Mandanten, sonst nur (auch verschachtelte) Mitglieder dieser Gruppe."
 msgstr "Vuoto = tutti gli utenti del tenant, altrimenti solo i membri (anche annidati) di questo gruppo."
 
-#: src/Admin/Einstellungsseite.php:606
+#: src/Admin/Einstellungsseite.php:603
 msgid "Benutzer-Whitelist"
 msgstr "Lista utenti consentiti"
 
-#: src/Admin/Einstellungsseite.php:606
+#: src/Admin/Einstellungsseite.php:603
 msgid "Leer = alle. Sonst nur Benutzer, deren UPN, E-Mail oder Anzeigename passt."
 msgstr "Vuoto = tutti. Altrimenti solo gli utenti il cui UPN, e-mail o nome visualizzato corrisponde."
 
-#: src/Admin/Einstellungsseite.php:607
+#: src/Admin/Einstellungsseite.php:604
 msgid "Kontenzuordnung"
 msgstr "Mappatura degli account"
 
-#: src/Admin/Einstellungsseite.php:607
+#: src/Admin/Einstellungsseite.php:604
 msgid "Vorhandene WordPress-Konten fest einem Entra-Konto zuordnen: eine Zeile je Konto „wp-benutzername = UPN, E-Mail oder Objekt-ID“. Hat Vorrang vor der Zuordnung über die E-Mail."
 msgstr "Associa account WordPress esistenti a un account Entra: una riga per account «nome-utente-wp = UPN, e-mail o ID oggetto». Ha la precedenza sull'associazione tramite e-mail."
 
-#: src/Admin/Einstellungsseite.php:608
+#: src/Admin/Einstellungsseite.php:605
 msgid "Benutzer-Blacklist"
 msgstr "Lista utenti bloccati"
 
-#: src/Admin/Einstellungsseite.php:608
+#: src/Admin/Einstellungsseite.php:605
 msgid "Passende Benutzer werden ausgeschlossen, auch wenn sie in der Whitelist stehen. Bestehende Konten gelten dann als „fehlend“."
 msgstr "Gli utenti corrispondenti vengono esclusi, anche se sono nella lista consentiti. Gli account esistenti vengono quindi considerati «mancanti»."
 
-#: src/Admin/Einstellungsseite.php:611
+#: src/Admin/Einstellungsseite.php:608
 msgid "Standardrolle"
 msgstr "Ruolo predefinito"
 
-#: src/Admin/Einstellungsseite.php:618
+#: src/Admin/Einstellungsseite.php:615
 msgid "Für neue Benutzer und für verknüpfte Benutzer ohne Rolle aus der Rollenzuordnung. Mit Rollenzuordnung wird sie entzogen, sobald eine zugeordnete Rolle gilt."
 msgstr "Per i nuovi utenti e per gli utenti collegati senza un ruolo dalla mappatura dei ruoli. Con la mappatura dei ruoli viene revocato non appena si applica un ruolo mappato."
 
-#: src/Admin/Einstellungsseite.php:622
+#: src/Admin/Einstellungsseite.php:619
 msgid "Automatischer Abgleich"
 msgstr "Sincronizzazione automatica"
 
 #. translators: %s: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:633
+#: src/Admin/Einstellungsseite.php:630
 #, php-format
 msgid "Nächster Lauf: %s"
 msgstr "Prossima esecuzione: %s"
 
 #. translators: %s: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:634
+#: src/Admin/Einstellungsseite.php:631
 msgid "Kein Lauf geplant."
 msgstr "Nessuna esecuzione pianificata."
 
-#: src/Admin/Einstellungsseite.php:641
+#: src/Admin/Einstellungsseite.php:638
 msgid "Optionen"
 msgstr "Opzioni"
 
-#: src/Admin/Einstellungsseite.php:644
+#: src/Admin/Einstellungsseite.php:641
 msgid "Neue Benutzer anlegen (aus: nur vorhandene bzw. zugeordnete WordPress-Konten abgleichen)"
 msgstr "Crea nuovi utenti (disattivato: sincronizza solo account WordPress esistenti o mappati)"
 
-#: src/Admin/Einstellungsseite.php:646
+#: src/Admin/Einstellungsseite.php:643
 msgid "Vorhandene Konten auch über den Benutzernamen zuordnen (Benutzername = UPN oder Teil vor dem @)"
 msgstr "Associa gli account esistenti anche tramite il nome utente (nome utente = UPN o la parte prima di @)"
 
-#: src/Admin/Einstellungsseite.php:648
+#: src/Admin/Einstellungsseite.php:645
 msgid "Verknüpfte Benutzer deaktivieren, die in Entra ID fehlen oder ausgeschlossen sind (Administratoren ausgenommen)"
 msgstr "Disattiva gli utenti collegati che mancano in Entra ID o sono esclusi (tranne gli amministratori)"
 
-#: src/Admin/Einstellungsseite.php:650
+#: src/Admin/Einstellungsseite.php:647
 msgid "Deaktivierte Benutzer nach Ablauf der Löschfrist löschen, wenn sie keine Beiträge und keine Kommentare haben (bei jedem Abgleich und bei der Deinstallation)"
 msgstr "Elimina gli utenti disattivati dopo il periodo di eliminazione se non hanno articoli né commenti (a ogni sincronizzazione e alla disinstallazione)"
 
-#: src/Admin/Einstellungsseite.php:652
+#: src/Admin/Einstellungsseite.php:649
 msgid "Benutzer bei der Anmeldung aus Entra ID aktualisieren"
 msgstr "Aggiorna gli utenti da Entra ID quando effettuano l'accesso"
 
-#: src/Admin/Einstellungsseite.php:654
+#: src/Admin/Einstellungsseite.php:651
 msgid "Profilfoto aus Entra ID als WordPress-Profilbild verwenden"
 msgstr "Usa la foto del profilo di Entra ID come immagine del profilo di WordPress"
 
-#: src/Admin/Einstellungsseite.php:658
+#: src/Admin/Einstellungsseite.php:655
 msgid "Löschfrist"
 msgstr "Periodo di eliminazione"
 
 #. translators: %s: Eingabefeld für die Tage
-#: src/Admin/Einstellungsseite.php:663
+#: src/Admin/Einstellungsseite.php:660
 #, php-format
 msgid "frühestens %s Tage nach der Deaktivierung"
 msgstr "non prima di %s giorni dalla disattivazione"
 
-#: src/Admin/Einstellungsseite.php:672
+#: src/Admin/Einstellungsseite.php:669
 msgid "Gilt für „Deaktivierte Benutzer löschen“. Bis dahin können Benutzer durch Reaktivierung in Entra ID zurückkommen."
 msgstr "Vale per «Elimina utenti disattivati». Fino ad allora gli utenti possono tornare se vengono riattivati in Entra ID."
 
 #. translators: %d: Anzahl Tage
-#: src/Admin/Einstellungsseite.php:675
+#: src/Admin/Einstellungsseite.php:672
 #, php-format
 msgid "Der Filter hbaes_entrasync_loeschfrist setzt die Frist auf %d Tage."
 msgstr "Il filtro hbaes_entrasync_loeschfrist imposta il periodo a %d giorni."
 
-#: src/Admin/Einstellungsseite.php:684
+#: src/Admin/Einstellungsseite.php:681
 msgid "Profilfotos prüfen"
 msgstr "Controlla le foto del profilo"
 
 #. translators: %s: Eingabefeld für die Stunden
-#: src/Admin/Einstellungsseite.php:689
+#: src/Admin/Einstellungsseite.php:686
 #, php-format
 msgid "alle %s Stunden"
 msgstr "ogni %s ore"
 
-#: src/Admin/Einstellungsseite.php:693
+#: src/Admin/Einstellungsseite.php:690
 msgid "0 = bei jedem Lauf. Spart je Benutzer und Lauf eine Graph-Abfrage, ein neues Foto erscheint dafür erst nach Ablauf des Intervalls."
 msgstr "0 = a ogni esecuzione. Risparmia una richiesta Graph per utente ed esecuzione, ma una nuova foto appare solo dopo l'intervallo."
 
-#: src/Admin/Einstellungsseite.php:700
+#: src/Admin/Einstellungsseite.php:697
 msgid "Rollenzuordnung"
 msgstr "Mappatura dei ruoli"
 
-#: src/Admin/Einstellungsseite.php:705 src/Admin/Einstellungsseite.php:708
+#: src/Admin/Einstellungsseite.php:702
+#: src/Admin/Einstellungsseite.php:705
 msgid "Gruppen als Rollen"
 msgstr "Gruppi come ruoli"
 
-#: src/Admin/Einstellungsseite.php:711
+#: src/Admin/Einstellungsseite.php:708
 msgid "Entra-Gruppen als Rollen „Entra: …“ (ohne Rechte) anlegen und den Mitgliedern zusätzlich zuweisen"
 msgstr "Crea i gruppi Entra come ruoli «Entra: …» (senza permessi) e assegnali in aggiunta ai membri"
 
-#: src/Admin/Einstellungsseite.php:715
+#: src/Admin/Einstellungsseite.php:712
 msgid "Gruppen-Whitelist"
 msgstr "Lista gruppi consentiti"
 
-#: src/Admin/Einstellungsseite.php:715
+#: src/Admin/Einstellungsseite.php:712
 msgid "Leer = alle Gruppen. Sonst nur Gruppen, deren Name oder Objekt-ID passt."
 msgstr "Vuoto = tutti i gruppi. Altrimenti solo i gruppi il cui nome o ID oggetto corrisponde."
 
-#: src/Admin/Einstellungsseite.php:716
+#: src/Admin/Einstellungsseite.php:713
 msgid "Gruppen-Blacklist"
 msgstr "Lista gruppi bloccati"
 
-#: src/Admin/Einstellungsseite.php:716
+#: src/Admin/Einstellungsseite.php:713
 msgid "Passende Gruppen werden ausgeschlossen, ihre Entra-Rollen werden entfernt."
 msgstr "I gruppi corrispondenti vengono esclusi, i loro ruoli Entra vengono rimossi."
 
-#: src/Admin/Einstellungsseite.php:736
+#: src/Admin/Einstellungsseite.php:733
 msgid "Zusammenfassung per E-Mail"
 msgstr "Riepilogo via e-mail"
 
-#: src/Admin/Einstellungsseite.php:744
+#: src/Admin/Einstellungsseite.php:741
 msgid "Aus"
 msgstr "Disattivato"
 
-#: src/Admin/Einstellungsseite.php:746
+#: src/Admin/Einstellungsseite.php:743
 msgid "Wöchentlich (montags)"
 msgstr "Settimanale (il lunedì)"
 
-#: src/Admin/Einstellungsseite.php:753
+#: src/Admin/Einstellungsseite.php:750
 msgid "um"
 msgstr "alle"
 
-#: src/Admin/Einstellungsseite.php:762
+#: src/Admin/Einstellungsseite.php:759
 msgid "Abgleiche (Läufe, Änderungen, Fehler), angelegte, deaktivierte, reaktivierte und gelöschte Benutzer sowie der Ablauf des Client-Secrets, mit Graph Mail for Microsoft Entra ID auch gesendete und gescheiterte Mails. Gesendet wird nur, wenn im Zeitraum etwas passiert ist. Uhrzeit in der Zeitzone der Website."
 msgstr "Sincronizzazioni (esecuzioni, modifiche, errori), utenti creati, disattivati, riattivati ed eliminati e la scadenza del segreto client; con Graph Mail for Microsoft Entra ID anche le e-mail inviate e non riuscite. Viene inviato solo se nel periodo è successo qualcosa. Orario nel fuso orario del sito."
 
-#: src/Admin/Einstellungsseite.php:767
+#: src/Admin/Einstellungsseite.php:764
 msgid "Nur bei Problemen senden (Abgleich mit Fehler, gescheiterte Mail, Client-Secret läuft bald ab)"
 msgstr "Invia solo in caso di problemi (sincronizzazione con errori, e-mail non riuscita, segreto client in scadenza)"
 
 #. translators: %s: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:774
+#: src/Admin/Einstellungsseite.php:771
 #, php-format
 msgid "Nächste Zusammenfassung: %s"
 msgstr "Prossimo riepilogo: %s"
 
-#: src/Admin/Einstellungsseite.php:780 src/Einstellungen.php:250
+#: src/Admin/Einstellungsseite.php:777
+#: src/Einstellungen.php:250
 msgid "Zusammenfassung an"
 msgstr "Invia riepilogo a"
 
-#: src/Admin/Einstellungsseite.php:783
+#: src/Admin/Einstellungsseite.php:780
 msgid "Mehrere Adressen mit Komma trennen. Leer = Administrator-Adresse der Website."
 msgstr "Separa più indirizzi con virgole. Vuoto = indirizzo e-mail di amministrazione del sito."
 
-#: src/Admin/Einstellungsseite.php:816
+#: src/Admin/Einstellungsseite.php:813
 msgid "Entra-Gruppe (Objekt-ID)"
 msgstr "Gruppo Entra (ID oggetto)"
 
-#: src/Admin/Einstellungsseite.php:819
+#: src/Admin/Einstellungsseite.php:816
 msgid "(Gruppe nicht in der Liste)"
 msgstr "(gruppo non presente nell'elenco)"
 
-#: src/Admin/Einstellungsseite.php:821 src/Admin/Einstellungsseite.php:838
+#: src/Admin/Einstellungsseite.php:818
+#: src/Admin/Einstellungsseite.php:835
 #: blocks/profilliste/index.js:172
 msgid "WordPress-Rolle"
 msgstr "Ruolo WordPress"
 
-#: src/Admin/Einstellungsseite.php:822
+#: src/Admin/Einstellungsseite.php:819
 msgid "– Rolle wählen –"
 msgstr "– Seleziona ruolo –"
 
-#: src/Admin/Einstellungsseite.php:832
+#: src/Admin/Einstellungsseite.php:829
 msgid "Entra-Gruppe → WordPress-Rolle"
 msgstr "Gruppo Entra → ruolo WordPress"
 
-#: src/Admin/Einstellungsseite.php:837 blocks/profilliste/index.js:179
+#: src/Admin/Einstellungsseite.php:834
+#: blocks/profilliste/index.js:179
 msgid "Entra-Gruppe"
 msgstr "Gruppo Entra"
 
-#: src/Admin/Einstellungsseite.php:839
+#: src/Admin/Einstellungsseite.php:836
 msgid "Aktion"
 msgstr "Azione"
 
-#: src/Admin/Einstellungsseite.php:856
+#: src/Admin/Einstellungsseite.php:853
 msgid "Zeile hinzufügen"
 msgstr "Aggiungi riga"
 
-#: src/Admin/Einstellungsseite.php:858
+#: src/Admin/Einstellungsseite.php:855
 msgid "Mitglieder einer Gruppe (auch über verschachtelte Gruppen) bekommen die zugeordnete Rolle, beim Austritt wird sie entzogen. Wer keine zugeordnete Rolle hat, bekommt die Standardrolle. Von Hand vergebene andere Rollen, Entra-Rollen und Administratoren bleiben unverändert. Vor dem ersten Abgleich einen Probelauf machen."
 msgstr "I membri di un gruppo (anche tramite gruppi annidati) ricevono il ruolo mappato, che viene revocato quando escono dal gruppo. Chi non ha un ruolo mappato riceve il ruolo predefinito. Gli altri ruoli assegnati manualmente, i ruoli Entra e gli amministratori restano invariati. Esegui una prova prima della prima sincronizzazione."
 
-#: src/Admin/Einstellungsseite.php:861
+#: src/Admin/Einstellungsseite.php:858
 msgid "Die Gruppenliste aus Entra ID ist nicht verfügbar. Die Objekt-ID steht in Entra ID in der Übersicht der Gruppe."
 msgstr "L'elenco dei gruppi di Entra ID non è disponibile. L'ID oggetto si trova in Entra ID nella panoramica del gruppo."
 
 #. translators: 1: Anzahl Monate, 2: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:953
+#: src/Admin/Einstellungsseite.php:950
 #, php-format
 msgid "Einträge werden nach %1$d Monaten automatisch gelöscht. Nächstes Aufräumen: %2$s"
 msgstr "Le voci vengono eliminate automaticamente dopo %1$d mesi. Prossima pulizia: %2$s"
 
-#: src/Admin/Einstellungsseite.php:955
+#: src/Admin/Einstellungsseite.php:952
 msgid "nicht geplant"
 msgstr "non pianificata"
 
-#: src/Admin/Einstellungsseite.php:976
+#: src/Admin/Einstellungsseite.php:973
 msgid "Verbindung"
 msgstr "Connessione"
 
-#: src/Admin/Einstellungsseite.php:977
+#: src/Admin/Einstellungsseite.php:974
 msgid "Eingerichtet"
 msgstr "Configurata"
 
-#: src/Admin/Einstellungsseite.php:977
+#: src/Admin/Einstellungsseite.php:974
 msgid "Zugangsdaten fehlen"
 msgstr "Credenziali mancanti"
 
-#: src/Admin/Einstellungsseite.php:978
+#: src/Admin/Einstellungsseite.php:975
 msgid "Anmeldung mit Microsoft an"
 msgstr "Accesso con Microsoft attivo"
 
-#: src/Admin/Einstellungsseite.php:978
+#: src/Admin/Einstellungsseite.php:975
 msgid "Anmeldung mit Microsoft aus"
 msgstr "Accesso con Microsoft disattivato"
 
-#: src/Admin/Einstellungsseite.php:985
+#: src/Admin/Einstellungsseite.php:982
 msgid "Ablauf unbekannt"
 msgstr "Scadenza sconosciuta"
 
-#: src/Admin/Einstellungsseite.php:987
+#: src/Admin/Einstellungsseite.php:984
 msgid "Abgelaufen"
 msgstr "Scaduto"
 
 #. translators: %d: Anzahl Tage
-#: src/Admin/Einstellungsseite.php:990
+#: src/Admin/Einstellungsseite.php:987
 #, php-format
 msgid "Noch %d Tag"
 msgid_plural "Noch %d Tage"
 msgstr[0] "Ancora %d giorno"
 msgstr[1] "Ancora %d giorni"
 
-#: src/Admin/Einstellungsseite.php:1002
+#: src/Admin/Einstellungsseite.php:999
 msgid "Noch keiner"
 msgstr "Ancora nessuna"
 
-#: src/Admin/Einstellungsseite.php:1003
+#: src/Admin/Einstellungsseite.php:1000
 msgid "Kein Intervall eingestellt"
 msgstr "Nessun intervallo impostato"
 
 #. translators: %s: Zeitspanne, z. B. „5 Minuten“
-#: src/Admin/Einstellungsseite.php:1006
+#: src/Admin/Einstellungsseite.php:1003
 #, php-format
 msgid "vor %s"
 msgstr "%s fa"
 
 #. translators: %s: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:1010
+#: src/Admin/Einstellungsseite.php:1007
 #, php-format
 msgid "Nächster: %s"
 msgstr "Prossima: %s"
 
-#: src/Admin/Einstellungsseite.php:1013
+#: src/Admin/Einstellungsseite.php:1010
 msgid "Letzter Abgleich"
 msgstr "Ultima sincronizzazione"
 
-#: src/Admin/Einstellungsseite.php:1034
+#: src/Admin/Einstellungsseite.php:1031
 msgid "erfolgreich"
 msgstr "riuscita"
 
-#: src/Admin/Einstellungsseite.php:1035
+#: src/Admin/Einstellungsseite.php:1032
 msgid "teilweise"
 msgstr "parziale"
 
-#: src/Admin/Einstellungsseite.php:1036
+#: src/Admin/Einstellungsseite.php:1033
 msgid "Fehler"
 msgstr "Errore"
 
-#: src/Admin/Einstellungsseite.php:1037
+#: src/Admin/Einstellungsseite.php:1034
 msgid "übersprungen"
 msgstr "saltata"
 
-#: src/Admin/Einstellungsseite.php:1048
+#: src/Admin/Einstellungsseite.php:1045
 msgid "In Ordnung"
 msgstr "Tutto a posto"
 
-#: src/Admin/Einstellungsseite.php:1049
+#: src/Admin/Einstellungsseite.php:1046
 msgid "Achtung"
 msgstr "Attenzione"
 
-#: src/Admin/Einstellungsseite.php:1050
+#: src/Admin/Einstellungsseite.php:1047
 msgid "Problem"
 msgstr "Problema"
 
-#: src/Admin/Einstellungsseite.php:1051
+#: src/Admin/Einstellungsseite.php:1048
 msgid "Hinweis"
 msgstr "Nota"
 
-#: src/Admin/Einstellungsseite.php:1053 src/Admin/Einstellungsseite.php:1197
+#: src/Admin/Einstellungsseite.php:1050
+#: src/Admin/Einstellungsseite.php:1194
 msgid "Status"
 msgstr "Stato"
 
-#: src/Admin/Einstellungsseite.php:1084
+#: src/Admin/Einstellungsseite.php:1081
 msgid "Es läuft bereits eine Synchronisierung im Hintergrund."
 msgstr "È già in corso una sincronizzazione in background."
 
-#: src/Admin/Einstellungsseite.php:1103
+#: src/Admin/Einstellungsseite.php:1100
 msgid "Die Synchronisierung läuft im Hintergrund. Das Ergebnis erscheint hier, sobald sie fertig ist."
 msgstr "La sincronizzazione è in corso in background. Il risultato apparirà qui non appena sarà terminata."
 
-#: src/Admin/Einstellungsseite.php:1105
+#: src/Admin/Einstellungsseite.php:1102
 msgid "WP-Cron ist abgeschaltet (DISABLE_WP_CRON): Der Lauf startet mit dem nächsten Aufruf des System-Crons."
 msgstr "WP-Cron è disattivato (DISABLE_WP_CRON): l’esecuzione parte alla prossima chiamata del cron di sistema."
 
-#: src/Admin/Einstellungsseite.php:1158
+#: src/Admin/Einstellungsseite.php:1155
 msgid "Probelauf (nur Gruppen):"
 msgstr "Prova (solo gruppi):"
 
-#: src/Admin/Einstellungsseite.php:1158
+#: src/Admin/Einstellungsseite.php:1155
 msgid "Gruppenabgleich:"
 msgstr "Sincronizzazione dei gruppi:"
 
-#: src/Admin/Einstellungsseite.php:1159
+#: src/Admin/Einstellungsseite.php:1156
 msgid "Probelauf:"
 msgstr "Prova:"
 
-#: src/Admin/Einstellungsseite.php:1159
+#: src/Admin/Einstellungsseite.php:1156
 msgid "Synchronisierung:"
 msgstr "Sincronizzazione:"
 
-#. translators: 1: angelegt, 2: aktualisiert, 3: deaktiviert, 4: reaktiviert,
-#. 5: gelöscht, 6: unverändert
-#: src/Admin/Einstellungsseite.php:1164
+#. translators: 1: angelegt, 2: aktualisiert, 3: deaktiviert, 4: reaktiviert, 5: gelöscht, 6: unverändert
+#: src/Admin/Einstellungsseite.php:1161
 #, php-format
 msgid "%1$d angelegt, %2$d aktualisiert, %3$d deaktiviert, %4$d reaktiviert, %5$d gelöscht, %6$d unverändert."
 msgstr "%1$d creati, %2$d aggiornati, %3$d disattivati, %4$d riattivati, %5$d eliminati, %6$d invariati."
 
-#: src/Admin/Einstellungsseite.php:1188
+#: src/Admin/Einstellungsseite.php:1185
 msgid "Noch keine Einträge."
 msgstr "Ancora nessuna voce."
 
-#: src/Admin/Einstellungsseite.php:1195
+#: src/Admin/Einstellungsseite.php:1192
 msgid "Zeitpunkt"
 msgstr "Data e ora"
 
-#: src/Admin/Einstellungsseite.php:1196
+#: src/Admin/Einstellungsseite.php:1193
 msgid "Auslöser"
 msgstr "Attivazione"
 
-#: src/Admin/Einstellungsseite.php:1198 src/Bericht.php:322
+#: src/Admin/Einstellungsseite.php:1195
+#: src/Bericht.php:320
 msgid "Angelegt"
 msgstr "Creati"
 
-#: src/Admin/Einstellungsseite.php:1199
+#: src/Admin/Einstellungsseite.php:1196
 msgid "Aktualisiert"
 msgstr "Aggiornati"
 
-#: src/Admin/Einstellungsseite.php:1200 src/Bericht.php:324
+#: src/Admin/Einstellungsseite.php:1197
+#: src/Bericht.php:322
 msgid "Deaktiviert"
 msgstr "Disattivati"
 
-#: src/Admin/Einstellungsseite.php:1201 src/Bericht.php:323
+#: src/Admin/Einstellungsseite.php:1198
+#: src/Bericht.php:321
 msgid "Reaktiviert"
 msgstr "Riattivati"
 
-#: src/Admin/Einstellungsseite.php:1202 src/Bericht.php:325
+#: src/Admin/Einstellungsseite.php:1199
+#: src/Bericht.php:323
 msgid "Gelöscht"
 msgstr "Eliminati"
 
-#: src/Admin/Einstellungsseite.php:1203
+#: src/Admin/Einstellungsseite.php:1200
 msgid "Unverändert"
 msgstr "Invariati"
 
-#: src/Admin/Einstellungsseite.php:1204
+#: src/Admin/Einstellungsseite.php:1201
 msgid "Meldung"
 msgstr "Messaggio"
 
-#: src/Admin/Einstellungsseite.php:1212
+#: src/Admin/Einstellungsseite.php:1209
 msgid "(Probelauf)"
 msgstr "(prova)"
 
@@ -869,7 +894,9 @@ msgstr "Inserisci nome utente e password."
 msgid "Benutzername oder Passwort ist falsch."
 msgstr "Il nome utente o la password non sono corretti."
 
-#: src/Anmeldeblock.php:132 src/Ereignisse.php:54 src/Ereignisse.php:68
+#: src/Anmeldeblock.php:132
+#: src/Ereignisse.php:54
+#: src/Ereignisse.php:68
 #: src/Sso.php:575
 msgid "Dieses Konto ist in Microsoft Entra ID deaktiviert."
 msgstr "Questo account è disattivato in Microsoft Entra ID."
@@ -884,7 +911,8 @@ msgstr "Accesso non riuscito. Riprova."
 msgid "Angemeldet als %s."
 msgstr "Accesso effettuato come %s."
 
-#: src/Anmeldeblock.php:239 src/Sso.php:285
+#: src/Anmeldeblock.php:239
+#: src/Sso.php:285
 msgid "Mit Microsoft anmelden"
 msgstr "Accedi con Microsoft"
 
@@ -896,114 +924,117 @@ msgstr "Nome utente o indirizzo e-mail"
 msgid "Passwort vergessen?"
 msgstr "Password dimenticata?"
 
-#: src/Anmeldeblock.php:272 src/Sso.php:287
+#: src/Anmeldeblock.php:272
+#: src/Sso.php:287
 msgid "oder"
 msgstr "oppure"
 
-#: src/Anmeldeblock.php:275 src/Sso.php:288
+#: src/Anmeldeblock.php:275
+#: src/Sso.php:288
 msgid "Mit Benutzername und Passwort anmelden"
 msgstr "Accedi con nome utente e password"
 
-#: src/Bericht.php:291
+#. translators: 1: Name der Site, 2: Anzahl Probleme
+#: src/Bericht.php:290
 #, php-format
 msgid "[%1$s] Sync for Microsoft Entra ID: Zusammenfassung (%2$d Problem)"
 msgid_plural "[%1$s] Sync for Microsoft Entra ID: Zusammenfassung (%2$d Probleme)"
 msgstr[0] "[%1$s] Sync for Microsoft Entra ID: riepilogo (%2$d problema)"
 msgstr[1] "[%1$s] Sync for Microsoft Entra ID: riepilogo (%2$d problemi)"
 
-#: src/Bericht.php:293
+#. translators: 1: Name der Site, 2: Anzahl Probleme
+#: src/Bericht.php:291
 #, php-format
 msgid "[%s] Sync for Microsoft Entra ID: Zusammenfassung"
 msgstr "[%s] Sync for Microsoft Entra ID: riepilogo"
 
 #. translators: 1: Name der Site, 2: Beginn, 3: Ende
-#: src/Bericht.php:297
+#: src/Bericht.php:295
 #, php-format
 msgid "Zusammenfassung von Sync for Microsoft Entra ID auf „%1$s“ für %2$s bis %3$s."
 msgstr "Riepilogo di Sync for Microsoft Entra ID su «%1$s» dal %2$s al %3$s."
 
-#: src/Bericht.php:301
+#: src/Bericht.php:299
 msgid "ABGLEICHE"
 msgstr "SINCRONIZZAZIONI"
 
-#: src/Bericht.php:303
+#: src/Bericht.php:301
 msgid "Keine Abgleiche im Zeitraum."
 msgstr "Nessuna sincronizzazione nel periodo."
 
 #. translators: 1: Anzahl Läufe, 2: Läufe je Status
-#: src/Bericht.php:310
+#: src/Bericht.php:308
 #, php-format
 msgid "%1$d Lauf (%2$s)"
 msgid_plural "%1$d Läufe (%2$s)"
 msgstr[0] "%1$d esecuzione (%2$s)"
 msgstr[1] "%1$d esecuzioni (%2$s)"
 
-#. translators: 1–5: Anzahl angelegt, aktualisiert, deaktiviert, reaktiviert,
-#. gelöscht
-#: src/Bericht.php:313
+#. translators: 1–5: Anzahl angelegt, aktualisiert, deaktiviert, reaktiviert, gelöscht
+#: src/Bericht.php:311
 #, php-format
 msgid "Angelegt: %1$d, aktualisiert: %2$d, deaktiviert: %3$d, reaktiviert: %4$d, gelöscht: %5$d"
 msgstr "Creati: %1$d, aggiornati: %2$d, disattivati: %3$d, riattivati: %4$d, eliminati: %5$d"
 
-#: src/Bericht.php:327
+#: src/Bericht.php:325
 msgid "BENUTZER"
 msgstr "UTENTI"
 
 #. translators: %d: Anzahl weiterer Einträge
-#: src/Bericht.php:336
+#: src/Bericht.php:334
 #, php-format
 msgid "… und %d weitere"
 msgstr "… e altri %d"
 
 #. translators: %d: Anzahl Änderungen
-#: src/Bericht.php:344
+#: src/Bericht.php:342
 #, php-format
 msgid "%d Änderung ohne Namen im Protokoll (ältere Einträge oder gekürzte Einzelheiten)."
 msgid_plural "%d Änderungen ohne Namen im Protokoll (ältere Einträge oder gekürzte Einzelheiten)."
 msgstr[0] "%d modifica senza nome nel registro (voci meno recenti o dettagli abbreviati)."
 msgstr[1] "%d modifiche senza nome nel registro (voci meno recenti o dettagli abbreviati)."
 
-#: src/Bericht.php:346
+#: src/Bericht.php:344
 msgid "Keine Benutzer angelegt, deaktiviert, reaktiviert oder gelöscht."
 msgstr "Nessun utente creato, disattivato, riattivato o eliminato."
 
-#: src/Bericht.php:353
+#: src/Bericht.php:351
 msgid "E-MAILS"
 msgstr "E-MAIL"
 
 #. translators: 1: Anzahl gesendet, 2: Anzahl gescheitert
-#: src/Bericht.php:355
+#: src/Bericht.php:353
 #, php-format
 msgid "Gesendet: %1$d, gescheitert: %2$d"
 msgstr "Inviate: %1$d, non riuscite: %2$d"
 
-#: src/Bericht.php:365
+#: src/Bericht.php:363
 msgid "CLIENT-SECRET"
 msgstr "SEGRETO CLIENT"
 
-#: src/Bericht.php:367
+#: src/Bericht.php:365
 msgid "Ablaufdatum unbekannt."
 msgstr "Data di scadenza sconosciuta."
 
 #. translators: %s: Datum
-#: src/Bericht.php:370
+#: src/Bericht.php:368
 #, php-format
 msgid "Abgelaufen am %s."
 msgstr "Scaduto il %s."
 
 #. translators: 1: Datum, 2: Anzahl Tage
-#: src/Bericht.php:373
+#: src/Bericht.php:371
 #, php-format
 msgid "Läuft am %1$s ab (in %2$d Tag)."
 msgid_plural "Läuft am %1$s ab (in %2$d Tagen)."
 msgstr[0] "Scade il %1$s (tra %2$d giorno)."
 msgstr[1] "Scade il %1$s (tra %2$d giorni)."
 
-#: src/Bericht.php:377
+#: src/Bericht.php:375
 msgid "Protokoll und Einstellungen:"
 msgstr "Registro e impostazioni:"
 
-#: src/Bericht.php:378
+#: src/Bericht.php:376
 msgid "Diese Zusammenfassung kommt nur, wenn im Zeitraum etwas passiert ist. Einstellen bzw. abschalten lässt sie sich auf dem Tab „Zusammenfassung“."
 msgstr "Questo riepilogo viene inviato solo se nel periodo è successo qualcosa. Puoi configurarlo o disattivarlo nella scheda «Riepilogo»."
 
@@ -1029,49 +1060,66 @@ msgstr[1] "Mappatura dei ruoli: %d righe non valide scartate (il gruppo deve ess
 msgid "Sync for Microsoft Entra ID: Die alte Version 1.x („Azure-Sync“, Ordner hbaes-azuresync) wurde deaktiviert, ihre Daten und Einstellungen wurden übernommen. Der alte Eintrag kann unter Plugins gelöscht werden."
 msgstr "Sync for Microsoft Entra ID: la vecchia versione 1.x («Azure-Sync», cartella hbaes-azuresync) è stata disattivata, i suoi dati e le sue impostazioni sono stati trasferiti. La vecchia voce può essere eliminata in Plugin."
 
-#: src/Profilblock.php:134 blocks/profil/index.js:20
+#: src/Profilblock.php:134
+#: blocks/profil/index.js:20
 #: blocks/profilliste/index.js:22
 msgid "Name"
 msgstr "Nome"
 
-#: src/Profilblock.php:135 blocks/profil/index.js:21
+#: src/Profilblock.php:135
+#: blocks/profil/index.js:21
 #: blocks/profilliste/index.js:21
 msgid "Foto"
 msgstr "Foto"
 
-#: src/Profilblock.php:136 src/Profilfelder.php:299 blocks/profil/index.js:22
-#: blocks/profilliste/index.js:23 blocks/profilliste/index.js:35
+#: src/Profilblock.php:136
+#: src/Profilfelder.php:299
+#: blocks/profil/index.js:22
+#: blocks/profilliste/index.js:23
+#: blocks/profilliste/index.js:35
 #: blocks/profilliste/index.js:193
 msgid "Position"
 msgstr "Posizione"
 
-#: src/Profilblock.php:137 src/Profilfelder.php:300 blocks/profil/index.js:23
-#: blocks/profilliste/index.js:24 blocks/profilliste/index.js:33
+#: src/Profilblock.php:137
+#: src/Profilfelder.php:300
+#: blocks/profil/index.js:23
+#: blocks/profilliste/index.js:24
+#: blocks/profilliste/index.js:33
 #: blocks/profilliste/index.js:192
 msgid "Abteilung"
 msgstr "Reparto"
 
-#: src/Profilblock.php:138 src/Profilfelder.php:301 blocks/profil/index.js:24
+#: src/Profilblock.php:138
+#: src/Profilfelder.php:301
+#: blocks/profil/index.js:24
 #: blocks/profilliste/index.js:25
 msgid "Telefon"
 msgstr "Telefono"
 
-#: src/Profilblock.php:139 src/Profilfelder.php:302 blocks/profil/index.js:25
+#: src/Profilblock.php:139
+#: src/Profilfelder.php:302
+#: blocks/profil/index.js:25
 #: blocks/profilliste/index.js:26
 msgid "Mobiltelefon"
 msgstr "Cellulare"
 
-#: src/Profilblock.php:140 blocks/profil/index.js:26
+#: src/Profilblock.php:140
+#: blocks/profil/index.js:26
 #: blocks/profilliste/index.js:27
 msgid "E-Mail"
 msgstr "E-mail"
 
-#: src/Profilblock.php:141 src/Profilfelder.php:303 blocks/profil/index.js:27
+#: src/Profilblock.php:141
+#: src/Profilfelder.php:303
+#: blocks/profil/index.js:27
 #: blocks/profilliste/index.js:28
 msgid "Adresse"
 msgstr "Indirizzo"
 
-#: src/Profilblock.php:142 src/Profilfelder.php:304 blocks/profil/index.js:28
+#: src/Profilblock.php:142
+#: src/Profilfelder.php:304
+#: blocks/profil/index.js:28
 #: blocks/profilliste/index.js:29
 msgid "Manager"
 msgstr "Responsabile"
@@ -1124,7 +1172,8 @@ msgid_plural "%d Entra-Rollen aus den Gruppen, werden ebenfalls beim Abgleich ge
 msgstr[0] "%d ruolo Entra dai gruppi, impostato anch'esso dalla sincronizzazione."
 msgstr[1] "%d ruoli Entra dai gruppi, impostati anch'essi dalla sincronizzazione."
 
-#: src/Profilliste.php:536 blocks/profilliste/index.js:256
+#: src/Profilliste.php:536
+#: blocks/profilliste/index.js:256
 msgid "Details"
 msgstr "Dettagli"
 
@@ -1144,7 +1193,8 @@ msgstr[1] "%d voci"
 msgid "Suchen …"
 msgstr "Cerca…"
 
-#: src/Profilliste.php:636 blocks/profilliste/index.js:34
+#: src/Profilliste.php:636
+#: blocks/profilliste/index.js:34
 #: blocks/profilliste/index.js:194
 msgid "Ort"
 msgstr "Città"
@@ -1177,71 +1227,77 @@ msgstr "Avanti »"
 msgid "Seiten"
 msgstr "Pagine"
 
-#: src/SecretAblauf.php:266
+#. translators: %s: Name der Site
+#: src/SecretAblauf.php:265
 #, php-format
 msgid "[%s] Sync for Microsoft Entra ID: Das Client-Secret ist abgelaufen"
 msgstr "[%s] Sync for Microsoft Entra ID: il segreto client è scaduto"
 
-#: src/SecretAblauf.php:268
+#. translators: %s: Name der Site
+#: src/SecretAblauf.php:266
 #, php-format
 msgid "[%1$s] Sync for Microsoft Entra ID: Das Client-Secret läuft in %2$d Tag ab"
 msgid_plural "[%1$s] Sync for Microsoft Entra ID: Das Client-Secret läuft in %2$d Tagen ab"
 msgstr[0] "[%1$s] Sync for Microsoft Entra ID: il segreto client scade tra %2$d giorno"
 msgstr[1] "[%1$s] Sync for Microsoft Entra ID: il segreto client scade tra %2$d giorni"
 
-#: src/SecretAblauf.php:272
+#. translators: 1: Name der Site, 2: Adresse der Site, 3: Datum
+#: src/SecretAblauf.php:269
 #, php-format
 msgid "Das Client-Secret der App-Registrierung, mit der Sync for Microsoft Entra ID auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, ist am %3$s abgelaufen. Abgleich und Anmeldung mit Microsoft funktionieren nicht mehr, ebenso der E-Mail-Versand mit Graph Mail, wenn es diese Zugangsdaten verwendet."
 msgstr "Il segreto client della registrazione dell'app con cui Sync for Microsoft Entra ID su «%1$s» (%2$s) accede a Microsoft Entra ID è scaduto il %3$s. La sincronizzazione e l'accesso con Microsoft non funzionano più, così come l'invio di e-mail con Graph Mail, se usa queste credenziali."
 
-#: src/SecretAblauf.php:274
+#. translators: 1: Name der Site, 2: Adresse der Site, 3: Datum
+#: src/SecretAblauf.php:270
 #, php-format
 msgid "Das Client-Secret der App-Registrierung, mit der Sync for Microsoft Entra ID auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, läuft am %3$s ab. Danach funktionieren Abgleich und Anmeldung mit Microsoft nicht mehr, ebenso der E-Mail-Versand mit Graph Mail, wenn es diese Zugangsdaten verwendet."
 msgstr "Il segreto client della registrazione dell'app con cui Sync for Microsoft Entra ID su «%1$s» (%2$s) accede a Microsoft Entra ID scade il %3$s. Dopo, la sincronizzazione e l'accesso con Microsoft non funzioneranno più, così come l'invio di e-mail con Graph Mail, se usa queste credenziali."
 
 #. translators: %s: Beschreibung des Secrets in Entra ID
-#: src/SecretAblauf.php:278
+#: src/SecretAblauf.php:274
 #, php-format
 msgid "Secret in Entra ID: „%s“"
 msgstr "Segreto in Entra ID: «%s»"
 
-#: src/SecretAblauf.php:280
+#: src/SecretAblauf.php:276
 msgid "So wird es erneuert:"
 msgstr "Come rinnovarlo:"
 
-#: src/SecretAblauf.php:281
+#: src/SecretAblauf.php:277
 msgid "1. In Microsoft Entra ID unter „App-Registrierungen“ die App öffnen, dann „Zertifikate & Geheimnisse“ → „Neuer geheimer Clientschlüssel“."
 msgstr "1. In Microsoft Entra ID apri l'app in «Registrazioni app», poi «Certificati e segreti» → «Nuovo segreto client»."
 
-#: src/SecretAblauf.php:282
+#: src/SecretAblauf.php:278
 msgid "2. Den neuen Wert in wp-config.php (HBAES_ENTRASYNC_CLIENT_SECRET) bzw. auf dem Tab „Entra ID“ eintragen."
 msgstr "2. Inserisci il nuovo valore in wp-config.php (HBAES_ENTRASYNC_CLIENT_SECRET) o nella scheda «Entra ID»."
 
-#: src/SecretAblauf.php:283
+#: src/SecretAblauf.php:279
 msgid "3. Das alte Secret in Entra ID löschen."
 msgstr "3. Elimina il vecchio segreto in Entra ID."
 
-#: src/SecretAblauf.php:284
+#: src/SecretAblauf.php:280
 msgid "Einstellungen:"
 msgstr "Impostazioni:"
 
-#: src/SecretAblauf.php:285
+#: src/SecretAblauf.php:281
 msgid "Diese Erinnerung kommt täglich, bis ein neues Secret eingetragen ist. Abschalten lässt sie sich auf dem Tab „Entra ID“."
 msgstr "Questo promemoria viene inviato ogni giorno finché non viene inserito un nuovo segreto. Si può disattivare nella scheda «Entra ID»."
 
-#: src/SecretAblauf.php:311
+#. translators: %s: Datum
+#: src/SecretAblauf.php:306
 #, php-format
 msgid "Sync for Microsoft Entra ID: Das Client-Secret ist am %s abgelaufen. Abgleich und SSO funktionieren nicht mehr, ebenso Graph Mail mit diesen Zugangsdaten."
 msgstr "Sync for Microsoft Entra ID: il segreto client è scaduto il %s. La sincronizzazione e l'SSO non funzionano più, così come Graph Mail con queste credenziali."
 
-#: src/SecretAblauf.php:313
+#. translators: %s: Datum
+#: src/SecretAblauf.php:307
 #, php-format
 msgid "Sync for Microsoft Entra ID: Das Client-Secret läuft am %1$s ab (in %2$d Tag)."
 msgid_plural "Sync for Microsoft Entra ID: Das Client-Secret läuft am %1$s ab (in %2$d Tagen)."
 msgstr[0] "Sync for Microsoft Entra ID: il segreto client scade il %1$s (tra %2$d giorno)."
 msgstr[1] "Sync for Microsoft Entra ID: il segreto client scade il %1$s (tra %2$d giorni)."
 
-#: src/SecretAblauf.php:319
+#: src/SecretAblauf.php:313
 msgid "Neues Secret in Entra ID anlegen und hier eintragen"
 msgstr "Crea un nuovo segreto in Entra ID e inseriscilo qui"
 
@@ -1333,15 +1389,18 @@ msgstr "Utente dall'indirizzo (?profil=)"
 msgid "Für die Detailseite der Entra-Profilliste: zeigt den Benutzer, dessen Details-Button geklickt wurde. Ohne Parameter gilt die Auswahl oben."
 msgstr "Per la pagina di dettaglio dell'elenco profili Entra: mostra l'utente di cui è stato cliccato il pulsante dei dettagli. Senza parametro vale la selezione sopra."
 
-#: blocks/profil/index.js:142 blocks/profilliste/index.js:263
+#: blocks/profil/index.js:142
+#: blocks/profilliste/index.js:263
 msgid "Sichtbar für"
 msgstr "Visibile a"
 
-#: blocks/profil/index.js:145 blocks/profilliste/index.js:266
+#: blocks/profil/index.js:145
+#: blocks/profilliste/index.js:266
 msgid "Alle Besucher"
 msgstr "Tutti i visitatori"
 
-#: blocks/profil/index.js:146 blocks/profilliste/index.js:267
+#: blocks/profil/index.js:146
+#: blocks/profilliste/index.js:267
 msgid "Nur angemeldete Besucher"
 msgstr "Solo visitatori connessi"
 
@@ -1361,11 +1420,13 @@ msgstr "Dimensione (pixel)"
 msgid "Beschriftung anzeigen"
 msgstr "Mostra etichetta"
 
-#: blocks/profil/index.js:270 blocks/profilliste/index.js:137
+#: blocks/profil/index.js:270
+#: blocks/profilliste/index.js:137
 msgid "Mehrere Abteilungen als Liste"
 msgstr "Più reparti come elenco"
 
-#: blocks/profil/index.js:271 blocks/profilliste/index.js:138
+#: blocks/profil/index.js:271
+#: blocks/profilliste/index.js:138
 msgid "Untereinander als Aufzählung statt mit Komma getrennt."
 msgstr "Uno sotto l'altro come elenco puntato invece che separati da virgole."
 
@@ -1377,7 +1438,8 @@ msgstr "Come link e-mail (mailto:)"
 msgid "Als Telefon-Link (tel:)"
 msgstr "Come link telefonico (tel:)"
 
-#: blocks/profilliste/index.js:104 blocks/profilliste/index.js:106
+#: blocks/profilliste/index.js:104
+#: blocks/profilliste/index.js:106
 msgid "Darstellung"
 msgstr "Visualizzazione"
 
@@ -1413,7 +1475,8 @@ msgstr "Reparti"
 msgid "Orte"
 msgstr "Città"
 
-#: blocks/profilliste/index.js:174 blocks/profilliste/index.js:182
+#: blocks/profilliste/index.js:174
+#: blocks/profilliste/index.js:182
 msgid "Alle"
 msgstr "Tutti"
 
@@ -1491,7 +1554,8 @@ msgctxt "block description"
 msgid "Anmeldung auf einer Seite: Button „Mit Microsoft anmelden“ und wahlweise Benutzername und Passwort. Angemeldete sehen ihren Namen und einen Link zum Abmelden."
 msgstr "Accesso su una pagina: pulsante «Accedi con Microsoft» e, a scelta, nome utente e password. Gli utenti connessi vedono il proprio nome e un link per uscire."
 
-#: blocks/anmeldung/block.json blocks/profil/block.json
+#: blocks/anmeldung/block.json
+#: blocks/profil/block.json
 #: blocks/profilliste/block.json
 msgctxt "block keyword"
 msgid "entra"
@@ -1527,7 +1591,8 @@ msgctxt "block description"
 msgid "Profil eines Benutzers aus Microsoft Entra ID. Die angezeigten Angaben wählst du als Unterblöcke."
 msgstr "Profilo di un utente da Microsoft Entra ID. Scegli i dati da mostrare come blocchi interni."
 
-#: blocks/profil/block.json blocks/profilliste/block.json
+#: blocks/profil/block.json
+#: blocks/profilliste/block.json
 msgctxt "block keyword"
 msgid "profil"
 msgstr "profilo"

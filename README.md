@@ -17,6 +17,7 @@ E-Mail-Versand über Microsoft Graph übernimmt seit 3.0.0 das eigene Plugin *Gr
 | Dokumentation | [Architektur und DB-Schema](docs/architecture.md), [Schnittstellen](docs/api-spec.md), [Roadmap](docs/roadmap.md) |
 | Quellcode | [github.com/hbaes/hbaes-entrasync](https://github.com/hbaes/hbaes-entrasync) |
 | Lizenz | [GPL-2.0-or-later](https://www.gnu.org/licenses/gpl-2.0.html) |
+| Unterstützen | [Ko-fi](https://ko-fi.com/hbaes71900), [Buy Me a Coffee](https://buymeacoffee.com/hbaes) |
 
 ## Funktionen
 
@@ -311,6 +312,13 @@ Texte nicht. Der Block braucht keinen Build-Schritt (kein JSX, Abhängigkeiten i
 **Screenshots für wordpress.org** liegen in `.wordpress-org/screenshot-<n>.png` (Reihenfolge und Beschriftung im
 Abschnitt *Screenshots* der `readme.txt`). Sie sind nur mit Demo-Daten aufgenommen (Mandant „contoso“, erfundene
 Benutzer) und gehören ins `assets/`-Verzeichnis des SVN-Repositorys, nicht ins Plugin-Paket (`export-ignore`).
+
+## Unterstützen
+
+Wenn dir das Plugin nützt, kannst du die Weiterentwicklung mit einem Kaffee unterstützen:
+
+- [Ko-fi](https://ko-fi.com/hbaes71900)
+- [Buy Me a Coffee](https://buymeacoffee.com/hbaes)
 
 ## Changelog
 

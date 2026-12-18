@@ -287,10 +287,8 @@ final class Bericht {
 		$zeit     = static fn( int $t ): string => wp_date( $format, $t );
 		$probleme = count( $daten['fehler'] ) + count( $daten['gescheitert'] );
 		$betreff  = $probleme > 0
-			/* translators: 1: Name der Site, 2: Anzahl Probleme */
-			? sprintf( _n( '[%1$s] Sync for Microsoft Entra ID: Zusammenfassung (%2$d Problem)', '[%1$s] Sync for Microsoft Entra ID: Zusammenfassung (%2$d Probleme)', $probleme, 'hbaes-entrasync' ), $seite, $probleme )
-			/* translators: %s: Name der Site */
-			: sprintf( __( '[%s] Sync for Microsoft Entra ID: Zusammenfassung', 'hbaes-entrasync' ), $seite );
+			? sprintf( /* translators: 1: Name der Site, 2: Anzahl Probleme */ _n( '[%1$s] Sync for Microsoft Entra ID: Zusammenfassung (%2$d Problem)', '[%1$s] Sync for Microsoft Entra ID: Zusammenfassung (%2$d Probleme)', $probleme, 'hbaes-entrasync' ), $seite, $probleme )
+			: sprintf( /* translators: %s: Name der Site */ __( '[%s] Sync for Microsoft Entra ID: Zusammenfassung', 'hbaes-entrasync' ), $seite );
 
 		$teile = array(
 			/* translators: 1: Name der Site, 2: Beginn, 3: Ende */

@@ -492,8 +492,7 @@ final class Einstellungsseite {
 				$text = sprintf( _n( '%1$s (in %2$d Tag)', '%1$s (in %2$d Tagen)', $ablauf['tage'], 'hbaes-entrasync' ), wp_date( $format, $ablauf['ende'] ), $ablauf['tage'] );
 			}
 			$quelle = 'graph' === $ablauf['quelle']
-				/* translators: %s: Beschreibung des Secrets in Entra ID */
-				? sprintf( __( 'aus Entra ID, Secret „%s“', 'hbaes-entrasync' ), '' !== $ablauf['name'] ? $ablauf['name'] : '–' )
+				? sprintf( /* translators: %s: Beschreibung des Secrets in Entra ID */ __( 'aus Entra ID, Secret „%s“', 'hbaes-entrasync' ), '' !== $ablauf['name'] ? $ablauf['name'] : '–' )
 				: __( 'von Hand eingetragen', 'hbaes-entrasync' );
 			printf(
 				'<p><strong%1$s>%2$s</strong> – %3$s</p>',
@@ -523,10 +522,8 @@ final class Einstellungsseite {
 					esc_html( '' !== $secret['name'] ? $secret['name'] : '–' ),
 					esc_html(
 						$secret['ende'] <= time()
-							/* translators: %s: Datum */
-							? sprintf( __( 'abgelaufen am %s', 'hbaes-entrasync' ), wp_date( $format, (int) $secret['ende'] ) )
-							/* translators: %s: Datum */
-							: sprintf( __( 'läuft ab am %s', 'hbaes-entrasync' ), wp_date( $format, (int) $secret['ende'] ) )
+							? sprintf( /* translators: %s: Datum */ __( 'abgelaufen am %s', 'hbaes-entrasync' ), wp_date( $format, (int) $secret['ende'] ) )
+							: sprintf( /* translators: %s: Datum */ __( 'läuft ab am %s', 'hbaes-entrasync' ), wp_date( $format, (int) $secret['ende'] ) )
 					)
 				);
 			}

@@ -1,5 +1,6 @@
 === Sync for Microsoft Entra ID ===
 Contributors: hbaes
+Donate link: https://ko-fi.com/hbaes71900
 Tags: azure, entra-id, microsoft-graph, single-sign-on, user-sync
 Requires at least: 6.8
 Tested up to: 7.2
@@ -68,6 +69,13 @@ Sync for Microsoft Entra ID keeps your WordPress users in line with Microsoft En
 = Languages =
 
 The source language of the plugin is German. English (en_US, en_GB), French (fr_FR), Dutch (nl_NL) and Italian (it_IT) translations are included.
+
+= Support the development =
+
+If the plugin is useful to you, you can support its development with a coffee:
+
+* Ko-fi: https://ko-fi.com/hbaes71900
+* Buy Me a Coffee: https://buymeacoffee.com/hbaes
 
 == External services ==
 
