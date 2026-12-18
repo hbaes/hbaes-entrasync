@@ -6,7 +6,7 @@ E-Mail-Versand über Microsoft Graph übernimmt seit 3.0.0 das eigene Plugin *Gr
 
 | | |
 |---|---|
-| Version | 3.2.0 |
+| Version | 3.3.0 |
 | Schema-Version | 8 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
@@ -244,12 +244,14 @@ Datenschutz: Die ursprüngliche E-Mail-Adresse bleibt dafür in der Benutzer-Met
 löscht diese Metas nach der Deinstallation (`wp user meta delete <ID> hbaes_entrasync_gesperrt_email`) oder die Benutzer.
 
 **Entsperren ohne Neuinstallation:** Das Skript `werkzeuge/entsperren.php` läuft ohne das Plugin. Weil die
-Deinstallation den Plugin-Ordner löscht, die Datei **vorher** an einen anderen Ort kopieren (z. B. in den Site-Ordner)
-oder später aus dem Repository laden. Es setzt die ursprüngliche E-Mail-Adresse (nur wenn sie noch frei ist) und die
+Deinstallation den Plugin-Ordner löscht, kopiert sie es nach `wp-content/uploads/hbaes-entrasync-entsperren/`, wenn
+gesperrte Benutzer übrig bleiben (mit `index.php` und `.htaccess`, das Skript läuft ohnehin nur über WP-CLI). Den
+Ordner danach löschen. Ohne Kopie das Skript aus dem Repository laden. Es setzt die ursprüngliche E-Mail-Adresse (nur wenn sie noch frei ist) und die
 gemerkten Rollen zurück (ohne Entra-Rollen, sonst die Standardrolle der Site) und löscht die Spur. Das Passwort bleibt
 zufällig, mit `mail` bekommen die Benutzer die WordPress-Mail „Passwort zurücksetzen“.
 
 ```powershell
+# aus dem Site-Ordner, Datei aus wp-content\uploads\hbaes-entrasync-entsperren\
 studio wp eval-file entsperren.php                    # gesperrte Benutzer auflisten
 studio wp eval-file entsperren.php alle probelauf     # nur anzeigen, was passieren würde
 studio wp eval-file entsperren.php alle mail          # alle entsperren und Mail „Passwort zurücksetzen“ senden
@@ -312,7 +314,9 @@ Benutzer) und gehören ins `assets/`-Verzeichnis des SVN-Repositorys, nicht ins 
 
 ## Changelog
 
-### 3.2.0
+### 3.3.0
+
+- Button 
 
 - Neue Übersetzungen: Französisch (`fr_FR`), Niederländisch (`nl_NL`) und Italienisch (`it_IT`).
 - Profilliste: Suche, Auswahl, Sortierung und Seiten laufen auf einem schlanken Index (`Profilliste::index()`),

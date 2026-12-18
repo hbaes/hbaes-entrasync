@@ -57,8 +57,17 @@ final class Synchronisierung {
 	/** Auslöser, bei denen ein Mensch auf die Antwort wartet: bei Drosselung nie warten, sondern abbrechen. */
 	public const SOFORT_AUSLOESER = array( 'login', 'sso' );
 
-	/** Höchste Wartezeit bei Drosselung in Sekunden, wenn ein Administrator im Backend wartet (Button, Tab). */
+	/** Höchste Wartezeit bei Drosselung in Sekunden, wenn ein Administrator im Backend wartet (Tab Entra ID). */
 	public const ADMIN_WARTEZEIT = 10;
+
+	/** Einmaliger Cron für den Button „Jetzt synchronisieren“ (Argumente: Benutzer-ID, nur Gruppen, Probelauf). */
+	public const HINTERGRUND_HOOK = 'hbaes_entrasync_hintergrund';
+
+	/** Transient: Button-Lauf im Hintergrund geplant oder unterwegs (Benutzer, Art, Startzeit). */
+	public const HINTERGRUND_MERKER = 'hbaes_entrasync_hintergrund';
+
+	/** Präfix des Transients mit dem Ergebnis eines Button-Laufs (+ Benutzer-ID). */
+	public const ERGEBNIS_TRANSIENT = 'hbaes_entrasync_ergebnis_';
 
 	/** Reihenfolge der Detailzeilen im Protokoll (weitere Arten, z. B. aus Gruppen, folgen danach). */
 	private const DETAIL_ARTEN = array( 'Angelegt', 'Wiederhergestellt', 'Reaktiviert', 'Aktualisiert', 'Deaktiviert', 'Standardrolle ergänzt', 'Rollen zugewiesen', 'Rollen entzogen' );
@@ -356,8 +365,8 @@ final class Synchronisierung {
 	/**
 	 * Höchste Wartezeit bei Drosselung je Auslöser (Budget für GraphClient::wartezeit_zuruecksetzen()): Anmeldung und
 	 * SSO warten nie (SOFORT_AUSLOESER), das Backend höchstens ADMIN_WARTEZEIT, alles im Hintergrund (Cron, CLI,
-	 * Nachlauf, Test) höchstens GraphClient::MAX_WARTEZEIT_GESAMT. Darüber bricht der Client ab, der Aufrufer plant ggf.
-	 * einen Nachlauf.
+	 * Nachlauf, Test, Button-Lauf per WP-Cron) höchstens GraphClient::MAX_WARTEZEIT_GESAMT. Darüber bricht der Client
+	 * ab, der Aufrufer plant ggf. einen Nachlauf.
 	 *
 	 * @param string $ausloeser Auslöser.
 	 * @return int Sekunden.
@@ -366,7 +375,72 @@ final class Synchronisierung {
 		if ( in_array( $ausloeser, self::SOFORT_AUSLOESER, true ) ) {
 			return 0;
 		}
-		return 'admin' === $ausloeser ? self::ADMIN_WARTEZEIT : GraphClient::MAX_WARTEZEIT_GESAMT;
+		// Der Button läuft im Hintergrund (WP-Cron), dort wartet niemand.
+		return 'admin' === $ausloeser && ! wp_doing_cron() ? self::ADMIN_WARTEZEIT : GraphClient::MAX_WARTEZEIT_GESAMT;
+	}
+
+	/**
+	 * Plant den Button-Lauf als einmaliges WP-Cron-Ereignis und stößt WP-Cron an. Die Seite muss so nicht auf Graph
+	 * warten, das Ergebnis legt hintergrund_ausfuehren() im Transient ERGEBNIS_TRANSIENT ab.
+	 *
+	 * @param int  $benutzer_id Administrator, der das Ergebnis sehen soll.
+	 * @param bool $nur_gruppen Nur Gruppenabgleich.
+	 * @param bool $probelauf   Probelauf.
+	 * @return bool false, wenn schon ein Button-Lauf geplant ist oder läuft bzw. das Planen scheitert.
+	 */
+	public function hintergrund_starten( int $benutzer_id, bool $nur_gruppen, bool $probelauf ): bool {
+		if ( self::hintergrund_laeuft() ) {
+			return false;
+		}
+		$args = array( $benutzer_id, $nur_gruppen, $probelauf );
+		if ( true !== wp_schedule_single_event( time(), self::HINTERGRUND_HOOK, $args, true ) ) {
+			return false;
+		}
+		set_transient(
+			self::HINTERGRUND_MERKER,
+			array(
+				'benutzer'    => $benutzer_id,
+				'nur_gruppen' => $nur_gruppen,
+				'probelauf'   => $probelauf,
+				'zeit'        => time(),
+			),
+			self::SPERRE_DAUER
+		);
+		delete_transient( self::ERGEBNIS_TRANSIENT . $benutzer_id );
+		// Nur aus dem Backend anstoßen (WP-CLI, z. B. Tests, soll keinen echten Lauf auslösen).
+		if ( ! ( defined( 'WP_CLI' ) && WP_CLI ) ) {
+			spawn_cron();
+		}
+		return true;
+	}
+
+	/**
+	 * Cron-Callback des Button-Laufs: Abgleich bzw. Gruppenabgleich mit Auslöser admin, Ergebnis für den Hinweis im
+	 * Backend speichern (eine Stunde).
+	 *
+	 * @param int  $benutzer_id Administrator.
+	 * @param bool $nur_gruppen Nur Gruppenabgleich.
+	 * @param bool $probelauf   Probelauf.
+	 * @return array<string, mixed> Ergebnis.
+	 */
+	public function hintergrund_ausfuehren( int $benutzer_id, bool $nur_gruppen = false, bool $probelauf = false ): array {
+		try {
+			$ergebnis = $nur_gruppen ? $this->gruppen_ausfuehren( 'admin', $probelauf ) : $this->ausfuehren( 'admin', $probelauf );
+			set_transient( self::ERGEBNIS_TRANSIENT . $benutzer_id, $ergebnis, HOUR_IN_SECONDS );
+			return $ergebnis;
+		} finally {
+			delete_transient( self::HINTERGRUND_MERKER );
+		}
+	}
+
+	/**
+	 * Ob ein Button-Lauf geplant ist oder läuft (Merker höchstens 15 Minuten, wie die Sperre).
+	 *
+	 * @return array<string, mixed>|null Merker oder null.
+	 */
+	public static function hintergrund_laeuft(): ?array {
+		$merker = get_transient( self::HINTERGRUND_MERKER );
+		return is_array( $merker ) ? $merker : null;
 	}
 
 	/**

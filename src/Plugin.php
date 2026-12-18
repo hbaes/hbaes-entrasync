@@ -35,6 +35,9 @@ final class Plugin {
 	/** Cron der Mail-Wiederholung aus 2.x (jetzt in Graph Mail for Microsoft Entra ID), nur noch zum Entfernen. */
 	private const ALTER_MAIL_HOOK = 'hbaes_entrasync_mail_wiederholen';
 
+	/** Ordner unter uploads/, in den die Deinstallation das Entsperr-Skript kopiert. */
+	public const ENTSPERREN_ORDNER = 'hbaes-entrasync-entsperren';
+
 	/** Slug der Blockkategorie für alle Blöcke des Plugins. */
 	public const BLOCKKATEGORIE = 'hbaes-entrasync';
 
@@ -224,6 +227,8 @@ final class Plugin {
 			}
 		);
 		add_action( self::NACHLAUF_BENUTZER_HOOK, array( $this->synchronisierung, 'benutzer_nachlauf' ) );
+		// Button „Jetzt synchronisieren“ läuft im Hintergrund (geplant von Synchronisierung::hintergrund_starten()).
+		add_action( Synchronisierung::HINTERGRUND_HOOK, array( $this->synchronisierung, 'hintergrund_ausfuehren' ), 10, 3 );
 		add_action( 'init', array( $this, 'aufraeumen_planen' ) );
 
 		// Intervall geändert → Cron neu planen.
@@ -281,6 +286,7 @@ final class Plugin {
 		wp_clear_scheduled_hook( self::NACHLAUF_HOOK );
 		wp_clear_scheduled_hook( self::NACHLAUF_GRUPPEN_HOOK );
 		wp_unschedule_hook( self::NACHLAUF_BENUTZER_HOOK );
+		wp_unschedule_hook( Synchronisierung::HINTERGRUND_HOOK );
 		wp_clear_scheduled_hook( Bericht::HOOK );
 		wp_clear_scheduled_hook( self::ALTER_MAIL_HOOK );
 	}
@@ -328,11 +334,15 @@ final class Plugin {
 		// Ohne Plugin gibt es keine Anmeldesperre mehr: übrige Deaktivierte dauerhaft sperren. Ihre Spur
 		// (META_GESPERRT_*) bleibt stehen, damit eine Neuinstallation sie wieder verknüpft statt doppelt anlegt.
 		$this->synchronisierung->deaktivierte_sperren();
+		// Das Entsperr-Skript verschwindet mit dem Plugin-Ordner: für übrige Gesperrte nach uploads/ kopieren.
+		$this->entsperren_sichern();
 		wp_clear_scheduled_hook( self::CRON_HOOK );
 		wp_clear_scheduled_hook( self::AUFRAEUMEN_HOOK );
 		wp_clear_scheduled_hook( self::NACHLAUF_HOOK );
 		wp_clear_scheduled_hook( self::NACHLAUF_GRUPPEN_HOOK );
 		wp_unschedule_hook( self::NACHLAUF_BENUTZER_HOOK );
+		wp_unschedule_hook( Synchronisierung::HINTERGRUND_HOOK );
+		delete_transient( Synchronisierung::HINTERGRUND_MERKER );
 		wp_clear_scheduled_hook( Bericht::HOOK );
 		wp_clear_scheduled_hook( self::ALTER_MAIL_HOOK );
 		delete_transient( $this->graph->token_schluessel() );
@@ -366,6 +376,36 @@ final class Plugin {
 		foreach ( $metas as $schluessel ) {
 			delete_metadata( 'user', 0, $schluessel, '', true );
 		}
+	}
+
+	/**
+	 * Kopiert werkzeuge/entsperren.php nach uploads/<ENTSPERREN_ORDNER>/, wenn es gesperrte Benutzer gibt (bei der
+	 * Deinstallation, die den Plugin-Ordner löscht). Der Ordner bekommt eine index.php und eine .htaccess gegen Aufrufe
+	 * aus dem Browser, das Skript selbst läuft ohnehin nur über WP-CLI.
+	 *
+	 * @param bool $immer Auch ohne gesperrte Benutzer kopieren.
+	 * @return string Absoluter Pfad der Kopie, '' wenn nichts kopiert wurde.
+	 */
+	public function entsperren_sichern( bool $immer = false ): string {
+		if ( ! $immer && ! Synchronisierung::gesperrte() ) {
+			return '';
+		}
+		$basis = wp_upload_dir( null, false );
+		if ( ! empty( $basis['error'] ) ) {
+			return '';
+		}
+		$ordner = trailingslashit( $basis['basedir'] ) . self::ENTSPERREN_ORDNER;
+		// Nicht HBAES_ENTRASYNC_DIR: uninstall.php lädt die Hauptdatei nicht, die Konstante fehlt dort.
+		$quelle = dirname( __DIR__ ) . '/werkzeuge/entsperren.php';
+		$ziel   = $ordner . '/entsperren.php';
+		if ( ! is_readable( $quelle ) || ! wp_mkdir_p( $ordner ) || ! copy( $quelle, $ziel ) ) {
+			return '';
+		}
+		// phpcs:disable WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- kleine Schutzdateien, kein WP_Filesystem nötig.
+		file_put_contents( $ordner . '/index.php', "<?php\n// Silence is golden.\n" );
+		file_put_contents( $ordner . '/.htaccess', "Require all denied\n" );
+		// phpcs:enable
+		return $ziel;
 	}
 
 	/**

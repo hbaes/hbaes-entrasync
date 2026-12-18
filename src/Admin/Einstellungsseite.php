@@ -160,7 +160,7 @@ final class Einstellungsseite {
 	}
 
 	/**
-	 * Handler für die Buttons (admin-post.php).
+	 * Handler für die Buttons (admin-post.php): plant den Lauf im Hintergrund (WP-Cron) und leitet sofort zurück.
 	 *
 	 * @return void
 	 */
@@ -170,13 +170,8 @@ final class Einstellungsseite {
 		}
 		check_admin_referer( self::AKTION );
 
-		$probelauf = ! empty( $_POST['probelauf'] );
-		$ergebnis  = ! empty( $_POST['nur_gruppen'] )
-			? $this->synchronisierung->gruppen_ausfuehren( 'admin', $probelauf )
-			: $this->synchronisierung->ausfuehren( 'admin', $probelauf );
-		set_transient( 'hbaes_entrasync_ergebnis_' . get_current_user_id(), $ergebnis, MINUTE_IN_SECONDS );
-
-		wp_safe_redirect( self::url( 'synchronisierung' ) );
+		$gestartet = $this->synchronisierung->hintergrund_starten( get_current_user_id(), ! empty( $_POST['nur_gruppen'] ), ! empty( $_POST['probelauf'] ) );
+		wp_safe_redirect( add_query_arg( 'gestartet', $gestartet ? '1' : '0', self::url( 'synchronisierung' ) ) );
 		exit;
 	}
 
@@ -1071,18 +1066,84 @@ final class Einstellungsseite {
 	}
 
 	/**
-	 * Hinweis mit dem Ergebnis des letzten Button-Laufs.
+	 * Hinweis zum Button-Lauf: läuft im Hintergrund (mit Skript, das die Seite still neu abfragt und den Hinweis samt
+	 * Status austauscht, sobald das Ergebnis da ist) bzw. Ergebnis des letzten Laufs. Immer im Element
+	 * #hbaes-entrasync-ergebnis, damit das Skript es findet.
 	 *
 	 * @return void
 	 */
 	private function ergebnis_anzeigen(): void {
-		$schluessel = 'hbaes_entrasync_ergebnis_' . get_current_user_id();
+		$schluessel = Synchronisierung::ERGEBNIS_TRANSIENT . get_current_user_id();
 		$ergebnis   = get_transient( $schluessel );
-		if ( ! is_array( $ergebnis ) ) {
-			return;
-		}
-		delete_transient( $schluessel );
+		$merker     = Synchronisierung::hintergrund_laeuft();
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nur Anzeige nach dem Redirect.
+		$gestartet = sanitize_key( wp_unslash( $_GET['gestartet'] ?? '' ) );
 
+		echo '<div id="hbaes-entrasync-ergebnis">';
+		if ( '0' === $gestartet && ! is_array( $ergebnis ) ) {
+			echo '<div class="notice notice-warning"><p>' . esc_html__( 'Es läuft bereits eine Synchronisierung im Hintergrund.', 'hbaes-entrasync' ) . '</p></div>';
+		}
+		if ( ! is_array( $ergebnis ) && $merker && get_current_user_id() === (int) $merker['benutzer'] ) {
+			$this->laeuft_anzeigen();
+		}
+		if ( is_array( $ergebnis ) ) {
+			delete_transient( $schluessel );
+			$this->ergebnis_hinweis( $ergebnis );
+		}
+		echo '</div>';
+	}
+
+	/**
+	 * Hinweis „läuft im Hintergrund“ mit Skript: fragt alle 5 s dieselbe Adresse ab (kein eigener Endpunkt) und
+	 * tauscht Hinweis und Statusübersicht aus, sobald der Lauf fertig ist. Höchstens 15 Minuten (wie die Sperre).
+	 *
+	 * @return void
+	 */
+	private function laeuft_anzeigen(): void {
+		$text = __( 'Die Synchronisierung läuft im Hintergrund. Das Ergebnis erscheint hier, sobald sie fertig ist.', 'hbaes-entrasync' );
+		if ( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ) {
+			$text .= ' ' . __( 'WP-Cron ist abgeschaltet (DISABLE_WP_CRON): Der Lauf startet mit dem nächsten Aufruf des System-Crons.', 'hbaes-entrasync' );
+		}
+		echo '<div class="notice notice-info hbaes-entrasync-laeuft"><p><span class="spinner is-active" style="float:none;margin:0 6px 0 0;"></span>' . esc_html( $text ) . '</p></div>';
+		?>
+		<script>
+		( function () {
+			var versuche = 0;
+			function abfragen() {
+				if ( ++versuche > 180 ) {
+					return;
+				}
+				fetch( window.location.href, { credentials: 'same-origin' } ).then( function ( antwort ) {
+					return antwort.text();
+				} ).then( function ( html ) {
+					var neu = new DOMParser().parseFromString( html, 'text/html' ),
+						ergebnis = neu.getElementById( 'hbaes-entrasync-ergebnis' );
+					if ( ! ergebnis || ergebnis.querySelector( '.hbaes-entrasync-laeuft' ) ) {
+						window.setTimeout( abfragen, 5000 );
+						return;
+					}
+					document.getElementById( 'hbaes-entrasync-ergebnis' ).replaceWith( ergebnis );
+					var status = neu.querySelector( '.hbaes-entrasync-status' ), alt = document.querySelector( '.hbaes-entrasync-status' );
+					if ( status && alt ) {
+						alt.replaceWith( status );
+					}
+				} ).catch( function () {
+					window.setTimeout( abfragen, 5000 );
+				} );
+			}
+			window.setTimeout( abfragen, 3000 );
+		}() );
+		</script>
+		<?php
+	}
+
+	/**
+	 * Hinweis mit dem Ergebnis eines Button-Laufs.
+	 *
+	 * @param array<string, mixed> $ergebnis Ergebnis aus Synchronisierung::ausfuehren() bzw. gruppen_ausfuehren().
+	 * @return void
+	 */
+	private function ergebnis_hinweis( array $ergebnis ): void {
 		$klasse = array(
 			'erfolg'        => 'notice-success',
 			'teilweise'     => 'notice-warning',

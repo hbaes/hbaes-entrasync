@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Sync for Microsoft Entra ID“: erledigte nach Version, danach die offenen.
-Stand: Version 3.2.0.
+Stand: Version 3.3.0.
 
 ## Erledigt
 
@@ -283,7 +283,9 @@ Stand: Version 3.2.0.
 - [x] Übersetzungen Französisch (`fr_FR`), Niederländisch (`nl_NL`) und Italienisch (`it_IT`), JSON der Editor-Skripte
       aus Kopien der `.po` (sonst gehen die Skript-Texte bei `make-json` verloren)
 
-## Offen
+### 3.3.0 – Button im Hintergrund, Entsperr-Skript gesichert
+
+- [x] Button 
 
 - [ ] (keine offenen Wünsche)
 
@@ -323,8 +325,9 @@ Stand: Version 3.2.0.
 - [ ] Erinnerungsmail nach Ablauf des Secrets: Läuft der Versand über Graph Mail mit denselben Zugangsdaten, scheitert er.
       Abhilfe ist dessen SMTP-Ausweichweg, ohne ihn sind die Mails vor dem Ablauf die wichtigen
 - [ ] Nach der Deinstallation sind übrige deaktivierte Benutzer gesperrt. Entsperren ohne Neuinstallation geht mit
-      `werkzeuge/entsperren.php` (ab 1.22.0), die Datei muss vor der Deinstallation kopiert werden
-- [ ] Drosselung: Der Button „Jetzt synchronisieren“ wartet noch bis 10 s (`sleep`), Cron, CLI und Nachlauf bis 60 s
+      `werkzeuge/entsperren.php` (ab 1.22.0), die Deinstallation legt eine Kopie unter
+      `uploads/hbaes-entrasync-entsperren/` ab (den Ordner danach löschen)
+Jetzt„Jetzt synchronisieren“ wartet noch bis 10 s (`sleep`), Cron, CLI und Nachlauf bis 60 s
       je Vorgang. Anmeldung und SSO warten nicht mehr
 - [ ] Profilliste: Suche, Auswahl und Seiten laden im Hintergrund die ganze Seite (kein eigener Endpunkt). Der schlanke
       Index (ab 3.2.0) wird je Aufruf neu gebildet (zwei Abfragen je 1000 Benutzer, Suche und Sortierung in PHP),

@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Sync for Microsoft Entra ID“ mit dem vollständigen Datenbankschema.
-Stand: Version 3.2.0, Schema-Version 8. Der E-Mail-Versand über Graph steckt seit 3.0.0 im Plugin `hbaes-entra-graphmail`. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 3.3.0, Schema-Version 8. Der E-Mail-Versand über Graph steckt seit 3.0.0 im Plugin `hbaes-entra-graphmail`. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -122,11 +122,13 @@ Das Budget hängt davon ab, ob jemand auf die Antwort wartet (`Synchronisierung:
 | Vorgang | Budget |
 |---|---|
 | Anmeldung (`login`) und SSO-Erstanmeldung (`sso`, `SOFORT_AUSLOESER`) | 0 s: kein Warten, sofort Abbruch |
-| Backend: Button (`admin`), Ablauf des Secrets auf dem Tab *Entra ID* bzw. „Jetzt prüfen“ | 10 s (`ADMIN_WARTEZEIT`) |
+Jetzt„Jetzt prüfen“ | 10 s (`ADMIN_WARTEZEIT`) |
 | Gruppenvorschläge der Rollenzuordnung (Tab *Synchronisierung*) | 0 s, sonst Gruppen aus den Entra-Rollen |
 | Hintergrund: `cron`, `cli`, `nachlauf`, `test`, Secret im Aufräum-Cron und per WP-CLI | 60 s (`GraphClient::MAX_WARTEZEIT_GESAMT`) |
 
-Gewartet wird also nur noch im Hintergrund und kurz im Backend. Bei der SSO-Erstanmeldung führt eine Drosselung zum
+Gewartet wird also nur noch im Hintergrund und kurz beim Laden des Tabs *Entra ID*. Der Button „Jetzt synchronisieren“
+plant den Lauf als einmaligen Cron `hbaes_entrasync_hintergrund` und kehrt sofort zurück, die Seite zeigt das Ergebnis,
+sobald es da ist (siehe [api-spec.md](api-spec.md#hbaes_entrasync_ausfuehren)). Bei der SSO-Erstanmeldung führt eine Drosselung zum
 Fehler `sso_nicht_verfuegbar`.
 
 Der Einzelabgleich (`benutzer_aktualisieren()`) wartet bei der Anmeldung nicht. Bricht er
@@ -363,7 +365,7 @@ sie sind Daten und keine Oberfläche.
 | Abgelaufenes oder widerrufenes Token | Bei HTTP 401 wird der Token-Transient gelöscht, der nächste Aufruf meldet sich neu an |
 | Gefälschtes ID-Token | Signatur RS256 mit dem Schlüssel des Mandanten (JWKS), andere Algorithmen und unbekannte Schlüssel werden abgelehnt |
 | Fremde beenden Sitzungen per Front-Channel-Logout | Nur mit der geheimen `sid` aus dem ID-Token, nur Sitzungen mit genau dieser `sid`, `iss` nur von `login.microsoftonline.com` |
-| Drosselung blockiert Anmeldung, Cron oder Backend | Anmeldung und SSO warten nie, das Backend höchstens 10 s, der Hintergrund höchstens 60 s je Vorgang (Retry-After höchstens 30 s), sonst Abbruch und Nachlauf per WP-Cron |
+| Drosselung blockiert Anmeldung, Cron oder Backend | Anmeldung und SSO warten nie, der Button läuft im Hintergrund (WP-Cron), Backend-Seiten warten höchstens 10 s, der Hintergrund höchstens 60 s je Vorgang (Retry-After höchstens 30 s), sonst Abbruch und Nachlauf per WP-Cron |
 
 ## Datenbank
 
@@ -459,7 +461,8 @@ Einträge vor Schema-Version 3 haben bei `unveraendert` den Wert 0.
 | `hbaes_entrasync_alt_deaktiviert` | Option (Autoload aus) | Merker für den einmaligen Hinweis, dass eine aktive 1.x deaktiviert wurde (`Migration::hinweis()`) |
 | `hbaes_entrasync_sperre` | Option (Autoload aus) | Unix-Zeit des Sperrbeginns, existiert nur während eines Laufs |
 | `hbaes_entrasync_token_<md5(mandant\|client)>` | Transient | Graph-Zugriffstoken, Laufzeit `expires_in − 120 s` (mind. 60 s) |
-| `hbaes_entrasync_ergebnis_<user_id>` | Transient (60 s) | Ergebnis des letzten Button-Laufs für den Hinweis im Backend |
+| `hbaes_entrasync_ergebnis_<user_id>` | Transient (1 h) | Ergebnis des letzten Button-Laufs für den Hinweis im Backend (gelöscht beim Anzeigen) |
+| `hbaes_entrasync_hintergrund` | Transient (15 min) und Cron (einmalig, Argumente Benutzer-ID, nur Gruppen, Probelauf) | Button-Lauf im Hintergrund: Merker (Benutzer, Art, Startzeit), gelöscht am Ende des Laufs |
 | `hbaes_entrasync_sso_<state>` | Transient (10 min) | SSO: nonce, PKCE-Verifier und Ziel, beim Rückruf gelöscht |
 | `hbaes_entrasync_gruppenliste` | Transient (1 h, leer 5 min) | Gruppen aus Entra ID (Objekt-ID → Name) für die Auswahl der Rollenzuordnung |
 | `hbaes_entrasync_sso` | Cookie (10 min) | SSO: state, bindet den Rückruf an den Browser |
@@ -503,6 +506,6 @@ bearbeitbar und vergibt Rechte an sie.
 | `plugins_loaded` | Schema-Version prüfen, ggf. `dbDelta()` |
 | Einstellungen gespeichert | `cron_planen()`: Cron mit neuem Intervall neu planen oder entfernen (`aus`) |
 | Deaktivierung | Alle Crons (Abgleich, Aufräumen, Nachläufe, Zusammenfassung) entfernen, alle Daten bleiben |
-| Deinstallation (`uninstall.php`) | Alle Crons, Token-, JWKS- und Secret-Transient, die Tabelle (und nicht übernommene Mail-Protokolle), Optionen, alle Benutzer-Metas des Plugins, den Fotoordner und alle Entra-Rollen löschen. **Die WP-Benutzer bleiben bestehen**, außer mit der Option `deaktivierte_loeschen`: Dann werden seit Ablauf der Löschfrist deaktivierte Benutzer ohne Inhalte vorher gelöscht. Übrige deaktivierte Benutzer werden gesperrt (`deaktivierte_sperren()`: zufälliges Passwort, E-Mail `deaktiviert-<ID>@entrasync.invalid`, keine Sitzungen und Anwendungspasswörter), weil die Anmeldesperre des Plugins wegfällt. Sie behalten die Metas `hbaes_entrasync_gesperrt_*` (Spur) |
+| Deinstallation (`uninstall.php`) | Alle Crons, Token-, JWKS- und Secret-Transient, die Tabelle (und nicht übernommene Mail-Protokolle), Optionen, alle Benutzer-Metas des Plugins, den Fotoordner und alle Entra-Rollen löschen. **Die WP-Benutzer bleiben bestehen**, außer mit der Option `deaktivierte_loeschen`: Dann werden seit Ablauf der Löschfrist deaktivierte Benutzer ohne Inhalte vorher gelöscht. Übrige deaktivierte Benutzer werden gesperrt (`deaktivierte_sperren()`: zufälliges Passwort, E-Mail `deaktiviert-<ID>@entrasync.invalid`, keine Sitzungen und Anwendungspasswörter), weil die Anmeldesperre des Plugins wegfällt. Sie behalten die Metas `hbaes_entrasync_gesperrt_*` (Spur). Gibt es gesperrte Benutzer, kopiert `Plugin::entsperren_sichern()` das Entsperr-Skript nach `uploads/hbaes-entrasync-entsperren/` (mit `index.php` und `.htaccess`) |
 | Neuinstallation | Der Abgleich findet gesperrte Benutzer über `hbaes_entrasync_gesperrt_objekt_id` (`Synchronisierung::gesperrte()`) und stellt sie wieder her (`wiederherstellen()`): Objekt-ID, ursprüngliche E-Mail (nur wenn noch `deaktiviert-<ID>@entrasync.invalid` gesetzt und frei), Deaktivierung mit Zeitpunkt und gemerkten Rollen. Danach gilt die normale Entscheidung (reaktivieren, wenn aktiv). Detail „Wiederhergestellt“ |
 | Entsperren ohne Plugin | `werkzeuge/entsperren.php` per `wp eval-file` (nur WP-CLI, nicht bei aktivem Plugin): ursprüngliche E-Mail (nur wenn noch die Sperradresse gesetzt und die Adresse frei ist), gemerkte Rollen ohne `entra_…` und `administrator` (sonst `default_role`), Metas `hbaes_entrasync_gesperrt_*` löschen, optional `retrieve_password()`. Gleiche Meta-Schlüssel wie `Synchronisierung::META_GESPERRT_*` (geprüft in `test_entsperren.php`) |

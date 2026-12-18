@@ -55,7 +55,9 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   Neuinstallation Duplikate an. `benutzer_finden()` stellt solche Benutzer über `wiederherstellen()` wieder her.
   Ohne Rollenzuordnung wird die Hauptrolle nur ergänzt, vorhandene Rollen werden nicht geändert. Bei der
   Deinstallation sperrt `deaktivierte_sperren()` übrige deaktivierte Benutzer, weil die Anmeldesperre wegfällt.
-  `werkzeuge/entsperren.php` hebt das ohne Plugin wieder auf (eigenständig, kein Autoloader, eigene Kopie der
+  `werkzeuge/entsperren.php` hebt das ohne Plugin wieder auf (die Deinstallation kopiert es dann nach
+  `uploads/hbaes-entrasync-entsperren/`, `Plugin::entsperren_sichern()`, Pfad über `__DIR__`, weil `uninstall.php` die
+  Hauptdatei nicht lädt; eigenständig, kein Autoloader, eigene Kopie der
   Meta-Schlüssel, `test_entsperren.php` prüft, dass sie zu `META_GESPERRT_*` passen).
 - Neue Benutzer und Profiländerungen verschicken keine E-Mails.
 - Ablauf des Client-Secrets (`SecretAblauf`): Die Warnung bei `admin_notices` liest nur den Transient (`ablauf( false )`),
@@ -90,7 +92,11 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   (`Synchronisierung::nachlauf_planen()`, beim Gruppenabgleich mit `$nur_gruppen` den Hook
   `hbaes_entrasync_nachlauf_gruppen`) planen nur die Auslöser in `NACHLAUF_AUSLOESER`, nie `test` oder Probeläufe.
   Das Budget kommt immer aus `Synchronisierung::wartezeit( $ausloeser )`: Wo ein Mensch wartet, wird nicht bzw.
-  kaum gewartet (`login`/`sso` 0 s, `admin` und Backend-Seiten 10 s), nur im Hintergrund bis 60 s.
+  kaum gewartet (`login`/`sso` 0 s, Backend-Seiten 10 s), nur im Hintergrund bis 60 s. Der Button
+  „Jetzt synchronisieren“ läuft als einmaliger Cron (`Synchronisierung::hintergrund_starten()`, Hook
+  `hbaes_entrasync_hintergrund`), `wartezeit( 'admin' )` ist dort (`wp_doing_cron()`) 60 s. Die Seite fragt sich selbst
+  per `fetch()` ab, es gibt bewusst keinen AJAX-Endpunkt. `hintergrund_starten()` stößt WP-Cron nicht aus WP-CLI an
+  (Tests würden sonst einen echten Lauf auslösen), Tests verschieben das Ereignis per Filter `schedule_event`.
   Der Einzelabgleich plant nur bei `EINZEL_NACHLAUF_AUSLOESER`
   (`login`, `nachlauf`) einen Nachlauf je Benutzer (`benutzer_nachlauf_planen()`, Cron mit Benutzer-ID, entfernen mit
   `wp_unschedule_hook()`, weil `wp_clear_scheduled_hook()` nur Ereignisse ohne Argumente trifft).

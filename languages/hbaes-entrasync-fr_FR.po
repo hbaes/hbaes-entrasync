@@ -2,21 +2,22 @@ msgid ""
 msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Content-Type: text/plain; charset=UTF-8\n"
+"Language: fr_FR\n"
 "Language-Team: French (France)\n"
+"Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-18T06:22:44+00:00\n"
+"PO-Revision-Date: 2026-12-18T08:30:58+00:00\n"
 "POT-Creation-Date: 2026-12-18T06:15:17+00:00\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "Project-Id-Version: Sync for Microsoft Entra ID 3.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-entrasync\n"
 "X-Domain: hbaes-entrasync\n"
 "X-Generator: WP-CLI 3.0.1\n"
-"Language: fr_FR\n"
-"Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #. Plugin Name of the plugin
 #: hbaes-entrasync.php:3 src/Admin/Einstellungsseite.php:137
-#: src/Admin/Einstellungsseite.php:138 src/Admin/Einstellungsseite.php:207
-#: src/Plugin.php:383
+#: src/Admin/Einstellungsseite.php:138 src/Admin/Einstellungsseite.php:202
+#: src/Plugin.php:423
 msgid "Sync for Microsoft Entra ID"
 msgstr "Sync for Microsoft Entra ID"
 
@@ -48,701 +49,713 @@ msgstr "Utiliser"
 msgid "Keine Berechtigung."
 msgstr "Autorisation refusée."
 
-#: src/Admin/Einstellungsseite.php:193 src/Profilfelder.php:190
+#: src/Admin/Einstellungsseite.php:188 src/Profilfelder.php:190
 msgid "Entra ID"
 msgstr "Entra ID"
 
-#: src/Admin/Einstellungsseite.php:194 src/Admin/Einstellungsseite.php:383
+#: src/Admin/Einstellungsseite.php:189 src/Admin/Einstellungsseite.php:378
 msgid "SSO"
 msgstr "SSO"
 
-#: src/Admin/Einstellungsseite.php:195
+#: src/Admin/Einstellungsseite.php:190
 msgid "Synchronisierung"
 msgstr "Synchronisation"
 
-#: src/Admin/Einstellungsseite.php:196 src/Admin/Einstellungsseite.php:744
+#: src/Admin/Einstellungsseite.php:191 src/Admin/Einstellungsseite.php:739
 msgid "Zusammenfassung"
 msgstr "Résumé"
 
-#: src/Admin/Einstellungsseite.php:197
+#: src/Admin/Einstellungsseite.php:192
 msgid "Protokoll"
 msgstr "Journal"
 
-#: src/Admin/Einstellungsseite.php:198
+#: src/Admin/Einstellungsseite.php:193
 msgid "Über"
 msgstr "À propos"
 
-#: src/Admin/Einstellungsseite.php:301
+#: src/Admin/Einstellungsseite.php:296
 msgid "App-Registrierung in Entra ID mit den Anwendungsberechtigungen User.Read.All, GroupMember.Read.All (für Gruppen), Application.Read.All (für den Ablauf des Secrets) und Administratorzustimmung."
 msgstr "Inscription d’application dans Entra ID avec les autorisations d’application User.Read.All, GroupMember.Read.All (pour les groupes), Application.Read.All (pour l’expiration du secret) et le consentement administrateur."
 
-#: src/Admin/Einstellungsseite.php:305
+#: src/Admin/Einstellungsseite.php:300
 msgid "Zugangsdaten (App-Registrierung)"
 msgstr "Identifiants (inscription d’application)"
 
-#: src/Admin/Einstellungsseite.php:308
+#: src/Admin/Einstellungsseite.php:303
 msgid "Mandanten-ID (Tenant)"
 msgstr "ID de locataire (tenant)"
 
-#: src/Admin/Einstellungsseite.php:312
+#: src/Admin/Einstellungsseite.php:307
 msgid "Client-ID (Anwendungs-ID)"
 msgstr "ID client (ID d’application)"
 
-#: src/Admin/Einstellungsseite.php:316 src/Admin/Einstellungsseite.php:998
+#: src/Admin/Einstellungsseite.php:311 src/Admin/Einstellungsseite.php:993
 msgid "Client-Secret"
 msgstr "Secret client"
 
-#: src/Admin/Einstellungsseite.php:319
+#: src/Admin/Einstellungsseite.php:314
 msgid "Wird aus HBAES_ENTRASYNC_CLIENT_SECRET in wp-config.php gelesen."
 msgstr "Lu depuis HBAES_ENTRASYNC_CLIENT_SECRET dans wp-config.php."
 
-#: src/Admin/Einstellungsseite.php:322
+#: src/Admin/Einstellungsseite.php:317
 msgid "gespeichert – leer lassen, um es zu behalten"
 msgstr "enregistré – laisser vide pour le conserver"
 
-#: src/Admin/Einstellungsseite.php:323
+#: src/Admin/Einstellungsseite.php:318
 msgid "Sicherer: in wp-config.php als HBAES_ENTRASYNC_CLIENT_SECRET definieren."
 msgstr "Plus sûr : le définir dans wp-config.php en tant que HBAES_ENTRASYNC_CLIENT_SECRET."
 
-#: src/Admin/Einstellungsseite.php:328
+#: src/Admin/Einstellungsseite.php:323
 msgid "Secret läuft ab"
 msgstr "Expiration du secret"
 
-#: src/Admin/Einstellungsseite.php:332
+#: src/Admin/Einstellungsseite.php:327
 msgid "Ablaufdatum von Hand (aus Entra ID unter „Zertifikate & Geheimnisse“). Wird nur verwendet, wenn das Datum nicht aus Entra ID kommt, z. B. ohne Application.Read.All."
 msgstr "Date d’expiration saisie manuellement (depuis Entra ID sous « Certificats & secrets »). Utilisée uniquement si la date ne provient pas d’Entra ID, par exemple sans Application.Read.All."
 
-#: src/Admin/Einstellungsseite.php:336
+#: src/Admin/Einstellungsseite.php:331
 msgid "Erinnerung per E-Mail"
 msgstr "Rappel par e-mail"
 
-#: src/Admin/Einstellungsseite.php:339
+#: src/Admin/Einstellungsseite.php:334
 msgid "Vor dem Ablauf des Secrets täglich erinnern"
 msgstr "Envoyer un rappel quotidien avant l’expiration du secret"
 
 #. translators: 1: Tage (Erinnerung), 2: Tage (Administratoren)
-#: src/Admin/Einstellungsseite.php:345
+#: src/Admin/Einstellungsseite.php:340
 #, php-format
 msgid "Ab %1$d Tagen vor Ablauf kommt täglich eine Mail an diese Adressen (leer = Administrator-Adresse der Site, mehrere mit Komma trennen), ab %2$d Tagen zusätzlich an alle Administratoren, auch nach dem Ablauf, bis ein neues Secret eingetragen ist. Läuft der Versand über Graph, scheitert er nach dem Ablauf, weil auch er das Secret braucht."
 msgstr "À partir de %1$d jours avant l’expiration, un e-mail quotidien est envoyé à ces adresses (vide = adresse e-mail d’administration du site, séparer plusieurs adresses par des virgules), à partir de %2$d jours également à tous les administrateurs, et aussi après l’expiration, jusqu’à ce qu’un nouveau secret soit saisi. Si les e-mails sont envoyés via Graph, l’envoi échoue après l’expiration, car il a lui aussi besoin du secret."
 
-#: src/Admin/Einstellungsseite.php:370
+#: src/Admin/Einstellungsseite.php:365
 msgid "Anmeldung mit dem Microsoft-Konto (OpenID Connect) über dieselbe App-Registrierung wie auf dem Tab „Entra ID“. Benötigt die delegierten Berechtigungen openid, profile und email."
 msgstr "Connexion avec le compte Microsoft (OpenID Connect) via la même inscription d’application que dans l’onglet « Entra ID ». Nécessite les autorisations déléguées openid, profile et email."
 
-#: src/Admin/Einstellungsseite.php:374 src/Admin/Einstellungsseite.php:575
+#: src/Admin/Einstellungsseite.php:369 src/Admin/Einstellungsseite.php:570
 msgid "Die Zugangsdaten sind unvollständig."
 msgstr "Les identifiants sont incomplets."
 
-#: src/Admin/Einstellungsseite.php:375 src/Admin/Einstellungsseite.php:576
+#: src/Admin/Einstellungsseite.php:370 src/Admin/Einstellungsseite.php:571
 msgid "Zu Entra ID"
 msgstr "Aller à Entra ID"
 
-#: src/Admin/Einstellungsseite.php:380
+#: src/Admin/Einstellungsseite.php:375
 msgid "Anmeldung mit Microsoft (SSO)"
 msgstr "Connexion avec Microsoft (SSO)"
 
-#: src/Admin/Einstellungsseite.php:386
+#: src/Admin/Einstellungsseite.php:381
 msgid "Button „Mit Microsoft anmelden“ auf der Anmeldeseite anzeigen (Passwortanmeldung bleibt möglich)"
 msgstr "Afficher le bouton « Se connecter avec Microsoft » sur la page de connexion (la connexion par mot de passe reste possible)"
 
-#: src/Admin/Einstellungsseite.php:387
+#: src/Admin/Einstellungsseite.php:382
 msgid "Fehlt das WordPress-Konto, wird es wie beim Abgleich angelegt bzw. verknüpft (Gruppe, White-/Blacklist und „Neue Benutzer anlegen“ gelten)."
 msgstr "S’il n’existe pas de compte WordPress, il est créé ou lié comme lors de la synchronisation (le groupe, les listes d’autorisation et de blocage et « Créer de nouveaux utilisateurs » s’appliquent)."
 
-#: src/Admin/Einstellungsseite.php:391
+#: src/Admin/Einstellungsseite.php:386
 msgid "Redirect-URI"
 msgstr "URI de redirection"
 
-#: src/Admin/Einstellungsseite.php:394
+#: src/Admin/Einstellungsseite.php:389
 msgid "In der App-Registrierung unter „Authentifizierung“ → Plattform „Web“ eintragen. Benötigte delegierte Berechtigungen: openid, profile, email."
 msgstr "L’ajouter dans l’inscription d’application sous « Authentification » → plateforme « Web ». Autorisations déléguées requises : openid, profile, email."
 
-#: src/Admin/Einstellungsseite.php:398 src/Anmeldeblock.php:217
+#: src/Admin/Einstellungsseite.php:393 src/Anmeldeblock.php:217
 msgid "Abmelden"
 msgstr "Déconnexion"
 
-#: src/Admin/Einstellungsseite.php:401
+#: src/Admin/Einstellungsseite.php:396
 msgid "Abmeldung in beide Richtungen (Single-Logout)"
 msgstr "Déconnexion dans les deux sens (déconnexion unique)"
 
-#: src/Admin/Einstellungsseite.php:402
+#: src/Admin/Einstellungsseite.php:397
 msgid "Wer sich mit Microsoft angemeldet hat und sich in WordPress abmeldet, wird auch bei Microsoft abgemeldet (auch in Outlook, Teams usw. im selben Browser). Meldet man sich bei Microsoft ab, endet auch die WordPress-Sitzung."
 msgstr "Les utilisateurs connectés avec Microsoft qui se déconnectent de WordPress sont aussi déconnectés de Microsoft (y compris Outlook, Teams, etc. dans le même navigateur). Se déconnecter de Microsoft met aussi fin à la session WordPress."
 
-#: src/Admin/Einstellungsseite.php:406
+#: src/Admin/Einstellungsseite.php:401
 msgid "Redirect-URI nach Abmeldung"
 msgstr "URI de redirection après déconnexion"
 
-#: src/Admin/Einstellungsseite.php:409
+#: src/Admin/Einstellungsseite.php:404
 msgid "Zusätzlich als Redirect-URI (Plattform „Web“) eintragen, dorthin führt Microsoft nach der Abmeldung zurück."
 msgstr "L’ajouter également comme URI de redirection (plateforme « Web ») ; Microsoft y revient après la déconnexion."
 
-#: src/Admin/Einstellungsseite.php:413
+#: src/Admin/Einstellungsseite.php:408
 msgid "Front-Channel-Logout-URL"
 msgstr "URL de déconnexion du canal frontal"
 
-#: src/Admin/Einstellungsseite.php:416
+#: src/Admin/Einstellungsseite.php:411
 msgid "In der App-Registrierung unter „Authentifizierung“ als „URL für Front-Channel-Abmeldung“ eintragen (nur HTTPS)."
 msgstr "L’ajouter dans l’inscription d’application sous « Authentification » en tant qu’« URL de déconnexion du canal frontal » (HTTPS uniquement)."
 
-#: src/Admin/Einstellungsseite.php:423
+#: src/Admin/Einstellungsseite.php:418
 msgid "Anmeldeseite"
 msgstr "Page de connexion"
 
-#: src/Admin/Einstellungsseite.php:424
+#: src/Admin/Einstellungsseite.php:419
 msgid "Mit SSO steht „Mit Microsoft anmelden“ oben, die Anmeldung mit Benutzername und Passwort ist darunter aufklappbar (offen nach einem Fehlversuch und mit ?passwort=1 in der Adresse)."
 msgstr "Avec le SSO, « Se connecter avec Microsoft » figure en haut et la connexion par identifiant et mot de passe peut être dépliée en dessous (dépliée après un échec et avec ?passwort=1 dans l’adresse)."
 
-#: src/Admin/Einstellungsseite.php:427
+#: src/Admin/Einstellungsseite.php:422
 msgid "Logo"
 msgstr "Logo"
 
-#: src/Admin/Einstellungsseite.php:430
+#: src/Admin/Einstellungsseite.php:425
 msgid "Logo der Website statt des WordPress-Logos, verlinkt auf die Startseite"
 msgstr "Logo du site au lieu du logo WordPress, avec un lien vers la page d’accueil"
 
-#: src/Admin/Einstellungsseite.php:434
+#: src/Admin/Einstellungsseite.php:429
 msgid "Verwendet wird das Website-Logo, sonst das Website-Icon."
 msgstr "Le logo du site est utilisé, sinon l’icône du site."
 
-#: src/Admin/Einstellungsseite.php:436
+#: src/Admin/Einstellungsseite.php:431
 msgid "Die Website hat weder Logo noch Icon, es bleibt beim WordPress-Logo. Ein Website-Icon lässt sich unter Einstellungen → Allgemein festlegen."
 msgstr "Le site n’a ni logo ni icône, le logo WordPress est donc conservé. Une icône de site peut être définie sous Réglages → Général."
 
-#: src/Admin/Einstellungsseite.php:443
+#: src/Admin/Einstellungsseite.php:438
 msgid "Hintergrundfarbe"
 msgstr "Couleur d’arrière-plan"
 
-#: src/Admin/Einstellungsseite.php:449
+#: src/Admin/Einstellungsseite.php:444
 msgid "Hintergrundbild"
 msgstr "Image d’arrière-plan"
 
-#: src/Admin/Einstellungsseite.php:454
+#: src/Admin/Einstellungsseite.php:449
 msgid "Bild auswählen"
 msgstr "Sélectionner une image"
 
-#: src/Admin/Einstellungsseite.php:455 src/Admin/Einstellungsseite.php:831
+#: src/Admin/Einstellungsseite.php:450 src/Admin/Einstellungsseite.php:826
 msgid "Entfernen"
 msgstr "Supprimer"
 
-#: src/Admin/Einstellungsseite.php:456
+#: src/Admin/Einstellungsseite.php:451
 msgid "Alternative zur Hintergrundfarbe: Das Bild füllt die Seite, die Hintergrundfarbe liegt darunter. Links unter dem Anmeldekasten bekommen eine helle Fläche, damit sie lesbar bleiben. Empfohlen: mindestens 1920 × 1080 Pixel."
 msgstr "Alternative à la couleur d’arrière-plan : l’image remplit la page, la couleur d’arrière-plan se trouve en dessous. Les liens sous le cadre de connexion reçoivent un fond clair pour rester lisibles. Recommandé : au moins 1920 × 1080 pixels."
 
-#: src/Admin/Einstellungsseite.php:460
+#: src/Admin/Einstellungsseite.php:455
 msgid "Akzentfarbe"
 msgstr "Couleur d’accent"
 
-#: src/Admin/Einstellungsseite.php:463
+#: src/Admin/Einstellungsseite.php:458
 msgid "Button „Anmelden“, Links und Rahmen aktiver Felder. Leer = Farben von WordPress. Die Textfarbe wählt das Plugin passend (hell oder dunkel)."
 msgstr "Bouton « Se connecter », liens et bordure des champs actifs. Vide = couleurs de WordPress. L’extension choisit une couleur de texte adaptée (claire ou foncée)."
 
-#: src/Admin/Einstellungsseite.php:481
+#: src/Admin/Einstellungsseite.php:476
 msgid "Erst nach vollständigen Zugangsdaten."
 msgstr "Disponible une fois les identifiants complets."
 
 #. translators: %s: Datum
-#: src/Admin/Einstellungsseite.php:493
+#: src/Admin/Einstellungsseite.php:488
 #, php-format
 msgid "Abgelaufen am %s"
 msgstr "Expiré le %s"
 
 #. translators: 1: Datum, 2: Anzahl Tage
-#: src/Admin/Einstellungsseite.php:497
+#: src/Admin/Einstellungsseite.php:492
 #, php-format
 msgid "%1$s (in %2$d Tag)"
 msgid_plural "%1$s (in %2$d Tagen)"
 msgstr[0] "%1$s (dans %2$d jour)"
 msgstr[1] "%1$s (dans %2$d jours)"
 
-#: src/Admin/Einstellungsseite.php:501
+#: src/Admin/Einstellungsseite.php:496
 #, php-format
 msgid "aus Entra ID, Secret „%s“"
 msgstr "depuis Entra ID, secret « %s »"
 
-#: src/Admin/Einstellungsseite.php:502
+#: src/Admin/Einstellungsseite.php:497
 msgid "von Hand eingetragen"
 msgstr "saisi manuellement"
 
-#: src/Admin/Einstellungsseite.php:510
+#: src/Admin/Einstellungsseite.php:505
 msgid "Unbekannt."
 msgstr "Inconnu."
 
-#: src/Admin/Einstellungsseite.php:516
+#: src/Admin/Einstellungsseite.php:511
 msgid "Das verwendete Secret wurde in der App-Registrierung nicht gefunden (anderes Secret oder schon gelöscht)."
 msgstr "Le secret utilisé est introuvable dans l’inscription d’application (autre secret ou déjà supprimé)."
 
 #. translators: %d: Anzahl
-#: src/Admin/Einstellungsseite.php:523
+#: src/Admin/Einstellungsseite.php:518
 #, php-format
 msgid "%d weiteres Secret der App"
 msgid_plural "%d weitere Secrets der App"
 msgstr[0] "%d autre secret de l’application"
 msgstr[1] "%d autres secrets de l’application"
 
-#: src/Admin/Einstellungsseite.php:532
+#: src/Admin/Einstellungsseite.php:527
 #, php-format
 msgid "abgelaufen am %s"
 msgstr "expiré le %s"
 
-#: src/Admin/Einstellungsseite.php:534
+#: src/Admin/Einstellungsseite.php:529
 #, php-format
 msgid "läuft ab am %s"
 msgstr "expire le %s"
 
 #. translators: %s: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:546
+#: src/Admin/Einstellungsseite.php:541
 #, php-format
 msgid "Geprüft: %s."
 msgstr "Vérifié : %s."
 
-#: src/Admin/Einstellungsseite.php:549
+#: src/Admin/Einstellungsseite.php:544
 msgid "Jetzt prüfen"
 msgstr "Vérifier maintenant"
 
-#: src/Admin/Einstellungsseite.php:566
+#: src/Admin/Einstellungsseite.php:561
 msgid "Aus (nur manuell)"
 msgstr "Désactivé (manuel uniquement)"
 
-#: src/Admin/Einstellungsseite.php:567
+#: src/Admin/Einstellungsseite.php:562
 msgid "Stündlich"
 msgstr "Toutes les heures"
 
-#: src/Admin/Einstellungsseite.php:568
+#: src/Admin/Einstellungsseite.php:563
 msgid "Zweimal täglich"
 msgstr "Deux fois par jour"
 
-#: src/Admin/Einstellungsseite.php:569 src/Admin/Einstellungsseite.php:750
+#: src/Admin/Einstellungsseite.php:564 src/Admin/Einstellungsseite.php:745
 msgid "Täglich"
 msgstr "Une fois par jour"
 
-#: src/Admin/Einstellungsseite.php:571
+#: src/Admin/Einstellungsseite.php:566
 msgid "Ein Eintrag je Zeile. * oder % steht für beliebig viele Zeichen, Groß-/Kleinschreibung egal."
 msgstr "Une entrée par ligne. * ou % remplace un nombre quelconque de caractères, sans tenir compte de la casse."
 
-#: src/Admin/Einstellungsseite.php:581
+#: src/Admin/Einstellungsseite.php:576
 msgid "Jetzt ausführen"
 msgstr "Exécuter maintenant"
 
-#: src/Admin/Einstellungsseite.php:585
+#: src/Admin/Einstellungsseite.php:580
 msgid "Jetzt synchronisieren"
 msgstr "Synchroniser maintenant"
 
-#: src/Admin/Einstellungsseite.php:586
+#: src/Admin/Einstellungsseite.php:581
 msgid "Probelauf"
 msgstr "Simulation"
 
-#: src/Admin/Einstellungsseite.php:593
+#: src/Admin/Einstellungsseite.php:588
 msgid "Nur Gruppen abgleichen"
 msgstr "Synchroniser uniquement les groupes"
 
-#: src/Admin/Einstellungsseite.php:594
+#: src/Admin/Einstellungsseite.php:589
 msgid "Probelauf (nur Gruppen)"
 msgstr "Simulation (groupes uniquement)"
 
-#: src/Admin/Einstellungsseite.php:595
+#: src/Admin/Einstellungsseite.php:590
 msgid "Gleicht nur Entra-Rollen, Gruppenmitgliedschaften und die Rollenzuordnung der vorhandenen Benutzer ab."
 msgstr "Synchronise uniquement les rôles Entra, les appartenances aux groupes et la correspondance des rôles des utilisateurs existants."
 
-#: src/Admin/Einstellungsseite.php:601 blocks/profil/index.js:123
+#: src/Admin/Einstellungsseite.php:596 blocks/profil/index.js:123
 msgid "Benutzer"
 msgstr "Utilisateurs"
 
-#: src/Admin/Einstellungsseite.php:604
+#: src/Admin/Einstellungsseite.php:599
 msgid "Gruppen-ID (optional)"
 msgstr "ID de groupe (facultatif)"
 
-#: src/Admin/Einstellungsseite.php:607
+#: src/Admin/Einstellungsseite.php:602
 msgid "Leer = alle Benutzer des Mandanten, sonst nur (auch verschachtelte) Mitglieder dieser Gruppe."
 msgstr "Vide = tous les utilisateurs du locataire, sinon uniquement les membres (y compris imbriqués) de ce groupe."
 
-#: src/Admin/Einstellungsseite.php:611
+#: src/Admin/Einstellungsseite.php:606
 msgid "Benutzer-Whitelist"
 msgstr "Liste d’autorisation des utilisateurs"
 
-#: src/Admin/Einstellungsseite.php:611
+#: src/Admin/Einstellungsseite.php:606
 msgid "Leer = alle. Sonst nur Benutzer, deren UPN, E-Mail oder Anzeigename passt."
 msgstr "Vide = tous. Sinon uniquement les utilisateurs dont l’UPN, l’e-mail ou le nom d’affichage correspond."
 
-#: src/Admin/Einstellungsseite.php:612
+#: src/Admin/Einstellungsseite.php:607
 msgid "Kontenzuordnung"
 msgstr "Correspondance des comptes"
 
-#: src/Admin/Einstellungsseite.php:612
+#: src/Admin/Einstellungsseite.php:607
 msgid "Vorhandene WordPress-Konten fest einem Entra-Konto zuordnen: eine Zeile je Konto „wp-benutzername = UPN, E-Mail oder Objekt-ID“. Hat Vorrang vor der Zuordnung über die E-Mail."
 msgstr "Associer des comptes WordPress existants à un compte Entra : une ligne par compte « identifiant-wp = UPN, e-mail ou ID d’objet ». Prioritaire sur l’association par e-mail."
 
-#: src/Admin/Einstellungsseite.php:613
+#: src/Admin/Einstellungsseite.php:608
 msgid "Benutzer-Blacklist"
 msgstr "Liste de blocage des utilisateurs"
 
-#: src/Admin/Einstellungsseite.php:613
+#: src/Admin/Einstellungsseite.php:608
 msgid "Passende Benutzer werden ausgeschlossen, auch wenn sie in der Whitelist stehen. Bestehende Konten gelten dann als „fehlend“."
 msgstr "Les utilisateurs correspondants sont exclus, même s’ils figurent dans la liste d’autorisation. Les comptes existants sont alors considérés comme « manquants »."
 
-#: src/Admin/Einstellungsseite.php:616
+#: src/Admin/Einstellungsseite.php:611
 msgid "Standardrolle"
 msgstr "Rôle par défaut"
 
-#: src/Admin/Einstellungsseite.php:623
+#: src/Admin/Einstellungsseite.php:618
 msgid "Für neue Benutzer und für verknüpfte Benutzer ohne Rolle aus der Rollenzuordnung. Mit Rollenzuordnung wird sie entzogen, sobald eine zugeordnete Rolle gilt."
 msgstr "Pour les nouveaux utilisateurs et pour les utilisateurs liés sans rôle issu de la correspondance des rôles. Avec une correspondance des rôles, il est retiré dès qu’un rôle associé s’applique."
 
-#: src/Admin/Einstellungsseite.php:627
+#: src/Admin/Einstellungsseite.php:622
 msgid "Automatischer Abgleich"
 msgstr "Synchronisation automatique"
 
 #. translators: %s: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:638
+#: src/Admin/Einstellungsseite.php:633
 #, php-format
 msgid "Nächster Lauf: %s"
 msgstr "Prochaine exécution : %s"
 
 #. translators: %s: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:639
+#: src/Admin/Einstellungsseite.php:634
 msgid "Kein Lauf geplant."
 msgstr "Aucune exécution planifiée."
 
-#: src/Admin/Einstellungsseite.php:646
+#: src/Admin/Einstellungsseite.php:641
 msgid "Optionen"
 msgstr "Options"
 
-#: src/Admin/Einstellungsseite.php:649
+#: src/Admin/Einstellungsseite.php:644
 msgid "Neue Benutzer anlegen (aus: nur vorhandene bzw. zugeordnete WordPress-Konten abgleichen)"
 msgstr "Créer de nouveaux utilisateurs (désactivé : synchroniser uniquement les comptes WordPress existants ou associés)"
 
-#: src/Admin/Einstellungsseite.php:651
+#: src/Admin/Einstellungsseite.php:646
 msgid "Vorhandene Konten auch über den Benutzernamen zuordnen (Benutzername = UPN oder Teil vor dem @)"
 msgstr "Associer aussi les comptes existants par l’identifiant (identifiant = UPN ou partie avant le @)"
 
-#: src/Admin/Einstellungsseite.php:653
+#: src/Admin/Einstellungsseite.php:648
 msgid "Verknüpfte Benutzer deaktivieren, die in Entra ID fehlen oder ausgeschlossen sind (Administratoren ausgenommen)"
 msgstr "Désactiver les utilisateurs liés absents d’Entra ID ou exclus (sauf les administrateurs)"
 
-#: src/Admin/Einstellungsseite.php:655
+#: src/Admin/Einstellungsseite.php:650
 msgid "Deaktivierte Benutzer nach Ablauf der Löschfrist löschen, wenn sie keine Beiträge und keine Kommentare haben (bei jedem Abgleich und bei der Deinstallation)"
 msgstr "Supprimer les utilisateurs désactivés après le délai de suppression s’ils n’ont ni publications ni commentaires (à chaque synchronisation et lors de la désinstallation)"
 
-#: src/Admin/Einstellungsseite.php:657
+#: src/Admin/Einstellungsseite.php:652
 msgid "Benutzer bei der Anmeldung aus Entra ID aktualisieren"
 msgstr "Mettre à jour les utilisateurs depuis Entra ID lors de leur connexion"
 
-#: src/Admin/Einstellungsseite.php:659
+#: src/Admin/Einstellungsseite.php:654
 msgid "Profilfoto aus Entra ID als WordPress-Profilbild verwenden"
 msgstr "Utiliser la photo de profil Entra ID comme photo de profil WordPress"
 
-#: src/Admin/Einstellungsseite.php:663
+#: src/Admin/Einstellungsseite.php:658
 msgid "Löschfrist"
 msgstr "Délai de suppression"
 
 #. translators: %s: Eingabefeld für die Tage
-#: src/Admin/Einstellungsseite.php:668
+#: src/Admin/Einstellungsseite.php:663
 #, php-format
 msgid "frühestens %s Tage nach der Deaktivierung"
 msgstr "au plus tôt %s jours après la désactivation"
 
-#: src/Admin/Einstellungsseite.php:677
+#: src/Admin/Einstellungsseite.php:672
 msgid "Gilt für „Deaktivierte Benutzer löschen“. Bis dahin können Benutzer durch Reaktivierung in Entra ID zurückkommen."
 msgstr "S’applique à « Supprimer les utilisateurs désactivés ». D’ici là, les utilisateurs peuvent revenir s’ils sont réactivés dans Entra ID."
 
 #. translators: %d: Anzahl Tage
-#: src/Admin/Einstellungsseite.php:680
+#: src/Admin/Einstellungsseite.php:675
 #, php-format
 msgid "Der Filter hbaes_entrasync_loeschfrist setzt die Frist auf %d Tage."
 msgstr "Le filtre hbaes_entrasync_loeschfrist fixe le délai à %d jours."
 
-#: src/Admin/Einstellungsseite.php:689
+#: src/Admin/Einstellungsseite.php:684
 msgid "Profilfotos prüfen"
 msgstr "Vérifier les photos de profil"
 
 #. translators: %s: Eingabefeld für die Stunden
-#: src/Admin/Einstellungsseite.php:694
+#: src/Admin/Einstellungsseite.php:689
 #, php-format
 msgid "alle %s Stunden"
 msgstr "toutes les %s heures"
 
-#: src/Admin/Einstellungsseite.php:698
+#: src/Admin/Einstellungsseite.php:693
 msgid "0 = bei jedem Lauf. Spart je Benutzer und Lauf eine Graph-Abfrage, ein neues Foto erscheint dafür erst nach Ablauf des Intervalls."
 msgstr "0 = à chaque exécution. Économise une requête Graph par utilisateur et par exécution, mais une nouvelle photo n’apparaît qu’après l’intervalle."
 
-#: src/Admin/Einstellungsseite.php:705
+#: src/Admin/Einstellungsseite.php:700
 msgid "Rollenzuordnung"
 msgstr "Correspondance des rôles"
 
-#: src/Admin/Einstellungsseite.php:710 src/Admin/Einstellungsseite.php:713
+#: src/Admin/Einstellungsseite.php:705 src/Admin/Einstellungsseite.php:708
 msgid "Gruppen als Rollen"
 msgstr "Groupes comme rôles"
 
-#: src/Admin/Einstellungsseite.php:716
+#: src/Admin/Einstellungsseite.php:711
 msgid "Entra-Gruppen als Rollen „Entra: …“ (ohne Rechte) anlegen und den Mitgliedern zusätzlich zuweisen"
 msgstr "Créer les groupes Entra comme rôles « Entra: … » (sans capacités) et les attribuer en plus aux membres"
 
-#: src/Admin/Einstellungsseite.php:720
+#: src/Admin/Einstellungsseite.php:715
 msgid "Gruppen-Whitelist"
 msgstr "Liste d’autorisation des groupes"
 
-#: src/Admin/Einstellungsseite.php:720
+#: src/Admin/Einstellungsseite.php:715
 msgid "Leer = alle Gruppen. Sonst nur Gruppen, deren Name oder Objekt-ID passt."
 msgstr "Vide = tous les groupes. Sinon uniquement les groupes dont le nom ou l’ID d’objet correspond."
 
-#: src/Admin/Einstellungsseite.php:721
+#: src/Admin/Einstellungsseite.php:716
 msgid "Gruppen-Blacklist"
 msgstr "Liste de blocage des groupes"
 
-#: src/Admin/Einstellungsseite.php:721
+#: src/Admin/Einstellungsseite.php:716
 msgid "Passende Gruppen werden ausgeschlossen, ihre Entra-Rollen werden entfernt."
 msgstr "Les groupes correspondants sont exclus, leurs rôles Entra sont supprimés."
 
-#: src/Admin/Einstellungsseite.php:741
+#: src/Admin/Einstellungsseite.php:736
 msgid "Zusammenfassung per E-Mail"
 msgstr "Résumé par e-mail"
 
-#: src/Admin/Einstellungsseite.php:749
+#: src/Admin/Einstellungsseite.php:744
 msgid "Aus"
 msgstr "Désactivé"
 
-#: src/Admin/Einstellungsseite.php:751
+#: src/Admin/Einstellungsseite.php:746
 msgid "Wöchentlich (montags)"
 msgstr "Hebdomadaire (le lundi)"
 
-#: src/Admin/Einstellungsseite.php:758
+#: src/Admin/Einstellungsseite.php:753
 msgid "um"
 msgstr "à"
 
-#: src/Admin/Einstellungsseite.php:767
+#: src/Admin/Einstellungsseite.php:762
 msgid "Abgleiche (Läufe, Änderungen, Fehler), angelegte, deaktivierte, reaktivierte und gelöschte Benutzer sowie der Ablauf des Client-Secrets, mit Graph Mail for Microsoft Entra ID auch gesendete und gescheiterte Mails. Gesendet wird nur, wenn im Zeitraum etwas passiert ist. Uhrzeit in der Zeitzone der Website."
 msgstr "Synchronisations (exécutions, modifications, erreurs), utilisateurs créés, désactivés, réactivés et supprimés ainsi que l’expiration du secret client ; avec Graph Mail for Microsoft Entra ID également les e-mails envoyés et en échec. Envoyé uniquement s’il s’est passé quelque chose pendant la période. Heure dans le fuseau horaire du site."
 
-#: src/Admin/Einstellungsseite.php:772
+#: src/Admin/Einstellungsseite.php:767
 msgid "Nur bei Problemen senden (Abgleich mit Fehler, gescheiterte Mail, Client-Secret läuft bald ab)"
 msgstr "Envoyer uniquement en cas de problème (synchronisation avec erreurs, e-mail en échec, secret client bientôt expiré)"
 
 #. translators: %s: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:779
+#: src/Admin/Einstellungsseite.php:774
 #, php-format
 msgid "Nächste Zusammenfassung: %s"
 msgstr "Prochain résumé : %s"
 
-#: src/Admin/Einstellungsseite.php:785 src/Einstellungen.php:250
+#: src/Admin/Einstellungsseite.php:780 src/Einstellungen.php:250
 msgid "Zusammenfassung an"
 msgstr "Envoyer le résumé à"
 
-#: src/Admin/Einstellungsseite.php:788
+#: src/Admin/Einstellungsseite.php:783
 msgid "Mehrere Adressen mit Komma trennen. Leer = Administrator-Adresse der Website."
 msgstr "Séparer plusieurs adresses par des virgules. Vide = adresse e-mail d’administration du site."
 
-#: src/Admin/Einstellungsseite.php:821
+#: src/Admin/Einstellungsseite.php:816
 msgid "Entra-Gruppe (Objekt-ID)"
 msgstr "Groupe Entra (ID d’objet)"
 
-#: src/Admin/Einstellungsseite.php:824
+#: src/Admin/Einstellungsseite.php:819
 msgid "(Gruppe nicht in der Liste)"
 msgstr "(groupe absent de la liste)"
 
-#: src/Admin/Einstellungsseite.php:826 src/Admin/Einstellungsseite.php:843
+#: src/Admin/Einstellungsseite.php:821 src/Admin/Einstellungsseite.php:838
 #: blocks/profilliste/index.js:172
 msgid "WordPress-Rolle"
 msgstr "Rôle WordPress"
 
-#: src/Admin/Einstellungsseite.php:827
+#: src/Admin/Einstellungsseite.php:822
 msgid "– Rolle wählen –"
 msgstr "– Choisir un rôle –"
 
-#: src/Admin/Einstellungsseite.php:837
+#: src/Admin/Einstellungsseite.php:832
 msgid "Entra-Gruppe → WordPress-Rolle"
 msgstr "Groupe Entra → rôle WordPress"
 
-#: src/Admin/Einstellungsseite.php:842 blocks/profilliste/index.js:179
+#: src/Admin/Einstellungsseite.php:837 blocks/profilliste/index.js:179
 msgid "Entra-Gruppe"
 msgstr "Groupe Entra"
 
-#: src/Admin/Einstellungsseite.php:844
+#: src/Admin/Einstellungsseite.php:839
 msgid "Aktion"
 msgstr "Action"
 
-#: src/Admin/Einstellungsseite.php:861
+#: src/Admin/Einstellungsseite.php:856
 msgid "Zeile hinzufügen"
 msgstr "Ajouter une ligne"
 
-#: src/Admin/Einstellungsseite.php:863
+#: src/Admin/Einstellungsseite.php:858
 msgid "Mitglieder einer Gruppe (auch über verschachtelte Gruppen) bekommen die zugeordnete Rolle, beim Austritt wird sie entzogen. Wer keine zugeordnete Rolle hat, bekommt die Standardrolle. Von Hand vergebene andere Rollen, Entra-Rollen und Administratoren bleiben unverändert. Vor dem ersten Abgleich einen Probelauf machen."
 msgstr "Les membres d’un groupe (y compris via des groupes imbriqués) reçoivent le rôle associé, qui leur est retiré lorsqu’ils quittent le groupe. Les utilisateurs sans rôle associé reçoivent le rôle par défaut. Les autres rôles attribués manuellement, les rôles Entra et les administrateurs restent inchangés. Faites une simulation avant la première synchronisation."
 
-#: src/Admin/Einstellungsseite.php:866
+#: src/Admin/Einstellungsseite.php:861
 msgid "Die Gruppenliste aus Entra ID ist nicht verfügbar. Die Objekt-ID steht in Entra ID in der Übersicht der Gruppe."
 msgstr "La liste des groupes d’Entra ID n’est pas disponible. L’ID d’objet figure dans Entra ID sur la page de présentation du groupe."
 
 #. translators: 1: Anzahl Monate, 2: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:958
+#: src/Admin/Einstellungsseite.php:953
 #, php-format
 msgid "Einträge werden nach %1$d Monaten automatisch gelöscht. Nächstes Aufräumen: %2$s"
 msgstr "Les entrées sont supprimées automatiquement après %1$d mois. Prochain nettoyage : %2$s"
 
-#: src/Admin/Einstellungsseite.php:960
+#: src/Admin/Einstellungsseite.php:955
 msgid "nicht geplant"
 msgstr "non planifié"
 
-#: src/Admin/Einstellungsseite.php:981
+#: src/Admin/Einstellungsseite.php:976
 msgid "Verbindung"
 msgstr "Connexion"
 
-#: src/Admin/Einstellungsseite.php:982
+#: src/Admin/Einstellungsseite.php:977
 msgid "Eingerichtet"
 msgstr "Configurée"
 
-#: src/Admin/Einstellungsseite.php:982
+#: src/Admin/Einstellungsseite.php:977
 msgid "Zugangsdaten fehlen"
 msgstr "Identifiants manquants"
 
-#: src/Admin/Einstellungsseite.php:983
+#: src/Admin/Einstellungsseite.php:978
 msgid "Anmeldung mit Microsoft an"
 msgstr "Connexion avec Microsoft activée"
 
-#: src/Admin/Einstellungsseite.php:983
+#: src/Admin/Einstellungsseite.php:978
 msgid "Anmeldung mit Microsoft aus"
 msgstr "Connexion avec Microsoft désactivée"
 
-#: src/Admin/Einstellungsseite.php:990
+#: src/Admin/Einstellungsseite.php:985
 msgid "Ablauf unbekannt"
 msgstr "Expiration inconnue"
 
-#: src/Admin/Einstellungsseite.php:992
+#: src/Admin/Einstellungsseite.php:987
 msgid "Abgelaufen"
 msgstr "Expiré"
 
 #. translators: %d: Anzahl Tage
-#: src/Admin/Einstellungsseite.php:995
+#: src/Admin/Einstellungsseite.php:990
 #, php-format
 msgid "Noch %d Tag"
 msgid_plural "Noch %d Tage"
 msgstr[0] "Encore %d jour"
 msgstr[1] "Encore %d jours"
 
-#: src/Admin/Einstellungsseite.php:1007
+#: src/Admin/Einstellungsseite.php:1002
 msgid "Noch keiner"
 msgstr "Aucune pour l’instant"
 
-#: src/Admin/Einstellungsseite.php:1008
+#: src/Admin/Einstellungsseite.php:1003
 msgid "Kein Intervall eingestellt"
 msgstr "Aucun intervalle défini"
 
 #. translators: %s: Zeitspanne, z. B. „5 Minuten“
-#: src/Admin/Einstellungsseite.php:1011
+#: src/Admin/Einstellungsseite.php:1006
 #, php-format
 msgid "vor %s"
 msgstr "il y a %s"
 
 #. translators: %s: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:1015
+#: src/Admin/Einstellungsseite.php:1010
 #, php-format
 msgid "Nächster: %s"
 msgstr "Prochaine : %s"
 
-#: src/Admin/Einstellungsseite.php:1018
+#: src/Admin/Einstellungsseite.php:1013
 msgid "Letzter Abgleich"
 msgstr "Dernière synchronisation"
 
-#: src/Admin/Einstellungsseite.php:1039
+#: src/Admin/Einstellungsseite.php:1034
 msgid "erfolgreich"
 msgstr "réussie"
 
-#: src/Admin/Einstellungsseite.php:1040
+#: src/Admin/Einstellungsseite.php:1035
 msgid "teilweise"
 msgstr "partielle"
 
-#: src/Admin/Einstellungsseite.php:1041
+#: src/Admin/Einstellungsseite.php:1036
 msgid "Fehler"
 msgstr "Erreur"
 
-#: src/Admin/Einstellungsseite.php:1042
+#: src/Admin/Einstellungsseite.php:1037
 msgid "übersprungen"
 msgstr "ignorée"
 
-#: src/Admin/Einstellungsseite.php:1053
+#: src/Admin/Einstellungsseite.php:1048
 msgid "In Ordnung"
 msgstr "OK"
 
-#: src/Admin/Einstellungsseite.php:1054
+#: src/Admin/Einstellungsseite.php:1049
 msgid "Achtung"
 msgstr "Attention"
 
-#: src/Admin/Einstellungsseite.php:1055
+#: src/Admin/Einstellungsseite.php:1050
 msgid "Problem"
 msgstr "Problème"
 
-#: src/Admin/Einstellungsseite.php:1056
+#: src/Admin/Einstellungsseite.php:1051
 msgid "Hinweis"
 msgstr "Remarque"
 
-#: src/Admin/Einstellungsseite.php:1058 src/Admin/Einstellungsseite.php:1136
+#: src/Admin/Einstellungsseite.php:1053 src/Admin/Einstellungsseite.php:1197
 msgid "Status"
 msgstr "État"
 
-#: src/Admin/Einstellungsseite.php:1097
+#: src/Admin/Einstellungsseite.php:1084
+msgid "Es läuft bereits eine Synchronisierung im Hintergrund."
+msgstr "Une synchronisation est déjà en cours en arrière-plan."
+
+#: src/Admin/Einstellungsseite.php:1103
+msgid "Die Synchronisierung läuft im Hintergrund. Das Ergebnis erscheint hier, sobald sie fertig ist."
+msgstr "La synchronisation s’exécute en arrière-plan. Le résultat s’affichera ici dès qu’elle sera terminée."
+
+#: src/Admin/Einstellungsseite.php:1105
+msgid "WP-Cron ist abgeschaltet (DISABLE_WP_CRON): Der Lauf startet mit dem nächsten Aufruf des System-Crons."
+msgstr "WP-Cron est désactivé (DISABLE_WP_CRON) : l’exécution démarre au prochain appel du cron système."
+
+#: src/Admin/Einstellungsseite.php:1158
 msgid "Probelauf (nur Gruppen):"
 msgstr "Simulation (groupes uniquement) :"
 
-#: src/Admin/Einstellungsseite.php:1097
+#: src/Admin/Einstellungsseite.php:1158
 msgid "Gruppenabgleich:"
 msgstr "Synchronisation des groupes :"
 
-#: src/Admin/Einstellungsseite.php:1098
+#: src/Admin/Einstellungsseite.php:1159
 msgid "Probelauf:"
 msgstr "Simulation :"
 
-#: src/Admin/Einstellungsseite.php:1098
+#: src/Admin/Einstellungsseite.php:1159
 msgid "Synchronisierung:"
 msgstr "Synchronisation :"
 
 #. translators: 1: angelegt, 2: aktualisiert, 3: deaktiviert, 4: reaktiviert,
 #. 5: gelöscht, 6: unverändert
-#: src/Admin/Einstellungsseite.php:1103
+#: src/Admin/Einstellungsseite.php:1164
 #, php-format
 msgid "%1$d angelegt, %2$d aktualisiert, %3$d deaktiviert, %4$d reaktiviert, %5$d gelöscht, %6$d unverändert."
 msgstr "%1$d créés, %2$d mis à jour, %3$d désactivés, %4$d réactivés, %5$d supprimés, %6$d inchangés."
 
-#: src/Admin/Einstellungsseite.php:1127
+#: src/Admin/Einstellungsseite.php:1188
 msgid "Noch keine Einträge."
 msgstr "Aucune entrée pour l’instant."
 
-#: src/Admin/Einstellungsseite.php:1134
+#: src/Admin/Einstellungsseite.php:1195
 msgid "Zeitpunkt"
 msgstr "Date"
 
-#: src/Admin/Einstellungsseite.php:1135
+#: src/Admin/Einstellungsseite.php:1196
 msgid "Auslöser"
 msgstr "Déclencheur"
 
-#: src/Admin/Einstellungsseite.php:1137 src/Bericht.php:322
+#: src/Admin/Einstellungsseite.php:1198 src/Bericht.php:322
 msgid "Angelegt"
 msgstr "Créés"
 
-#: src/Admin/Einstellungsseite.php:1138
+#: src/Admin/Einstellungsseite.php:1199
 msgid "Aktualisiert"
 msgstr "Mis à jour"
 
-#: src/Admin/Einstellungsseite.php:1139 src/Bericht.php:324
+#: src/Admin/Einstellungsseite.php:1200 src/Bericht.php:324
 msgid "Deaktiviert"
 msgstr "Désactivés"
 
-#: src/Admin/Einstellungsseite.php:1140 src/Bericht.php:323
+#: src/Admin/Einstellungsseite.php:1201 src/Bericht.php:323
 msgid "Reaktiviert"
 msgstr "Réactivés"
 
-#: src/Admin/Einstellungsseite.php:1141 src/Bericht.php:325
+#: src/Admin/Einstellungsseite.php:1202 src/Bericht.php:325
 msgid "Gelöscht"
 msgstr "Supprimés"
 
-#: src/Admin/Einstellungsseite.php:1142
+#: src/Admin/Einstellungsseite.php:1203
 msgid "Unverändert"
 msgstr "Inchangés"
 
-#: src/Admin/Einstellungsseite.php:1143
+#: src/Admin/Einstellungsseite.php:1204
 msgid "Meldung"
 msgstr "Message"
 
-#: src/Admin/Einstellungsseite.php:1151
+#: src/Admin/Einstellungsseite.php:1212
 msgid "(Probelauf)"
 msgstr "(simulation)"
 

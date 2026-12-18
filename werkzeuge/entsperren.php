@@ -7,8 +7,9 @@
  * die ursprüngliche E-Mail-Adresse und die gemerkten Rollen zurück und löscht die Spur. Das Passwort bleibt zufällig,
  * mit „mail“ bekommen die Benutzer die WordPress-Mail „Passwort zurücksetzen“.
  *
- * Die Datei vor der Deinstallation an einen Ort außerhalb des Plugin-Ordners kopieren (die Deinstallation löscht ihn)
- * oder aus dem Repository laden. Aufruf (in Studio mit „studio wp“):
+ * Bleiben gesperrte Benutzer übrig, kopiert die Deinstallation diese Datei nach
+ * wp-content/uploads/hbaes-entrasync-entsperren/entsperren.php (der Plugin-Ordner wird gelöscht). Sonst aus dem
+ * Repository laden. Aufruf (in Studio mit „studio wp“):
  *
  *   wp eval-file entsperren.php                     Gesperrte Benutzer auflisten
  *   wp eval-file entsperren.php alle                Alle entsperren

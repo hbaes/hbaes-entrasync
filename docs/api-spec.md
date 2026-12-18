@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Sync for Microsoft Entra ID“ nach außen und zu Microsoft Graph.
-Stand: Version 3.2.0. Der E-Mail-Versand über Graph steckt seit 3.0.0 im Plugin `hbaes-entra-graphmail`. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 3.3.0. Der E-Mail-Versand über Graph steckt seit 3.0.0 im Plugin `hbaes-entra-graphmail`. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -95,8 +95,11 @@ seiner Entra-Rollen (Änderungen von Hand werden beim nächsten Abgleich übersc
 | `nur_gruppen` | nein | `1` = nur Gruppenabgleich (Buttons „Nur Gruppen abgleichen“ / „Probelauf (nur Gruppen)“) |
 
 Ablauf: Rechteprüfung (`manage_options`, sonst 403), `check_admin_referer()`, dann
-`Synchronisierung::ausfuehren( 'admin', $probelauf )` bzw. `gruppen_ausfuehren( 'admin', $probelauf )`. Das Ergebnis wird 60 s im Transient gehalten, danach folgt der
-Redirect auf die Einstellungsseite.
+`Synchronisierung::hintergrund_starten()`: einmaliger Cron `hbaes_entrasync_hintergrund` (Argumente Benutzer-ID, nur
+Gruppen, Probelauf), `spawn_cron()` und sofort Redirect auf den Tab `synchronisierung` mit `gestartet=1` (bzw. `0`,
+wenn schon ein Button-Lauf geplant ist oder läuft). Der Cron ruft `ausfuehren( 'admin', $probelauf )` bzw.
+`gruppen_ausfuehren( 'admin', $probelauf )` auf (Budget bei Drosselung 60 s) und legt das Ergebnis eine Stunde im
+Transient `hbaes_entrasync_ergebnis_<user_id>` ab. Bis dahin zeigt die Seite 
 
 ### `hbaes_entrasync_mailhinweis`
 
@@ -155,8 +158,9 @@ wenn ein Benutzer nicht wiederhergestellt werden konnte (z. B. Objekt-ID schon a
 
 ### `studio wp eval-file entsperren.php [<login>...] [alle] [mail] [probelauf]`
 
-Eigenständiges Skript `werkzeuge/entsperren.php` für die Zeit **nach** der Deinstallation (vorher kopieren, die
-Deinstallation löscht den Plugin-Ordner). Läuft nur über WP-CLI und bricht ab, solange Sync for Microsoft Entra ID aktiv ist. Ohne
+Eigenständiges Skript `werkzeuge/entsperren.php` für die Zeit **nach** der Deinstallation. Die Deinstallation
+löscht den Plugin-Ordner und kopiert das Skript deshalb nach `wp-content/uploads/hbaes-entrasync-entsperren/`, wenn
+gesperrte Benutzer übrig bleiben (`Plugin::entsperren_sichern()`). Läuft nur über WP-CLI und bricht ab, solange Sync for Microsoft Entra ID aktiv ist. Ohne
 Argumente: Liste der gesperrten Benutzer (`login`, `email`, `rollen`, `seit`). Mit Logins bzw. `alle`: E-Mail-Adresse
 und Rollen zurück, Spur löschen. `mail` sendet die Mail „Passwort zurücksetzen“ (`retrieve_password()`), `probelauf`
 ändert nichts. Exit-Code 1, wenn ein Benutzer nicht entsperrt werden konnte (unbekannt, ursprüngliche Adresse vergeben
@@ -236,7 +240,7 @@ Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung
 | `hbaes_entrasync_drosselung_budget` | Filter | `int $sekunden` (aus `Synchronisierung::wartezeit()`: Anmeldung und SSO 0, Backend 10, Hintergrund 60) | Höchste Wartezeit je Vorgang. Darüber Abbruch statt Warten |
 | `hbaes_entrasync_nachlauf` | Cron-Action (einmalig) | – | Nach einem durch Drosselung abgebrochenen Abgleich (Auslöser `cron`, `admin`, `cli`, `nachlauf`). Abgleich mit Auslöser `nachlauf` |
 | `hbaes_entrasync_nachlauf_gruppen` | Cron-Action (einmalig) | – | Wie oben nach einem abgebrochenen reinen Gruppenabgleich. Gruppenabgleich mit Auslöser `nachlauf` |
-| `hbaes_entrasync_nachlauf_benutzer` | Cron-Action (einmalig) | `int $benutzer_id` | Nach einem durch Drosselung abgebrochenen Einzelabgleich (Auslöser `login`, `nachlauf`). Einzelabgleich mit Auslöser `nachlauf` |
+| `hbaes_entrasync_hintergrund` | Cron-Action (einmalig) | `int $benutzer_id`, `bool $nur_gruppen`, `bool $probelauf` | Button  `int $benutzer_id` | Nach einem durch Drosselung abgebrochenen Einzelabgleich (Auslöser `login`, `nachlauf`). Einzelabgleich mit Auslöser `nachlauf` |
 | `hbaes_entrasync_rollenschutz` | Filter | `bool $schuetzen`, `WP_User $benutzer`, `string $rolle` | Bevor eine Änderung an einer gesperrten Rolle zurückgedreht wird. `false` = Änderung zulassen |
 | `hbaes_entrasync_profilliste_abfrage` | Filter | `array $abfrage` (`WP_User_Query`-Argumente), `array $attribute` | Vor der Abfrage der Profilliste |
 | `hbaes_entrasync_foto_intervall` | Filter | `int $sekunden` | Vor jeder Foto-Prüfung. Mindestabstand zwischen zwei Prüfungen (0 = immer) |
@@ -439,7 +443,9 @@ Zugriff über `\Hbaes\EntraSync\Plugin::instanz()`:
 | `Bericht::naechster_termin( string $intervall, int $stunde, int $jetzt )` | `int` | Nächster Termin zur vollen Stunde (Zeitzone der Site, wöchentlich montags) |
 | `Bericht::hat_probleme( array $daten )` / `::hat_ereignisse( array $daten, bool $nur_fehler = false )` | `bool` | Probleme im Zeitraum / ob gesendet wird |
 | `->graph->wartezeit_zuruecksetzen( int $budget = 60 )` | `void` | Wartezeit-Budget für einen neuen Vorgang zurücksetzen (Wert aus `Synchronisierung::wartezeit()`) |
-| `Synchronisierung::wartezeit( string $ausloeser )` | `int` | Budget je Auslöser in Sekunden: `login`, `sso` 0 (`SOFORT_AUSLOESER`), `admin` 10 (`ADMIN_WARTEZEIT`), sonst 60 (`GraphClient::MAX_WARTEZEIT_GESAMT`) |
+| `->synchronisierung->hintergrund_starten( int $benutzer_id, bool $nur_gruppen, bool $probelauf )` / `->hintergrund_ausfuehren( … )` / `Synchronisierung::hintergrund_laeuft()` | `bool` / `array` / `?array` | Button-Lauf per WP-Cron planen (`false`, wenn schon einer geplant ist oder läuft) / Cron-Callback, Ergebnis im Transient `ERGEBNIS_TRANSIENT` + Benutzer-ID (1 h) / Merker `HINTERGRUND_MERKER` (`benutzer`, `nur_gruppen`, `probelauf`, `zeit`, höchstens 15 min) |
+| `->entsperren_sichern( bool $immer = false )` (`Plugin`) | `string` | Kopiert `werkzeuge/entsperren.php` nach `uploads/hbaes-entrasync-entsperren/` (mit `index.php`, `.htaccess`), nur wenn es gesperrte Benutzer gibt. Pfad der Kopie oder `''` |
+| `Synchronisierung::wartezeit( string $ausloeser )` | `int` | Budget je Auslöser in Sekunden: `login`, `sso` 0 (`SOFORT_AUSLOESER`), `admin` 10 (`ADMIN_WARTEZEIT`, im WP-Cron des Buttons 60), sonst 60 (`GraphClient::MAX_WARTEZEIT_GESAMT`) |
 | `Synchronisierung::benutzer_nachlauf_planen( int $benutzer_id, int $sekunden )` / `::benutzer_nachlaeufe()` / `->synchronisierung->benutzer_nachlauf( int $benutzer_id )` | `int` / `array<int,int>` / `void` | Einzel-Nachlauf planen (mindestens 60 s, einer je Benutzer, entfällt bei geplantem vollständigem Nachlauf, Zeitpunkt zurück) / geplante Einzel-Nachläufe (Benutzer-ID → Zeit) / Cron-Callback |
 | `GraphFehler::wiederholen_nach()` | `int` | Sekunden bis zu einem neuen Versuch (nur bei Abbruch wegen Drosselung, sonst 0) |
 | `Synchronisierung::nachlauf_planen( int $sekunden, bool $nur_gruppen = false )` | `int` | Nachlauf planen (mindestens 60 s, nur einer zugleich, mit `$nur_gruppen` den Gruppen-Nachlauf, ein geplanter vollständiger deckt ihn ab), Zeitpunkt zurück |

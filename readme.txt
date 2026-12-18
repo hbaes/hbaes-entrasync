@@ -5,7 +5,7 @@ Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 8.2
 Requires Plugins: members
-Stable tag: 3.2.0
+Stable tag: 3.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -125,7 +125,7 @@ The run ends with status "error" or "partial" and nothing is deactivated. Thrott
 
 = What happens when I delete the plugin? =
 
-Its tables, options, user meta, photos and Entra roles are removed. WordPress users stay. Deactivated users are locked (random password, unusable e-mail address) because the plugin's login block disappears; a later reinstall restores them, and `werkzeuge/entsperren.php` unlocks them without the plugin.
+Its tables, options, user meta, photos and Entra roles are removed. WordPress users stay. Deactivated users are locked (random password, unusable e-mail address) because the plugin's login block disappears; a later reinstall restores them, and `werkzeuge/entsperren.php` unlocks them without the plugin (uninstall copies it to `wp-content/uploads/hbaes-entrasync-entsperren/` when locked users remain).
 
 = Where is the client secret stored? =
 
@@ -142,6 +142,10 @@ Preferably in `wp-config.php` (constant `HBAES_ENTRASYNC_CLIENT_SECRET`). If ent
 7. Daily or weekly summary by e-mail.
 
 == Changelog ==
+
+= 3.3.0 =
+* The "Synchronise now" buttons (including dry run and groups only) run in the background via WP-Cron. The page returns immediately and shows the result as soon as it is available.
+* Uninstall copies the unlock script to wp-content/uploads/hbaes-entrasync-entsperren/ when locked users remain.
 
 = 3.2.0 =
 * New translations: French (fr_FR), Dutch (nl_NL) and Italian (it_IT).
