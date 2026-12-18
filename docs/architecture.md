@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Sync for Microsoft Entra ID“ mit dem vollständigen Datenbankschema.
-Stand: Version 3.0.0, Schema-Version 8. Der E-Mail-Versand über Graph steckt seit 3.0.0 im Plugin `hbaes-entra-graphmail`. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 3.1.0, Schema-Version 8. Der E-Mail-Versand über Graph steckt seit 3.0.0 im Plugin `hbaes-entra-graphmail`. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -108,15 +108,28 @@ Gruppe (`transitiveMembers`). Jede Graph-Anfrage wiederholt `GraphClient` bei Dr
 bis zu dreimal und wartet dabei nach `Retry-After` (sonst 2, 4, 8 s).
 
 **Drosselung und Nachlauf:** Verlangt Graph mehr als 30 s (`MAX_WARTEZEIT`) oder würde die Wartezeit eines Vorgangs
-60 s überschreiten (`MAX_WARTEZEIT_GESAMT`, Filter `hbaes_entrasync_drosselung_budget`, zurückgesetzt mit
-`wartezeit_zuruecksetzen()` zu Beginn jedes Abgleichs und Einzelabgleichs), wirft `GraphClient` sofort einen
+sein Budget überschreiten (Filter `hbaes_entrasync_drosselung_budget`, gesetzt mit `wartezeit_zuruecksetzen()` zu
+Beginn jedes Vorgangs), wirft `GraphClient` sofort einen
 `GraphFehler` mit `wiederholen_nach()` (Retry-After, mindestens 60 s). Der Abgleich endet dann mit `fehler` bzw.
 `teilweise` (Rollenzuordnung, Gruppen). Bei den Auslösern `cron`, `admin`, `cli` und `nachlauf` und nicht im Probelauf
 plant `Synchronisierung::nachlauf_planen()` einen einmaligen Cron `hbaes_entrasync_nachlauf` (frühestens nach einer
 Minute, nur einer zugleich), der den Abgleich mit Auslöser `nachlauf` wiederholt. Hinweis im Ergebnis: „Graph drosselt:
 Nachlauf geplant für … UTC.“ Der reine Gruppenabgleich plant entsprechend `hbaes_entrasync_nachlauf_gruppen`
 (Gruppenabgleich mit Auslöser `nachlauf`), außer ein vollständiger Nachlauf ist schon geplant, der die Gruppen abdeckt.
-Der Einzelabgleich (`benutzer_aktualisieren()`) wartet höchstens `Synchronisierung::EINZEL_WARTEZEIT` (10 s). Bricht er
+
+Das Budget hängt davon ab, ob jemand auf die Antwort wartet (`Synchronisierung::wartezeit( $ausloeser )`):
+
+| Vorgang | Budget |
+|---|---|
+| Anmeldung (`login`) und SSO-Erstanmeldung (`sso`, `SOFORT_AUSLOESER`) | 0 s: kein Warten, sofort Abbruch |
+| Backend: Button (`admin`), Ablauf des Secrets auf dem Tab *Entra ID* bzw. „Jetzt prüfen“ | 10 s (`ADMIN_WARTEZEIT`) |
+| Gruppenvorschläge der Rollenzuordnung (Tab *Synchronisierung*) | 0 s, sonst Gruppen aus den Entra-Rollen |
+| Hintergrund: `cron`, `cli`, `nachlauf`, `test`, Secret im Aufräum-Cron und per WP-CLI | 60 s (`GraphClient::MAX_WARTEZEIT_GESAMT`) |
+
+Gewartet wird also nur noch im Hintergrund und kurz im Backend. Bei der SSO-Erstanmeldung führt eine Drosselung zum
+Fehler `sso_nicht_verfuegbar`.
+
+Der Einzelabgleich (`benutzer_aktualisieren()`) wartet bei der Anmeldung nicht. Bricht er
 beim Benutzer oder bei seinen Gruppen ab, plant er bei den Auslösern `login` und `nachlauf`
 (`EINZEL_NACHLAUF_AUSLOESER`) mit `benutzer_nachlauf_planen()` den Cron `hbaes_entrasync_nachlauf_benutzer` mit der
 Benutzer-ID (einer je Benutzer, entfällt bei geplantem vollständigem Nachlauf), der `benutzer_nachlauf()` aufruft.
@@ -350,7 +363,7 @@ sie sind Daten und keine Oberfläche.
 | Abgelaufenes oder widerrufenes Token | Bei HTTP 401 wird der Token-Transient gelöscht, der nächste Aufruf meldet sich neu an |
 | Gefälschtes ID-Token | Signatur RS256 mit dem Schlüssel des Mandanten (JWKS), andere Algorithmen und unbekannte Schlüssel werden abgelehnt |
 | Fremde beenden Sitzungen per Front-Channel-Logout | Nur mit der geheimen `sid` aus dem ID-Token, nur Sitzungen mit genau dieser `sid`, `iss` nur von `login.microsoftonline.com` |
-| Lange Drosselung blockiert Cron oder Backend | Abbruch bei Retry-After über 30 s bzw. mehr als 60 s Wartezeit je Vorgang, Nachlauf per WP-Cron |
+| Drosselung blockiert Anmeldung, Cron oder Backend | Anmeldung und SSO warten nie, das Backend höchstens 10 s, der Hintergrund höchstens 60 s je Vorgang (Retry-After höchstens 30 s), sonst Abbruch und Nachlauf per WP-Cron |
 
 ## Datenbank
 

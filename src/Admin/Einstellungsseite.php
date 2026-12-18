@@ -894,6 +894,8 @@ final class Einstellungsseite {
 			$gruppen = array();
 			if ( $this->einstellungen->vollstaendig() ) {
 				try {
+					// Nur Vorschläge: bei Drosselung nicht warten, dann gelten die Gruppen aus den Entra-Rollen.
+					$this->graph->wartezeit_zuruecksetzen( 0 );
 					foreach ( $this->graph->gruppen_abrufen() as $gruppe ) {
 						$gruppen[ strtolower( $gruppe['objekt_id'] ) ] = '' !== $gruppe['name'] ? $gruppe['name'] : $gruppe['objekt_id'];
 					}

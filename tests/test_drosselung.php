@@ -149,10 +149,16 @@ if ( $anna && ! wp_next_scheduled( Plugin::NACHLAUF_HOOK ) && ! wp_next_schedule
 	az_pruefen( isset( Synchronisierung::benutzer_nachlaeufe()[ $anna->ID ] ), 'Nachlauf erscheint in benutzer_nachlaeufe()' );
 	az_pruefen( Synchronisierung::benutzer_nachlauf_planen( $anna->ID, 30 ) === $zeit, 'Geplanter Einzel-Nachlauf bleibt, kein zweiter' );
 
-	// Budget: 7 + 7 s überschreiten EINZEL_WARTEZEIT, der vollständige Abgleich (60 s) wartet beide ab.
+	// Anmeldung wartet nie, auch nicht bei kurzem Retry-After (Nachlauf bleibt der schon geplante).
+	az_drosseln( array( array( 429, '2' ) ) );
+	$aktion = $sync->benutzer_aktualisieren( $anna, 'login' );
+	az_pruefen( '' === $aktion && array() === $GLOBALS['az_warten'] && 1 === az_graph_anfragen(), 'Einzelabgleich (login) mit Retry-After 2: kein Warten, Abbruch' );
+	az_pruefen( wp_next_scheduled( Plugin::NACHLAUF_BENUTZER_HOOK, array( $anna->ID ) ) === $zeit, 'Einzelabgleich (login): bestehender Nachlauf bleibt' );
+
+	// Im Hintergrund (hier test) gilt das volle Budget: 7 + 7 s werden abgewartet.
 	az_drosseln( array( array( 429, '7' ), array( 429, '7' ) ) );
 	$sync->benutzer_aktualisieren( $anna, 'test' );
-	az_pruefen( array( 7 ) === $GLOBALS['az_warten'], 'Einzelabgleich wartet höchstens ' . Synchronisierung::EINZEL_WARTEZEIT . ' s, dann Abbruch' );
+	az_pruefen( array( 7, 7 ) === $GLOBALS['az_warten'], 'Einzelabgleich im Hintergrund wartet bis ' . GraphClient::MAX_WARTEZEIT_GESAMT . ' s' );
 
 	// Nachlauf ausführen: gleicht ab, ohne neuen Nachlauf.
 	wp_unschedule_event( $zeit, Plugin::NACHLAUF_BENUTZER_HOOK, array( $anna->ID ) );
@@ -167,6 +173,16 @@ if ( $anna && ! wp_next_scheduled( Plugin::NACHLAUF_HOOK ) && ! wp_next_schedule
 } else {
 	az_pruefen( true, 'Einzel-Nachlauf-Test übersprungen (echter Nachlauf geplant)' );
 }
+
+// Budget je Auslöser: Anmeldung und SSO warten nie, das Backend kurz, der Hintergrund lange.
+az_pruefen( 0 === Synchronisierung::wartezeit( 'login' ) && 0 === Synchronisierung::wartezeit( 'sso' ), 'wartezeit(): login und sso 0 s' );
+az_pruefen( Synchronisierung::ADMIN_WARTEZEIT === Synchronisierung::wartezeit( 'admin' ), 'wartezeit(): admin ' . Synchronisierung::ADMIN_WARTEZEIT . ' s' );
+az_pruefen( GraphClient::MAX_WARTEZEIT_GESAMT === Synchronisierung::wartezeit( 'cron' ) && GraphClient::MAX_WARTEZEIT_GESAMT === Synchronisierung::wartezeit( 'cli' ) && GraphClient::MAX_WARTEZEIT_GESAMT === Synchronisierung::wartezeit( 'nachlauf' ), 'wartezeit(): cron, cli, nachlauf ' . GraphClient::MAX_WARTEZEIT_GESAMT . ' s' );
+
+// SSO-Erstanmeldung wartet nicht: kurze Drosselung führt sofort zu sso_nicht_verfuegbar.
+az_drosseln( array( array( 429, '2' ) ) );
+$sso = Plugin::instanz()->synchronisierung->sso_benutzer( 'aztest-sso-drossel' );
+az_pruefen( is_wp_error( $sso ) && 'sso_nicht_verfuegbar' === $sso->get_error_code() && array() === $GLOBALS['az_warten'], 'SSO-Erstanmeldung mit Retry-After 2: kein Warten, sso_nicht_verfuegbar' );
 
 // Gruppenabgleich bricht bei langer Drosselung ab (Testlauf: kein Nachlauf).
 $GLOBALS['az_einstellungen']['gruppen_als_rollen'] = true;

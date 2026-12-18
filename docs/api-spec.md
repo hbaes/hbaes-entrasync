@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Sync for Microsoft Entra ID“ nach außen und zu Microsoft Graph.
-Stand: Version 3.0.0. Der E-Mail-Versand über Graph steckt seit 3.0.0 im Plugin `hbaes-entra-graphmail`. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 3.1.0. Der E-Mail-Versand über Graph steckt seit 3.0.0 im Plugin `hbaes-entra-graphmail`. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -233,7 +233,7 @@ Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung
 | `hbaes_entrasync_hat_inhalte` | Filter | `bool $inhalte`, `int $benutzer_id` | Vor dem Löschen eines deaktivierten Benutzers (`deaktivierte_loeschen`). `true` = hat Inhalte, wird nicht gelöscht |
 | `hbaes_entrasync_loeschfrist` | Filter | `int $sekunden` (aus `loeschfrist_tage`, Standard 30 Tage) | Vor dem Löschen deaktivierter Benutzer. Mindestdauer seit der Deaktivierung |
 | `hbaes_entrasync_drosselung_wartezeit` | Filter | `int $sekunden`, `int $code`, `int $versuch`, `string $url` | Vor jeder Wiederholung nach 429/503/504. Wartezeit (1–30 s), 0 = sofort wiederholen (Tests) |
-| `hbaes_entrasync_drosselung_budget` | Filter | `int $sekunden` (Standard 60, Einzelabgleich 10) | Höchste Wartezeit je Vorgang (Abgleich, Einzelabgleich). Darüber Abbruch statt Warten |
+| `hbaes_entrasync_drosselung_budget` | Filter | `int $sekunden` (aus `Synchronisierung::wartezeit()`: Anmeldung und SSO 0, Backend 10, Hintergrund 60) | Höchste Wartezeit je Vorgang. Darüber Abbruch statt Warten |
 | `hbaes_entrasync_nachlauf` | Cron-Action (einmalig) | – | Nach einem durch Drosselung abgebrochenen Abgleich (Auslöser `cron`, `admin`, `cli`, `nachlauf`). Abgleich mit Auslöser `nachlauf` |
 | `hbaes_entrasync_nachlauf_gruppen` | Cron-Action (einmalig) | – | Wie oben nach einem abgebrochenen reinen Gruppenabgleich. Gruppenabgleich mit Auslöser `nachlauf` |
 | `hbaes_entrasync_nachlauf_benutzer` | Cron-Action (einmalig) | `int $benutzer_id` | Nach einem durch Drosselung abgebrochenen Einzelabgleich (Auslöser `login`, `nachlauf`). Einzelabgleich mit Auslöser `nachlauf` |
@@ -437,7 +437,8 @@ Zugriff über `\Hbaes\EntraSync\Plugin::instanz()`:
 | `->bericht->senden( int $von, int $bis, bool $immer = false )` / `->empfaenger()` / `->planen()` | `string[]` / `string[]` / `void` | Zusammenfassung senden (Empfänger zurück, leer wenn nichts gesendet wurde) / Empfänger / Cron neu planen |
 | `Bericht::naechster_termin( string $intervall, int $stunde, int $jetzt )` | `int` | Nächster Termin zur vollen Stunde (Zeitzone der Site, wöchentlich montags) |
 | `Bericht::hat_probleme( array $daten )` / `::hat_ereignisse( array $daten, bool $nur_fehler = false )` | `bool` | Probleme im Zeitraum / ob gesendet wird |
-| `->graph->wartezeit_zuruecksetzen( int $budget = 60 )` | `void` | Wartezeit-Budget für einen neuen Vorgang zurücksetzen (Einzelabgleich: `Synchronisierung::EINZEL_WARTEZEIT`) |
+| `->graph->wartezeit_zuruecksetzen( int $budget = 60 )` | `void` | Wartezeit-Budget für einen neuen Vorgang zurücksetzen (Wert aus `Synchronisierung::wartezeit()`) |
+| `Synchronisierung::wartezeit( string $ausloeser )` | `int` | Budget je Auslöser in Sekunden: `login`, `sso` 0 (`SOFORT_AUSLOESER`), `admin` 10 (`ADMIN_WARTEZEIT`), sonst 60 (`GraphClient::MAX_WARTEZEIT_GESAMT`) |
 | `Synchronisierung::benutzer_nachlauf_planen( int $benutzer_id, int $sekunden )` / `::benutzer_nachlaeufe()` / `->synchronisierung->benutzer_nachlauf( int $benutzer_id )` | `int` / `array<int,int>` / `void` | Einzel-Nachlauf planen (mindestens 60 s, einer je Benutzer, entfällt bei geplantem vollständigem Nachlauf, Zeitpunkt zurück) / geplante Einzel-Nachläufe (Benutzer-ID → Zeit) / Cron-Callback |
 | `GraphFehler::wiederholen_nach()` | `int` | Sekunden bis zu einem neuen Versuch (nur bei Abbruch wegen Drosselung, sonst 0) |
 | `Synchronisierung::nachlauf_planen( int $sekunden, bool $nur_gruppen = false )` | `int` | Nachlauf planen (mindestens 60 s, nur einer zugleich, mit `$nur_gruppen` den Gruppen-Nachlauf, ein geplanter vollständiger deckt ihn ab), Zeitpunkt zurück |
@@ -513,9 +514,9 @@ Mit `$expand` liefert Graph höchstens 100 Benutzer je Seite (`$top=999` wird ge
 **Drosselung und vorübergehende Fehler:** Bei 429, 503 und 504 wiederholt `GraphClient` die Anfrage
 bis zu dreimal (`MAX_WIEDERHOLUNGEN`). Gewartet wird so lange, wie der Header `Retry-After` verlangt (Sekunden oder
 HTTP-Datum), sonst 2, 4 und 8 Sekunden (Filter `hbaes_entrasync_drosselung_wartezeit`). Verlangt Graph mehr als 30 s
-(`MAX_WARTEZEIT`) oder würde die Wartezeit des Vorgangs 60 s überschreiten (`MAX_WARTEZEIT_GESAMT`, Filter
-`hbaes_entrasync_drosselung_budget`), bricht der Client sofort mit `GraphFehler` ab (`wiederholen_nach()`), der Abgleich
-plant dann einen Nachlauf. Bleibt der Fehler, wirft der Client `GraphFehler` mit dem Zusatz „(nach 3 Wiederholungen)“.
+(`MAX_WARTEZEIT`) oder würde die Wartezeit des Vorgangs sein Budget überschreiten (`Synchronisierung::wartezeit()`:
+Anmeldung und SSO 0 s, Backend 10 s, Hintergrund 60 s, Filter `hbaes_entrasync_drosselung_budget`), bricht der Client
+sofort mit `GraphFehler` ab (`wiederholen_nach()`), der Abgleich plant dann einen Nachlauf. Bleibt der Fehler, wirft der Client `GraphFehler` mit dem Zusatz „(nach 3 Wiederholungen)“.
 
 Die Rollenzuordnung braucht beim vollständigen Abgleich eine Abfrage `transitiveMembers` je zugeordneter Gruppe, bei
 der Anmeldung keine zusätzliche (die Gruppen des Benutzers werden einmal geholt und für beides verwendet).

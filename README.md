@@ -6,7 +6,7 @@ E-Mail-Versand über Microsoft Graph übernimmt seit 3.0.0 das eigene Plugin *Gr
 
 | | |
 |---|---|
-| Version | 3.0.0 |
+| Version | 3.1.0 |
 | Schema-Version | 8 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
@@ -310,6 +310,14 @@ Abschnitt *Screenshots* der `readme.txt`). Sie sind nur mit Demo-Daten aufgenomm
 Benutzer) und gehören ins `assets/`-Verzeichnis des SVN-Repositorys, nicht ins Plugin-Paket (`export-ignore`).
 
 ## Changelog
+
+### 3.1.0
+
+- Drosselung durch Microsoft Graph verzögert die Anmeldung nicht mehr: Anmeldung und SSO-Erstanmeldung warten nie,
+  stattdessen folgt ein Nachlauf je Benutzer (SSO-Erstanmeldung: Meldung „gerade nicht erreichbar“).
+- Button „Jetzt synchronisieren“ und Ablauf des Secrets im Backend warten höchstens 10 s, danach Nachlauf. Cron, WP-CLI
+  und Nachläufe warten weiter bis 60 s (`Synchronisierung::wartezeit()`, Konstante `EINZEL_WARTEZEIT` entfällt).
+- Gruppenvorschläge auf dem Tab *Synchronisierung* warten nie auf Graph.
 
 ### 3.0.0
 

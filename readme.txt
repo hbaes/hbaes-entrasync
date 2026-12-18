@@ -5,7 +5,7 @@ Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 8.2
 Requires Plugins: members
-Stable tag: 3.0.0
+Stable tag: 3.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -142,6 +142,11 @@ Preferably in `wp-config.php` (constant `HBAES_ENTRASYNC_CLIENT_SECRET`). If ent
 7. Daily or weekly summary by e-mail.
 
 == Changelog ==
+
+= 3.1.0 =
+* Throttling by Microsoft Graph no longer delays sign-in: login and first sign-in with Microsoft never wait, a follow-up run for that user is scheduled instead (first sign-in with Microsoft shows "temporarily unavailable").
+* "Synchronize now" and the client secret check in the admin wait at most 10 seconds, then a follow-up run is scheduled. Cron, WP-CLI and follow-up runs still wait up to 60 seconds.
+* Group suggestions on the *Synchronization* tab never wait for Graph.
 
 = 3.0.0 =
 * Breaking: sending e-mail through Microsoft Graph (mail log, undelivered mail, retries, SMTP fallback) moved to the separate plugin Graph Mail for Microsoft Entra ID. Without it WordPress sends e-mail through the server again.

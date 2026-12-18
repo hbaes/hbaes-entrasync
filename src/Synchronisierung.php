@@ -54,8 +54,11 @@ final class Synchronisierung {
 	/** Auslöser des Einzelabgleichs, die nach Drosselung einen Nachlauf je Benutzer planen (nie test). */
 	public const EINZEL_NACHLAUF_AUSLOESER = array( 'login', 'nachlauf' );
 
-	/** Höchste Wartezeit des Einzelabgleichs bei Drosselung in Sekunden (die Anmeldung soll nicht lange hängen). */
-	public const EINZEL_WARTEZEIT = 10;
+	/** Auslöser, bei denen ein Mensch auf die Antwort wartet: bei Drosselung nie warten, sondern abbrechen. */
+	public const SOFORT_AUSLOESER = array( 'login', 'sso' );
+
+	/** Höchste Wartezeit bei Drosselung in Sekunden, wenn ein Administrator im Backend wartet (Button, Tab). */
+	public const ADMIN_WARTEZEIT = 10;
 
 	/** Reihenfolge der Detailzeilen im Protokoll (weitere Arten, z. B. aus Gruppen, folgen danach). */
 	private const DETAIL_ARTEN = array( 'Angelegt', 'Wiederhergestellt', 'Reaktiviert', 'Aktualisiert', 'Deaktiviert', 'Standardrolle ergänzt', 'Rollen zugewiesen', 'Rollen entzogen' );
@@ -121,7 +124,7 @@ final class Synchronisierung {
 	public function ausfuehren( string $ausloeser, bool $probelauf = false ): array {
 		$ergebnis = self::leeres_ergebnis( $probelauf );
 		$this->rollen_zaehler_zuruecksetzen();
-		$this->graph->wartezeit_zuruecksetzen();
+		$this->graph->wartezeit_zuruecksetzen( self::wartezeit( $ausloeser ) );
 
 		if ( ! $this->sperre_setzen() ) {
 			$ergebnis['status']   = 'uebersprungen';
@@ -233,7 +236,7 @@ final class Synchronisierung {
 		$ergebnis                = self::leeres_ergebnis( $probelauf );
 		$ergebnis['nur_gruppen'] = true;
 		$this->rollen_zaehler_zuruecksetzen();
-		$this->graph->wartezeit_zuruecksetzen();
+		$this->graph->wartezeit_zuruecksetzen( self::wartezeit( $ausloeser ) );
 
 		$als_rollen = (bool) $this->einstellungen->wert( 'gruppen_als_rollen' );
 		$zuordnung  = (bool) $this->einstellungen->rollenzuordnung();
@@ -348,6 +351,22 @@ final class Synchronisierung {
 		);
 		$this->details         = array();
 		$this->nachlauf        = 0;
+	}
+
+	/**
+	 * Höchste Wartezeit bei Drosselung je Auslöser (Budget für GraphClient::wartezeit_zuruecksetzen()): Anmeldung und
+	 * SSO warten nie (SOFORT_AUSLOESER), das Backend höchstens ADMIN_WARTEZEIT, alles im Hintergrund (Cron, CLI,
+	 * Nachlauf, Test) höchstens GraphClient::MAX_WARTEZEIT_GESAMT. Darüber bricht der Client ab, der Aufrufer plant ggf.
+	 * einen Nachlauf.
+	 *
+	 * @param string $ausloeser Auslöser.
+	 * @return int Sekunden.
+	 */
+	public static function wartezeit( string $ausloeser ): int {
+		if ( in_array( $ausloeser, self::SOFORT_AUSLOESER, true ) ) {
+			return 0;
+		}
+		return 'admin' === $ausloeser ? self::ADMIN_WARTEZEIT : GraphClient::MAX_WARTEZEIT_GESAMT;
 	}
 
 	/**
@@ -569,8 +588,8 @@ final class Synchronisierung {
 
 	/**
 	 * Gleicht einen einzelnen, bereits verknüpften Benutzer ab (z. B. bei der Anmeldung).
-	 * Graph-Fehler werden geschluckt, damit die Anmeldung nicht davon abhängt. Bei Drosselung wird höchstens
-	 * EINZEL_WARTEZEIT Sekunden gewartet. Bricht der Abgleich deshalb ab (Benutzer oder Gruppen), planen die Auslöser
+	 * Graph-Fehler werden geschluckt, damit die Anmeldung nicht davon abhängt. Bei Drosselung wird bei der Anmeldung
+	 * nicht gewartet (wartezeit()). Bricht der Abgleich deshalb ab (Benutzer oder Gruppen), planen die Auslöser
 	 * aus EINZEL_NACHLAUF_AUSLOESER einen Nachlauf für diesen Benutzer.
 	 *
 	 * @param \WP_User $benutzer  WordPress-Benutzer.
@@ -582,7 +601,7 @@ final class Synchronisierung {
 		if ( '' === $objekt_id ) {
 			return '';
 		}
-		$this->graph->wartezeit_zuruecksetzen( self::EINZEL_WARTEZEIT );
+		$this->graph->wartezeit_zuruecksetzen( self::wartezeit( $ausloeser ) );
 		$nachlauf = in_array( $ausloeser, self::EINZEL_NACHLAUF_AUSLOESER, true );
 		try {
 			$eintrag = $this->graph->benutzer_holen( $objekt_id );
@@ -660,6 +679,7 @@ final class Synchronisierung {
 		$benutzer = $this->benutzer_zu_objekt_id( $objekt_id );
 		if ( ! $benutzer ) {
 			try {
+				$this->graph->wartezeit_zuruecksetzen( self::wartezeit( 'sso' ) );
 				$benutzer = $this->sso_verknuepfen( $objekt_id );
 			} catch ( GraphFehler ) {
 				return new \WP_Error( 'sso_nicht_verfuegbar' );

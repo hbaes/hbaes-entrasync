@@ -100,7 +100,9 @@ final class SecretAblauf {
 			'zeit'    => time(),
 		);
 		try {
-			$this->graph->wartezeit_zuruecksetzen();
+			// Im Backend (Tab Entra ID, „Jetzt prüfen“) nur kurz warten, im Aufräum-Cron und per WP-CLI länger.
+			$ausloeser = wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) ? 'cron' : 'admin';
+			$this->graph->wartezeit_zuruecksetzen( Synchronisierung::wartezeit( $ausloeser ) );
 			$stand['secrets'] = $this->graph->secrets_abrufen();
 		} catch ( GraphFehler $e ) {
 			$stand['fehler'] = $e->getMessage();

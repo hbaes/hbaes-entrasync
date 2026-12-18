@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Sync for Microsoft Entra ID“: erledigte nach Version, danach die offenen.
-Stand: Version 3.0.0.
+Stand: Version 3.1.0.
 
 ## Erledigt
 
@@ -268,6 +268,13 @@ Stand: Version 3.0.0.
 - [x] Tests (`test_mailhinweis.php`, `test_bericht.php`), echte Daten lokal übernommen und verglichen
 - [x] Screenshots in `.wordpress-org/` neu aufgenommen (Demo-Daten)
 
+### 3.1.0 – Drosselung ohne Warten im Vordergrund
+
+- [x] Wartezeit bei Drosselung je Auslöser (`Synchronisierung::wartezeit()`): Anmeldung und SSO-Erstanmeldung 0 s
+      (sofort Abbruch, Nachlauf je Benutzer), Backend (Button, Secret-Ablauf) 10 s, Gruppenvorschläge 0 s,
+      Hintergrund (Cron, CLI, Nachlauf) weiter 60 s. `EINZEL_WARTEZEIT` entfällt
+- [x] Tests (`test_drosselung.php`)
+
 ## Offen
 
 - [ ] (keine offenen Wünsche)
@@ -310,8 +317,8 @@ Stand: Version 3.0.0.
 - [ ] Übersetzungen nur Englisch (`en_US`, `en_GB`)
 - [ ] Nach der Deinstallation sind übrige deaktivierte Benutzer gesperrt. Entsperren ohne Neuinstallation geht mit
       `werkzeuge/entsperren.php` (ab 1.22.0), die Datei muss vor der Deinstallation kopiert werden
-- [ ] Kurze Wartezeiten bei Drosselung blockieren weiterhin (`sleep`): bis 30 s, zusammen höchstens 60 s je Abgleich
-      bzw. 10 s beim Einzelabgleich (Anmeldung)
+- [ ] Drosselung: Der Button „Jetzt synchronisieren“ wartet noch bis 10 s (`sleep`), Cron, CLI und Nachlauf bis 60 s
+      je Vorgang. Anmeldung und SSO warten nicht mehr
 - [ ] Profilliste: Suche, Auswahl und Seiten laden im Hintergrund die ganze Seite (kein eigener Endpunkt). Bei sehr
       vielen verknüpften Benutzern (mehrere Tausend) wird die Abfrage je Aufruf teurer, weil Suche und Sortierung in PHP
       laufen
