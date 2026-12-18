@@ -20,7 +20,13 @@
  * @package HbaesEntraSync
  */
 
-if ( ! defined( 'ABSPATH' ) || ! defined( 'WP_CLI' ) || ! WP_CLI ) {
+// Direkten Aufruf der Datei verhindern.
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+// Nur über WP-CLI (wp eval-file).
+if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
 	exit;
 }
 

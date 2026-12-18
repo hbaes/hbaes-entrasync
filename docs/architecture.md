@@ -323,7 +323,7 @@ Einrichtung in Entra ID: Redirect-URI und Redirect-URI nach Abmeldung (beide auf
 
 Quellsprache der Texte ist Deutsch, Textdomain `hbaes-entrasync`, `Domain Path: /languages`. Die Vorlage
 `languages/hbaes-entrasync.pot` wird mit `studio wp i18n make-pot` erzeugt (siehe `CLAUDE.md`). Übersetzungen
-(`hbaes-entrasync-<locale>.po/.mo`, vorhanden: `en_US`) lädt `load_plugin_textdomain()` bei `init`. Meldungen im Protokoll bleiben deutsch,
+(`hbaes-entrasync-<locale>.po/.mo`, vorhanden: `en_US`, `en_GB`) lädt WordPress ab 6.8 selbst über `Domain Path` im Plugin-Header. Meldungen im Protokoll bleiben deutsch,
 sie sind Daten und keine Oberfläche.
 
 ## Schutzmechanismen

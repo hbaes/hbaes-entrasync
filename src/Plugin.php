@@ -242,13 +242,7 @@ final class Plugin {
 		$this->loginseite->registrieren();
 		$this->bericht->registrieren();
 
-		// Übersetzungen aus languages/ (Quellsprache der Texte ist Deutsch).
-		add_action(
-			'init',
-			static function (): void {
-				load_plugin_textdomain( 'hbaes-entrasync', false, dirname( plugin_basename( HBAES_ENTRASYNC_FILE ) ) . '/languages' );
-			}
-		);
+		// Übersetzungen aus languages/ lädt WordPress ab 6.8 selbst über „Domain Path“ im Plugin-Header (Quellsprache ist Deutsch).
 
 		if ( is_admin() ) {
 			( new Admin\Einstellungsseite( $this->einstellungen, $this->synchronisierung, $this->protokoll, $this->graph, $this->secretablauf ) )->registrieren();
