@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-17T07:26:30+00:00\n"
-"Project-Id-Version: Sync for Microsoft Entra ID 3.0.0\n"
+"POT-Creation-Date: 2026-12-18T06:15:17+00:00\n"
+"Project-Id-Version: Sync for Microsoft Entra ID 3.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-entrasync\n"
 "X-Domain: hbaes-entrasync\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -19,7 +19,7 @@ msgstr ""
 #: src/Admin/Einstellungsseite.php:137
 #: src/Admin/Einstellungsseite.php:138
 #: src/Admin/Einstellungsseite.php:207
-#: src/Plugin.php:389
+#: src/Plugin.php:383
 msgid "Sync for Microsoft Entra ID"
 msgstr ""
 
@@ -96,7 +96,7 @@ msgid "Client-ID (Anwendungs-ID)"
 msgstr ""
 
 #: src/Admin/Einstellungsseite.php:316
-#: src/Admin/Einstellungsseite.php:996
+#: src/Admin/Einstellungsseite.php:998
 msgid "Client-Secret"
 msgstr ""
 
@@ -592,179 +592,179 @@ msgid "Die Gruppenliste aus Entra ID ist nicht verfügbar. Die Objekt-ID steht i
 msgstr ""
 
 #. translators: 1: Anzahl Monate, 2: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:956
+#: src/Admin/Einstellungsseite.php:958
 #, php-format
 msgid "Einträge werden nach %1$d Monaten automatisch gelöscht. Nächstes Aufräumen: %2$s"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:958
+#: src/Admin/Einstellungsseite.php:960
 msgid "nicht geplant"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:979
+#: src/Admin/Einstellungsseite.php:981
 msgid "Verbindung"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:980
+#: src/Admin/Einstellungsseite.php:982
 msgid "Eingerichtet"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:980
+#: src/Admin/Einstellungsseite.php:982
 msgid "Zugangsdaten fehlen"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:981
+#: src/Admin/Einstellungsseite.php:983
 msgid "Anmeldung mit Microsoft an"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:981
+#: src/Admin/Einstellungsseite.php:983
 msgid "Anmeldung mit Microsoft aus"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:988
+#: src/Admin/Einstellungsseite.php:990
 msgid "Ablauf unbekannt"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:990
+#: src/Admin/Einstellungsseite.php:992
 msgid "Abgelaufen"
 msgstr ""
 
 #. translators: %d: Anzahl Tage
-#: src/Admin/Einstellungsseite.php:993
+#: src/Admin/Einstellungsseite.php:995
 #, php-format
 msgid "Noch %d Tag"
 msgid_plural "Noch %d Tage"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Einstellungsseite.php:1005
+#: src/Admin/Einstellungsseite.php:1007
 msgid "Noch keiner"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1006
+#: src/Admin/Einstellungsseite.php:1008
 msgid "Kein Intervall eingestellt"
 msgstr ""
 
 #. translators: %s: Zeitspanne, z. B. „5 Minuten“
-#: src/Admin/Einstellungsseite.php:1009
+#: src/Admin/Einstellungsseite.php:1011
 #, php-format
 msgid "vor %s"
 msgstr ""
 
 #. translators: %s: Datum und Uhrzeit
-#: src/Admin/Einstellungsseite.php:1013
+#: src/Admin/Einstellungsseite.php:1015
 #, php-format
 msgid "Nächster: %s"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1016
+#: src/Admin/Einstellungsseite.php:1018
 msgid "Letzter Abgleich"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1037
+#: src/Admin/Einstellungsseite.php:1039
 msgid "erfolgreich"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1038
+#: src/Admin/Einstellungsseite.php:1040
 msgid "teilweise"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1039
+#: src/Admin/Einstellungsseite.php:1041
 msgid "Fehler"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1040
+#: src/Admin/Einstellungsseite.php:1042
 msgid "übersprungen"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1051
+#: src/Admin/Einstellungsseite.php:1053
 msgid "In Ordnung"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1052
+#: src/Admin/Einstellungsseite.php:1054
 msgid "Achtung"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1053
+#: src/Admin/Einstellungsseite.php:1055
 msgid "Problem"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1054
+#: src/Admin/Einstellungsseite.php:1056
 msgid "Hinweis"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1056
-#: src/Admin/Einstellungsseite.php:1134
+#: src/Admin/Einstellungsseite.php:1058
+#: src/Admin/Einstellungsseite.php:1136
 msgid "Status"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1095
+#: src/Admin/Einstellungsseite.php:1097
 msgid "Probelauf (nur Gruppen):"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1095
+#: src/Admin/Einstellungsseite.php:1097
 msgid "Gruppenabgleich:"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1096
+#: src/Admin/Einstellungsseite.php:1098
 msgid "Probelauf:"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1096
+#: src/Admin/Einstellungsseite.php:1098
 msgid "Synchronisierung:"
 msgstr ""
 
 #. translators: 1: angelegt, 2: aktualisiert, 3: deaktiviert, 4: reaktiviert, 5: gelöscht, 6: unverändert
-#: src/Admin/Einstellungsseite.php:1101
+#: src/Admin/Einstellungsseite.php:1103
 #, php-format
 msgid "%1$d angelegt, %2$d aktualisiert, %3$d deaktiviert, %4$d reaktiviert, %5$d gelöscht, %6$d unverändert."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1125
+#: src/Admin/Einstellungsseite.php:1127
 msgid "Noch keine Einträge."
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1132
+#: src/Admin/Einstellungsseite.php:1134
 msgid "Zeitpunkt"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1133
+#: src/Admin/Einstellungsseite.php:1135
 msgid "Auslöser"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1135
+#: src/Admin/Einstellungsseite.php:1137
 #: src/Bericht.php:322
 msgid "Angelegt"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1136
+#: src/Admin/Einstellungsseite.php:1138
 msgid "Aktualisiert"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1137
+#: src/Admin/Einstellungsseite.php:1139
 #: src/Bericht.php:324
 msgid "Deaktiviert"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1138
+#: src/Admin/Einstellungsseite.php:1140
 #: src/Bericht.php:323
 msgid "Reaktiviert"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1139
+#: src/Admin/Einstellungsseite.php:1141
 #: src/Bericht.php:325
 msgid "Gelöscht"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1140
+#: src/Admin/Einstellungsseite.php:1142
 msgid "Unverändert"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1141
+#: src/Admin/Einstellungsseite.php:1143
 msgid "Meldung"
 msgstr ""
 
-#: src/Admin/Einstellungsseite.php:1149
+#: src/Admin/Einstellungsseite.php:1151
 msgid "(Probelauf)"
 msgstr ""
 
@@ -1154,126 +1154,126 @@ msgid_plural "%d Entra-Rollen aus den Gruppen, werden ebenfalls beim Abgleich ge
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Profilliste.php:411
+#: src/Profilliste.php:536
 #: blocks/profilliste/index.js:256
 msgid "Details"
 msgstr ""
 
-#: src/Profilliste.php:439
+#: src/Profilliste.php:565
 msgid "Keine Einträge gefunden."
 msgstr ""
 
 #. translators: %d: Anzahl der gefundenen Einträge
-#: src/Profilliste.php:450
+#: src/Profilliste.php:576
 #, php-format
 msgid "%d Eintrag"
 msgid_plural "%d Einträge"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Profilliste.php:506
+#: src/Profilliste.php:632
 msgid "Suchen …"
 msgstr ""
 
-#: src/Profilliste.php:510
+#: src/Profilliste.php:636
 #: blocks/profilliste/index.js:34
 #: blocks/profilliste/index.js:194
 msgid "Ort"
 msgstr ""
 
-#: src/Profilliste.php:512
+#: src/Profilliste.php:638
 msgid "Alle Abteilungen"
 msgstr ""
 
-#: src/Profilliste.php:513
+#: src/Profilliste.php:639
 msgid "Alle Orte"
 msgstr ""
 
-#: src/Profilliste.php:514
+#: src/Profilliste.php:640
 msgid "Alle Positionen"
 msgstr ""
 
-#: src/Profilliste.php:536
+#: src/Profilliste.php:662
 msgid "Suchen"
 msgstr ""
 
-#: src/Profilliste.php:564
+#: src/Profilliste.php:690
 msgid "« Zurück"
 msgstr ""
 
-#: src/Profilliste.php:581
+#: src/Profilliste.php:707
 msgid "Weiter »"
 msgstr ""
 
-#: src/Profilliste.php:585
+#: src/Profilliste.php:711
 msgid "Seiten"
 msgstr ""
 
-#: src/SecretAblauf.php:264
+#: src/SecretAblauf.php:266
 #, php-format
 msgid "[%s] Sync for Microsoft Entra ID: Das Client-Secret ist abgelaufen"
 msgstr ""
 
-#: src/SecretAblauf.php:266
+#: src/SecretAblauf.php:268
 #, php-format
 msgid "[%1$s] Sync for Microsoft Entra ID: Das Client-Secret läuft in %2$d Tag ab"
 msgid_plural "[%1$s] Sync for Microsoft Entra ID: Das Client-Secret läuft in %2$d Tagen ab"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/SecretAblauf.php:270
+#: src/SecretAblauf.php:272
 #, php-format
 msgid "Das Client-Secret der App-Registrierung, mit der Sync for Microsoft Entra ID auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, ist am %3$s abgelaufen. Abgleich und Anmeldung mit Microsoft funktionieren nicht mehr, ebenso der E-Mail-Versand mit Graph Mail, wenn es diese Zugangsdaten verwendet."
 msgstr ""
 
-#: src/SecretAblauf.php:272
+#: src/SecretAblauf.php:274
 #, php-format
 msgid "Das Client-Secret der App-Registrierung, mit der Sync for Microsoft Entra ID auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, läuft am %3$s ab. Danach funktionieren Abgleich und Anmeldung mit Microsoft nicht mehr, ebenso der E-Mail-Versand mit Graph Mail, wenn es diese Zugangsdaten verwendet."
 msgstr ""
 
 #. translators: %s: Beschreibung des Secrets in Entra ID
-#: src/SecretAblauf.php:276
+#: src/SecretAblauf.php:278
 #, php-format
 msgid "Secret in Entra ID: „%s“"
 msgstr ""
 
-#: src/SecretAblauf.php:278
+#: src/SecretAblauf.php:280
 msgid "So wird es erneuert:"
 msgstr ""
 
-#: src/SecretAblauf.php:279
+#: src/SecretAblauf.php:281
 msgid "1. In Microsoft Entra ID unter „App-Registrierungen“ die App öffnen, dann „Zertifikate & Geheimnisse“ → „Neuer geheimer Clientschlüssel“."
 msgstr ""
 
-#: src/SecretAblauf.php:280
+#: src/SecretAblauf.php:282
 msgid "2. Den neuen Wert in wp-config.php (HBAES_ENTRASYNC_CLIENT_SECRET) bzw. auf dem Tab „Entra ID“ eintragen."
 msgstr ""
 
-#: src/SecretAblauf.php:281
+#: src/SecretAblauf.php:283
 msgid "3. Das alte Secret in Entra ID löschen."
 msgstr ""
 
-#: src/SecretAblauf.php:282
+#: src/SecretAblauf.php:284
 msgid "Einstellungen:"
 msgstr ""
 
-#: src/SecretAblauf.php:283
+#: src/SecretAblauf.php:285
 msgid "Diese Erinnerung kommt täglich, bis ein neues Secret eingetragen ist. Abschalten lässt sie sich auf dem Tab „Entra ID“."
 msgstr ""
 
-#: src/SecretAblauf.php:309
+#: src/SecretAblauf.php:311
 #, php-format
 msgid "Sync for Microsoft Entra ID: Das Client-Secret ist am %s abgelaufen. Abgleich und SSO funktionieren nicht mehr, ebenso Graph Mail mit diesen Zugangsdaten."
 msgstr ""
 
-#: src/SecretAblauf.php:311
+#: src/SecretAblauf.php:313
 #, php-format
 msgid "Sync for Microsoft Entra ID: Das Client-Secret läuft am %1$s ab (in %2$d Tag)."
 msgid_plural "Sync for Microsoft Entra ID: Das Client-Secret läuft am %1$s ab (in %2$d Tagen)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/SecretAblauf.php:317
+#: src/SecretAblauf.php:319
 msgid "Neues Secret in Entra ID anlegen und hier eintragen"
 msgstr ""
 

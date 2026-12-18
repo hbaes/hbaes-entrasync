@@ -127,6 +127,25 @@ az_pruefen( str_contains( $html, 'name="liste1_suche"' ) && str_contains( $html,
 az_pruefen( str_contains( $html, '<p class="hbaes-entrasync-profilliste-anzahl" role="status">3 Einträge</p>' ) && ! str_contains( $html, 'profilliste-seiten' ), 'Anzahl, ohne Seiten keine Seitenlinks' );
 az_pruefen( ! str_contains( $html, 'profilliste-details' ), 'Ohne Detailseite kein Button' );
 
+// Index: nur die Werte für Suche, Auswahl und Sortierung, keine Benutzerobjekte. benutzer() und filtern() passen dazu.
+$index = Profilliste::index( Profilliste::attribute( array() ) );
+az_pruefen( array( $bernd, $clara, $anna ) === array_column( $index, 'id' ), 'index(): sortiert, ohne Deaktivierte und Unverknüpfte' );
+az_pruefen( 'Zeller Anna' === $index[2]['name'] && 'Anna Zeller' === $index[2]['anzeigename'] && 'Schweitenkirchen' === $index[2]['felder']['ort'] && 'AZTEST-Vorstand' === $index[2]['felder']['abteilung'], 'index(): Name, Anzeigename und Profilfelder' );
+az_pruefen( ! isset( $index[2]['felder']['telefon'] ), 'index(): keine Felder außerhalb von Suche, Auswahl und Sortierung' );
+$objekte = Profilliste::benutzer( Profilliste::attribute( array() ) );
+az_pruefen( array( $bernd, $clara, $anna ) === array_map( static fn( WP_User $b ): int => $b->ID, $objekte ), 'benutzer(): dieselbe Reihenfolge wie index()' );
+$gefiltert = Profilliste::filtern(
+	$objekte,
+	array(
+		'suche'   => 'schweitenkirchen schrift',
+		'seite'   => 1,
+		'auswahl' => array( 'abteilung' => 'AZTEST-Vorstand' ),
+	)
+);
+az_pruefen( array( $clara ) === array_map( static fn( WP_User $b ): int => $b->ID, $gefiltert ), 'filtern(): Suche (alle Wörter, ohne Akzente) und Auswahl auf Benutzerobjekten' );
+$sortiert = Profilliste::index( Profilliste::attribute( array( 'sortierung' => 'position' ) ) );
+az_pruefen( array( $anna, $clara, $bernd ) === array_column( $sortiert, 'id' ), 'index(): Sortierung nach Position' );
+
 // Feste Filter.
 az_pruefen( array( 'Clara Meier', 'Anna Zeller' ) === az_namen( az_liste( array( 'abteilungen' => array( 'AZTEST-Vorstand' ) ) ) ), 'Filter Abteilung' );
 az_pruefen( array( 'Bernd Albrecht' ) === az_namen( az_liste( array( 'orte' => array( 'Pfaffenhofen' ) ) ) ), 'Filter Ort' );

@@ -5,7 +5,7 @@ Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 8.2
 Requires Plugins: members
-Stable tag: 3.1.0
+Stable tag: 3.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -67,7 +67,7 @@ Sync for Microsoft Entra ID keeps your WordPress users in line with Microsoft En
 
 = Languages =
 
-The source language of the plugin is German. English translations (en_US, en_GB) are included.
+The source language of the plugin is German. English (en_US, en_GB), French (fr_FR), Dutch (nl_NL) and Italian (it_IT) translations are included.
 
 == External services ==
 
@@ -142,6 +142,10 @@ Preferably in `wp-config.php` (constant `HBAES_ENTRASYNC_CLIENT_SECRET`). If ent
 7. Daily or weekly summary by e-mail.
 
 == Changelog ==
+
+= 3.2.0 =
+* New translations: French (fr_FR), Dutch (nl_NL) and Italian (it_IT).
+* Profile list block scales better: search, filters, sorting and paging work on a lightweight index, full user objects are only loaded for the visible page.
 
 = 3.1.0 =
 * Throttling by Microsoft Graph no longer delays sign-in: login and first sign-in with Microsoft never wait, a follow-up run for that user is scheduled instead (first sign-in with Microsoft shows "temporarily unavailable").

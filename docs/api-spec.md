@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Sync for Microsoft Entra ID“ nach außen und zu Microsoft Graph.
-Stand: Version 3.1.0. Der E-Mail-Versand über Graph steckt seit 3.0.0 im Plugin `hbaes-entra-graphmail`. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 3.2.0. Der E-Mail-Versand über Graph steckt seit 3.0.0 im Plugin `hbaes-entra-graphmail`. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 
@@ -400,7 +400,8 @@ Zugriff über `\Hbaes\EntraSync\Plugin::instanz()`:
 | `Synchronisierung::gesperrte( string $objekt_id = '' )` | `array<int,WP_User>` | Bei einer Deinstallation gesperrte, nicht wieder verknüpfte Benutzer (optional zu einer Objekt-ID) |
 | `->synchronisierung->wiederherstellen( WP_User $benutzer )` | `bool` | Gesperrten Benutzer wieder verknüpfen (E-Mail zurück, deaktiviert mit gemerkten Rollen). `false`, wenn keine Spur da ist oder die Objekt-ID schon verknüpft ist |
 | `->profilfelder->gesperrte_rollen( WP_User $benutzer )` | `string[]` | Gesperrte Rollen (verwaltete und Entra-Rollen, geschützt durch `Rollenschutz`), leer bei Administratoren, Deaktivierten und Unverknüpften |
-| `Profilliste::html( array $attribute )` / `::benutzer( array $attribute )` | `string` / `WP_User[]` | Ausgabe bzw. Benutzer der festen Filter, sortiert und auf `anzahl` begrenzt (Attribute vorher mit `Profilliste::attribute()` bereinigen) |
+| `Profilliste::html( array $attribute )` / `::benutzer( array $attribute )` | `string` / `WP_User[]` | Ausgabe bzw. Benutzer der festen Filter, sortiert und auf `anzahl` begrenzt (Attribute vorher mit `Profilliste::attribute()` bereinigen). `benutzer()` lädt alle Benutzerobjekte, die Ausgabe nutzt `index()` |
+| `Profilliste::index( array $attribute )` | `array[]` | Schlanker Index derselben Benutzer (`id`, `anzeigename`, `name` = Nachname Vorname, `felder` = `position`, `abteilung`, `ort`) aus zwei SQL-Abfragen je 1000 Benutzer, ohne Benutzerobjekte. Suche, Auswahl, Sortierung und Seiten laufen darauf, Benutzerobjekte (`cache_users()`) nur für die angezeigte Seite |
 | `Profilliste::eingaben( array $a, int $nummer, array $optionen )` / `::filtern( array $benutzer, array $eingaben )` | `array` / `WP_User[]` | Suche, Seite und Auswahl der Besucher aus `$_GET` bzw. Benutzer danach filtern |
 | `Profilliste::parameter( int $nummer, string $name )` / `::nummer_zuruecksetzen()` | `string` / `void` | Name eines GET-Parameters (`liste<n>_<name>`) bzw. Nummerierung der Blöcke zurücksetzen (Tests) |
 | `->migration->ausfuehren()` / `->migration->bei_bedarf()` | `array` / `void` | Daten aus 1.x übernehmen (Zähler je Schritt, `fertig`) bzw. nur, wenn der Merker `hbaes_entrasync_migriert` fehlt |

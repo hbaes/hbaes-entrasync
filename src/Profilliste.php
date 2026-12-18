@@ -35,6 +35,9 @@ final class Profilliste {
 	/** Felder, nach denen Besucher per Auswahlliste filtern können. */
 	public const AUSWAHL = array( 'abteilung', 'ort', 'position' );
 
+	/** Profilfelder im Index (Suche, Auswahl, Sortierung). Muss AUSWAHL und die Felder aus SORTIERUNGEN enthalten. */
+	private const INDEX_FELDER = array( 'position', 'abteilung', 'ort' );
+
 	/** Standardspalten. */
 	public const STANDARD_SPALTEN = array( 'foto', 'name', 'position', 'abteilung', 'telefon' );
 
@@ -188,12 +191,23 @@ final class Profilliste {
 
 	/**
 	 * Benutzer der Liste: verknüpft, nicht deaktiviert, nach den festen Filtern, sortiert und auf `anzahl` begrenzt.
-	 * Suche und Auswahl der Besucher wendet filtern() an.
+	 * Suche und Auswahl der Besucher wendet filtern() an. Lädt alle Benutzer vollständig, html() nutzt deshalb index().
 	 *
 	 * @param array<string, mixed> $a Bereinigte Attribute (attribute()).
 	 * @return \WP_User[]
 	 */
 	public static function benutzer( array $a ): array {
+		return self::laden( array_column( self::index( $a ), 'id' ) );
+	}
+
+	/**
+	 * Schlanker Index der Liste: je Benutzer nur die Werte für Suche, Auswahl und Sortierung, nach den festen Filtern,
+	 * sortiert und auf `anzahl` begrenzt. Vollständige Benutzerobjekte braucht nur die angezeigte Seite (laden()).
+	 *
+	 * @param array<string, mixed> $a Bereinigte Attribute (attribute()).
+	 * @return array<int, array{id: int, anzeigename: string, name: string, felder: array<string, string>}>
+	 */
+	public static function index( array $a ): array {
 		$meta = array(
 			'relation' => 'AND',
 			array(
@@ -214,7 +228,7 @@ final class Profilliste {
 			);
 		}
 		$abfrage = array(
-			'fields'     => 'all_with_meta',
+			'fields'     => 'ID',
 			'meta_query' => $meta, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 		);
 		// Mehrere Rollen: Der Benutzer muss alle haben (WordPress-Rolle und Entra-Gruppe).
@@ -229,38 +243,129 @@ final class Profilliste {
 		 * @param array<string, mixed> $abfrage   Argumente.
 		 * @param array<string, mixed> $attribute Bereinigte Blockattribute.
 		 */
-		$abfrage  = (array) apply_filters( 'hbaes_entrasync_profilliste_abfrage', $abfrage, $a );
-		$benutzer = array_values( ( new \WP_User_Query( $abfrage ) )->get_results() );
+		$abfrage           = (array) apply_filters( 'hbaes_entrasync_profilliste_abfrage', $abfrage, $a );
+		$abfrage['fields'] = 'ID';
+		$zeilen            = self::zeilen( array_map( 'intval', ( new \WP_User_Query( $abfrage ) )->get_results() ) );
 		if ( $a['abteilungen'] ) {
-			$benutzer = array_values( array_filter( $benutzer, static fn( \WP_User $b ): bool => self::abteilung_passt( $b, $a['abteilungen'] ) ) );
+			$zeilen = array_values( array_filter( $zeilen, static fn( array $z ): bool => self::abteilung_passt( $z['felder']['abteilung'], $a['abteilungen'] ) ) );
 		}
 
-		$schluessel = static function ( \WP_User $b ) use ( $a ): string {
-			$nachname = trim( $b->last_name . ' ' . $b->first_name );
-			$name     = '' !== $nachname ? $nachname : $b->display_name;
-			$wert     = match ( $a['sortierung'] ) {
-				'name'      => $b->display_name,
-				'nachname'  => $name,
-				default     => Profilfelder::wert( $b->ID, $a['sortierung'] ) . "\x01" . $name,
+		$schluessel = static function ( array $z ) use ( $a ): string {
+			$wert = match ( $a['sortierung'] ) {
+				'name'     => $z['anzeigename'],
+				'nachname' => $z['name'],
+				default    => ( $z['felder'][ $a['sortierung'] ] ?? '' ) . "\x01" . $z['name'],
 			};
 			return strtolower( remove_accents( $wert ) );
 		};
-		usort( $benutzer, static fn( \WP_User $x, \WP_User $y ): int => strnatcmp( $schluessel( $x ), $schluessel( $y ) ) );
+		foreach ( $zeilen as $i => $z ) {
+			$zeilen[ $i ]['schluessel'] = $schluessel( $z );
+		}
+		usort( $zeilen, static fn( array $x, array $y ): int => strnatcmp( $x['schluessel'], $y['schluessel'] ) );
+		$zeilen = array_map(
+			static function ( array $z ): array {
+				unset( $z['schluessel'] );
+				return $z;
+			},
+			$zeilen
+		);
 
-		return $a['anzahl'] > 0 ? array_slice( $benutzer, 0, $a['anzahl'] ) : $benutzer;
+		return $a['anzahl'] > 0 ? array_slice( $zeilen, 0, $a['anzahl'] ) : $zeilen;
+	}
+
+	/**
+	 * Index-Zeilen zu Benutzer-IDs: Anzeigename, Name zum Sortieren (Nachname Vorname, sonst Anzeigename) und die
+	 * Profilfelder aus INDEX_FELDER. Zwei Abfragen je 1000 Benutzer statt aller Benutzerobjekte mit allen Metas.
+	 *
+	 * @param int[] $ids Benutzer-IDs.
+	 * @return array<int, array{id: int, anzeigename: string, name: string, felder: array<string, string>}>
+	 */
+	private static function zeilen( array $ids ): array {
+		global $wpdb;
+		$ids = array_values( array_unique( array_filter( $ids ) ) );
+		if ( ! $ids ) {
+			return array();
+		}
+		$schluessel = array( 'first_name', 'last_name' );
+		foreach ( self::INDEX_FELDER as $feld ) {
+			$schluessel[] = Profilfelder::meta_schluessel( $feld );
+		}
+		$namen = array();
+		$meta  = array();
+		foreach ( array_chunk( $ids, 1000 ) as $teil ) {
+			$ids_platz = implode( ',', array_fill( 0, count( $teil ), '%d' ) );
+			$key_platz = implode( ',', array_fill( 0, count( $schluessel ), '%s' ) );
+			// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Platzhalter je Wert, Index wird je Aufruf neu gebildet.
+			foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT ID, display_name FROM %i WHERE ID IN ($ids_platz)", $wpdb->users, ...$teil ) ) as $zeile ) {
+				$namen[ (int) $zeile->ID ] = (string) $zeile->display_name;
+			}
+			foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT user_id, meta_key, meta_value FROM %i WHERE user_id IN ($ids_platz) AND meta_key IN ($key_platz) ORDER BY umeta_id", $wpdb->usermeta, ...$teil, ...$schluessel ) ) as $zeile ) {
+				// Wie get_user_meta( …, true ): bei mehreren Einträgen gilt der erste.
+				$meta[ (int) $zeile->user_id ][ $zeile->meta_key ] ??= (string) $zeile->meta_value;
+			}
+			// phpcs:enable
+		}
+
+		$zeilen = array();
+		foreach ( $ids as $id ) {
+			if ( ! isset( $namen[ $id ] ) ) {
+				continue;
+			}
+			$m      = $meta[ $id ] ?? array();
+			$felder = array();
+			foreach ( self::INDEX_FELDER as $feld ) {
+				$felder[ $feld ] = $m[ Profilfelder::meta_schluessel( $feld ) ] ?? '';
+			}
+			$zeilen[] = self::zeile( $id, $namen[ $id ], $m['first_name'] ?? '', $m['last_name'] ?? '', $felder );
+		}
+		return $zeilen;
+	}
+
+	/**
+	 * Eine Index-Zeile.
+	 *
+	 * @param int                   $id          Benutzer-ID.
+	 * @param string                $anzeigename Anzeigename.
+	 * @param string                $vorname     Vorname.
+	 * @param string                $nachname    Nachname.
+	 * @param array<string, string> $felder      Profilfelder aus INDEX_FELDER (gespeicherte Werte).
+	 * @return array{id: int, anzeigename: string, name: string, felder: array<string, string>}
+	 */
+	private static function zeile( int $id, string $anzeigename, string $vorname, string $nachname, array $felder ): array {
+		$name = trim( $nachname . ' ' . $vorname );
+		return array(
+			'id'          => $id,
+			'anzeigename' => $anzeigename,
+			'name'        => '' !== $name ? $name : $anzeigename,
+			'felder'      => $felder,
+		);
+	}
+
+	/**
+	 * Vollständige Benutzerobjekte zu IDs in derselben Reihenfolge, Metas gesammelt vorgeladen.
+	 *
+	 * @param int[] $ids Benutzer-IDs.
+	 * @return \WP_User[]
+	 */
+	private static function laden( array $ids ): array {
+		if ( ! $ids ) {
+			return array();
+		}
+		cache_users( $ids );
+		return array_values( array_filter( array_map( 'get_userdata', $ids ) ) );
 	}
 
 	/**
 	 * Ob eine der Abteilungen eines Benutzers im festen Filter steht. Ein Filterwert darf auch die ganze, kommagetrennte
 	 * Angabe sein (so gespeichert vor 1.9.0).
 	 *
-	 * @param \WP_User $benutzer Benutzer.
-	 * @param string[] $filter   Abteilungen aus dem Attribut.
+	 * @param string   $abteilung Gespeicherte Abteilung des Benutzers.
+	 * @param string[] $filter    Abteilungen aus dem Attribut.
 	 * @return bool
 	 */
-	private static function abteilung_passt( \WP_User $benutzer, array $filter ): bool {
-		$werte   = Profilfelder::werte_liste( $benutzer->ID, 'abteilung' );
-		$werte[] = Profilfelder::wert( $benutzer->ID, 'abteilung' );
+	private static function abteilung_passt( string $abteilung, array $filter ): bool {
+		$werte   = Profilfelder::teilen( $abteilung, 'abteilung' );
+		$werte[] = $abteilung;
 		return (bool) array_intersect( array_map( 'trim', $filter ), $werte );
 	}
 
@@ -331,20 +436,40 @@ final class Profilliste {
 	 * @return \WP_User[]
 	 */
 	public static function filtern( array $benutzer, array $eingaben ): array {
+		$zeilen = array();
+		foreach ( $benutzer as $b ) {
+			$felder = array();
+			foreach ( self::INDEX_FELDER as $feld ) {
+				$felder[ $feld ] = Profilfelder::wert( $b->ID, $feld );
+			}
+			$zeilen[] = self::zeile( $b->ID, $b->display_name, $b->first_name, $b->last_name, $felder );
+		}
+		$ids = array_flip( array_column( self::treffer( $zeilen, $eingaben ), 'id' ) );
+		return array_values( array_filter( $benutzer, static fn( \WP_User $b ): bool => isset( $ids[ $b->ID ] ) ) );
+	}
+
+	/**
+	 * Wendet Suche und Auswahl der Besucher auf Index-Zeilen an (siehe filtern()).
+	 *
+	 * @param array<int, array{id: int, anzeigename: string, name: string, felder: array<string, string>}> $zeilen   Zeilen aus index().
+	 * @param array{suche: string, seite: int, auswahl: array<string, string>}                             $eingaben Eingaben aus eingaben().
+	 * @return array<int, array{id: int, anzeigename: string, name: string, felder: array<string, string>}>
+	 */
+	private static function treffer( array $zeilen, array $eingaben ): array {
 		$woerter = array_filter( (array) preg_split( '/\s+/u', self::normalisieren( $eingaben['suche'] ) ) );
 		if ( ! $woerter && ! $eingaben['auswahl'] ) {
-			return $benutzer;
+			return $zeilen;
 		}
 		return array_values(
 			array_filter(
-				$benutzer,
-				static function ( \WP_User $b ) use ( $woerter, $eingaben ): bool {
+				$zeilen,
+				static function ( array $z ) use ( $woerter, $eingaben ): bool {
 					foreach ( $eingaben['auswahl'] as $feld => $wert ) {
-						if ( ! in_array( $wert, Profilfelder::werte_liste( $b->ID, $feld ), true ) ) {
+						if ( ! in_array( $wert, Profilfelder::teilen( $z['felder'][ $feld ] ?? '', $feld ), true ) ) {
 							return false;
 						}
 					}
-					$text = self::normalisieren( implode( ' ', array( $b->display_name, Profilfelder::wert( $b->ID, 'position' ), Profilfelder::wert( $b->ID, 'abteilung' ), Profilfelder::wert( $b->ID, 'ort' ) ) ) );
+					$text = self::normalisieren( implode( ' ', array( $z['anzeigename'], $z['felder']['position'], $z['felder']['abteilung'], $z['felder']['ort'] ) ) );
 					foreach ( $woerter as $wort ) {
 						if ( ! str_contains( $text, $wort ) ) {
 							return false;
@@ -383,19 +508,19 @@ final class Profilliste {
 		if ( ! Profilblock::sichtbar( $a ) ) {
 			return '';
 		}
-		$alle = self::benutzer( $a );
+		$alle = self::index( $a );
 
 		// Werte der Auswahllisten aus allen Einträgen der festen Filter, nicht nur der aktuellen Seite.
 		$optionen = array_fill_keys( $a['auswahl'], array() );
-		foreach ( $alle as $b ) {
+		foreach ( $alle as $z ) {
 			foreach ( $a['auswahl'] as $feld ) {
-				foreach ( Profilfelder::werte_liste( $b->ID, $feld ) as $wert ) {
+				foreach ( Profilfelder::teilen( $z['felder'][ $feld ] ?? '', $feld ) as $wert ) {
 					$optionen[ $feld ][ $wert ] = true;
 				}
 			}
 		}
 		$eingaben = self::eingaben( $a, $nummer, $optionen );
-		$treffer  = self::filtern( $alle, $eingaben );
+		$treffer  = self::treffer( $alle, $eingaben );
 		$gesamt   = count( $treffer );
 		$seiten   = 1;
 		$seite    = 1;
@@ -415,7 +540,8 @@ final class Profilliste {
 			'alsListe'  => $a['abteilungAlsListe'],
 		);
 		$eintraege    = array();
-		foreach ( $treffer as $b ) {
+		// Vollständige Benutzerobjekte nur für die angezeigten Einträge.
+		foreach ( self::laden( array_column( $treffer, 'id' ) ) as $b ) {
 			$werte = array();
 			foreach ( $a['spalten'] as $feld ) {
 				$werte[ $feld ] = Profilblock::wert_html( $b, $feld, $feld_attribs );

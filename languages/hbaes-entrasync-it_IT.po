@@ -1,0 +1,1570 @@
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: Italian\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: 2026-12-18T06:22:44+00:00\n"
+"POT-Creation-Date: 2026-12-18T06:15:17+00:00\n"
+"Project-Id-Version: Sync for Microsoft Entra ID 3.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-entrasync\n"
+"X-Domain: hbaes-entrasync\n"
+"X-Generator: WP-CLI 3.0.1\n"
+"Language: it_IT\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. Plugin Name of the plugin
+#: hbaes-entrasync.php:3 src/Admin/Einstellungsseite.php:137
+#: src/Admin/Einstellungsseite.php:138 src/Admin/Einstellungsseite.php:207
+#: src/Plugin.php:383
+msgid "Sync for Microsoft Entra ID"
+msgstr "Sync for Microsoft Entra ID"
+
+#. Description of the plugin
+#: hbaes-entrasync.php:4
+msgid "Synchronisiert WordPress-Benutzer mit Microsoft Entra ID (Azure AD) über Microsoft Graph."
+msgstr "Sincronizza gli utenti WordPress con Microsoft Entra ID (Azure AD) tramite Microsoft Graph."
+
+#. Author of the plugin
+#: hbaes-entrasync.php:9
+msgid "Harald Bäs-Fischlmair"
+msgstr "Harald Bäs-Fischlmair"
+
+#. Author URI of the plugin
+#: hbaes-entrasync.php:10
+msgid "https://cdata.de"
+msgstr "https://cdata.de"
+
+#: src/Admin/Einstellungsseite.php:93
+msgid "Hintergrundbild wählen"
+msgstr "Scegli immagine di sfondo"
+
+#: src/Admin/Einstellungsseite.php:93
+msgid "Verwenden"
+msgstr "Usa"
+
+#: src/Admin/Einstellungsseite.php:120 src/Admin/Einstellungsseite.php:169
+#: src/Admin/Mailhinweis.php:89
+msgid "Keine Berechtigung."
+msgstr "Permesso negato."
+
+#: src/Admin/Einstellungsseite.php:193 src/Profilfelder.php:190
+msgid "Entra ID"
+msgstr "Entra ID"
+
+#: src/Admin/Einstellungsseite.php:194 src/Admin/Einstellungsseite.php:383
+msgid "SSO"
+msgstr "SSO"
+
+#: src/Admin/Einstellungsseite.php:195
+msgid "Synchronisierung"
+msgstr "Sincronizzazione"
+
+#: src/Admin/Einstellungsseite.php:196 src/Admin/Einstellungsseite.php:744
+msgid "Zusammenfassung"
+msgstr "Riepilogo"
+
+#: src/Admin/Einstellungsseite.php:197
+msgid "Protokoll"
+msgstr "Registro"
+
+#: src/Admin/Einstellungsseite.php:198
+msgid "Über"
+msgstr "Informazioni"
+
+#: src/Admin/Einstellungsseite.php:301
+msgid "App-Registrierung in Entra ID mit den Anwendungsberechtigungen User.Read.All, GroupMember.Read.All (für Gruppen), Application.Read.All (für den Ablauf des Secrets) und Administratorzustimmung."
+msgstr "Registrazione dell'app in Entra ID con le autorizzazioni dell'applicazione User.Read.All, GroupMember.Read.All (per i gruppi), Application.Read.All (per la scadenza del segreto) e il consenso dell'amministratore."
+
+#: src/Admin/Einstellungsseite.php:305
+msgid "Zugangsdaten (App-Registrierung)"
+msgstr "Credenziali (registrazione dell'app)"
+
+#: src/Admin/Einstellungsseite.php:308
+msgid "Mandanten-ID (Tenant)"
+msgstr "ID tenant"
+
+#: src/Admin/Einstellungsseite.php:312
+msgid "Client-ID (Anwendungs-ID)"
+msgstr "ID client (ID applicazione)"
+
+#: src/Admin/Einstellungsseite.php:316 src/Admin/Einstellungsseite.php:998
+msgid "Client-Secret"
+msgstr "Segreto client"
+
+#: src/Admin/Einstellungsseite.php:319
+msgid "Wird aus HBAES_ENTRASYNC_CLIENT_SECRET in wp-config.php gelesen."
+msgstr "Letto da HBAES_ENTRASYNC_CLIENT_SECRET in wp-config.php."
+
+#: src/Admin/Einstellungsseite.php:322
+msgid "gespeichert – leer lassen, um es zu behalten"
+msgstr "salvato – lascia vuoto per mantenerlo"
+
+#: src/Admin/Einstellungsseite.php:323
+msgid "Sicherer: in wp-config.php als HBAES_ENTRASYNC_CLIENT_SECRET definieren."
+msgstr "Più sicuro: definiscilo in wp-config.php come HBAES_ENTRASYNC_CLIENT_SECRET."
+
+#: src/Admin/Einstellungsseite.php:328
+msgid "Secret läuft ab"
+msgstr "Scadenza del segreto"
+
+#: src/Admin/Einstellungsseite.php:332
+msgid "Ablaufdatum von Hand (aus Entra ID unter „Zertifikate & Geheimnisse“). Wird nur verwendet, wenn das Datum nicht aus Entra ID kommt, z. B. ohne Application.Read.All."
+msgstr "Data di scadenza inserita manualmente (da Entra ID in «Certificati e segreti»). Usata solo se la data non proviene da Entra ID, ad es. senza Application.Read.All."
+
+#: src/Admin/Einstellungsseite.php:336
+msgid "Erinnerung per E-Mail"
+msgstr "Promemoria via e-mail"
+
+#: src/Admin/Einstellungsseite.php:339
+msgid "Vor dem Ablauf des Secrets täglich erinnern"
+msgstr "Invia un promemoria giornaliero prima della scadenza del segreto"
+
+#. translators: 1: Tage (Erinnerung), 2: Tage (Administratoren)
+#: src/Admin/Einstellungsseite.php:345
+#, php-format
+msgid "Ab %1$d Tagen vor Ablauf kommt täglich eine Mail an diese Adressen (leer = Administrator-Adresse der Site, mehrere mit Komma trennen), ab %2$d Tagen zusätzlich an alle Administratoren, auch nach dem Ablauf, bis ein neues Secret eingetragen ist. Läuft der Versand über Graph, scheitert er nach dem Ablauf, weil auch er das Secret braucht."
+msgstr "Da %1$d giorni prima della scadenza viene inviata ogni giorno un'e-mail a questi indirizzi (vuoto = indirizzo e-mail di amministrazione del sito, separa più indirizzi con virgole), da %2$d giorni anche a tutti gli amministratori, e anche dopo la scadenza, finché non viene inserito un nuovo segreto. Se le e-mail vengono inviate tramite Graph, dopo la scadenza l'invio non riesce, perché anch'esso richiede il segreto."
+
+#: src/Admin/Einstellungsseite.php:370
+msgid "Anmeldung mit dem Microsoft-Konto (OpenID Connect) über dieselbe App-Registrierung wie auf dem Tab „Entra ID“. Benötigt die delegierten Berechtigungen openid, profile und email."
+msgstr "Accesso con l'account Microsoft (OpenID Connect) tramite la stessa registrazione dell'app della scheda «Entra ID». Richiede le autorizzazioni delegate openid, profile ed email."
+
+#: src/Admin/Einstellungsseite.php:374 src/Admin/Einstellungsseite.php:575
+msgid "Die Zugangsdaten sind unvollständig."
+msgstr "Le credenziali sono incomplete."
+
+#: src/Admin/Einstellungsseite.php:375 src/Admin/Einstellungsseite.php:576
+msgid "Zu Entra ID"
+msgstr "Vai a Entra ID"
+
+#: src/Admin/Einstellungsseite.php:380
+msgid "Anmeldung mit Microsoft (SSO)"
+msgstr "Accesso con Microsoft (SSO)"
+
+#: src/Admin/Einstellungsseite.php:386
+msgid "Button „Mit Microsoft anmelden“ auf der Anmeldeseite anzeigen (Passwortanmeldung bleibt möglich)"
+msgstr "Mostra il pulsante «Accedi con Microsoft» nella pagina di accesso (l'accesso con password resta possibile)"
+
+#: src/Admin/Einstellungsseite.php:387
+msgid "Fehlt das WordPress-Konto, wird es wie beim Abgleich angelegt bzw. verknüpft (Gruppe, White-/Blacklist und „Neue Benutzer anlegen“ gelten)."
+msgstr "Se manca l'account WordPress, viene creato o collegato come durante la sincronizzazione (valgono il gruppo, le liste consentiti/bloccati e «Crea nuovi utenti»)."
+
+#: src/Admin/Einstellungsseite.php:391
+msgid "Redirect-URI"
+msgstr "URI di reindirizzamento"
+
+#: src/Admin/Einstellungsseite.php:394
+msgid "In der App-Registrierung unter „Authentifizierung“ → Plattform „Web“ eintragen. Benötigte delegierte Berechtigungen: openid, profile, email."
+msgstr "Aggiungilo nella registrazione dell'app in «Autenticazione» → piattaforma «Web». Autorizzazioni delegate richieste: openid, profile, email."
+
+#: src/Admin/Einstellungsseite.php:398 src/Anmeldeblock.php:217
+msgid "Abmelden"
+msgstr "Disconnessione"
+
+#: src/Admin/Einstellungsseite.php:401
+msgid "Abmeldung in beide Richtungen (Single-Logout)"
+msgstr "Disconnessione in entrambe le direzioni (single logout)"
+
+#: src/Admin/Einstellungsseite.php:402
+msgid "Wer sich mit Microsoft angemeldet hat und sich in WordPress abmeldet, wird auch bei Microsoft abgemeldet (auch in Outlook, Teams usw. im selben Browser). Meldet man sich bei Microsoft ab, endet auch die WordPress-Sitzung."
+msgstr "Chi ha effettuato l'accesso con Microsoft e si disconnette da WordPress viene disconnesso anche da Microsoft (anche in Outlook, Teams ecc. nello stesso browser). La disconnessione da Microsoft termina anche la sessione WordPress."
+
+#: src/Admin/Einstellungsseite.php:406
+msgid "Redirect-URI nach Abmeldung"
+msgstr "URI di reindirizzamento dopo la disconnessione"
+
+#: src/Admin/Einstellungsseite.php:409
+msgid "Zusätzlich als Redirect-URI (Plattform „Web“) eintragen, dorthin führt Microsoft nach der Abmeldung zurück."
+msgstr "Aggiungilo anche come URI di reindirizzamento (piattaforma «Web»); Microsoft vi ritorna dopo la disconnessione."
+
+#: src/Admin/Einstellungsseite.php:413
+msgid "Front-Channel-Logout-URL"
+msgstr "URL di disconnessione front-channel"
+
+#: src/Admin/Einstellungsseite.php:416
+msgid "In der App-Registrierung unter „Authentifizierung“ als „URL für Front-Channel-Abmeldung“ eintragen (nur HTTPS)."
+msgstr "Aggiungilo nella registrazione dell'app in «Autenticazione» come «URL di disconnessione front-channel» (solo HTTPS)."
+
+#: src/Admin/Einstellungsseite.php:423
+msgid "Anmeldeseite"
+msgstr "Pagina di accesso"
+
+#: src/Admin/Einstellungsseite.php:424
+msgid "Mit SSO steht „Mit Microsoft anmelden“ oben, die Anmeldung mit Benutzername und Passwort ist darunter aufklappbar (offen nach einem Fehlversuch und mit ?passwort=1 in der Adresse)."
+msgstr "Con l'SSO, «Accedi con Microsoft» è in alto e l'accesso con nome utente e password si può espandere sotto (espanso dopo un tentativo fallito e con ?passwort=1 nell'indirizzo)."
+
+#: src/Admin/Einstellungsseite.php:427
+msgid "Logo"
+msgstr "Logo"
+
+#: src/Admin/Einstellungsseite.php:430
+msgid "Logo der Website statt des WordPress-Logos, verlinkt auf die Startseite"
+msgstr "Logo del sito al posto del logo di WordPress, con link alla home page"
+
+#: src/Admin/Einstellungsseite.php:434
+msgid "Verwendet wird das Website-Logo, sonst das Website-Icon."
+msgstr "Viene usato il logo del sito, altrimenti l'icona del sito."
+
+#: src/Admin/Einstellungsseite.php:436
+msgid "Die Website hat weder Logo noch Icon, es bleibt beim WordPress-Logo. Ein Website-Icon lässt sich unter Einstellungen → Allgemein festlegen."
+msgstr "Il sito non ha né logo né icona, quindi resta il logo di WordPress. Un'icona del sito si può impostare in Impostazioni → Generali."
+
+#: src/Admin/Einstellungsseite.php:443
+msgid "Hintergrundfarbe"
+msgstr "Colore di sfondo"
+
+#: src/Admin/Einstellungsseite.php:449
+msgid "Hintergrundbild"
+msgstr "Immagine di sfondo"
+
+#: src/Admin/Einstellungsseite.php:454
+msgid "Bild auswählen"
+msgstr "Seleziona immagine"
+
+#: src/Admin/Einstellungsseite.php:455 src/Admin/Einstellungsseite.php:831
+msgid "Entfernen"
+msgstr "Rimuovi"
+
+#: src/Admin/Einstellungsseite.php:456
+msgid "Alternative zur Hintergrundfarbe: Das Bild füllt die Seite, die Hintergrundfarbe liegt darunter. Links unter dem Anmeldekasten bekommen eine helle Fläche, damit sie lesbar bleiben. Empfohlen: mindestens 1920 × 1080 Pixel."
+msgstr "Alternativa al colore di sfondo: l'immagine riempie la pagina, il colore di sfondo resta sotto. I link sotto il riquadro di accesso ricevono uno sfondo chiaro per restare leggibili. Consigliato: almeno 1920 × 1080 pixel."
+
+#: src/Admin/Einstellungsseite.php:460
+msgid "Akzentfarbe"
+msgstr "Colore di accento"
+
+#: src/Admin/Einstellungsseite.php:463
+msgid "Button „Anmelden“, Links und Rahmen aktiver Felder. Leer = Farben von WordPress. Die Textfarbe wählt das Plugin passend (hell oder dunkel)."
+msgstr "Pulsante «Accedi», link e bordo dei campi attivi. Vuoto = colori di WordPress. Il plugin sceglie un colore del testo adatto (chiaro o scuro)."
+
+#: src/Admin/Einstellungsseite.php:481
+msgid "Erst nach vollständigen Zugangsdaten."
+msgstr "Disponibile quando le credenziali sono complete."
+
+#. translators: %s: Datum
+#: src/Admin/Einstellungsseite.php:493
+#, php-format
+msgid "Abgelaufen am %s"
+msgstr "Scaduto il %s"
+
+#. translators: 1: Datum, 2: Anzahl Tage
+#: src/Admin/Einstellungsseite.php:497
+#, php-format
+msgid "%1$s (in %2$d Tag)"
+msgid_plural "%1$s (in %2$d Tagen)"
+msgstr[0] "%1$s (tra %2$d giorno)"
+msgstr[1] "%1$s (tra %2$d giorni)"
+
+#: src/Admin/Einstellungsseite.php:501
+#, php-format
+msgid "aus Entra ID, Secret „%s“"
+msgstr "da Entra ID, segreto «%s»"
+
+#: src/Admin/Einstellungsseite.php:502
+msgid "von Hand eingetragen"
+msgstr "inserito manualmente"
+
+#: src/Admin/Einstellungsseite.php:510
+msgid "Unbekannt."
+msgstr "Sconosciuto."
+
+#: src/Admin/Einstellungsseite.php:516
+msgid "Das verwendete Secret wurde in der App-Registrierung nicht gefunden (anderes Secret oder schon gelöscht)."
+msgstr "Il segreto in uso non è stato trovato nella registrazione dell'app (un altro segreto o già eliminato)."
+
+#. translators: %d: Anzahl
+#: src/Admin/Einstellungsseite.php:523
+#, php-format
+msgid "%d weiteres Secret der App"
+msgid_plural "%d weitere Secrets der App"
+msgstr[0] "%d altro segreto dell'app"
+msgstr[1] "%d altri segreti dell'app"
+
+#: src/Admin/Einstellungsseite.php:532
+#, php-format
+msgid "abgelaufen am %s"
+msgstr "scaduto il %s"
+
+#: src/Admin/Einstellungsseite.php:534
+#, php-format
+msgid "läuft ab am %s"
+msgstr "scade il %s"
+
+#. translators: %s: Datum und Uhrzeit
+#: src/Admin/Einstellungsseite.php:546
+#, php-format
+msgid "Geprüft: %s."
+msgstr "Controllato: %s."
+
+#: src/Admin/Einstellungsseite.php:549
+msgid "Jetzt prüfen"
+msgstr "Controlla ora"
+
+#: src/Admin/Einstellungsseite.php:566
+msgid "Aus (nur manuell)"
+msgstr "Disattivato (solo manuale)"
+
+#: src/Admin/Einstellungsseite.php:567
+msgid "Stündlich"
+msgstr "Ogni ora"
+
+#: src/Admin/Einstellungsseite.php:568
+msgid "Zweimal täglich"
+msgstr "Due volte al giorno"
+
+#: src/Admin/Einstellungsseite.php:569 src/Admin/Einstellungsseite.php:750
+msgid "Täglich"
+msgstr "Giornaliero"
+
+#: src/Admin/Einstellungsseite.php:571
+msgid "Ein Eintrag je Zeile. * oder % steht für beliebig viele Zeichen, Groß-/Kleinschreibung egal."
+msgstr "Una voce per riga. * o % indica un numero qualsiasi di caratteri, senza distinzione tra maiuscole e minuscole."
+
+#: src/Admin/Einstellungsseite.php:581
+msgid "Jetzt ausführen"
+msgstr "Esegui ora"
+
+#: src/Admin/Einstellungsseite.php:585
+msgid "Jetzt synchronisieren"
+msgstr "Sincronizza ora"
+
+#: src/Admin/Einstellungsseite.php:586
+msgid "Probelauf"
+msgstr "Prova"
+
+#: src/Admin/Einstellungsseite.php:593
+msgid "Nur Gruppen abgleichen"
+msgstr "Sincronizza solo i gruppi"
+
+#: src/Admin/Einstellungsseite.php:594
+msgid "Probelauf (nur Gruppen)"
+msgstr "Prova (solo gruppi)"
+
+#: src/Admin/Einstellungsseite.php:595
+msgid "Gleicht nur Entra-Rollen, Gruppenmitgliedschaften und die Rollenzuordnung der vorhandenen Benutzer ab."
+msgstr "Sincronizza solo i ruoli Entra, le appartenenze ai gruppi e la mappatura dei ruoli degli utenti esistenti."
+
+#: src/Admin/Einstellungsseite.php:601 blocks/profil/index.js:123
+msgid "Benutzer"
+msgstr "Utenti"
+
+#: src/Admin/Einstellungsseite.php:604
+msgid "Gruppen-ID (optional)"
+msgstr "ID gruppo (facoltativo)"
+
+#: src/Admin/Einstellungsseite.php:607
+msgid "Leer = alle Benutzer des Mandanten, sonst nur (auch verschachtelte) Mitglieder dieser Gruppe."
+msgstr "Vuoto = tutti gli utenti del tenant, altrimenti solo i membri (anche annidati) di questo gruppo."
+
+#: src/Admin/Einstellungsseite.php:611
+msgid "Benutzer-Whitelist"
+msgstr "Lista utenti consentiti"
+
+#: src/Admin/Einstellungsseite.php:611
+msgid "Leer = alle. Sonst nur Benutzer, deren UPN, E-Mail oder Anzeigename passt."
+msgstr "Vuoto = tutti. Altrimenti solo gli utenti il cui UPN, e-mail o nome visualizzato corrisponde."
+
+#: src/Admin/Einstellungsseite.php:612
+msgid "Kontenzuordnung"
+msgstr "Mappatura degli account"
+
+#: src/Admin/Einstellungsseite.php:612
+msgid "Vorhandene WordPress-Konten fest einem Entra-Konto zuordnen: eine Zeile je Konto „wp-benutzername = UPN, E-Mail oder Objekt-ID“. Hat Vorrang vor der Zuordnung über die E-Mail."
+msgstr "Associa account WordPress esistenti a un account Entra: una riga per account «nome-utente-wp = UPN, e-mail o ID oggetto». Ha la precedenza sull'associazione tramite e-mail."
+
+#: src/Admin/Einstellungsseite.php:613
+msgid "Benutzer-Blacklist"
+msgstr "Lista utenti bloccati"
+
+#: src/Admin/Einstellungsseite.php:613
+msgid "Passende Benutzer werden ausgeschlossen, auch wenn sie in der Whitelist stehen. Bestehende Konten gelten dann als „fehlend“."
+msgstr "Gli utenti corrispondenti vengono esclusi, anche se sono nella lista consentiti. Gli account esistenti vengono quindi considerati «mancanti»."
+
+#: src/Admin/Einstellungsseite.php:616
+msgid "Standardrolle"
+msgstr "Ruolo predefinito"
+
+#: src/Admin/Einstellungsseite.php:623
+msgid "Für neue Benutzer und für verknüpfte Benutzer ohne Rolle aus der Rollenzuordnung. Mit Rollenzuordnung wird sie entzogen, sobald eine zugeordnete Rolle gilt."
+msgstr "Per i nuovi utenti e per gli utenti collegati senza un ruolo dalla mappatura dei ruoli. Con la mappatura dei ruoli viene revocato non appena si applica un ruolo mappato."
+
+#: src/Admin/Einstellungsseite.php:627
+msgid "Automatischer Abgleich"
+msgstr "Sincronizzazione automatica"
+
+#. translators: %s: Datum und Uhrzeit
+#: src/Admin/Einstellungsseite.php:638
+#, php-format
+msgid "Nächster Lauf: %s"
+msgstr "Prossima esecuzione: %s"
+
+#. translators: %s: Datum und Uhrzeit
+#: src/Admin/Einstellungsseite.php:639
+msgid "Kein Lauf geplant."
+msgstr "Nessuna esecuzione pianificata."
+
+#: src/Admin/Einstellungsseite.php:646
+msgid "Optionen"
+msgstr "Opzioni"
+
+#: src/Admin/Einstellungsseite.php:649
+msgid "Neue Benutzer anlegen (aus: nur vorhandene bzw. zugeordnete WordPress-Konten abgleichen)"
+msgstr "Crea nuovi utenti (disattivato: sincronizza solo account WordPress esistenti o mappati)"
+
+#: src/Admin/Einstellungsseite.php:651
+msgid "Vorhandene Konten auch über den Benutzernamen zuordnen (Benutzername = UPN oder Teil vor dem @)"
+msgstr "Associa gli account esistenti anche tramite il nome utente (nome utente = UPN o la parte prima di @)"
+
+#: src/Admin/Einstellungsseite.php:653
+msgid "Verknüpfte Benutzer deaktivieren, die in Entra ID fehlen oder ausgeschlossen sind (Administratoren ausgenommen)"
+msgstr "Disattiva gli utenti collegati che mancano in Entra ID o sono esclusi (tranne gli amministratori)"
+
+#: src/Admin/Einstellungsseite.php:655
+msgid "Deaktivierte Benutzer nach Ablauf der Löschfrist löschen, wenn sie keine Beiträge und keine Kommentare haben (bei jedem Abgleich und bei der Deinstallation)"
+msgstr "Elimina gli utenti disattivati dopo il periodo di eliminazione se non hanno articoli né commenti (a ogni sincronizzazione e alla disinstallazione)"
+
+#: src/Admin/Einstellungsseite.php:657
+msgid "Benutzer bei der Anmeldung aus Entra ID aktualisieren"
+msgstr "Aggiorna gli utenti da Entra ID quando effettuano l'accesso"
+
+#: src/Admin/Einstellungsseite.php:659
+msgid "Profilfoto aus Entra ID als WordPress-Profilbild verwenden"
+msgstr "Usa la foto del profilo di Entra ID come immagine del profilo di WordPress"
+
+#: src/Admin/Einstellungsseite.php:663
+msgid "Löschfrist"
+msgstr "Periodo di eliminazione"
+
+#. translators: %s: Eingabefeld für die Tage
+#: src/Admin/Einstellungsseite.php:668
+#, php-format
+msgid "frühestens %s Tage nach der Deaktivierung"
+msgstr "non prima di %s giorni dalla disattivazione"
+
+#: src/Admin/Einstellungsseite.php:677
+msgid "Gilt für „Deaktivierte Benutzer löschen“. Bis dahin können Benutzer durch Reaktivierung in Entra ID zurückkommen."
+msgstr "Vale per «Elimina utenti disattivati». Fino ad allora gli utenti possono tornare se vengono riattivati in Entra ID."
+
+#. translators: %d: Anzahl Tage
+#: src/Admin/Einstellungsseite.php:680
+#, php-format
+msgid "Der Filter hbaes_entrasync_loeschfrist setzt die Frist auf %d Tage."
+msgstr "Il filtro hbaes_entrasync_loeschfrist imposta il periodo a %d giorni."
+
+#: src/Admin/Einstellungsseite.php:689
+msgid "Profilfotos prüfen"
+msgstr "Controlla le foto del profilo"
+
+#. translators: %s: Eingabefeld für die Stunden
+#: src/Admin/Einstellungsseite.php:694
+#, php-format
+msgid "alle %s Stunden"
+msgstr "ogni %s ore"
+
+#: src/Admin/Einstellungsseite.php:698
+msgid "0 = bei jedem Lauf. Spart je Benutzer und Lauf eine Graph-Abfrage, ein neues Foto erscheint dafür erst nach Ablauf des Intervalls."
+msgstr "0 = a ogni esecuzione. Risparmia una richiesta Graph per utente ed esecuzione, ma una nuova foto appare solo dopo l'intervallo."
+
+#: src/Admin/Einstellungsseite.php:705
+msgid "Rollenzuordnung"
+msgstr "Mappatura dei ruoli"
+
+#: src/Admin/Einstellungsseite.php:710 src/Admin/Einstellungsseite.php:713
+msgid "Gruppen als Rollen"
+msgstr "Gruppi come ruoli"
+
+#: src/Admin/Einstellungsseite.php:716
+msgid "Entra-Gruppen als Rollen „Entra: …“ (ohne Rechte) anlegen und den Mitgliedern zusätzlich zuweisen"
+msgstr "Crea i gruppi Entra come ruoli «Entra: …» (senza permessi) e assegnali in aggiunta ai membri"
+
+#: src/Admin/Einstellungsseite.php:720
+msgid "Gruppen-Whitelist"
+msgstr "Lista gruppi consentiti"
+
+#: src/Admin/Einstellungsseite.php:720
+msgid "Leer = alle Gruppen. Sonst nur Gruppen, deren Name oder Objekt-ID passt."
+msgstr "Vuoto = tutti i gruppi. Altrimenti solo i gruppi il cui nome o ID oggetto corrisponde."
+
+#: src/Admin/Einstellungsseite.php:721
+msgid "Gruppen-Blacklist"
+msgstr "Lista gruppi bloccati"
+
+#: src/Admin/Einstellungsseite.php:721
+msgid "Passende Gruppen werden ausgeschlossen, ihre Entra-Rollen werden entfernt."
+msgstr "I gruppi corrispondenti vengono esclusi, i loro ruoli Entra vengono rimossi."
+
+#: src/Admin/Einstellungsseite.php:741
+msgid "Zusammenfassung per E-Mail"
+msgstr "Riepilogo via e-mail"
+
+#: src/Admin/Einstellungsseite.php:749
+msgid "Aus"
+msgstr "Disattivato"
+
+#: src/Admin/Einstellungsseite.php:751
+msgid "Wöchentlich (montags)"
+msgstr "Settimanale (il lunedì)"
+
+#: src/Admin/Einstellungsseite.php:758
+msgid "um"
+msgstr "alle"
+
+#: src/Admin/Einstellungsseite.php:767
+msgid "Abgleiche (Läufe, Änderungen, Fehler), angelegte, deaktivierte, reaktivierte und gelöschte Benutzer sowie der Ablauf des Client-Secrets, mit Graph Mail for Microsoft Entra ID auch gesendete und gescheiterte Mails. Gesendet wird nur, wenn im Zeitraum etwas passiert ist. Uhrzeit in der Zeitzone der Website."
+msgstr "Sincronizzazioni (esecuzioni, modifiche, errori), utenti creati, disattivati, riattivati ed eliminati e la scadenza del segreto client; con Graph Mail for Microsoft Entra ID anche le e-mail inviate e non riuscite. Viene inviato solo se nel periodo è successo qualcosa. Orario nel fuso orario del sito."
+
+#: src/Admin/Einstellungsseite.php:772
+msgid "Nur bei Problemen senden (Abgleich mit Fehler, gescheiterte Mail, Client-Secret läuft bald ab)"
+msgstr "Invia solo in caso di problemi (sincronizzazione con errori, e-mail non riuscita, segreto client in scadenza)"
+
+#. translators: %s: Datum und Uhrzeit
+#: src/Admin/Einstellungsseite.php:779
+#, php-format
+msgid "Nächste Zusammenfassung: %s"
+msgstr "Prossimo riepilogo: %s"
+
+#: src/Admin/Einstellungsseite.php:785 src/Einstellungen.php:250
+msgid "Zusammenfassung an"
+msgstr "Invia riepilogo a"
+
+#: src/Admin/Einstellungsseite.php:788
+msgid "Mehrere Adressen mit Komma trennen. Leer = Administrator-Adresse der Website."
+msgstr "Separa più indirizzi con virgole. Vuoto = indirizzo e-mail di amministrazione del sito."
+
+#: src/Admin/Einstellungsseite.php:821
+msgid "Entra-Gruppe (Objekt-ID)"
+msgstr "Gruppo Entra (ID oggetto)"
+
+#: src/Admin/Einstellungsseite.php:824
+msgid "(Gruppe nicht in der Liste)"
+msgstr "(gruppo non presente nell'elenco)"
+
+#: src/Admin/Einstellungsseite.php:826 src/Admin/Einstellungsseite.php:843
+#: blocks/profilliste/index.js:172
+msgid "WordPress-Rolle"
+msgstr "Ruolo WordPress"
+
+#: src/Admin/Einstellungsseite.php:827
+msgid "– Rolle wählen –"
+msgstr "– Seleziona ruolo –"
+
+#: src/Admin/Einstellungsseite.php:837
+msgid "Entra-Gruppe → WordPress-Rolle"
+msgstr "Gruppo Entra → ruolo WordPress"
+
+#: src/Admin/Einstellungsseite.php:842 blocks/profilliste/index.js:179
+msgid "Entra-Gruppe"
+msgstr "Gruppo Entra"
+
+#: src/Admin/Einstellungsseite.php:844
+msgid "Aktion"
+msgstr "Azione"
+
+#: src/Admin/Einstellungsseite.php:861
+msgid "Zeile hinzufügen"
+msgstr "Aggiungi riga"
+
+#: src/Admin/Einstellungsseite.php:863
+msgid "Mitglieder einer Gruppe (auch über verschachtelte Gruppen) bekommen die zugeordnete Rolle, beim Austritt wird sie entzogen. Wer keine zugeordnete Rolle hat, bekommt die Standardrolle. Von Hand vergebene andere Rollen, Entra-Rollen und Administratoren bleiben unverändert. Vor dem ersten Abgleich einen Probelauf machen."
+msgstr "I membri di un gruppo (anche tramite gruppi annidati) ricevono il ruolo mappato, che viene revocato quando escono dal gruppo. Chi non ha un ruolo mappato riceve il ruolo predefinito. Gli altri ruoli assegnati manualmente, i ruoli Entra e gli amministratori restano invariati. Esegui una prova prima della prima sincronizzazione."
+
+#: src/Admin/Einstellungsseite.php:866
+msgid "Die Gruppenliste aus Entra ID ist nicht verfügbar. Die Objekt-ID steht in Entra ID in der Übersicht der Gruppe."
+msgstr "L'elenco dei gruppi di Entra ID non è disponibile. L'ID oggetto si trova in Entra ID nella panoramica del gruppo."
+
+#. translators: 1: Anzahl Monate, 2: Datum und Uhrzeit
+#: src/Admin/Einstellungsseite.php:958
+#, php-format
+msgid "Einträge werden nach %1$d Monaten automatisch gelöscht. Nächstes Aufräumen: %2$s"
+msgstr "Le voci vengono eliminate automaticamente dopo %1$d mesi. Prossima pulizia: %2$s"
+
+#: src/Admin/Einstellungsseite.php:960
+msgid "nicht geplant"
+msgstr "non pianificata"
+
+#: src/Admin/Einstellungsseite.php:981
+msgid "Verbindung"
+msgstr "Connessione"
+
+#: src/Admin/Einstellungsseite.php:982
+msgid "Eingerichtet"
+msgstr "Configurata"
+
+#: src/Admin/Einstellungsseite.php:982
+msgid "Zugangsdaten fehlen"
+msgstr "Credenziali mancanti"
+
+#: src/Admin/Einstellungsseite.php:983
+msgid "Anmeldung mit Microsoft an"
+msgstr "Accesso con Microsoft attivo"
+
+#: src/Admin/Einstellungsseite.php:983
+msgid "Anmeldung mit Microsoft aus"
+msgstr "Accesso con Microsoft disattivato"
+
+#: src/Admin/Einstellungsseite.php:990
+msgid "Ablauf unbekannt"
+msgstr "Scadenza sconosciuta"
+
+#: src/Admin/Einstellungsseite.php:992
+msgid "Abgelaufen"
+msgstr "Scaduto"
+
+#. translators: %d: Anzahl Tage
+#: src/Admin/Einstellungsseite.php:995
+#, php-format
+msgid "Noch %d Tag"
+msgid_plural "Noch %d Tage"
+msgstr[0] "Ancora %d giorno"
+msgstr[1] "Ancora %d giorni"
+
+#: src/Admin/Einstellungsseite.php:1007
+msgid "Noch keiner"
+msgstr "Ancora nessuna"
+
+#: src/Admin/Einstellungsseite.php:1008
+msgid "Kein Intervall eingestellt"
+msgstr "Nessun intervallo impostato"
+
+#. translators: %s: Zeitspanne, z. B. „5 Minuten“
+#: src/Admin/Einstellungsseite.php:1011
+#, php-format
+msgid "vor %s"
+msgstr "%s fa"
+
+#. translators: %s: Datum und Uhrzeit
+#: src/Admin/Einstellungsseite.php:1015
+#, php-format
+msgid "Nächster: %s"
+msgstr "Prossima: %s"
+
+#: src/Admin/Einstellungsseite.php:1018
+msgid "Letzter Abgleich"
+msgstr "Ultima sincronizzazione"
+
+#: src/Admin/Einstellungsseite.php:1039
+msgid "erfolgreich"
+msgstr "riuscita"
+
+#: src/Admin/Einstellungsseite.php:1040
+msgid "teilweise"
+msgstr "parziale"
+
+#: src/Admin/Einstellungsseite.php:1041
+msgid "Fehler"
+msgstr "Errore"
+
+#: src/Admin/Einstellungsseite.php:1042
+msgid "übersprungen"
+msgstr "saltata"
+
+#: src/Admin/Einstellungsseite.php:1053
+msgid "In Ordnung"
+msgstr "Tutto a posto"
+
+#: src/Admin/Einstellungsseite.php:1054
+msgid "Achtung"
+msgstr "Attenzione"
+
+#: src/Admin/Einstellungsseite.php:1055
+msgid "Problem"
+msgstr "Problema"
+
+#: src/Admin/Einstellungsseite.php:1056
+msgid "Hinweis"
+msgstr "Nota"
+
+#: src/Admin/Einstellungsseite.php:1058 src/Admin/Einstellungsseite.php:1136
+msgid "Status"
+msgstr "Stato"
+
+#: src/Admin/Einstellungsseite.php:1097
+msgid "Probelauf (nur Gruppen):"
+msgstr "Prova (solo gruppi):"
+
+#: src/Admin/Einstellungsseite.php:1097
+msgid "Gruppenabgleich:"
+msgstr "Sincronizzazione dei gruppi:"
+
+#: src/Admin/Einstellungsseite.php:1098
+msgid "Probelauf:"
+msgstr "Prova:"
+
+#: src/Admin/Einstellungsseite.php:1098
+msgid "Synchronisierung:"
+msgstr "Sincronizzazione:"
+
+#. translators: 1: angelegt, 2: aktualisiert, 3: deaktiviert, 4: reaktiviert,
+#. 5: gelöscht, 6: unverändert
+#: src/Admin/Einstellungsseite.php:1103
+#, php-format
+msgid "%1$d angelegt, %2$d aktualisiert, %3$d deaktiviert, %4$d reaktiviert, %5$d gelöscht, %6$d unverändert."
+msgstr "%1$d creati, %2$d aggiornati, %3$d disattivati, %4$d riattivati, %5$d eliminati, %6$d invariati."
+
+#: src/Admin/Einstellungsseite.php:1127
+msgid "Noch keine Einträge."
+msgstr "Ancora nessuna voce."
+
+#: src/Admin/Einstellungsseite.php:1134
+msgid "Zeitpunkt"
+msgstr "Data e ora"
+
+#: src/Admin/Einstellungsseite.php:1135
+msgid "Auslöser"
+msgstr "Attivazione"
+
+#: src/Admin/Einstellungsseite.php:1137 src/Bericht.php:322
+msgid "Angelegt"
+msgstr "Creati"
+
+#: src/Admin/Einstellungsseite.php:1138
+msgid "Aktualisiert"
+msgstr "Aggiornati"
+
+#: src/Admin/Einstellungsseite.php:1139 src/Bericht.php:324
+msgid "Deaktiviert"
+msgstr "Disattivati"
+
+#: src/Admin/Einstellungsseite.php:1140 src/Bericht.php:323
+msgid "Reaktiviert"
+msgstr "Riattivati"
+
+#: src/Admin/Einstellungsseite.php:1141 src/Bericht.php:325
+msgid "Gelöscht"
+msgstr "Eliminati"
+
+#: src/Admin/Einstellungsseite.php:1142
+msgid "Unverändert"
+msgstr "Invariati"
+
+#: src/Admin/Einstellungsseite.php:1143
+msgid "Meldung"
+msgstr "Messaggio"
+
+#: src/Admin/Einstellungsseite.php:1151
+msgid "(Probelauf)"
+msgstr "(prova)"
+
+#: src/Admin/Mailhinweis.php:68
+msgid "Bitte das Plugin Graph Mail for Microsoft Entra ID aktivieren."
+msgstr "Attiva il plugin Graph Mail for Microsoft Entra ID."
+
+#: src/Admin/Mailhinweis.php:69
+msgid "Bitte das Plugin Graph Mail for Microsoft Entra ID installieren und aktivieren."
+msgstr "Installa e attiva il plugin Graph Mail for Microsoft Entra ID."
+
+#: src/Admin/Mailhinweis.php:72
+msgid "Sync for Microsoft Entra ID verschickt ab Version 3 keine Mails mehr über Microsoft Graph, WordPress sendet sie wieder über den Server."
+msgstr "Dalla versione 3, Sync for Microsoft Entra ID non invia più e-mail tramite Microsoft Graph. WordPress le invia di nuovo tramite il server."
+
+#: src/Admin/Mailhinweis.php:74
+msgid "Es übernimmt Einstellungen, Mail-Protokoll und nicht zugestellte Mails automatisch."
+msgstr "Riprende automaticamente le impostazioni, il registro delle e-mail e le e-mail non recapitate."
+
+#: src/Admin/Mailhinweis.php:76
+msgid "Zu den Plugins"
+msgstr "Vai ai plugin"
+
+#: src/Admin/Mailhinweis.php:78
+msgid "Nicht mehr anzeigen"
+msgstr "Non mostrare più"
+
+#: src/Admin/Ueber.php:50
+msgid "Benutzerabgleich"
+msgstr "Sincronizzazione utenti"
+
+#: src/Admin/Ueber.php:50
+msgid "Legt Benutzer aus Entra ID an, aktualisiert Name, E-Mail, Profilfelder und Foto, deaktiviert und reaktiviert Konten, optional nur für eine Gruppe und mit White-/Blacklists. Per WP-Cron, Button, WP-CLI oder bei der Anmeldung."
+msgstr "Crea utenti da Entra ID, aggiorna nome, e-mail, campi del profilo e foto, disattiva e riattiva account, facoltativamente solo per un gruppo e con liste consentiti/bloccati. Tramite WP-Cron, pulsante, WP-CLI o all'accesso."
+
+#: src/Admin/Ueber.php:51
+msgid "Rollen"
+msgstr "Ruoli"
+
+#: src/Admin/Ueber.php:51
+msgid "Entra-Gruppen als Rollen ohne Rechte, feste Zuordnung Gruppe → WordPress-Rolle, geschützt gegen Änderungen von Hand."
+msgstr "Gruppi Entra come ruoli senza permessi, mappatura fissa gruppo → ruolo WordPress, protetta dalle modifiche manuali."
+
+#: src/Admin/Ueber.php:52
+msgid "Anmeldung mit Microsoft"
+msgstr "Accesso con Microsoft"
+
+#: src/Admin/Ueber.php:52
+msgid "Single Sign-on mit OpenID Connect (PKCE, Signaturprüfung), Abmeldung in beide Richtungen, gestaltbare Anmeldeseite und Block „Entra-Anmeldung“."
+msgstr "Single sign-on con OpenID Connect (PKCE, verifica della firma), disconnessione in entrambe le direzioni, pagina di accesso personalizzabile e blocco «Accesso Entra»."
+
+#: src/Admin/Ueber.php:53
+msgid "Blöcke"
+msgstr "Blocchi"
+
+#: src/Admin/Ueber.php:53
+msgid "Entra-Profil, Entra-Profilliste mit Suche und Seiten, Entra-Anmeldung."
+msgstr "Profilo Entra, Elenco profili Entra con ricerca e pagine, Accesso Entra."
+
+#: src/Admin/Ueber.php:54
+msgid "Überwachung"
+msgstr "Monitoraggio"
+
+#: src/Admin/Ueber.php:54
+msgid "Protokolle mit Einzelheiten, Ablauf des Client-Secrets mit Warnung und Erinnerungsmail, Zusammenfassung per E-Mail."
+msgstr "Registri dettagliati, scadenza del segreto client con avviso ed e-mail di promemoria, riepilogo via e-mail."
+
+#: src/Admin/Ueber.php:67
+msgid "Über Sync for Microsoft Entra ID"
+msgstr "Informazioni su Sync for Microsoft Entra ID"
+
+#: src/Admin/Ueber.php:69
+msgid "Sync for Microsoft Entra ID verbindet WordPress mit Microsoft Entra ID (früher Azure AD) über Microsoft Graph. Entra ID bleibt die Quelle: Das Plugin liest Benutzer und Gruppen, schreibt aber nie nach Entra ID. Für mehrere Rollen je Benutzer setzt es das Plugin Members voraus."
+msgstr "Sync for Microsoft Entra ID collega WordPress a Microsoft Entra ID (in precedenza Azure AD) tramite Microsoft Graph. Entra ID resta la fonte: il plugin legge utenti e gruppi, ma non scrive mai in Entra ID. Per più ruoli per utente richiede il plugin Members."
+
+#: src/Admin/Ueber.php:74
+msgid "Version"
+msgstr "Versione"
+
+#: src/Admin/Ueber.php:78
+msgid "Autor"
+msgstr "Autore"
+
+#: src/Admin/Ueber.php:87
+msgid "Quellcode"
+msgstr "Codice sorgente"
+
+#: src/Admin/Ueber.php:91
+msgid "Voraussetzungen"
+msgstr "Requisiti"
+
+#. translators: 1: WordPress-Version, 2: PHP-Version
+#: src/Admin/Ueber.php:95
+#, php-format
+msgid "WordPress ab %1$s, PHP ab %2$s, Plugin Members"
+msgstr "WordPress %1$s o successivo, PHP %2$s o successivo, plugin Members"
+
+#: src/Admin/Ueber.php:100
+msgid "Lizenz"
+msgstr "Licenza"
+
+#: src/Admin/Ueber.php:105
+msgid "Funktionen"
+msgstr "Funzionalità"
+
+#: src/Anmeldeblock.php:130
+msgid "Bitte Benutzername und Passwort eingeben."
+msgstr "Inserisci nome utente e password."
+
+#: src/Anmeldeblock.php:131
+msgid "Benutzername oder Passwort ist falsch."
+msgstr "Il nome utente o la password non sono corretti."
+
+#: src/Anmeldeblock.php:132 src/Ereignisse.php:54 src/Ereignisse.php:68
+#: src/Sso.php:575
+msgid "Dieses Konto ist in Microsoft Entra ID deaktiviert."
+msgstr "Questo account è disattivato in Microsoft Entra ID."
+
+#: src/Anmeldeblock.php:133
+msgid "Die Anmeldung ist fehlgeschlagen. Bitte erneut versuchen."
+msgstr "Accesso non riuscito. Riprova."
+
+#. translators: %s: Anzeigename
+#: src/Anmeldeblock.php:213
+#, php-format
+msgid "Angemeldet als %s."
+msgstr "Accesso effettuato come %s."
+
+#: src/Anmeldeblock.php:239 src/Sso.php:285
+msgid "Mit Microsoft anmelden"
+msgstr "Accedi con Microsoft"
+
+#: src/Anmeldeblock.php:256
+msgid "Benutzername oder E-Mail-Adresse"
+msgstr "Nome utente o indirizzo e-mail"
+
+#: src/Anmeldeblock.php:269
+msgid "Passwort vergessen?"
+msgstr "Password dimenticata?"
+
+#: src/Anmeldeblock.php:272 src/Sso.php:287
+msgid "oder"
+msgstr "oppure"
+
+#: src/Anmeldeblock.php:275 src/Sso.php:288
+msgid "Mit Benutzername und Passwort anmelden"
+msgstr "Accedi con nome utente e password"
+
+#: src/Bericht.php:291
+#, php-format
+msgid "[%1$s] Sync for Microsoft Entra ID: Zusammenfassung (%2$d Problem)"
+msgid_plural "[%1$s] Sync for Microsoft Entra ID: Zusammenfassung (%2$d Probleme)"
+msgstr[0] "[%1$s] Sync for Microsoft Entra ID: riepilogo (%2$d problema)"
+msgstr[1] "[%1$s] Sync for Microsoft Entra ID: riepilogo (%2$d problemi)"
+
+#: src/Bericht.php:293
+#, php-format
+msgid "[%s] Sync for Microsoft Entra ID: Zusammenfassung"
+msgstr "[%s] Sync for Microsoft Entra ID: riepilogo"
+
+#. translators: 1: Name der Site, 2: Beginn, 3: Ende
+#: src/Bericht.php:297
+#, php-format
+msgid "Zusammenfassung von Sync for Microsoft Entra ID auf „%1$s“ für %2$s bis %3$s."
+msgstr "Riepilogo di Sync for Microsoft Entra ID su «%1$s» dal %2$s al %3$s."
+
+#: src/Bericht.php:301
+msgid "ABGLEICHE"
+msgstr "SINCRONIZZAZIONI"
+
+#: src/Bericht.php:303
+msgid "Keine Abgleiche im Zeitraum."
+msgstr "Nessuna sincronizzazione nel periodo."
+
+#. translators: 1: Anzahl Läufe, 2: Läufe je Status
+#: src/Bericht.php:310
+#, php-format
+msgid "%1$d Lauf (%2$s)"
+msgid_plural "%1$d Läufe (%2$s)"
+msgstr[0] "%1$d esecuzione (%2$s)"
+msgstr[1] "%1$d esecuzioni (%2$s)"
+
+#. translators: 1–5: Anzahl angelegt, aktualisiert, deaktiviert, reaktiviert,
+#. gelöscht
+#: src/Bericht.php:313
+#, php-format
+msgid "Angelegt: %1$d, aktualisiert: %2$d, deaktiviert: %3$d, reaktiviert: %4$d, gelöscht: %5$d"
+msgstr "Creati: %1$d, aggiornati: %2$d, disattivati: %3$d, riattivati: %4$d, eliminati: %5$d"
+
+#: src/Bericht.php:327
+msgid "BENUTZER"
+msgstr "UTENTI"
+
+#. translators: %d: Anzahl weiterer Einträge
+#: src/Bericht.php:336
+#, php-format
+msgid "… und %d weitere"
+msgstr "… e altri %d"
+
+#. translators: %d: Anzahl Änderungen
+#: src/Bericht.php:344
+#, php-format
+msgid "%d Änderung ohne Namen im Protokoll (ältere Einträge oder gekürzte Einzelheiten)."
+msgid_plural "%d Änderungen ohne Namen im Protokoll (ältere Einträge oder gekürzte Einzelheiten)."
+msgstr[0] "%d modifica senza nome nel registro (voci meno recenti o dettagli abbreviati)."
+msgstr[1] "%d modifiche senza nome nel registro (voci meno recenti o dettagli abbreviati)."
+
+#: src/Bericht.php:346
+msgid "Keine Benutzer angelegt, deaktiviert, reaktiviert oder gelöscht."
+msgstr "Nessun utente creato, disattivato, riattivato o eliminato."
+
+#: src/Bericht.php:353
+msgid "E-MAILS"
+msgstr "E-MAIL"
+
+#. translators: 1: Anzahl gesendet, 2: Anzahl gescheitert
+#: src/Bericht.php:355
+#, php-format
+msgid "Gesendet: %1$d, gescheitert: %2$d"
+msgstr "Inviate: %1$d, non riuscite: %2$d"
+
+#: src/Bericht.php:365
+msgid "CLIENT-SECRET"
+msgstr "SEGRETO CLIENT"
+
+#: src/Bericht.php:367
+msgid "Ablaufdatum unbekannt."
+msgstr "Data di scadenza sconosciuta."
+
+#. translators: %s: Datum
+#: src/Bericht.php:370
+#, php-format
+msgid "Abgelaufen am %s."
+msgstr "Scaduto il %s."
+
+#. translators: 1: Datum, 2: Anzahl Tage
+#: src/Bericht.php:373
+#, php-format
+msgid "Läuft am %1$s ab (in %2$d Tag)."
+msgid_plural "Läuft am %1$s ab (in %2$d Tagen)."
+msgstr[0] "Scade il %1$s (tra %2$d giorno)."
+msgstr[1] "Scade il %1$s (tra %2$d giorni)."
+
+#: src/Bericht.php:377
+msgid "Protokoll und Einstellungen:"
+msgstr "Registro e impostazioni:"
+
+#: src/Bericht.php:378
+msgid "Diese Zusammenfassung kommt nur, wenn im Zeitraum etwas passiert ist. Einstellen bzw. abschalten lässt sie sich auf dem Tab „Zusammenfassung“."
+msgstr "Questo riepilogo viene inviato solo se nel periodo è successo qualcosa. Puoi configurarlo o disattivarlo nella scheda «Riepilogo»."
+
+#: src/Einstellungen.php:238
+msgid "Erinnerung an"
+msgstr "Promemoria a"
+
+#. translators: 1: Feld, 2: verworfene Einträge
+#: src/Einstellungen.php:323
+#, php-format
+msgid "%1$s: ungültige Adressen verworfen: %2$s"
+msgstr "%1$s: indirizzi non validi scartati: %2$s"
+
+#. translators: %d: Anzahl Zeilen
+#: src/Einstellungen.php:403
+#, php-format
+msgid "Rollenzuordnung: %d ungültige Zeile verworfen (die Gruppe muss eine Objekt-ID sein, die Rolle muss existieren, Administrator ist nicht erlaubt)."
+msgid_plural "Rollenzuordnung: %d ungültige Zeilen verworfen (die Gruppe muss eine Objekt-ID sein, die Rolle muss existieren, Administrator ist nicht erlaubt)."
+msgstr[0] "Mappatura dei ruoli: %d riga non valida scartata (il gruppo deve essere un ID oggetto, il ruolo deve esistere, amministratore non è consentito)."
+msgstr[1] "Mappatura dei ruoli: %d righe non valide scartate (il gruppo deve essere un ID oggetto, il ruolo deve esistere, amministratore non è consentito)."
+
+#: src/Migration.php:120
+msgid "Sync for Microsoft Entra ID: Die alte Version 1.x („Azure-Sync“, Ordner hbaes-azuresync) wurde deaktiviert, ihre Daten und Einstellungen wurden übernommen. Der alte Eintrag kann unter Plugins gelöscht werden."
+msgstr "Sync for Microsoft Entra ID: la vecchia versione 1.x («Azure-Sync», cartella hbaes-azuresync) è stata disattivata, i suoi dati e le sue impostazioni sono stati trasferiti. La vecchia voce può essere eliminata in Plugin."
+
+#: src/Profilblock.php:134 blocks/profil/index.js:20
+#: blocks/profilliste/index.js:22
+msgid "Name"
+msgstr "Nome"
+
+#: src/Profilblock.php:135 blocks/profil/index.js:21
+#: blocks/profilliste/index.js:21
+msgid "Foto"
+msgstr "Foto"
+
+#: src/Profilblock.php:136 src/Profilfelder.php:299 blocks/profil/index.js:22
+#: blocks/profilliste/index.js:23 blocks/profilliste/index.js:35
+#: blocks/profilliste/index.js:193
+msgid "Position"
+msgstr "Posizione"
+
+#: src/Profilblock.php:137 src/Profilfelder.php:300 blocks/profil/index.js:23
+#: blocks/profilliste/index.js:24 blocks/profilliste/index.js:33
+#: blocks/profilliste/index.js:192
+msgid "Abteilung"
+msgstr "Reparto"
+
+#: src/Profilblock.php:138 src/Profilfelder.php:301 blocks/profil/index.js:24
+#: blocks/profilliste/index.js:25
+msgid "Telefon"
+msgstr "Telefono"
+
+#: src/Profilblock.php:139 src/Profilfelder.php:302 blocks/profil/index.js:25
+#: blocks/profilliste/index.js:26
+msgid "Mobiltelefon"
+msgstr "Cellulare"
+
+#: src/Profilblock.php:140 blocks/profil/index.js:26
+#: blocks/profilliste/index.js:27
+msgid "E-Mail"
+msgstr "E-mail"
+
+#: src/Profilblock.php:141 src/Profilfelder.php:303 blocks/profil/index.js:27
+#: blocks/profilliste/index.js:28
+msgid "Adresse"
+msgstr "Indirizzo"
+
+#: src/Profilblock.php:142 src/Profilfelder.php:304 blocks/profil/index.js:28
+#: blocks/profilliste/index.js:29
+msgid "Manager"
+msgstr "Responsabile"
+
+#: src/Profilfelder.php:210
+msgid "deaktiviert"
+msgstr "disattivato"
+
+#: src/Profilfelder.php:210
+msgid "verknüpft"
+msgstr "collegato"
+
+#. translators: %s: Rollen
+#: src/Profilfelder.php:216
+#, php-format
+msgid "Rollen per Zuordnung: %s"
+msgstr "Ruoli tramite mappatura: %s"
+
+#: src/Profilfelder.php:298
+msgid "Verwaltete Rollen"
+msgstr "Ruoli gestiti"
+
+#: src/Profilfelder.php:307
+msgid "Microsoft Entra ID"
+msgstr "Microsoft Entra ID"
+
+#: src/Profilfelder.php:308
+msgid "Diese Angaben werden aus Microsoft Entra ID übernommen und beim nächsten Abgleich überschrieben."
+msgstr "Questi dati provengono da Microsoft Entra ID e verranno sovrascritti alla prossima sincronizzazione."
+
+#: src/Profilfelder.php:336
+msgid "(aus Entra ID)"
+msgstr "(da Entra ID)"
+
+#. translators: 1: Rollen des Benutzers, 2: alle verwalteten Rollen
+#: src/Profilfelder.php:355
+#, php-format
+msgid "Per Rollenzuordnung: %1$s. Verwaltet werden %2$s. Diese Rollen setzt der Abgleich nach den Gruppen in Entra ID, in der Rollenauswahl sind sie deshalb gesperrt."
+msgstr "Tramite mappatura dei ruoli: %1$s. Ruoli gestiti: %2$s. La sincronizzazione imposta questi ruoli in base ai gruppi in Entra ID, perciò sono bloccati nella selezione dei ruoli."
+
+#: src/Profilfelder.php:356
+msgid "keine"
+msgstr "nessuno"
+
+#. translators: %d: Anzahl Entra-Rollen
+#: src/Profilfelder.php:365
+#, php-format
+msgid "%d Entra-Rolle aus den Gruppen, wird ebenfalls beim Abgleich gesetzt."
+msgid_plural "%d Entra-Rollen aus den Gruppen, werden ebenfalls beim Abgleich gesetzt."
+msgstr[0] "%d ruolo Entra dai gruppi, impostato anch'esso dalla sincronizzazione."
+msgstr[1] "%d ruoli Entra dai gruppi, impostati anch'essi dalla sincronizzazione."
+
+#: src/Profilliste.php:536 blocks/profilliste/index.js:256
+msgid "Details"
+msgstr "Dettagli"
+
+#: src/Profilliste.php:565
+msgid "Keine Einträge gefunden."
+msgstr "Nessuna voce trovata."
+
+#. translators: %d: Anzahl der gefundenen Einträge
+#: src/Profilliste.php:576
+#, php-format
+msgid "%d Eintrag"
+msgid_plural "%d Einträge"
+msgstr[0] "%d voce"
+msgstr[1] "%d voci"
+
+#: src/Profilliste.php:632
+msgid "Suchen …"
+msgstr "Cerca…"
+
+#: src/Profilliste.php:636 blocks/profilliste/index.js:34
+#: blocks/profilliste/index.js:194
+msgid "Ort"
+msgstr "Città"
+
+#: src/Profilliste.php:638
+msgid "Alle Abteilungen"
+msgstr "Tutti i reparti"
+
+#: src/Profilliste.php:639
+msgid "Alle Orte"
+msgstr "Tutte le città"
+
+#: src/Profilliste.php:640
+msgid "Alle Positionen"
+msgstr "Tutte le posizioni"
+
+#: src/Profilliste.php:662
+msgid "Suchen"
+msgstr "Cerca"
+
+#: src/Profilliste.php:690
+msgid "« Zurück"
+msgstr "« Indietro"
+
+#: src/Profilliste.php:707
+msgid "Weiter »"
+msgstr "Avanti »"
+
+#: src/Profilliste.php:711
+msgid "Seiten"
+msgstr "Pagine"
+
+#: src/SecretAblauf.php:266
+#, php-format
+msgid "[%s] Sync for Microsoft Entra ID: Das Client-Secret ist abgelaufen"
+msgstr "[%s] Sync for Microsoft Entra ID: il segreto client è scaduto"
+
+#: src/SecretAblauf.php:268
+#, php-format
+msgid "[%1$s] Sync for Microsoft Entra ID: Das Client-Secret läuft in %2$d Tag ab"
+msgid_plural "[%1$s] Sync for Microsoft Entra ID: Das Client-Secret läuft in %2$d Tagen ab"
+msgstr[0] "[%1$s] Sync for Microsoft Entra ID: il segreto client scade tra %2$d giorno"
+msgstr[1] "[%1$s] Sync for Microsoft Entra ID: il segreto client scade tra %2$d giorni"
+
+#: src/SecretAblauf.php:272
+#, php-format
+msgid "Das Client-Secret der App-Registrierung, mit der Sync for Microsoft Entra ID auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, ist am %3$s abgelaufen. Abgleich und Anmeldung mit Microsoft funktionieren nicht mehr, ebenso der E-Mail-Versand mit Graph Mail, wenn es diese Zugangsdaten verwendet."
+msgstr "Il segreto client della registrazione dell'app con cui Sync for Microsoft Entra ID su «%1$s» (%2$s) accede a Microsoft Entra ID è scaduto il %3$s. La sincronizzazione e l'accesso con Microsoft non funzionano più, così come l'invio di e-mail con Graph Mail, se usa queste credenziali."
+
+#: src/SecretAblauf.php:274
+#, php-format
+msgid "Das Client-Secret der App-Registrierung, mit der Sync for Microsoft Entra ID auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, läuft am %3$s ab. Danach funktionieren Abgleich und Anmeldung mit Microsoft nicht mehr, ebenso der E-Mail-Versand mit Graph Mail, wenn es diese Zugangsdaten verwendet."
+msgstr "Il segreto client della registrazione dell'app con cui Sync for Microsoft Entra ID su «%1$s» (%2$s) accede a Microsoft Entra ID scade il %3$s. Dopo, la sincronizzazione e l'accesso con Microsoft non funzioneranno più, così come l'invio di e-mail con Graph Mail, se usa queste credenziali."
+
+#. translators: %s: Beschreibung des Secrets in Entra ID
+#: src/SecretAblauf.php:278
+#, php-format
+msgid "Secret in Entra ID: „%s“"
+msgstr "Segreto in Entra ID: «%s»"
+
+#: src/SecretAblauf.php:280
+msgid "So wird es erneuert:"
+msgstr "Come rinnovarlo:"
+
+#: src/SecretAblauf.php:281
+msgid "1. In Microsoft Entra ID unter „App-Registrierungen“ die App öffnen, dann „Zertifikate & Geheimnisse“ → „Neuer geheimer Clientschlüssel“."
+msgstr "1. In Microsoft Entra ID apri l'app in «Registrazioni app», poi «Certificati e segreti» → «Nuovo segreto client»."
+
+#: src/SecretAblauf.php:282
+msgid "2. Den neuen Wert in wp-config.php (HBAES_ENTRASYNC_CLIENT_SECRET) bzw. auf dem Tab „Entra ID“ eintragen."
+msgstr "2. Inserisci il nuovo valore in wp-config.php (HBAES_ENTRASYNC_CLIENT_SECRET) o nella scheda «Entra ID»."
+
+#: src/SecretAblauf.php:283
+msgid "3. Das alte Secret in Entra ID löschen."
+msgstr "3. Elimina il vecchio segreto in Entra ID."
+
+#: src/SecretAblauf.php:284
+msgid "Einstellungen:"
+msgstr "Impostazioni:"
+
+#: src/SecretAblauf.php:285
+msgid "Diese Erinnerung kommt täglich, bis ein neues Secret eingetragen ist. Abschalten lässt sie sich auf dem Tab „Entra ID“."
+msgstr "Questo promemoria viene inviato ogni giorno finché non viene inserito un nuovo segreto. Si può disattivare nella scheda «Entra ID»."
+
+#: src/SecretAblauf.php:311
+#, php-format
+msgid "Sync for Microsoft Entra ID: Das Client-Secret ist am %s abgelaufen. Abgleich und SSO funktionieren nicht mehr, ebenso Graph Mail mit diesen Zugangsdaten."
+msgstr "Sync for Microsoft Entra ID: il segreto client è scaduto il %s. La sincronizzazione e l'SSO non funzionano più, così come Graph Mail con queste credenziali."
+
+#: src/SecretAblauf.php:313
+#, php-format
+msgid "Sync for Microsoft Entra ID: Das Client-Secret läuft am %1$s ab (in %2$d Tag)."
+msgid_plural "Sync for Microsoft Entra ID: Das Client-Secret läuft am %1$s ab (in %2$d Tagen)."
+msgstr[0] "Sync for Microsoft Entra ID: il segreto client scade il %1$s (tra %2$d giorno)."
+msgstr[1] "Sync for Microsoft Entra ID: il segreto client scade il %1$s (tra %2$d giorni)."
+
+#: src/SecretAblauf.php:319
+msgid "Neues Secret in Entra ID anlegen und hier eintragen"
+msgstr "Crea un nuovo segreto in Entra ID e inseriscilo qui"
+
+#: src/Sso.php:571
+msgid "Die Anmeldung mit Microsoft ist abgelaufen oder ungültig. Bitte erneut versuchen."
+msgstr "L'accesso con Microsoft è scaduto o non è valido. Riprova."
+
+#: src/Sso.php:572
+msgid "Die Anmeldung bei Microsoft wurde abgebrochen oder abgelehnt."
+msgstr "L'accesso a Microsoft è stato annullato o rifiutato."
+
+#: src/Sso.php:573
+msgid "Die Antwort von Microsoft konnte nicht bestätigt werden."
+msgstr "Non è stato possibile verificare la risposta di Microsoft."
+
+#: src/Sso.php:574
+msgid "Für dieses Microsoft-Konto gibt es kein WordPress-Konto."
+msgstr "Non esiste un account WordPress per questo account Microsoft."
+
+#: src/Sso.php:576
+msgid "Microsoft Entra ID ist gerade nicht erreichbar. Bitte später erneut versuchen."
+msgstr "Microsoft Entra ID non è al momento raggiungibile. Riprova più tardi."
+
+#: blocks/anmeldung/index.js:31
+msgid "Anmeldung"
+msgstr "Accesso"
+
+#: blocks/anmeldung/index.js:33
+msgid "Benutzername und Passwort"
+msgstr "Nome utente e password"
+
+#: blocks/anmeldung/index.js:36
+msgid "Aufklappbar unter dem Microsoft-Button"
+msgstr "Espandibile sotto il pulsante Microsoft"
+
+#: blocks/anmeldung/index.js:37
+msgid "Immer sichtbar"
+msgstr "Sempre visibile"
+
+#: blocks/anmeldung/index.js:38
+msgid "Nicht anzeigen (nur Microsoft)"
+msgstr "Non mostrare (solo Microsoft)"
+
+#: blocks/anmeldung/index.js:40
+msgid "Ist die Anmeldung mit Microsoft ausgeschaltet, zeigt der Block immer Benutzername und Passwort."
+msgstr "Se l'accesso con Microsoft è disattivato, il blocco mostra sempre nome utente e password."
+
+#: blocks/anmeldung/index.js:45
+msgid "„Angemeldet bleiben“ anbieten"
+msgstr "Offri «Ricordami»"
+
+#: blocks/anmeldung/index.js:50
+msgid "Ziel nach der Anmeldung"
+msgstr "Destinazione dopo l'accesso"
+
+#: blocks/anmeldung/index.js:52
+msgid "aktuelle Seite"
+msgstr "pagina corrente"
+
+#: blocks/anmeldung/index.js:53
+msgid "Adresse auf dieser Website, leer = die Seite mit dem Block."
+msgstr "Indirizzo su questo sito, vuoto = la pagina con il blocco."
+
+#: blocks/anmeldung/index.js:57
+msgid "Für Angemeldete"
+msgstr "Per gli utenti connessi"
+
+#: blocks/anmeldung/index.js:60
+msgid "Name und Link „Abmelden“ zeigen"
+msgstr "Mostra nome e link «Esci»"
+
+#: blocks/anmeldung/index.js:61
+msgid "Nichts anzeigen"
+msgstr "Non mostrare nulla"
+
+#: blocks/profil/index.js:125
+msgid "Profil von"
+msgstr "Profilo di"
+
+#: blocks/profil/index.js:126
+msgid "Leer = Autor des Beitrags. Deaktivierte Benutzer werden nie angezeigt."
+msgstr "Vuoto = autore dell'articolo. Gli utenti disattivati non vengono mai mostrati."
+
+#: blocks/profil/index.js:135
+msgid "Benutzer aus der Adresse (?profil=)"
+msgstr "Utente dall'indirizzo (?profil=)"
+
+#: blocks/profil/index.js:136
+msgid "Für die Detailseite der Entra-Profilliste: zeigt den Benutzer, dessen Details-Button geklickt wurde. Ohne Parameter gilt die Auswahl oben."
+msgstr "Per la pagina di dettaglio dell'elenco profili Entra: mostra l'utente di cui è stato cliccato il pulsante dei dettagli. Senza parametro vale la selezione sopra."
+
+#: blocks/profil/index.js:142 blocks/profilliste/index.js:263
+msgid "Sichtbar für"
+msgstr "Visibile a"
+
+#: blocks/profil/index.js:145 blocks/profilliste/index.js:266
+msgid "Alle Besucher"
+msgstr "Tutti i visitatori"
+
+#: blocks/profil/index.js:146 blocks/profilliste/index.js:267
+msgid "Nur angemeldete Besucher"
+msgstr "Solo visitatori connessi"
+
+#: blocks/profil/index.js:189
+msgid "leer"
+msgstr "vuoto"
+
+#: blocks/profil/index.js:189
+msgid "kein Benutzer"
+msgstr "nessun utente"
+
+#: blocks/profil/index.js:246
+msgid "Größe (Pixel)"
+msgstr "Dimensione (pixel)"
+
+#: blocks/profil/index.js:259
+msgid "Beschriftung anzeigen"
+msgstr "Mostra etichetta"
+
+#: blocks/profil/index.js:270 blocks/profilliste/index.js:137
+msgid "Mehrere Abteilungen als Liste"
+msgstr "Più reparti come elenco"
+
+#: blocks/profil/index.js:271 blocks/profilliste/index.js:138
+msgid "Untereinander als Aufzählung statt mit Komma getrennt."
+msgstr "Uno sotto l'altro come elenco puntato invece che separati da virgole."
+
+#: blocks/profil/index.js:282
+msgid "Als E-Mail-Link (mailto:)"
+msgstr "Come link e-mail (mailto:)"
+
+#: blocks/profil/index.js:282
+msgid "Als Telefon-Link (tel:)"
+msgstr "Come link telefonico (tel:)"
+
+#: blocks/profilliste/index.js:104 blocks/profilliste/index.js:106
+msgid "Darstellung"
+msgstr "Visualizzazione"
+
+#: blocks/profilliste/index.js:109
+msgid "Tabelle"
+msgstr "Tabella"
+
+#: blocks/profilliste/index.js:110
+msgid "Karten"
+msgstr "Schede"
+
+#: blocks/profilliste/index.js:115
+msgid "Angaben"
+msgstr "Campi"
+
+#: blocks/profilliste/index.js:127
+msgid "Fotogröße (Pixel)"
+msgstr "Dimensione foto (pixel)"
+
+#: blocks/profilliste/index.js:145
+msgid "Telefon und E-Mail als Link (tel:, mailto:)"
+msgstr "Telefono ed e-mail come link (tel:, mailto:)"
+
+#: blocks/profilliste/index.js:154
+msgid "Feste Filter und Sortierung"
+msgstr "Filtri fissi e ordinamento"
+
+#: blocks/profilliste/index.js:156
+msgid "Abteilungen"
+msgstr "Reparti"
+
+#: blocks/profilliste/index.js:164
+msgid "Orte"
+msgstr "Città"
+
+#: blocks/profilliste/index.js:174 blocks/profilliste/index.js:182
+msgid "Alle"
+msgstr "Tutti"
+
+#: blocks/profilliste/index.js:180
+msgid "Nur Mitglieder dieser Gruppe (Entra-Rolle, braucht „Gruppen als Rollen“)."
+msgstr "Solo i membri di questo gruppo (ruolo Entra, richiede «Gruppi come ruoli»)."
+
+#: blocks/profilliste/index.js:187
+msgid "Sortierung"
+msgstr "Ordinamento"
+
+#: blocks/profilliste/index.js:190
+msgid "Nachname"
+msgstr "Cognome"
+
+#: blocks/profilliste/index.js:191
+msgid "Anzeigename"
+msgstr "Nome visualizzato"
+
+#: blocks/profilliste/index.js:200
+msgid "Höchstens (0 = alle)"
+msgstr "Al massimo (0 = tutti)"
+
+#: blocks/profilliste/index.js:208
+msgid "Einträge je Seite (0 = alle auf einer Seite)"
+msgstr "Voci per pagina (0 = tutte su una pagina)"
+
+#: blocks/profilliste/index.js:209
+msgid "Mit Seiten zeigt die Liste Links zum Blättern. Ohne Seiten höchstens 1000 Einträge."
+msgstr "Con le pagine, l'elenco mostra link per sfogliare. Senza pagine, al massimo 1000 voci."
+
+#: blocks/profilliste/index.js:220
+msgid "Filter für Besucher"
+msgstr "Filtri per i visitatori"
+
+#: blocks/profilliste/index.js:222
+msgid "Suchfeld anzeigen"
+msgstr "Mostra campo di ricerca"
+
+#: blocks/profilliste/index.js:223
+msgid "Sucht in Name, Position, Abteilung und Ort, ohne die Seite neu zu laden."
+msgstr "Cerca in nome, posizione, reparto e città senza ricaricare la pagina."
+
+#: blocks/profilliste/index.js:228
+msgid "Auswahllisten"
+msgstr "Elenchi a discesa"
+
+#: blocks/profilliste/index.js:242
+msgid "Detailseite und Sichtbarkeit"
+msgstr "Pagina di dettaglio e visibilità"
+
+#: blocks/profilliste/index.js:244
+msgid "Detailseite"
+msgstr "Pagina di dettaglio"
+
+#: blocks/profilliste/index.js:245
+msgid "Seite mit einem Block „Entra-Profil“, bei dem „Benutzer aus der Adresse“ an ist. Der Button öffnet sie mit ?profil=<ID>."
+msgstr "Pagina con un blocco «Profilo Entra» in cui «Utente dall'indirizzo» è attivo. Il pulsante la apre con ?profil=<ID>."
+
+#: blocks/profilliste/index.js:247
+msgid "Keine (kein Button)"
+msgstr "Nessuna (nessun pulsante)"
+
+#: blocks/profilliste/index.js:255
+msgid "Text des Buttons"
+msgstr "Testo del pulsante"
+
+#: blocks/anmeldung/block.json
+msgctxt "block title"
+msgid "Entra-Anmeldung"
+msgstr "Accesso Entra"
+
+#: blocks/anmeldung/block.json
+msgctxt "block description"
+msgid "Anmeldung auf einer Seite: Button „Mit Microsoft anmelden“ und wahlweise Benutzername und Passwort. Angemeldete sehen ihren Namen und einen Link zum Abmelden."
+msgstr "Accesso su una pagina: pulsante «Accedi con Microsoft» e, a scelta, nome utente e password. Gli utenti connessi vedono il proprio nome e un link per uscire."
+
+#: blocks/anmeldung/block.json blocks/profil/block.json
+#: blocks/profilliste/block.json
+msgctxt "block keyword"
+msgid "entra"
+msgstr "entra"
+
+#: blocks/anmeldung/block.json
+msgctxt "block keyword"
+msgid "login"
+msgstr "login"
+
+#: blocks/anmeldung/block.json
+msgctxt "block keyword"
+msgid "anmelden"
+msgstr "accedi"
+
+#: blocks/anmeldung/block.json
+msgctxt "block keyword"
+msgid "microsoft"
+msgstr "microsoft"
+
+#: blocks/anmeldung/block.json
+msgctxt "block keyword"
+msgid "sso"
+msgstr "sso"
+
+#: blocks/profil/block.json
+msgctxt "block title"
+msgid "Entra-Profil"
+msgstr "Profilo Entra"
+
+#: blocks/profil/block.json
+msgctxt "block description"
+msgid "Profil eines Benutzers aus Microsoft Entra ID. Die angezeigten Angaben wählst du als Unterblöcke."
+msgstr "Profilo di un utente da Microsoft Entra ID. Scegli i dati da mostrare come blocchi interni."
+
+#: blocks/profil/block.json blocks/profilliste/block.json
+msgctxt "block keyword"
+msgid "profil"
+msgstr "profilo"
+
+#: blocks/profil/block.json
+msgctxt "block keyword"
+msgid "kontakt"
+msgstr "contatto"
+
+#: blocks/profil/block.json
+msgctxt "block keyword"
+msgid "ansprechpartner"
+msgstr "referente"
+
+#: blocks/profilfeld/block.json
+msgctxt "block title"
+msgid "Entra-Profilfeld"
+msgstr "Campo profilo Entra"
+
+#: blocks/profilfeld/block.json
+msgctxt "block description"
+msgid "Eine Angabe aus dem Entra-Profil (Name, Foto, Position, Abteilung, Telefon, Mobiltelefon, E-Mail, Adresse oder Manager)."
+msgstr "Un dato del profilo Entra (nome, foto, posizione, reparto, telefono, cellulare, e-mail, indirizzo o responsabile)."
+
+#: blocks/profilliste/block.json
+msgctxt "block title"
+msgid "Entra-Profilliste"
+msgstr "Elenco profili Entra"
+
+#: blocks/profilliste/block.json
+msgctxt "block description"
+msgid "Tabelle oder Karten der Profile aus Microsoft Entra ID mit festen Filtern, Suche, Auswahl und Seiten für Besucher und Link zur Detailseite."
+msgstr "Tabella o schede dei profili di Microsoft Entra ID con filtri fissi, ricerca, selezione e pagine per i visitatori e un link alla pagina di dettaglio."
+
+#: blocks/profilliste/block.json
+msgctxt "block keyword"
+msgid "team"
+msgstr "team"
+
+#: blocks/profilliste/block.json
+msgctxt "block keyword"
+msgid "mitarbeiter"
+msgstr "personale"
+
+#: blocks/profilliste/block.json
+msgctxt "block keyword"
+msgid "telefonliste"
+msgstr "elenco telefonico"
+
+#: blocks/profilliste/block.json
+msgctxt "block keyword"
+msgid "verzeichnis"
+msgstr "rubrica"

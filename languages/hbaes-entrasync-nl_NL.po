@@ -1,0 +1,1570 @@
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: Dutch\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: 2026-12-18T06:22:44+00:00\n"
+"POT-Creation-Date: 2026-12-18T06:15:17+00:00\n"
+"Project-Id-Version: Sync for Microsoft Entra ID 3.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hbaes-entrasync\n"
+"X-Domain: hbaes-entrasync\n"
+"X-Generator: WP-CLI 3.0.1\n"
+"Language: nl_NL\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. Plugin Name of the plugin
+#: hbaes-entrasync.php:3 src/Admin/Einstellungsseite.php:137
+#: src/Admin/Einstellungsseite.php:138 src/Admin/Einstellungsseite.php:207
+#: src/Plugin.php:383
+msgid "Sync for Microsoft Entra ID"
+msgstr "Sync for Microsoft Entra ID"
+
+#. Description of the plugin
+#: hbaes-entrasync.php:4
+msgid "Synchronisiert WordPress-Benutzer mit Microsoft Entra ID (Azure AD) über Microsoft Graph."
+msgstr "Synchroniseert WordPress-gebruikers met Microsoft Entra ID (Azure AD) via Microsoft Graph."
+
+#. Author of the plugin
+#: hbaes-entrasync.php:9
+msgid "Harald Bäs-Fischlmair"
+msgstr "Harald Bäs-Fischlmair"
+
+#. Author URI of the plugin
+#: hbaes-entrasync.php:10
+msgid "https://cdata.de"
+msgstr "https://cdata.de"
+
+#: src/Admin/Einstellungsseite.php:93
+msgid "Hintergrundbild wählen"
+msgstr "Achtergrondafbeelding kiezen"
+
+#: src/Admin/Einstellungsseite.php:93
+msgid "Verwenden"
+msgstr "Gebruiken"
+
+#: src/Admin/Einstellungsseite.php:120 src/Admin/Einstellungsseite.php:169
+#: src/Admin/Mailhinweis.php:89
+msgid "Keine Berechtigung."
+msgstr "Geen toestemming."
+
+#: src/Admin/Einstellungsseite.php:193 src/Profilfelder.php:190
+msgid "Entra ID"
+msgstr "Entra ID"
+
+#: src/Admin/Einstellungsseite.php:194 src/Admin/Einstellungsseite.php:383
+msgid "SSO"
+msgstr "SSO"
+
+#: src/Admin/Einstellungsseite.php:195
+msgid "Synchronisierung"
+msgstr "Synchronisatie"
+
+#: src/Admin/Einstellungsseite.php:196 src/Admin/Einstellungsseite.php:744
+msgid "Zusammenfassung"
+msgstr "Samenvatting"
+
+#: src/Admin/Einstellungsseite.php:197
+msgid "Protokoll"
+msgstr "Logboek"
+
+#: src/Admin/Einstellungsseite.php:198
+msgid "Über"
+msgstr "Over"
+
+#: src/Admin/Einstellungsseite.php:301
+msgid "App-Registrierung in Entra ID mit den Anwendungsberechtigungen User.Read.All, GroupMember.Read.All (für Gruppen), Application.Read.All (für den Ablauf des Secrets) und Administratorzustimmung."
+msgstr "App-registratie in Entra ID met de toepassingsmachtigingen User.Read.All, GroupMember.Read.All (voor groepen), Application.Read.All (voor het verlopen van het geheim) en toestemming van de beheerder."
+
+#: src/Admin/Einstellungsseite.php:305
+msgid "Zugangsdaten (App-Registrierung)"
+msgstr "Toegangsgegevens (app-registratie)"
+
+#: src/Admin/Einstellungsseite.php:308
+msgid "Mandanten-ID (Tenant)"
+msgstr "Tenant-ID"
+
+#: src/Admin/Einstellungsseite.php:312
+msgid "Client-ID (Anwendungs-ID)"
+msgstr "Client-ID (toepassings-ID)"
+
+#: src/Admin/Einstellungsseite.php:316 src/Admin/Einstellungsseite.php:998
+msgid "Client-Secret"
+msgstr "Clientgeheim"
+
+#: src/Admin/Einstellungsseite.php:319
+msgid "Wird aus HBAES_ENTRASYNC_CLIENT_SECRET in wp-config.php gelesen."
+msgstr "Wordt gelezen uit HBAES_ENTRASYNC_CLIENT_SECRET in wp-config.php."
+
+#: src/Admin/Einstellungsseite.php:322
+msgid "gespeichert – leer lassen, um es zu behalten"
+msgstr "opgeslagen – leeg laten om het te behouden"
+
+#: src/Admin/Einstellungsseite.php:323
+msgid "Sicherer: in wp-config.php als HBAES_ENTRASYNC_CLIENT_SECRET definieren."
+msgstr "Veiliger: definieer het in wp-config.php als HBAES_ENTRASYNC_CLIENT_SECRET."
+
+#: src/Admin/Einstellungsseite.php:328
+msgid "Secret läuft ab"
+msgstr "Geheim verloopt"
+
+#: src/Admin/Einstellungsseite.php:332
+msgid "Ablaufdatum von Hand (aus Entra ID unter „Zertifikate & Geheimnisse“). Wird nur verwendet, wenn das Datum nicht aus Entra ID kommt, z. B. ohne Application.Read.All."
+msgstr "Vervaldatum handmatig ingevoerd (uit Entra ID onder ‘Certificaten en geheimen’). Wordt alleen gebruikt als de datum niet uit Entra ID komt, bijv. zonder Application.Read.All."
+
+#: src/Admin/Einstellungsseite.php:336
+msgid "Erinnerung per E-Mail"
+msgstr "Herinnering per e-mail"
+
+#: src/Admin/Einstellungsseite.php:339
+msgid "Vor dem Ablauf des Secrets täglich erinnern"
+msgstr "Dagelijks herinneren voordat het geheim verloopt"
+
+#. translators: 1: Tage (Erinnerung), 2: Tage (Administratoren)
+#: src/Admin/Einstellungsseite.php:345
+#, php-format
+msgid "Ab %1$d Tagen vor Ablauf kommt täglich eine Mail an diese Adressen (leer = Administrator-Adresse der Site, mehrere mit Komma trennen), ab %2$d Tagen zusätzlich an alle Administratoren, auch nach dem Ablauf, bis ein neues Secret eingetragen ist. Läuft der Versand über Graph, scheitert er nach dem Ablauf, weil auch er das Secret braucht."
+msgstr "Vanaf %1$d dagen voor het verlopen gaat er dagelijks een e-mail naar deze adressen (leeg = beheerdersadres van de site, meerdere adressen scheiden met komma's), vanaf %2$d dagen ook naar alle beheerders, en ook na het verlopen, totdat er een nieuw geheim is ingevoerd. Als e-mails via Graph worden verstuurd, mislukt het versturen na het verlopen, omdat daarvoor ook het geheim nodig is."
+
+#: src/Admin/Einstellungsseite.php:370
+msgid "Anmeldung mit dem Microsoft-Konto (OpenID Connect) über dieselbe App-Registrierung wie auf dem Tab „Entra ID“. Benötigt die delegierten Berechtigungen openid, profile und email."
+msgstr "Aanmelden met het Microsoft-account (OpenID Connect) via dezelfde app-registratie als op het tabblad ‘Entra ID’. Vereist de gedelegeerde machtigingen openid, profile en email."
+
+#: src/Admin/Einstellungsseite.php:374 src/Admin/Einstellungsseite.php:575
+msgid "Die Zugangsdaten sind unvollständig."
+msgstr "De toegangsgegevens zijn onvolledig."
+
+#: src/Admin/Einstellungsseite.php:375 src/Admin/Einstellungsseite.php:576
+msgid "Zu Entra ID"
+msgstr "Naar Entra ID"
+
+#: src/Admin/Einstellungsseite.php:380
+msgid "Anmeldung mit Microsoft (SSO)"
+msgstr "Aanmelden met Microsoft (SSO)"
+
+#: src/Admin/Einstellungsseite.php:386
+msgid "Button „Mit Microsoft anmelden“ auf der Anmeldeseite anzeigen (Passwortanmeldung bleibt möglich)"
+msgstr "Knop ‘Aanmelden met Microsoft’ op de inlogpagina tonen (inloggen met wachtwoord blijft mogelijk)"
+
+#: src/Admin/Einstellungsseite.php:387
+msgid "Fehlt das WordPress-Konto, wird es wie beim Abgleich angelegt bzw. verknüpft (Gruppe, White-/Blacklist und „Neue Benutzer anlegen“ gelten)."
+msgstr "Als er geen WordPress-account is, wordt het aangemaakt of gekoppeld zoals bij de synchronisatie (groep, toestaan-/blokkeerlijsten en ‘Nieuwe gebruikers aanmaken’ gelden)."
+
+#: src/Admin/Einstellungsseite.php:391
+msgid "Redirect-URI"
+msgstr "Redirect-URI"
+
+#: src/Admin/Einstellungsseite.php:394
+msgid "In der App-Registrierung unter „Authentifizierung“ → Plattform „Web“ eintragen. Benötigte delegierte Berechtigungen: openid, profile, email."
+msgstr "Voeg deze in de app-registratie toe onder ‘Verificatie’ → platform ‘Web’. Vereiste gedelegeerde machtigingen: openid, profile, email."
+
+#: src/Admin/Einstellungsseite.php:398 src/Anmeldeblock.php:217
+msgid "Abmelden"
+msgstr "Afmelden"
+
+#: src/Admin/Einstellungsseite.php:401
+msgid "Abmeldung in beide Richtungen (Single-Logout)"
+msgstr "Afmelden in beide richtingen (single logout)"
+
+#: src/Admin/Einstellungsseite.php:402
+msgid "Wer sich mit Microsoft angemeldet hat und sich in WordPress abmeldet, wird auch bei Microsoft abgemeldet (auch in Outlook, Teams usw. im selben Browser). Meldet man sich bei Microsoft ab, endet auch die WordPress-Sitzung."
+msgstr "Wie zich met Microsoft heeft aangemeld en zich bij WordPress afmeldt, wordt ook bij Microsoft afgemeld (ook in Outlook, Teams enz. in dezelfde browser). Afmelden bij Microsoft beëindigt ook de WordPress-sessie."
+
+#: src/Admin/Einstellungsseite.php:406
+msgid "Redirect-URI nach Abmeldung"
+msgstr "Redirect-URI na afmelden"
+
+#: src/Admin/Einstellungsseite.php:409
+msgid "Zusätzlich als Redirect-URI (Plattform „Web“) eintragen, dorthin führt Microsoft nach der Abmeldung zurück."
+msgstr "Voeg deze ook toe als redirect-URI (platform ‘Web’); Microsoft keert daarnaartoe terug na het afmelden."
+
+#: src/Admin/Einstellungsseite.php:413
+msgid "Front-Channel-Logout-URL"
+msgstr "URL voor front-channel-afmelding"
+
+#: src/Admin/Einstellungsseite.php:416
+msgid "In der App-Registrierung unter „Authentifizierung“ als „URL für Front-Channel-Abmeldung“ eintragen (nur HTTPS)."
+msgstr "Voeg deze in de app-registratie toe onder ‘Verificatie’ als ‘URL voor front-channel-afmelding’ (alleen HTTPS)."
+
+#: src/Admin/Einstellungsseite.php:423
+msgid "Anmeldeseite"
+msgstr "Inlogpagina"
+
+#: src/Admin/Einstellungsseite.php:424
+msgid "Mit SSO steht „Mit Microsoft anmelden“ oben, die Anmeldung mit Benutzername und Passwort ist darunter aufklappbar (offen nach einem Fehlversuch und mit ?passwort=1 in der Adresse)."
+msgstr "Met SSO staat ‘Aanmelden met Microsoft’ bovenaan en kan inloggen met gebruikersnaam en wachtwoord daaronder worden uitgeklapt (uitgeklapt na een mislukte poging en met ?passwort=1 in het adres)."
+
+#: src/Admin/Einstellungsseite.php:427
+msgid "Logo"
+msgstr "Logo"
+
+#: src/Admin/Einstellungsseite.php:430
+msgid "Logo der Website statt des WordPress-Logos, verlinkt auf die Startseite"
+msgstr "Sitelogo in plaats van het WordPress-logo, gelinkt naar de homepage"
+
+#: src/Admin/Einstellungsseite.php:434
+msgid "Verwendet wird das Website-Logo, sonst das Website-Icon."
+msgstr "Het sitelogo wordt gebruikt, anders het site-pictogram."
+
+#: src/Admin/Einstellungsseite.php:436
+msgid "Die Website hat weder Logo noch Icon, es bleibt beim WordPress-Logo. Ein Website-Icon lässt sich unter Einstellungen → Allgemein festlegen."
+msgstr "De site heeft geen logo en geen pictogram, dus blijft het WordPress-logo. Een site-pictogram kun je instellen onder Instellingen → Algemeen."
+
+#: src/Admin/Einstellungsseite.php:443
+msgid "Hintergrundfarbe"
+msgstr "Achtergrondkleur"
+
+#: src/Admin/Einstellungsseite.php:449
+msgid "Hintergrundbild"
+msgstr "Achtergrondafbeelding"
+
+#: src/Admin/Einstellungsseite.php:454
+msgid "Bild auswählen"
+msgstr "Afbeelding selecteren"
+
+#: src/Admin/Einstellungsseite.php:455 src/Admin/Einstellungsseite.php:831
+msgid "Entfernen"
+msgstr "Verwijderen"
+
+#: src/Admin/Einstellungsseite.php:456
+msgid "Alternative zur Hintergrundfarbe: Das Bild füllt die Seite, die Hintergrundfarbe liegt darunter. Links unter dem Anmeldekasten bekommen eine helle Fläche, damit sie lesbar bleiben. Empfohlen: mindestens 1920 × 1080 Pixel."
+msgstr "Alternatief voor de achtergrondkleur: de afbeelding vult de pagina, de achtergrondkleur ligt eronder. Links onder het inlogvak krijgen een lichte achtergrond, zodat ze leesbaar blijven. Aanbevolen: minimaal 1920 × 1080 pixels."
+
+#: src/Admin/Einstellungsseite.php:460
+msgid "Akzentfarbe"
+msgstr "Accentkleur"
+
+#: src/Admin/Einstellungsseite.php:463
+msgid "Button „Anmelden“, Links und Rahmen aktiver Felder. Leer = Farben von WordPress. Die Textfarbe wählt das Plugin passend (hell oder dunkel)."
+msgstr "Knop ‘Inloggen’, links en rand van actieve velden. Leeg = kleuren van WordPress. De plugin kiest een passende tekstkleur (licht of donker)."
+
+#: src/Admin/Einstellungsseite.php:481
+msgid "Erst nach vollständigen Zugangsdaten."
+msgstr "Beschikbaar zodra de toegangsgegevens volledig zijn."
+
+#. translators: %s: Datum
+#: src/Admin/Einstellungsseite.php:493
+#, php-format
+msgid "Abgelaufen am %s"
+msgstr "Verlopen op %s"
+
+#. translators: 1: Datum, 2: Anzahl Tage
+#: src/Admin/Einstellungsseite.php:497
+#, php-format
+msgid "%1$s (in %2$d Tag)"
+msgid_plural "%1$s (in %2$d Tagen)"
+msgstr[0] "%1$s (over %2$d dag)"
+msgstr[1] "%1$s (over %2$d dagen)"
+
+#: src/Admin/Einstellungsseite.php:501
+#, php-format
+msgid "aus Entra ID, Secret „%s“"
+msgstr "uit Entra ID, geheim ‘%s’"
+
+#: src/Admin/Einstellungsseite.php:502
+msgid "von Hand eingetragen"
+msgstr "handmatig ingevoerd"
+
+#: src/Admin/Einstellungsseite.php:510
+msgid "Unbekannt."
+msgstr "Onbekend."
+
+#: src/Admin/Einstellungsseite.php:516
+msgid "Das verwendete Secret wurde in der App-Registrierung nicht gefunden (anderes Secret oder schon gelöscht)."
+msgstr "Het gebruikte geheim is niet gevonden in de app-registratie (ander geheim of al verwijderd)."
+
+#. translators: %d: Anzahl
+#: src/Admin/Einstellungsseite.php:523
+#, php-format
+msgid "%d weiteres Secret der App"
+msgid_plural "%d weitere Secrets der App"
+msgstr[0] "%d ander geheim van de app"
+msgstr[1] "%d andere geheimen van de app"
+
+#: src/Admin/Einstellungsseite.php:532
+#, php-format
+msgid "abgelaufen am %s"
+msgstr "verlopen op %s"
+
+#: src/Admin/Einstellungsseite.php:534
+#, php-format
+msgid "läuft ab am %s"
+msgstr "verloopt op %s"
+
+#. translators: %s: Datum und Uhrzeit
+#: src/Admin/Einstellungsseite.php:546
+#, php-format
+msgid "Geprüft: %s."
+msgstr "Gecontroleerd: %s."
+
+#: src/Admin/Einstellungsseite.php:549
+msgid "Jetzt prüfen"
+msgstr "Nu controleren"
+
+#: src/Admin/Einstellungsseite.php:566
+msgid "Aus (nur manuell)"
+msgstr "Uit (alleen handmatig)"
+
+#: src/Admin/Einstellungsseite.php:567
+msgid "Stündlich"
+msgstr "Elk uur"
+
+#: src/Admin/Einstellungsseite.php:568
+msgid "Zweimal täglich"
+msgstr "Twee keer per dag"
+
+#: src/Admin/Einstellungsseite.php:569 src/Admin/Einstellungsseite.php:750
+msgid "Täglich"
+msgstr "Dagelijks"
+
+#: src/Admin/Einstellungsseite.php:571
+msgid "Ein Eintrag je Zeile. * oder % steht für beliebig viele Zeichen, Groß-/Kleinschreibung egal."
+msgstr "Eén item per regel. * of % staat voor een willekeurig aantal tekens, niet hoofdlettergevoelig."
+
+#: src/Admin/Einstellungsseite.php:581
+msgid "Jetzt ausführen"
+msgstr "Nu uitvoeren"
+
+#: src/Admin/Einstellungsseite.php:585
+msgid "Jetzt synchronisieren"
+msgstr "Nu synchroniseren"
+
+#: src/Admin/Einstellungsseite.php:586
+msgid "Probelauf"
+msgstr "Proefrun"
+
+#: src/Admin/Einstellungsseite.php:593
+msgid "Nur Gruppen abgleichen"
+msgstr "Alleen groepen synchroniseren"
+
+#: src/Admin/Einstellungsseite.php:594
+msgid "Probelauf (nur Gruppen)"
+msgstr "Proefrun (alleen groepen)"
+
+#: src/Admin/Einstellungsseite.php:595
+msgid "Gleicht nur Entra-Rollen, Gruppenmitgliedschaften und die Rollenzuordnung der vorhandenen Benutzer ab."
+msgstr "Synchroniseert alleen Entra-rollen, groepslidmaatschappen en de roltoewijzing van bestaande gebruikers."
+
+#: src/Admin/Einstellungsseite.php:601 blocks/profil/index.js:123
+msgid "Benutzer"
+msgstr "Gebruikers"
+
+#: src/Admin/Einstellungsseite.php:604
+msgid "Gruppen-ID (optional)"
+msgstr "Groeps-ID (optioneel)"
+
+#: src/Admin/Einstellungsseite.php:607
+msgid "Leer = alle Benutzer des Mandanten, sonst nur (auch verschachtelte) Mitglieder dieser Gruppe."
+msgstr "Leeg = alle gebruikers van de tenant, anders alleen (ook geneste) leden van deze groep."
+
+#: src/Admin/Einstellungsseite.php:611
+msgid "Benutzer-Whitelist"
+msgstr "Toestaanlijst gebruikers"
+
+#: src/Admin/Einstellungsseite.php:611
+msgid "Leer = alle. Sonst nur Benutzer, deren UPN, E-Mail oder Anzeigename passt."
+msgstr "Leeg = alle. Anders alleen gebruikers van wie de UPN, het e-mailadres of de weergavenaam overeenkomt."
+
+#: src/Admin/Einstellungsseite.php:612
+msgid "Kontenzuordnung"
+msgstr "Accounttoewijzing"
+
+#: src/Admin/Einstellungsseite.php:612
+msgid "Vorhandene WordPress-Konten fest einem Entra-Konto zuordnen: eine Zeile je Konto „wp-benutzername = UPN, E-Mail oder Objekt-ID“. Hat Vorrang vor der Zuordnung über die E-Mail."
+msgstr "Bestaande WordPress-accounts vast aan een Entra-account koppelen: één regel per account ‘wp-gebruikersnaam = UPN, e-mailadres of object-ID’. Heeft voorrang op koppelen via het e-mailadres."
+
+#: src/Admin/Einstellungsseite.php:613
+msgid "Benutzer-Blacklist"
+msgstr "Blokkeerlijst gebruikers"
+
+#: src/Admin/Einstellungsseite.php:613
+msgid "Passende Benutzer werden ausgeschlossen, auch wenn sie in der Whitelist stehen. Bestehende Konten gelten dann als „fehlend“."
+msgstr "Overeenkomende gebruikers worden uitgesloten, ook als ze op de toestaanlijst staan. Bestaande accounts gelden dan als ‘ontbrekend’."
+
+#: src/Admin/Einstellungsseite.php:616
+msgid "Standardrolle"
+msgstr "Standaardrol"
+
+#: src/Admin/Einstellungsseite.php:623
+msgid "Für neue Benutzer und für verknüpfte Benutzer ohne Rolle aus der Rollenzuordnung. Mit Rollenzuordnung wird sie entzogen, sobald eine zugeordnete Rolle gilt."
+msgstr "Voor nieuwe gebruikers en voor gekoppelde gebruikers zonder rol uit de roltoewijzing. Met roltoewijzing wordt deze ingetrokken zodra een toegewezen rol geldt."
+
+#: src/Admin/Einstellungsseite.php:627
+msgid "Automatischer Abgleich"
+msgstr "Automatische synchronisatie"
+
+#. translators: %s: Datum und Uhrzeit
+#: src/Admin/Einstellungsseite.php:638
+#, php-format
+msgid "Nächster Lauf: %s"
+msgstr "Volgende run: %s"
+
+#. translators: %s: Datum und Uhrzeit
+#: src/Admin/Einstellungsseite.php:639
+msgid "Kein Lauf geplant."
+msgstr "Geen run gepland."
+
+#: src/Admin/Einstellungsseite.php:646
+msgid "Optionen"
+msgstr "Opties"
+
+#: src/Admin/Einstellungsseite.php:649
+msgid "Neue Benutzer anlegen (aus: nur vorhandene bzw. zugeordnete WordPress-Konten abgleichen)"
+msgstr "Nieuwe gebruikers aanmaken (uit: alleen bestaande of toegewezen WordPress-accounts synchroniseren)"
+
+#: src/Admin/Einstellungsseite.php:651
+msgid "Vorhandene Konten auch über den Benutzernamen zuordnen (Benutzername = UPN oder Teil vor dem @)"
+msgstr "Bestaande accounts ook via de gebruikersnaam koppelen (gebruikersnaam = UPN of het deel vóór de @)"
+
+#: src/Admin/Einstellungsseite.php:653
+msgid "Verknüpfte Benutzer deaktivieren, die in Entra ID fehlen oder ausgeschlossen sind (Administratoren ausgenommen)"
+msgstr "Gekoppelde gebruikers deactiveren die in Entra ID ontbreken of uitgesloten zijn (behalve beheerders)"
+
+#: src/Admin/Einstellungsseite.php:655
+msgid "Deaktivierte Benutzer nach Ablauf der Löschfrist löschen, wenn sie keine Beiträge und keine Kommentare haben (bei jedem Abgleich und bei der Deinstallation)"
+msgstr "Gedeactiveerde gebruikers na afloop van de verwijdertermijn verwijderen als ze geen berichten en geen reacties hebben (bij elke synchronisatie en bij het verwijderen van de plugin)"
+
+#: src/Admin/Einstellungsseite.php:657
+msgid "Benutzer bei der Anmeldung aus Entra ID aktualisieren"
+msgstr "Gebruikers bij het inloggen bijwerken vanuit Entra ID"
+
+#: src/Admin/Einstellungsseite.php:659
+msgid "Profilfoto aus Entra ID als WordPress-Profilbild verwenden"
+msgstr "Profielfoto uit Entra ID gebruiken als WordPress-profielfoto"
+
+#: src/Admin/Einstellungsseite.php:663
+msgid "Löschfrist"
+msgstr "Verwijdertermijn"
+
+#. translators: %s: Eingabefeld für die Tage
+#: src/Admin/Einstellungsseite.php:668
+#, php-format
+msgid "frühestens %s Tage nach der Deaktivierung"
+msgstr "op zijn vroegst %s dagen na de deactivering"
+
+#: src/Admin/Einstellungsseite.php:677
+msgid "Gilt für „Deaktivierte Benutzer löschen“. Bis dahin können Benutzer durch Reaktivierung in Entra ID zurückkommen."
+msgstr "Geldt voor ‘Gedeactiveerde gebruikers verwijderen’. Tot die tijd kunnen gebruikers terugkomen door heractivering in Entra ID."
+
+#. translators: %d: Anzahl Tage
+#: src/Admin/Einstellungsseite.php:680
+#, php-format
+msgid "Der Filter hbaes_entrasync_loeschfrist setzt die Frist auf %d Tage."
+msgstr "Het filter hbaes_entrasync_loeschfrist zet de termijn op %d dagen."
+
+#: src/Admin/Einstellungsseite.php:689
+msgid "Profilfotos prüfen"
+msgstr "Profielfoto's controleren"
+
+#. translators: %s: Eingabefeld für die Stunden
+#: src/Admin/Einstellungsseite.php:694
+#, php-format
+msgid "alle %s Stunden"
+msgstr "elke %s uur"
+
+#: src/Admin/Einstellungsseite.php:698
+msgid "0 = bei jedem Lauf. Spart je Benutzer und Lauf eine Graph-Abfrage, ein neues Foto erscheint dafür erst nach Ablauf des Intervalls."
+msgstr "0 = bij elke run. Bespaart per gebruiker en run één Graph-aanvraag, maar een nieuwe foto verschijnt pas na afloop van het interval."
+
+#: src/Admin/Einstellungsseite.php:705
+msgid "Rollenzuordnung"
+msgstr "Roltoewijzing"
+
+#: src/Admin/Einstellungsseite.php:710 src/Admin/Einstellungsseite.php:713
+msgid "Gruppen als Rollen"
+msgstr "Groepen als rollen"
+
+#: src/Admin/Einstellungsseite.php:716
+msgid "Entra-Gruppen als Rollen „Entra: …“ (ohne Rechte) anlegen und den Mitgliedern zusätzlich zuweisen"
+msgstr "Entra-groepen als rollen ‘Entra: …’ (zonder rechten) aanmaken en extra aan de leden toewijzen"
+
+#: src/Admin/Einstellungsseite.php:720
+msgid "Gruppen-Whitelist"
+msgstr "Toestaanlijst groepen"
+
+#: src/Admin/Einstellungsseite.php:720
+msgid "Leer = alle Gruppen. Sonst nur Gruppen, deren Name oder Objekt-ID passt."
+msgstr "Leeg = alle groepen. Anders alleen groepen waarvan de naam of object-ID overeenkomt."
+
+#: src/Admin/Einstellungsseite.php:721
+msgid "Gruppen-Blacklist"
+msgstr "Blokkeerlijst groepen"
+
+#: src/Admin/Einstellungsseite.php:721
+msgid "Passende Gruppen werden ausgeschlossen, ihre Entra-Rollen werden entfernt."
+msgstr "Overeenkomende groepen worden uitgesloten, hun Entra-rollen worden verwijderd."
+
+#: src/Admin/Einstellungsseite.php:741
+msgid "Zusammenfassung per E-Mail"
+msgstr "Samenvatting per e-mail"
+
+#: src/Admin/Einstellungsseite.php:749
+msgid "Aus"
+msgstr "Uit"
+
+#: src/Admin/Einstellungsseite.php:751
+msgid "Wöchentlich (montags)"
+msgstr "Wekelijks (maandag)"
+
+#: src/Admin/Einstellungsseite.php:758
+msgid "um"
+msgstr "om"
+
+#: src/Admin/Einstellungsseite.php:767
+msgid "Abgleiche (Läufe, Änderungen, Fehler), angelegte, deaktivierte, reaktivierte und gelöschte Benutzer sowie der Ablauf des Client-Secrets, mit Graph Mail for Microsoft Entra ID auch gesendete und gescheiterte Mails. Gesendet wird nur, wenn im Zeitraum etwas passiert ist. Uhrzeit in der Zeitzone der Website."
+msgstr "Synchronisaties (runs, wijzigingen, fouten), aangemaakte, gedeactiveerde, opnieuw geactiveerde en verwijderde gebruikers en het verlopen van het clientgeheim; met Graph Mail for Microsoft Entra ID ook verzonden en mislukte e-mails. Wordt alleen verzonden als er in de periode iets is gebeurd. Tijd in de tijdzone van de site."
+
+#: src/Admin/Einstellungsseite.php:772
+msgid "Nur bei Problemen senden (Abgleich mit Fehler, gescheiterte Mail, Client-Secret läuft bald ab)"
+msgstr "Alleen verzenden bij problemen (synchronisatie met fouten, mislukte e-mail, clientgeheim verloopt binnenkort)"
+
+#. translators: %s: Datum und Uhrzeit
+#: src/Admin/Einstellungsseite.php:779
+#, php-format
+msgid "Nächste Zusammenfassung: %s"
+msgstr "Volgende samenvatting: %s"
+
+#: src/Admin/Einstellungsseite.php:785 src/Einstellungen.php:250
+msgid "Zusammenfassung an"
+msgstr "Samenvatting verzenden naar"
+
+#: src/Admin/Einstellungsseite.php:788
+msgid "Mehrere Adressen mit Komma trennen. Leer = Administrator-Adresse der Website."
+msgstr "Meerdere adressen scheiden met komma's. Leeg = beheerdersadres van de site."
+
+#: src/Admin/Einstellungsseite.php:821
+msgid "Entra-Gruppe (Objekt-ID)"
+msgstr "Entra-groep (object-ID)"
+
+#: src/Admin/Einstellungsseite.php:824
+msgid "(Gruppe nicht in der Liste)"
+msgstr "(groep niet in de lijst)"
+
+#: src/Admin/Einstellungsseite.php:826 src/Admin/Einstellungsseite.php:843
+#: blocks/profilliste/index.js:172
+msgid "WordPress-Rolle"
+msgstr "WordPress-rol"
+
+#: src/Admin/Einstellungsseite.php:827
+msgid "– Rolle wählen –"
+msgstr "– Rol kiezen –"
+
+#: src/Admin/Einstellungsseite.php:837
+msgid "Entra-Gruppe → WordPress-Rolle"
+msgstr "Entra-groep → WordPress-rol"
+
+#: src/Admin/Einstellungsseite.php:842 blocks/profilliste/index.js:179
+msgid "Entra-Gruppe"
+msgstr "Entra-groep"
+
+#: src/Admin/Einstellungsseite.php:844
+msgid "Aktion"
+msgstr "Actie"
+
+#: src/Admin/Einstellungsseite.php:861
+msgid "Zeile hinzufügen"
+msgstr "Rij toevoegen"
+
+#: src/Admin/Einstellungsseite.php:863
+msgid "Mitglieder einer Gruppe (auch über verschachtelte Gruppen) bekommen die zugeordnete Rolle, beim Austritt wird sie entzogen. Wer keine zugeordnete Rolle hat, bekommt die Standardrolle. Von Hand vergebene andere Rollen, Entra-Rollen und Administratoren bleiben unverändert. Vor dem ersten Abgleich einen Probelauf machen."
+msgstr "Leden van een groep (ook via geneste groepen) krijgen de toegewezen rol, die wordt ingetrokken als ze de groep verlaten. Wie geen toegewezen rol heeft, krijgt de standaardrol. Andere handmatig toegekende rollen, Entra-rollen en beheerders blijven ongewijzigd. Voer vóór de eerste synchronisatie een proefrun uit."
+
+#: src/Admin/Einstellungsseite.php:866
+msgid "Die Gruppenliste aus Entra ID ist nicht verfügbar. Die Objekt-ID steht in Entra ID in der Übersicht der Gruppe."
+msgstr "De groepenlijst uit Entra ID is niet beschikbaar. De object-ID staat in Entra ID in het overzicht van de groep."
+
+#. translators: 1: Anzahl Monate, 2: Datum und Uhrzeit
+#: src/Admin/Einstellungsseite.php:958
+#, php-format
+msgid "Einträge werden nach %1$d Monaten automatisch gelöscht. Nächstes Aufräumen: %2$s"
+msgstr "Items worden na %1$d maanden automatisch verwijderd. Volgende opschoning: %2$s"
+
+#: src/Admin/Einstellungsseite.php:960
+msgid "nicht geplant"
+msgstr "niet gepland"
+
+#: src/Admin/Einstellungsseite.php:981
+msgid "Verbindung"
+msgstr "Verbinding"
+
+#: src/Admin/Einstellungsseite.php:982
+msgid "Eingerichtet"
+msgstr "Ingericht"
+
+#: src/Admin/Einstellungsseite.php:982
+msgid "Zugangsdaten fehlen"
+msgstr "Toegangsgegevens ontbreken"
+
+#: src/Admin/Einstellungsseite.php:983
+msgid "Anmeldung mit Microsoft an"
+msgstr "Aanmelden met Microsoft aan"
+
+#: src/Admin/Einstellungsseite.php:983
+msgid "Anmeldung mit Microsoft aus"
+msgstr "Aanmelden met Microsoft uit"
+
+#: src/Admin/Einstellungsseite.php:990
+msgid "Ablauf unbekannt"
+msgstr "Vervaldatum onbekend"
+
+#: src/Admin/Einstellungsseite.php:992
+msgid "Abgelaufen"
+msgstr "Verlopen"
+
+#. translators: %d: Anzahl Tage
+#: src/Admin/Einstellungsseite.php:995
+#, php-format
+msgid "Noch %d Tag"
+msgid_plural "Noch %d Tage"
+msgstr[0] "Nog %d dag"
+msgstr[1] "Nog %d dagen"
+
+#: src/Admin/Einstellungsseite.php:1007
+msgid "Noch keiner"
+msgstr "Nog geen"
+
+#: src/Admin/Einstellungsseite.php:1008
+msgid "Kein Intervall eingestellt"
+msgstr "Geen interval ingesteld"
+
+#. translators: %s: Zeitspanne, z. B. „5 Minuten“
+#: src/Admin/Einstellungsseite.php:1011
+#, php-format
+msgid "vor %s"
+msgstr "%s geleden"
+
+#. translators: %s: Datum und Uhrzeit
+#: src/Admin/Einstellungsseite.php:1015
+#, php-format
+msgid "Nächster: %s"
+msgstr "Volgende: %s"
+
+#: src/Admin/Einstellungsseite.php:1018
+msgid "Letzter Abgleich"
+msgstr "Laatste synchronisatie"
+
+#: src/Admin/Einstellungsseite.php:1039
+msgid "erfolgreich"
+msgstr "geslaagd"
+
+#: src/Admin/Einstellungsseite.php:1040
+msgid "teilweise"
+msgstr "gedeeltelijk"
+
+#: src/Admin/Einstellungsseite.php:1041
+msgid "Fehler"
+msgstr "Fout"
+
+#: src/Admin/Einstellungsseite.php:1042
+msgid "übersprungen"
+msgstr "overgeslagen"
+
+#: src/Admin/Einstellungsseite.php:1053
+msgid "In Ordnung"
+msgstr "In orde"
+
+#: src/Admin/Einstellungsseite.php:1054
+msgid "Achtung"
+msgstr "Let op"
+
+#: src/Admin/Einstellungsseite.php:1055
+msgid "Problem"
+msgstr "Probleem"
+
+#: src/Admin/Einstellungsseite.php:1056
+msgid "Hinweis"
+msgstr "Opmerking"
+
+#: src/Admin/Einstellungsseite.php:1058 src/Admin/Einstellungsseite.php:1136
+msgid "Status"
+msgstr "Status"
+
+#: src/Admin/Einstellungsseite.php:1097
+msgid "Probelauf (nur Gruppen):"
+msgstr "Proefrun (alleen groepen):"
+
+#: src/Admin/Einstellungsseite.php:1097
+msgid "Gruppenabgleich:"
+msgstr "Groepssynchronisatie:"
+
+#: src/Admin/Einstellungsseite.php:1098
+msgid "Probelauf:"
+msgstr "Proefrun:"
+
+#: src/Admin/Einstellungsseite.php:1098
+msgid "Synchronisierung:"
+msgstr "Synchronisatie:"
+
+#. translators: 1: angelegt, 2: aktualisiert, 3: deaktiviert, 4: reaktiviert,
+#. 5: gelöscht, 6: unverändert
+#: src/Admin/Einstellungsseite.php:1103
+#, php-format
+msgid "%1$d angelegt, %2$d aktualisiert, %3$d deaktiviert, %4$d reaktiviert, %5$d gelöscht, %6$d unverändert."
+msgstr "%1$d aangemaakt, %2$d bijgewerkt, %3$d gedeactiveerd, %4$d opnieuw geactiveerd, %5$d verwijderd, %6$d ongewijzigd."
+
+#: src/Admin/Einstellungsseite.php:1127
+msgid "Noch keine Einträge."
+msgstr "Nog geen items."
+
+#: src/Admin/Einstellungsseite.php:1134
+msgid "Zeitpunkt"
+msgstr "Tijdstip"
+
+#: src/Admin/Einstellungsseite.php:1135
+msgid "Auslöser"
+msgstr "Aanleiding"
+
+#: src/Admin/Einstellungsseite.php:1137 src/Bericht.php:322
+msgid "Angelegt"
+msgstr "Aangemaakt"
+
+#: src/Admin/Einstellungsseite.php:1138
+msgid "Aktualisiert"
+msgstr "Bijgewerkt"
+
+#: src/Admin/Einstellungsseite.php:1139 src/Bericht.php:324
+msgid "Deaktiviert"
+msgstr "Gedeactiveerd"
+
+#: src/Admin/Einstellungsseite.php:1140 src/Bericht.php:323
+msgid "Reaktiviert"
+msgstr "Opnieuw geactiveerd"
+
+#: src/Admin/Einstellungsseite.php:1141 src/Bericht.php:325
+msgid "Gelöscht"
+msgstr "Verwijderd"
+
+#: src/Admin/Einstellungsseite.php:1142
+msgid "Unverändert"
+msgstr "Ongewijzigd"
+
+#: src/Admin/Einstellungsseite.php:1143
+msgid "Meldung"
+msgstr "Melding"
+
+#: src/Admin/Einstellungsseite.php:1151
+msgid "(Probelauf)"
+msgstr "(proefrun)"
+
+#: src/Admin/Mailhinweis.php:68
+msgid "Bitte das Plugin Graph Mail for Microsoft Entra ID aktivieren."
+msgstr "Activeer de plugin Graph Mail for Microsoft Entra ID."
+
+#: src/Admin/Mailhinweis.php:69
+msgid "Bitte das Plugin Graph Mail for Microsoft Entra ID installieren und aktivieren."
+msgstr "Installeer en activeer de plugin Graph Mail for Microsoft Entra ID."
+
+#: src/Admin/Mailhinweis.php:72
+msgid "Sync for Microsoft Entra ID verschickt ab Version 3 keine Mails mehr über Microsoft Graph, WordPress sendet sie wieder über den Server."
+msgstr "Vanaf versie 3 verstuurt Sync for Microsoft Entra ID geen e-mails meer via Microsoft Graph. WordPress verstuurt ze weer via de server."
+
+#: src/Admin/Mailhinweis.php:74
+msgid "Es übernimmt Einstellungen, Mail-Protokoll und nicht zugestellte Mails automatisch."
+msgstr "Deze neemt instellingen, het e-maillogboek en niet-afgeleverde e-mails automatisch over."
+
+#: src/Admin/Mailhinweis.php:76
+msgid "Zu den Plugins"
+msgstr "Naar plugins"
+
+#: src/Admin/Mailhinweis.php:78
+msgid "Nicht mehr anzeigen"
+msgstr "Niet meer tonen"
+
+#: src/Admin/Ueber.php:50
+msgid "Benutzerabgleich"
+msgstr "Gebruikerssynchronisatie"
+
+#: src/Admin/Ueber.php:50
+msgid "Legt Benutzer aus Entra ID an, aktualisiert Name, E-Mail, Profilfelder und Foto, deaktiviert und reaktiviert Konten, optional nur für eine Gruppe und mit White-/Blacklists. Per WP-Cron, Button, WP-CLI oder bei der Anmeldung."
+msgstr "Maakt gebruikers aan vanuit Entra ID, werkt naam, e-mailadres, profielvelden en foto bij, deactiveert en heractiveert accounts, optioneel alleen voor één groep en met toestaan-/blokkeerlijsten. Via WP-Cron, knop, WP-CLI of bij het inloggen."
+
+#: src/Admin/Ueber.php:51
+msgid "Rollen"
+msgstr "Rollen"
+
+#: src/Admin/Ueber.php:51
+msgid "Entra-Gruppen als Rollen ohne Rechte, feste Zuordnung Gruppe → WordPress-Rolle, geschützt gegen Änderungen von Hand."
+msgstr "Entra-groepen als rollen zonder rechten, vaste toewijzing groep → WordPress-rol, beschermd tegen handmatige wijzigingen."
+
+#: src/Admin/Ueber.php:52
+msgid "Anmeldung mit Microsoft"
+msgstr "Aanmelden met Microsoft"
+
+#: src/Admin/Ueber.php:52
+msgid "Single Sign-on mit OpenID Connect (PKCE, Signaturprüfung), Abmeldung in beide Richtungen, gestaltbare Anmeldeseite und Block „Entra-Anmeldung“."
+msgstr "Single sign-on met OpenID Connect (PKCE, handtekeningcontrole), afmelden in beide richtingen, aanpasbare inlogpagina en blok ‘Entra-aanmelding’."
+
+#: src/Admin/Ueber.php:53
+msgid "Blöcke"
+msgstr "Blokken"
+
+#: src/Admin/Ueber.php:53
+msgid "Entra-Profil, Entra-Profilliste mit Suche und Seiten, Entra-Anmeldung."
+msgstr "Entra-profiel, Entra-profiellijst met zoeken en pagina's, Entra-aanmelding."
+
+#: src/Admin/Ueber.php:54
+msgid "Überwachung"
+msgstr "Bewaking"
+
+#: src/Admin/Ueber.php:54
+msgid "Protokolle mit Einzelheiten, Ablauf des Client-Secrets mit Warnung und Erinnerungsmail, Zusammenfassung per E-Mail."
+msgstr "Logboeken met details, verlopen van het clientgeheim met waarschuwing en herinneringsmail, samenvatting per e-mail."
+
+#: src/Admin/Ueber.php:67
+msgid "Über Sync for Microsoft Entra ID"
+msgstr "Over Sync for Microsoft Entra ID"
+
+#: src/Admin/Ueber.php:69
+msgid "Sync for Microsoft Entra ID verbindet WordPress mit Microsoft Entra ID (früher Azure AD) über Microsoft Graph. Entra ID bleibt die Quelle: Das Plugin liest Benutzer und Gruppen, schreibt aber nie nach Entra ID. Für mehrere Rollen je Benutzer setzt es das Plugin Members voraus."
+msgstr "Sync for Microsoft Entra ID verbindt WordPress met Microsoft Entra ID (voorheen Azure AD) via Microsoft Graph. Entra ID blijft de bron: de plugin leest gebruikers en groepen, maar schrijft nooit naar Entra ID. Voor meerdere rollen per gebruiker is de plugin Members vereist."
+
+#: src/Admin/Ueber.php:74
+msgid "Version"
+msgstr "Versie"
+
+#: src/Admin/Ueber.php:78
+msgid "Autor"
+msgstr "Auteur"
+
+#: src/Admin/Ueber.php:87
+msgid "Quellcode"
+msgstr "Broncode"
+
+#: src/Admin/Ueber.php:91
+msgid "Voraussetzungen"
+msgstr "Vereisten"
+
+#. translators: 1: WordPress-Version, 2: PHP-Version
+#: src/Admin/Ueber.php:95
+#, php-format
+msgid "WordPress ab %1$s, PHP ab %2$s, Plugin Members"
+msgstr "WordPress %1$s of hoger, PHP %2$s of hoger, plugin Members"
+
+#: src/Admin/Ueber.php:100
+msgid "Lizenz"
+msgstr "Licentie"
+
+#: src/Admin/Ueber.php:105
+msgid "Funktionen"
+msgstr "Functies"
+
+#: src/Anmeldeblock.php:130
+msgid "Bitte Benutzername und Passwort eingeben."
+msgstr "Voer je gebruikersnaam en wachtwoord in."
+
+#: src/Anmeldeblock.php:131
+msgid "Benutzername oder Passwort ist falsch."
+msgstr "De gebruikersnaam of het wachtwoord is onjuist."
+
+#: src/Anmeldeblock.php:132 src/Ereignisse.php:54 src/Ereignisse.php:68
+#: src/Sso.php:575
+msgid "Dieses Konto ist in Microsoft Entra ID deaktiviert."
+msgstr "Dit account is gedeactiveerd in Microsoft Entra ID."
+
+#: src/Anmeldeblock.php:133
+msgid "Die Anmeldung ist fehlgeschlagen. Bitte erneut versuchen."
+msgstr "Inloggen is mislukt. Probeer het opnieuw."
+
+#. translators: %s: Anzeigename
+#: src/Anmeldeblock.php:213
+#, php-format
+msgid "Angemeldet als %s."
+msgstr "Ingelogd als %s."
+
+#: src/Anmeldeblock.php:239 src/Sso.php:285
+msgid "Mit Microsoft anmelden"
+msgstr "Aanmelden met Microsoft"
+
+#: src/Anmeldeblock.php:256
+msgid "Benutzername oder E-Mail-Adresse"
+msgstr "Gebruikersnaam of e-mailadres"
+
+#: src/Anmeldeblock.php:269
+msgid "Passwort vergessen?"
+msgstr "Wachtwoord vergeten?"
+
+#: src/Anmeldeblock.php:272 src/Sso.php:287
+msgid "oder"
+msgstr "of"
+
+#: src/Anmeldeblock.php:275 src/Sso.php:288
+msgid "Mit Benutzername und Passwort anmelden"
+msgstr "Inloggen met gebruikersnaam en wachtwoord"
+
+#: src/Bericht.php:291
+#, php-format
+msgid "[%1$s] Sync for Microsoft Entra ID: Zusammenfassung (%2$d Problem)"
+msgid_plural "[%1$s] Sync for Microsoft Entra ID: Zusammenfassung (%2$d Probleme)"
+msgstr[0] "[%1$s] Sync for Microsoft Entra ID: samenvatting (%2$d probleem)"
+msgstr[1] "[%1$s] Sync for Microsoft Entra ID: samenvatting (%2$d problemen)"
+
+#: src/Bericht.php:293
+#, php-format
+msgid "[%s] Sync for Microsoft Entra ID: Zusammenfassung"
+msgstr "[%s] Sync for Microsoft Entra ID: samenvatting"
+
+#. translators: 1: Name der Site, 2: Beginn, 3: Ende
+#: src/Bericht.php:297
+#, php-format
+msgid "Zusammenfassung von Sync for Microsoft Entra ID auf „%1$s“ für %2$s bis %3$s."
+msgstr "Samenvatting van Sync for Microsoft Entra ID op ‘%1$s’ van %2$s tot %3$s."
+
+#: src/Bericht.php:301
+msgid "ABGLEICHE"
+msgstr "SYNCHRONISATIES"
+
+#: src/Bericht.php:303
+msgid "Keine Abgleiche im Zeitraum."
+msgstr "Geen synchronisaties in deze periode."
+
+#. translators: 1: Anzahl Läufe, 2: Läufe je Status
+#: src/Bericht.php:310
+#, php-format
+msgid "%1$d Lauf (%2$s)"
+msgid_plural "%1$d Läufe (%2$s)"
+msgstr[0] "%1$d run (%2$s)"
+msgstr[1] "%1$d runs (%2$s)"
+
+#. translators: 1–5: Anzahl angelegt, aktualisiert, deaktiviert, reaktiviert,
+#. gelöscht
+#: src/Bericht.php:313
+#, php-format
+msgid "Angelegt: %1$d, aktualisiert: %2$d, deaktiviert: %3$d, reaktiviert: %4$d, gelöscht: %5$d"
+msgstr "Aangemaakt: %1$d, bijgewerkt: %2$d, gedeactiveerd: %3$d, opnieuw geactiveerd: %4$d, verwijderd: %5$d"
+
+#: src/Bericht.php:327
+msgid "BENUTZER"
+msgstr "GEBRUIKERS"
+
+#. translators: %d: Anzahl weiterer Einträge
+#: src/Bericht.php:336
+#, php-format
+msgid "… und %d weitere"
+msgstr "… en nog %d"
+
+#. translators: %d: Anzahl Änderungen
+#: src/Bericht.php:344
+#, php-format
+msgid "%d Änderung ohne Namen im Protokoll (ältere Einträge oder gekürzte Einzelheiten)."
+msgid_plural "%d Änderungen ohne Namen im Protokoll (ältere Einträge oder gekürzte Einzelheiten)."
+msgstr[0] "%d wijziging zonder naam in het logboek (oudere items of ingekorte details)."
+msgstr[1] "%d wijzigingen zonder naam in het logboek (oudere items of ingekorte details)."
+
+#: src/Bericht.php:346
+msgid "Keine Benutzer angelegt, deaktiviert, reaktiviert oder gelöscht."
+msgstr "Geen gebruikers aangemaakt, gedeactiveerd, opnieuw geactiveerd of verwijderd."
+
+#: src/Bericht.php:353
+msgid "E-MAILS"
+msgstr "E-MAILS"
+
+#. translators: 1: Anzahl gesendet, 2: Anzahl gescheitert
+#: src/Bericht.php:355
+#, php-format
+msgid "Gesendet: %1$d, gescheitert: %2$d"
+msgstr "Verzonden: %1$d, mislukt: %2$d"
+
+#: src/Bericht.php:365
+msgid "CLIENT-SECRET"
+msgstr "CLIENTGEHEIM"
+
+#: src/Bericht.php:367
+msgid "Ablaufdatum unbekannt."
+msgstr "Vervaldatum onbekend."
+
+#. translators: %s: Datum
+#: src/Bericht.php:370
+#, php-format
+msgid "Abgelaufen am %s."
+msgstr "Verlopen op %s."
+
+#. translators: 1: Datum, 2: Anzahl Tage
+#: src/Bericht.php:373
+#, php-format
+msgid "Läuft am %1$s ab (in %2$d Tag)."
+msgid_plural "Läuft am %1$s ab (in %2$d Tagen)."
+msgstr[0] "Verloopt op %1$s (over %2$d dag)."
+msgstr[1] "Verloopt op %1$s (over %2$d dagen)."
+
+#: src/Bericht.php:377
+msgid "Protokoll und Einstellungen:"
+msgstr "Logboek en instellingen:"
+
+#: src/Bericht.php:378
+msgid "Diese Zusammenfassung kommt nur, wenn im Zeitraum etwas passiert ist. Einstellen bzw. abschalten lässt sie sich auf dem Tab „Zusammenfassung“."
+msgstr "Deze samenvatting wordt alleen verzonden als er in de periode iets is gebeurd. Je kunt haar instellen of uitschakelen op het tabblad ‘Samenvatting’."
+
+#: src/Einstellungen.php:238
+msgid "Erinnerung an"
+msgstr "Herinnering aan"
+
+#. translators: 1: Feld, 2: verworfene Einträge
+#: src/Einstellungen.php:323
+#, php-format
+msgid "%1$s: ungültige Adressen verworfen: %2$s"
+msgstr "%1$s: ongeldige adressen genegeerd: %2$s"
+
+#. translators: %d: Anzahl Zeilen
+#: src/Einstellungen.php:403
+#, php-format
+msgid "Rollenzuordnung: %d ungültige Zeile verworfen (die Gruppe muss eine Objekt-ID sein, die Rolle muss existieren, Administrator ist nicht erlaubt)."
+msgid_plural "Rollenzuordnung: %d ungültige Zeilen verworfen (die Gruppe muss eine Objekt-ID sein, die Rolle muss existieren, Administrator ist nicht erlaubt)."
+msgstr[0] "Roltoewijzing: %d ongeldige rij genegeerd (de groep moet een object-ID zijn, de rol moet bestaan, beheerder is niet toegestaan)."
+msgstr[1] "Roltoewijzing: %d ongeldige rijen genegeerd (de groep moet een object-ID zijn, de rol moet bestaan, beheerder is niet toegestaan)."
+
+#: src/Migration.php:120
+msgid "Sync for Microsoft Entra ID: Die alte Version 1.x („Azure-Sync“, Ordner hbaes-azuresync) wurde deaktiviert, ihre Daten und Einstellungen wurden übernommen. Der alte Eintrag kann unter Plugins gelöscht werden."
+msgstr "Sync for Microsoft Entra ID: de oude versie 1.x (‘Azure-Sync’, map hbaes-azuresync) is gedeactiveerd, de gegevens en instellingen zijn overgenomen. Het oude item kan onder Plugins worden verwijderd."
+
+#: src/Profilblock.php:134 blocks/profil/index.js:20
+#: blocks/profilliste/index.js:22
+msgid "Name"
+msgstr "Naam"
+
+#: src/Profilblock.php:135 blocks/profil/index.js:21
+#: blocks/profilliste/index.js:21
+msgid "Foto"
+msgstr "Foto"
+
+#: src/Profilblock.php:136 src/Profilfelder.php:299 blocks/profil/index.js:22
+#: blocks/profilliste/index.js:23 blocks/profilliste/index.js:35
+#: blocks/profilliste/index.js:193
+msgid "Position"
+msgstr "Functie"
+
+#: src/Profilblock.php:137 src/Profilfelder.php:300 blocks/profil/index.js:23
+#: blocks/profilliste/index.js:24 blocks/profilliste/index.js:33
+#: blocks/profilliste/index.js:192
+msgid "Abteilung"
+msgstr "Afdeling"
+
+#: src/Profilblock.php:138 src/Profilfelder.php:301 blocks/profil/index.js:24
+#: blocks/profilliste/index.js:25
+msgid "Telefon"
+msgstr "Telefoon"
+
+#: src/Profilblock.php:139 src/Profilfelder.php:302 blocks/profil/index.js:25
+#: blocks/profilliste/index.js:26
+msgid "Mobiltelefon"
+msgstr "Mobiele telefoon"
+
+#: src/Profilblock.php:140 blocks/profil/index.js:26
+#: blocks/profilliste/index.js:27
+msgid "E-Mail"
+msgstr "E-mail"
+
+#: src/Profilblock.php:141 src/Profilfelder.php:303 blocks/profil/index.js:27
+#: blocks/profilliste/index.js:28
+msgid "Adresse"
+msgstr "Adres"
+
+#: src/Profilblock.php:142 src/Profilfelder.php:304 blocks/profil/index.js:28
+#: blocks/profilliste/index.js:29
+msgid "Manager"
+msgstr "Manager"
+
+#: src/Profilfelder.php:210
+msgid "deaktiviert"
+msgstr "gedeactiveerd"
+
+#: src/Profilfelder.php:210
+msgid "verknüpft"
+msgstr "gekoppeld"
+
+#. translators: %s: Rollen
+#: src/Profilfelder.php:216
+#, php-format
+msgid "Rollen per Zuordnung: %s"
+msgstr "Rollen via toewijzing: %s"
+
+#: src/Profilfelder.php:298
+msgid "Verwaltete Rollen"
+msgstr "Beheerde rollen"
+
+#: src/Profilfelder.php:307
+msgid "Microsoft Entra ID"
+msgstr "Microsoft Entra ID"
+
+#: src/Profilfelder.php:308
+msgid "Diese Angaben werden aus Microsoft Entra ID übernommen und beim nächsten Abgleich überschrieben."
+msgstr "Deze gegevens komen uit Microsoft Entra ID en worden bij de volgende synchronisatie overschreven."
+
+#: src/Profilfelder.php:336
+msgid "(aus Entra ID)"
+msgstr "(uit Entra ID)"
+
+#. translators: 1: Rollen des Benutzers, 2: alle verwalteten Rollen
+#: src/Profilfelder.php:355
+#, php-format
+msgid "Per Rollenzuordnung: %1$s. Verwaltet werden %2$s. Diese Rollen setzt der Abgleich nach den Gruppen in Entra ID, in der Rollenauswahl sind sie deshalb gesperrt."
+msgstr "Via roltoewijzing: %1$s. Beheerde rollen: %2$s. De synchronisatie stelt deze rollen in op basis van de groepen in Entra ID, daarom zijn ze vergrendeld in de rolkeuze."
+
+#: src/Profilfelder.php:356
+msgid "keine"
+msgstr "geen"
+
+#. translators: %d: Anzahl Entra-Rollen
+#: src/Profilfelder.php:365
+#, php-format
+msgid "%d Entra-Rolle aus den Gruppen, wird ebenfalls beim Abgleich gesetzt."
+msgid_plural "%d Entra-Rollen aus den Gruppen, werden ebenfalls beim Abgleich gesetzt."
+msgstr[0] "%d Entra-rol uit de groepen, wordt ook bij de synchronisatie ingesteld."
+msgstr[1] "%d Entra-rollen uit de groepen, worden ook bij de synchronisatie ingesteld."
+
+#: src/Profilliste.php:536 blocks/profilliste/index.js:256
+msgid "Details"
+msgstr "Details"
+
+#: src/Profilliste.php:565
+msgid "Keine Einträge gefunden."
+msgstr "Geen items gevonden."
+
+#. translators: %d: Anzahl der gefundenen Einträge
+#: src/Profilliste.php:576
+#, php-format
+msgid "%d Eintrag"
+msgid_plural "%d Einträge"
+msgstr[0] "%d item"
+msgstr[1] "%d items"
+
+#: src/Profilliste.php:632
+msgid "Suchen …"
+msgstr "Zoeken …"
+
+#: src/Profilliste.php:636 blocks/profilliste/index.js:34
+#: blocks/profilliste/index.js:194
+msgid "Ort"
+msgstr "Plaats"
+
+#: src/Profilliste.php:638
+msgid "Alle Abteilungen"
+msgstr "Alle afdelingen"
+
+#: src/Profilliste.php:639
+msgid "Alle Orte"
+msgstr "Alle plaatsen"
+
+#: src/Profilliste.php:640
+msgid "Alle Positionen"
+msgstr "Alle functies"
+
+#: src/Profilliste.php:662
+msgid "Suchen"
+msgstr "Zoeken"
+
+#: src/Profilliste.php:690
+msgid "« Zurück"
+msgstr "« Vorige"
+
+#: src/Profilliste.php:707
+msgid "Weiter »"
+msgstr "Volgende »"
+
+#: src/Profilliste.php:711
+msgid "Seiten"
+msgstr "Pagina's"
+
+#: src/SecretAblauf.php:266
+#, php-format
+msgid "[%s] Sync for Microsoft Entra ID: Das Client-Secret ist abgelaufen"
+msgstr "[%s] Sync for Microsoft Entra ID: het clientgeheim is verlopen"
+
+#: src/SecretAblauf.php:268
+#, php-format
+msgid "[%1$s] Sync for Microsoft Entra ID: Das Client-Secret läuft in %2$d Tag ab"
+msgid_plural "[%1$s] Sync for Microsoft Entra ID: Das Client-Secret läuft in %2$d Tagen ab"
+msgstr[0] "[%1$s] Sync for Microsoft Entra ID: het clientgeheim verloopt over %2$d dag"
+msgstr[1] "[%1$s] Sync for Microsoft Entra ID: het clientgeheim verloopt over %2$d dagen"
+
+#: src/SecretAblauf.php:272
+#, php-format
+msgid "Das Client-Secret der App-Registrierung, mit der Sync for Microsoft Entra ID auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, ist am %3$s abgelaufen. Abgleich und Anmeldung mit Microsoft funktionieren nicht mehr, ebenso der E-Mail-Versand mit Graph Mail, wenn es diese Zugangsdaten verwendet."
+msgstr "Het clientgeheim van de app-registratie waarmee Sync for Microsoft Entra ID op ‘%1$s’ (%2$s) toegang krijgt tot Microsoft Entra ID, is verlopen op %3$s. Synchronisatie en aanmelden met Microsoft werken niet meer, net als het versturen van e-mail met Graph Mail als het deze toegangsgegevens gebruikt."
+
+#: src/SecretAblauf.php:274
+#, php-format
+msgid "Das Client-Secret der App-Registrierung, mit der Sync for Microsoft Entra ID auf „%1$s“ (%2$s) auf Microsoft Entra ID zugreift, läuft am %3$s ab. Danach funktionieren Abgleich und Anmeldung mit Microsoft nicht mehr, ebenso der E-Mail-Versand mit Graph Mail, wenn es diese Zugangsdaten verwendet."
+msgstr "Het clientgeheim van de app-registratie waarmee Sync for Microsoft Entra ID op ‘%1$s’ (%2$s) toegang krijgt tot Microsoft Entra ID, verloopt op %3$s. Daarna werken synchronisatie en aanmelden met Microsoft niet meer, net als het versturen van e-mail met Graph Mail als het deze toegangsgegevens gebruikt."
+
+#. translators: %s: Beschreibung des Secrets in Entra ID
+#: src/SecretAblauf.php:278
+#, php-format
+msgid "Secret in Entra ID: „%s“"
+msgstr "Geheim in Entra ID: ‘%s’"
+
+#: src/SecretAblauf.php:280
+msgid "So wird es erneuert:"
+msgstr "Zo vernieuw je het:"
+
+#: src/SecretAblauf.php:281
+msgid "1. In Microsoft Entra ID unter „App-Registrierungen“ die App öffnen, dann „Zertifikate & Geheimnisse“ → „Neuer geheimer Clientschlüssel“."
+msgstr "1. Open in Microsoft Entra ID de app onder ‘App-registraties’, dan ‘Certificaten en geheimen’ → ‘Nieuw clientgeheim’."
+
+#: src/SecretAblauf.php:282
+msgid "2. Den neuen Wert in wp-config.php (HBAES_ENTRASYNC_CLIENT_SECRET) bzw. auf dem Tab „Entra ID“ eintragen."
+msgstr "2. Voer de nieuwe waarde in wp-config.php (HBAES_ENTRASYNC_CLIENT_SECRET) of op het tabblad ‘Entra ID’ in."
+
+#: src/SecretAblauf.php:283
+msgid "3. Das alte Secret in Entra ID löschen."
+msgstr "3. Verwijder het oude geheim in Entra ID."
+
+#: src/SecretAblauf.php:284
+msgid "Einstellungen:"
+msgstr "Instellingen:"
+
+#: src/SecretAblauf.php:285
+msgid "Diese Erinnerung kommt täglich, bis ein neues Secret eingetragen ist. Abschalten lässt sie sich auf dem Tab „Entra ID“."
+msgstr "Deze herinnering wordt dagelijks verzonden totdat er een nieuw geheim is ingevoerd. Je kunt haar uitschakelen op het tabblad ‘Entra ID’."
+
+#: src/SecretAblauf.php:311
+#, php-format
+msgid "Sync for Microsoft Entra ID: Das Client-Secret ist am %s abgelaufen. Abgleich und SSO funktionieren nicht mehr, ebenso Graph Mail mit diesen Zugangsdaten."
+msgstr "Sync for Microsoft Entra ID: het clientgeheim is verlopen op %s. Synchronisatie en SSO werken niet meer, net als Graph Mail met deze toegangsgegevens."
+
+#: src/SecretAblauf.php:313
+#, php-format
+msgid "Sync for Microsoft Entra ID: Das Client-Secret läuft am %1$s ab (in %2$d Tag)."
+msgid_plural "Sync for Microsoft Entra ID: Das Client-Secret läuft am %1$s ab (in %2$d Tagen)."
+msgstr[0] "Sync for Microsoft Entra ID: het clientgeheim verloopt op %1$s (over %2$d dag)."
+msgstr[1] "Sync for Microsoft Entra ID: het clientgeheim verloopt op %1$s (over %2$d dagen)."
+
+#: src/SecretAblauf.php:319
+msgid "Neues Secret in Entra ID anlegen und hier eintragen"
+msgstr "Maak een nieuw geheim aan in Entra ID en voer het hier in"
+
+#: src/Sso.php:571
+msgid "Die Anmeldung mit Microsoft ist abgelaufen oder ungültig. Bitte erneut versuchen."
+msgstr "Het aanmelden met Microsoft is verlopen of ongeldig. Probeer het opnieuw."
+
+#: src/Sso.php:572
+msgid "Die Anmeldung bei Microsoft wurde abgebrochen oder abgelehnt."
+msgstr "Het aanmelden bij Microsoft is afgebroken of geweigerd."
+
+#: src/Sso.php:573
+msgid "Die Antwort von Microsoft konnte nicht bestätigt werden."
+msgstr "Het antwoord van Microsoft kon niet worden bevestigd."
+
+#: src/Sso.php:574
+msgid "Für dieses Microsoft-Konto gibt es kein WordPress-Konto."
+msgstr "Er is geen WordPress-account voor dit Microsoft-account."
+
+#: src/Sso.php:576
+msgid "Microsoft Entra ID ist gerade nicht erreichbar. Bitte später erneut versuchen."
+msgstr "Microsoft Entra ID is momenteel niet bereikbaar. Probeer het later opnieuw."
+
+#: blocks/anmeldung/index.js:31
+msgid "Anmeldung"
+msgstr "Aanmelding"
+
+#: blocks/anmeldung/index.js:33
+msgid "Benutzername und Passwort"
+msgstr "Gebruikersnaam en wachtwoord"
+
+#: blocks/anmeldung/index.js:36
+msgid "Aufklappbar unter dem Microsoft-Button"
+msgstr "Uitklapbaar onder de Microsoft-knop"
+
+#: blocks/anmeldung/index.js:37
+msgid "Immer sichtbar"
+msgstr "Altijd zichtbaar"
+
+#: blocks/anmeldung/index.js:38
+msgid "Nicht anzeigen (nur Microsoft)"
+msgstr "Niet tonen (alleen Microsoft)"
+
+#: blocks/anmeldung/index.js:40
+msgid "Ist die Anmeldung mit Microsoft ausgeschaltet, zeigt der Block immer Benutzername und Passwort."
+msgstr "Als aanmelden met Microsoft is uitgeschakeld, toont het blok altijd gebruikersnaam en wachtwoord."
+
+#: blocks/anmeldung/index.js:45
+msgid "„Angemeldet bleiben“ anbieten"
+msgstr "‘Onthoud mij’ aanbieden"
+
+#: blocks/anmeldung/index.js:50
+msgid "Ziel nach der Anmeldung"
+msgstr "Bestemming na het inloggen"
+
+#: blocks/anmeldung/index.js:52
+msgid "aktuelle Seite"
+msgstr "huidige pagina"
+
+#: blocks/anmeldung/index.js:53
+msgid "Adresse auf dieser Website, leer = die Seite mit dem Block."
+msgstr "Adres op deze site, leeg = de pagina met het blok."
+
+#: blocks/anmeldung/index.js:57
+msgid "Für Angemeldete"
+msgstr "Voor ingelogde gebruikers"
+
+#: blocks/anmeldung/index.js:60
+msgid "Name und Link „Abmelden“ zeigen"
+msgstr "Naam en link ‘Uitloggen’ tonen"
+
+#: blocks/anmeldung/index.js:61
+msgid "Nichts anzeigen"
+msgstr "Niets tonen"
+
+#: blocks/profil/index.js:125
+msgid "Profil von"
+msgstr "Profiel van"
+
+#: blocks/profil/index.js:126
+msgid "Leer = Autor des Beitrags. Deaktivierte Benutzer werden nie angezeigt."
+msgstr "Leeg = auteur van het bericht. Gedeactiveerde gebruikers worden nooit getoond."
+
+#: blocks/profil/index.js:135
+msgid "Benutzer aus der Adresse (?profil=)"
+msgstr "Gebruiker uit het adres (?profil=)"
+
+#: blocks/profil/index.js:136
+msgid "Für die Detailseite der Entra-Profilliste: zeigt den Benutzer, dessen Details-Button geklickt wurde. Ohne Parameter gilt die Auswahl oben."
+msgstr "Voor de detailpagina van de Entra-profiellijst: toont de gebruiker op wiens detailknop is geklikt. Zonder parameter geldt de keuze hierboven."
+
+#: blocks/profil/index.js:142 blocks/profilliste/index.js:263
+msgid "Sichtbar für"
+msgstr "Zichtbaar voor"
+
+#: blocks/profil/index.js:145 blocks/profilliste/index.js:266
+msgid "Alle Besucher"
+msgstr "Alle bezoekers"
+
+#: blocks/profil/index.js:146 blocks/profilliste/index.js:267
+msgid "Nur angemeldete Besucher"
+msgstr "Alleen ingelogde bezoekers"
+
+#: blocks/profil/index.js:189
+msgid "leer"
+msgstr "leeg"
+
+#: blocks/profil/index.js:189
+msgid "kein Benutzer"
+msgstr "geen gebruiker"
+
+#: blocks/profil/index.js:246
+msgid "Größe (Pixel)"
+msgstr "Grootte (pixels)"
+
+#: blocks/profil/index.js:259
+msgid "Beschriftung anzeigen"
+msgstr "Label tonen"
+
+#: blocks/profil/index.js:270 blocks/profilliste/index.js:137
+msgid "Mehrere Abteilungen als Liste"
+msgstr "Meerdere afdelingen als lijst"
+
+#: blocks/profil/index.js:271 blocks/profilliste/index.js:138
+msgid "Untereinander als Aufzählung statt mit Komma getrennt."
+msgstr "Onder elkaar als opsomming in plaats van gescheiden door komma's."
+
+#: blocks/profil/index.js:282
+msgid "Als E-Mail-Link (mailto:)"
+msgstr "Als e-maillink (mailto:)"
+
+#: blocks/profil/index.js:282
+msgid "Als Telefon-Link (tel:)"
+msgstr "Als telefoonlink (tel:)"
+
+#: blocks/profilliste/index.js:104 blocks/profilliste/index.js:106
+msgid "Darstellung"
+msgstr "Weergave"
+
+#: blocks/profilliste/index.js:109
+msgid "Tabelle"
+msgstr "Tabel"
+
+#: blocks/profilliste/index.js:110
+msgid "Karten"
+msgstr "Kaarten"
+
+#: blocks/profilliste/index.js:115
+msgid "Angaben"
+msgstr "Velden"
+
+#: blocks/profilliste/index.js:127
+msgid "Fotogröße (Pixel)"
+msgstr "Fotogrootte (pixels)"
+
+#: blocks/profilliste/index.js:145
+msgid "Telefon und E-Mail als Link (tel:, mailto:)"
+msgstr "Telefoon en e-mail als link (tel:, mailto:)"
+
+#: blocks/profilliste/index.js:154
+msgid "Feste Filter und Sortierung"
+msgstr "Vaste filters en sortering"
+
+#: blocks/profilliste/index.js:156
+msgid "Abteilungen"
+msgstr "Afdelingen"
+
+#: blocks/profilliste/index.js:164
+msgid "Orte"
+msgstr "Plaatsen"
+
+#: blocks/profilliste/index.js:174 blocks/profilliste/index.js:182
+msgid "Alle"
+msgstr "Alle"
+
+#: blocks/profilliste/index.js:180
+msgid "Nur Mitglieder dieser Gruppe (Entra-Rolle, braucht „Gruppen als Rollen“)."
+msgstr "Alleen leden van deze groep (Entra-rol, vereist ‘Groepen als rollen’)."
+
+#: blocks/profilliste/index.js:187
+msgid "Sortierung"
+msgstr "Sortering"
+
+#: blocks/profilliste/index.js:190
+msgid "Nachname"
+msgstr "Achternaam"
+
+#: blocks/profilliste/index.js:191
+msgid "Anzeigename"
+msgstr "Weergavenaam"
+
+#: blocks/profilliste/index.js:200
+msgid "Höchstens (0 = alle)"
+msgstr "Maximaal (0 = alle)"
+
+#: blocks/profilliste/index.js:208
+msgid "Einträge je Seite (0 = alle auf einer Seite)"
+msgstr "Items per pagina (0 = alle op één pagina)"
+
+#: blocks/profilliste/index.js:209
+msgid "Mit Seiten zeigt die Liste Links zum Blättern. Ohne Seiten höchstens 1000 Einträge."
+msgstr "Met pagina's toont de lijst links om te bladeren. Zonder pagina's maximaal 1000 items."
+
+#: blocks/profilliste/index.js:220
+msgid "Filter für Besucher"
+msgstr "Filters voor bezoekers"
+
+#: blocks/profilliste/index.js:222
+msgid "Suchfeld anzeigen"
+msgstr "Zoekveld tonen"
+
+#: blocks/profilliste/index.js:223
+msgid "Sucht in Name, Position, Abteilung und Ort, ohne die Seite neu zu laden."
+msgstr "Zoekt in naam, functie, afdeling en plaats zonder de pagina opnieuw te laden."
+
+#: blocks/profilliste/index.js:228
+msgid "Auswahllisten"
+msgstr "Keuzelijsten"
+
+#: blocks/profilliste/index.js:242
+msgid "Detailseite und Sichtbarkeit"
+msgstr "Detailpagina en zichtbaarheid"
+
+#: blocks/profilliste/index.js:244
+msgid "Detailseite"
+msgstr "Detailpagina"
+
+#: blocks/profilliste/index.js:245
+msgid "Seite mit einem Block „Entra-Profil“, bei dem „Benutzer aus der Adresse“ an ist. Der Button öffnet sie mit ?profil=<ID>."
+msgstr "Pagina met een blok ‘Entra-profiel’ waarbij ‘Gebruiker uit het adres’ aan staat. De knop opent deze met ?profil=<ID>."
+
+#: blocks/profilliste/index.js:247
+msgid "Keine (kein Button)"
+msgstr "Geen (geen knop)"
+
+#: blocks/profilliste/index.js:255
+msgid "Text des Buttons"
+msgstr "Knoptekst"
+
+#: blocks/anmeldung/block.json
+msgctxt "block title"
+msgid "Entra-Anmeldung"
+msgstr "Entra-aanmelding"
+
+#: blocks/anmeldung/block.json
+msgctxt "block description"
+msgid "Anmeldung auf einer Seite: Button „Mit Microsoft anmelden“ und wahlweise Benutzername und Passwort. Angemeldete sehen ihren Namen und einen Link zum Abmelden."
+msgstr "Aanmelden op een pagina: knop ‘Aanmelden met Microsoft’ en naar keuze gebruikersnaam en wachtwoord. Ingelogde gebruikers zien hun naam en een link om uit te loggen."
+
+#: blocks/anmeldung/block.json blocks/profil/block.json
+#: blocks/profilliste/block.json
+msgctxt "block keyword"
+msgid "entra"
+msgstr "entra"
+
+#: blocks/anmeldung/block.json
+msgctxt "block keyword"
+msgid "login"
+msgstr "login"
+
+#: blocks/anmeldung/block.json
+msgctxt "block keyword"
+msgid "anmelden"
+msgstr "aanmelden"
+
+#: blocks/anmeldung/block.json
+msgctxt "block keyword"
+msgid "microsoft"
+msgstr "microsoft"
+
+#: blocks/anmeldung/block.json
+msgctxt "block keyword"
+msgid "sso"
+msgstr "sso"
+
+#: blocks/profil/block.json
+msgctxt "block title"
+msgid "Entra-Profil"
+msgstr "Entra-profiel"
+
+#: blocks/profil/block.json
+msgctxt "block description"
+msgid "Profil eines Benutzers aus Microsoft Entra ID. Die angezeigten Angaben wählst du als Unterblöcke."
+msgstr "Profiel van een gebruiker uit Microsoft Entra ID. Kies de getoonde gegevens als binnenblokken."
+
+#: blocks/profil/block.json blocks/profilliste/block.json
+msgctxt "block keyword"
+msgid "profil"
+msgstr "profiel"
+
+#: blocks/profil/block.json
+msgctxt "block keyword"
+msgid "kontakt"
+msgstr "contact"
+
+#: blocks/profil/block.json
+msgctxt "block keyword"
+msgid "ansprechpartner"
+msgstr "contactpersoon"
+
+#: blocks/profilfeld/block.json
+msgctxt "block title"
+msgid "Entra-Profilfeld"
+msgstr "Entra-profielveld"
+
+#: blocks/profilfeld/block.json
+msgctxt "block description"
+msgid "Eine Angabe aus dem Entra-Profil (Name, Foto, Position, Abteilung, Telefon, Mobiltelefon, E-Mail, Adresse oder Manager)."
+msgstr "Eén gegeven uit het Entra-profiel (naam, foto, functie, afdeling, telefoon, mobiele telefoon, e-mail, adres of manager)."
+
+#: blocks/profilliste/block.json
+msgctxt "block title"
+msgid "Entra-Profilliste"
+msgstr "Entra-profiellijst"
+
+#: blocks/profilliste/block.json
+msgctxt "block description"
+msgid "Tabelle oder Karten der Profile aus Microsoft Entra ID mit festen Filtern, Suche, Auswahl und Seiten für Besucher und Link zur Detailseite."
+msgstr "Tabel of kaarten van de profielen uit Microsoft Entra ID met vaste filters, zoeken, keuzelijsten en pagina's voor bezoekers en een link naar de detailpagina."
+
+#: blocks/profilliste/block.json
+msgctxt "block keyword"
+msgid "team"
+msgstr "team"
+
+#: blocks/profilliste/block.json
+msgctxt "block keyword"
+msgid "mitarbeiter"
+msgstr "medewerkers"
+
+#: blocks/profilliste/block.json
+msgctxt "block keyword"
+msgid "telefonliste"
+msgstr "telefoonlijst"
+
+#: blocks/profilliste/block.json
+msgctxt "block keyword"
+msgid "verzeichnis"
+msgstr "adresboek"

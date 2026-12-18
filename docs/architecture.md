@@ -1,7 +1,7 @@
 # Architektur
 
 Technische Übersicht über das Plugin „Sync for Microsoft Entra ID“ mit dem vollständigen Datenbankschema.
-Stand: Version 3.1.0, Schema-Version 8. Der E-Mail-Versand über Graph steckt seit 3.0.0 im Plugin `hbaes-entra-graphmail`. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
+Stand: Version 3.2.0, Schema-Version 8. Der E-Mail-Versand über Graph steckt seit 3.0.0 im Plugin `hbaes-entra-graphmail`. Die Schnittstellen stehen in [api-spec.md](api-spec.md).
 
 ## Inhalt
 
@@ -59,7 +59,7 @@ PSR-4 unter `src/`, Namespace `Hbaes\EntraSync\`. Eigener Autoloader in `src/aut
 | `Gruppen` | Alle Entra-Gruppen als Rollen `entra_<Objekt-ID>` / „Entra: <Gruppenname>“ ohne Rechte. Zuweisung an verknüpfte Benutzer (transitiv) zusätzlich zur Hauptrolle, Rollen gelöschter Gruppen entfernen |
 | `Ereignisse` | Anmeldesperre (`authenticate`, Anwendungspasswörter über `wp_authenticate_application_password_errors`) und Abgleich nach `wp_login` |
 | `Profilblock` | Registriert die dynamischen Blöcke `hbaes-entrasync/profil` und `…/profilfeld` aus `blocks/` und rendert sie (Benutzer aus Attribut oder Beitragsautor, Feldwerte aus `Profilfelder`, Foto über `get_avatar()`). REST-Route `hbaes-entrasync/v1/profil` für die Vorschau im Editor. Benutzer aus `?profil=<ID>` (Detailseite), Sichtbarkeit |
-| `Profilliste` | Block `hbaes-entrasync/profilliste`: verknüpfte, aktive Benutzer als Tabelle oder Karten, feste Filter (`WP_User_Query`), Suche, Auswahl und Seiten für Besucher (serverseitig über GET-Parameter, `view.js` ohne Neuladen), Details-Button. REST-Route `hbaes-entrasync/v1/filterwerte` für den Editor |
+| `Profilliste` | Block `hbaes-entrasync/profilliste`: verknüpfte, aktive Benutzer als Tabelle oder Karten, feste Filter (`WP_User_Query`, nur IDs), schlanker Index (`index()`: Anzeigename, Name, Position, Abteilung, Ort), darauf Suche, Auswahl und Seiten für Besucher (serverseitig über GET-Parameter, `view.js` ohne Neuladen), vollständige Benutzer nur für die angezeigte Seite, Details-Button. REST-Route `hbaes-entrasync/v1/filterwerte` für den Editor |
 | `Bericht` | Zusammenfassung per E-Mail: Protokoll eines Zeitraums (ohne Tests und Probeläufe), Benutzer aus den Protokoll-Einzelheiten, Ablauf des Secrets, Mails per Filter `hbaes_entrasync_bericht_mails`. Eigener Cron `hbaes_entrasync_bericht` (täglich bzw. wöchentlich zur eingestellten Stunde), gesendet nur bei Ereignissen mit `wp_mail()` |
 | `Admin\Mailhinweis` | Hinweis nach dem Update von 2.x, wenn der Versand über Graph eingeschaltet war und Graph Mail for Microsoft Entra ID nicht aktiv ist. Ausblendbar |
 | `SecretAblauf` | Ablauf des Client-Secrets: Secrets der App über Graph (`Application.Read.All`), das verwendete erkannt am `hint` (erste drei Zeichen), Stand im Transient, täglich über den Aufräum-Cron erneuert, sonst Datum von Hand (`secret_ablauf`). Warnung (`admin_notices`) ab 30 Tagen, liest dabei nur den gespeicherten Stand. Erinnerungsmail (`erinnern()`, im Aufräum-Cron nach der Abfrage) ab 14 Tagen an `secret_erinnerung_an` bzw. `admin_email`, ab 7 Tagen auch an alle Administratoren, höchstens eine je Tag |
@@ -336,7 +336,7 @@ Einrichtung in Entra ID: Redirect-URI und Redirect-URI nach Abmeldung (beide auf
 
 Quellsprache der Texte ist Deutsch, Textdomain `hbaes-entrasync`, `Domain Path: /languages`. Die Vorlage
 `languages/hbaes-entrasync.pot` wird mit `studio wp i18n make-pot` erzeugt (siehe `CLAUDE.md`). Übersetzungen
-(`hbaes-entrasync-<locale>.po/.mo`, vorhanden: `en_US`, `en_GB`) lädt WordPress ab 6.8 selbst über `Domain Path` im Plugin-Header. Meldungen im Protokoll bleiben deutsch,
+(`hbaes-entrasync-<locale>.po/.mo`, vorhanden: `en_US`, `en_GB`, `fr_FR`, `nl_NL`, `it_IT`) lädt WordPress ab 6.8 selbst über `Domain Path` im Plugin-Header. Meldungen im Protokoll bleiben deutsch,
 sie sind Daten und keine Oberfläche.
 
 ## Schutzmechanismen

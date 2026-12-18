@@ -132,10 +132,7 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   `planen()` nur beim Speichern der Einstellungen bzw. wenn er fehlt, **nie in Tests** (würde den echten Cron ändern).
   Tests schreiben Einträge mit Zeitpunkt 2001 und löschen sie am Ende. Benutzer kommen aus den Protokoll-Einzelheiten
   („Art (n): a; b“), neue Arten dort ggf. in `Bericht::ARTEN` ergänzen.
-- Übersetzungen: Quellsprache Deutsch, Englisch in `languages/hbaes-entrasync-en_US.po`, `en_GB` daraus abgeleitet (nur britische Schreibweise, danach
-  `make-mo` und `make-json` auch für `en_GB`). Nach Textänderungen die `.pot`
-  neu erzeugen, die `.po` abgleichen und neue Texte übersetzen, dann die `.mo` kompilieren (Befehle im README unter
-  „Entwicklung“). Protokollmeldungen bleiben deutsch (Daten, keine Oberfläche).
+Entwicklung).„Entwicklung“). Protokollmeldungen bleiben deutsch (Daten, keine Oberfläche).
 - Profilfoto: Das Format der gespeicherten Datei ist nicht fest. Diese Site wandelt JPEG beim Speichern in AVIF um
   (`webp-uploads`, Filter `image_editor_output_format`), maßgeblich ist der Pfad aus `$editor->save()`. Fotos nur über
   `Profilfoto::datei()`/`pfad()` ansprechen.

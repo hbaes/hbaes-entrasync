@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Sync for Microsoft Entra ID“: erledigte nach Version, danach die offenen.
-Stand: Version 3.1.0.
+Stand: Version 3.2.0.
 
 ## Erledigt
 
@@ -275,6 +275,14 @@ Stand: Version 3.1.0.
       Hintergrund (Cron, CLI, Nachlauf) weiter 60 s. `EINZEL_WARTEZEIT` entfällt
 - [x] Tests (`test_drosselung.php`)
 
+### 3.2.0 – Schlanke Profilliste, weitere Sprachen
+
+- [x] Profilliste: feste Filter liefern nur IDs, Suche, Auswahl, Sortierung und Seiten laufen auf einem schlanken Index
+      (`Profilliste::index()`), vollständige Benutzerobjekte nur für die angezeigte Seite
+- [x] Tests (`test_profilliste.php`)
+- [x] Übersetzungen Französisch (`fr_FR`), Niederländisch (`nl_NL`) und Italienisch (`it_IT`), JSON der Editor-Skripte
+      aus Kopien der `.po` (sonst gehen die Skript-Texte bei `make-json` verloren)
+
 ## Offen
 
 - [ ] (keine offenen Wünsche)
@@ -314,13 +322,13 @@ Stand: Version 3.1.0.
 
 - [ ] Erinnerungsmail nach Ablauf des Secrets: Läuft der Versand über Graph Mail mit denselben Zugangsdaten, scheitert er.
       Abhilfe ist dessen SMTP-Ausweichweg, ohne ihn sind die Mails vor dem Ablauf die wichtigen
-- [ ] Übersetzungen nur Englisch (`en_US`, `en_GB`)
 - [ ] Nach der Deinstallation sind übrige deaktivierte Benutzer gesperrt. Entsperren ohne Neuinstallation geht mit
       `werkzeuge/entsperren.php` (ab 1.22.0), die Datei muss vor der Deinstallation kopiert werden
 - [ ] Drosselung: Der Button „Jetzt synchronisieren“ wartet noch bis 10 s (`sleep`), Cron, CLI und Nachlauf bis 60 s
       je Vorgang. Anmeldung und SSO warten nicht mehr
-- [ ] Profilliste: Suche, Auswahl und Seiten laden im Hintergrund die ganze Seite (kein eigener Endpunkt). Bei sehr
-      vielen verknüpften Benutzern (mehrere Tausend) wird die Abfrage je Aufruf teurer, weil Suche und Sortierung in PHP
-      laufen
+- [ ] Profilliste: Suche, Auswahl und Seiten laden im Hintergrund die ganze Seite (kein eigener Endpunkt). Der schlanke
+      Index (ab 3.2.0) wird je Aufruf neu gebildet (zwei Abfragen je 1000 Benutzer, Suche und Sortierung in PHP),
+      Benutzerobjekte gibt es nur für die angezeigte Seite. Kein Cache, weil ohne persistenten Object Cache keine
+      verlässliche Invalidierung möglich ist
 - [ ] Front-Channel-Logout ruft Microsoft nur über HTTPS auf, lokal (`http://localhost`) ist er nicht testbar. Er beendet
       nur Sitzungen, die per SSO mit `sid` entstanden sind, Passwort-Sitzungen bleiben

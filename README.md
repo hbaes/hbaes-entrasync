@@ -6,14 +6,14 @@ E-Mail-Versand über Microsoft Graph übernimmt seit 3.0.0 das eigene Plugin *Gr
 
 | | |
 |---|---|
-| Version | 3.1.0 |
+| Version | 3.2.0 |
 | Schema-Version | 8 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
 | Benötigt | Plugin [Members](https://wordpress.org/plugins/members/) (mehrere Rollen je Benutzer, Rechte für die Entra-Rollen) |
 | Entra ID | App-Registrierung in Entra ID mit der Anwendungsberechtigung `User.Read.All` (für Gruppen zusätzlich `GroupMember.Read.All`, für den Ablauf des Secrets `Application.Read.All`), für SSO die Redirect-URI und die delegierten Berechtigungen `openid`, `profile`, `email` |
 | Datenbank | MariaDB/MySQL (lokal SQLite über WordPress Studio) |
-| Sprache | Deutsch, Englisch (`en_US`, `en_GB`) |
+| Sprache | Deutsch, Englisch (`en_US`, `en_GB`), Französisch (`fr_FR`), Niederländisch (`nl_NL`), Italienisch (`it_IT`) |
 | Dokumentation | [Architektur und DB-Schema](docs/architecture.md), [Schnittstellen](docs/api-spec.md), [Roadmap](docs/roadmap.md) |
 | Quellcode | [github.com/hbaes/hbaes-entrasync](https://github.com/hbaes/hbaes-entrasync) |
 | Lizenz | [GPL-2.0-or-later](https://www.gnu.org/licenses/gpl-2.0.html) |
@@ -280,27 +280,28 @@ composer lint        # prüfen
 composer lint:fix    # automatisch korrigierbare Befunde beheben
 ```
 
-**Übersetzungen:** Quellsprache Deutsch, Vorlage `languages/hbaes-entrasync.pot`, Englisch in
-`languages/hbaes-entrasync-en_US.po`. Die britische Fassung `en_GB` entsteht aus `en_US` (nur Schreibweise, z. B.
-*synchronise*, *colour*) und wird danach genauso mit `make-mo` und `make-json` übersetzt. Nach Textänderungen die Vorlage neu erzeugen, die `.po` abgleichen, neue Texte
-übersetzen und die `.mo` kompilieren (aus dem Site-Ordner):
+**Übersetzungen:** Quellsprache Deutsch, Vorlage `languages/hbaes-entrasync.pot`. Vorhanden sind Englisch
+(`en_US`), Französisch (`fr_FR`), Niederländisch (`nl_NL`) und Italienisch (`it_IT`). Die britische Fassung `en_GB`
+entsteht aus `en_US` (nur Schreibweise, z. B. *synchronise*, *colour*). Nach Textänderungen die Vorlage neu erzeugen,
+die `.po` abgleichen, neue Texte in **allen** `.po` übersetzen und `.mo` und JSON erzeugen (aus dem Site-Ordner):
 
 ```powershell
 studio wp i18n make-pot wp-content\plugins\hbaes-entrasync wp-content\plugins\hbaes-entrasync\languages\hbaes-entrasync.pot --exclude=tests,docs,vendor
 studio wp i18n update-po wp-content\plugins\hbaes-entrasync\languages\hbaes-entrasync.pot wp-content\plugins\hbaes-entrasync\languages
-studio wp i18n make-mo wp-content\plugins\hbaes-entrasync\languages
-studio wp i18n make-json wp-content\plugins\hbaes-entrasync\languages\hbaes-entrasync-en_US.po
+# neue Texte in en_US, fr_FR, nl_NL und it_IT übersetzen, dann:
 studio wp eval-file wp-content\plugins\hbaes-entrasync\tests\en_gb_erzeugen.php     # en_GB aus en_US
-studio wp i18n make-json wp-content\plugins\hbaes-entrasync\languages\hbaes-entrasync-en_GB.po
-studio wp eval-file wp-content\plugins\hbaes-entrasync\tests\en_gb_erzeugen.php     # .po wieder vollständig
-studio wp i18n make-mo wp-content\plugins\hbaes-entrasync\languages\hbaes-entrasync-en_GB.po
+studio wp i18n make-mo wp-content\plugins\hbaes-entrasync\languages
+# JSON aus Kopien: make-json entfernt sonst die Skript-Texte aus der .po (diese WP-CLI kennt kein --no-purge)
+$tmp = New-Item -ItemType Directory -Force "$env:TEMP\entrasync-json"
+Copy-Item wp-content\plugins\hbaes-entrasync\languages\*.po $tmp
+Get-ChildItem $tmp -Filter *.po | ForEach-Object { studio wp i18n make-json $_.FullName wp-content\plugins\hbaes-entrasync\languages }
 ```
 
-Die `make-json`-Befehle erzeugen die JSON-Übersetzung für die Editor-Skripte der Blöcke (`blocks/profil/index.js`, `blocks/profilliste/index.js`, `blocks/anmeldung/index.js`). Er entfernt
-die Texte, die nur im Skript vorkommen, aus der `.po`. Deshalb läuft er nach `make-mo`, `update-po` holt sie beim
-nächsten Mal wieder aus der Vorlage. Die
-Textdomain muss dort als String in jedem `__()` stehen, sonst findet `make-pot` die Texte nicht. Der Block braucht
-keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
+Die JSON-Dateien enthalten die Übersetzung der Editor-Skripte der Blöcke (`blocks/profil/index.js`,
+`blocks/profilliste/index.js`, `blocks/anmeldung/index.js`), die `.mo` enthält diese Texte nicht. Würde `make-json`
+direkt auf den `.po` laufen, fehlten die Skript-Texte dort, und `update-po` holte sie beim nächsten Mal ohne
+Übersetzung zurück. Die Textdomain muss in `index.js` als String in jedem `__()` stehen, sonst findet `make-pot` die
+Texte nicht. Der Block braucht keinen Build-Schritt (kein JSX, Abhängigkeiten in `index.asset.php`).
 
 **Aufbau:** PSR-4-Klassen unter `src/` (Namespace `Hbaes\EntraSync\`) mit eigenem Autoloader, Einstieg ist
 `Plugin::instanz()`. Details zu Klassen, Ablauf und Datenbankschema stehen in [docs/architecture.md](docs/architecture.md).
@@ -310,6 +311,13 @@ Abschnitt *Screenshots* der `readme.txt`). Sie sind nur mit Demo-Daten aufgenomm
 Benutzer) und gehören ins `assets/`-Verzeichnis des SVN-Repositorys, nicht ins Plugin-Paket (`export-ignore`).
 
 ## Changelog
+
+### 3.2.0
+
+- Neue Übersetzungen: Französisch (`fr_FR`), Niederländisch (`nl_NL`) und Italienisch (`it_IT`).
+- Profilliste: Suche, Auswahl, Sortierung und Seiten laufen auf einem schlanken Index (`Profilliste::index()`),
+  vollständige Benutzerobjekte nur für die angezeigte Seite. Spürbar bei mehreren Tausend verknüpften Benutzern.
+- Übersetzungsablauf: JSON der Editor-Skripte aus Kopien der `.po`, damit die Skript-Texte dort erhalten bleiben.
 
 ### 3.1.0
 
