@@ -6,7 +6,7 @@ E-Mail-Versand über Microsoft Graph übernimmt seit 3.0.0 das eigene Plugin *Gr
 
 | | |
 |---|---|
-| Version | 3.3.0 |
+| Version | 3.3.1 |
 | Schema-Version | 8 |
 | WordPress | ab 6.8 |
 | PHP | ab 8.2 |
@@ -321,6 +321,13 @@ Wenn dir das Plugin nützt, kannst du die Weiterentwicklung mit einem Kaffee unt
 - [Buy Me a Coffee](https://buymeacoffee.com/hbaes)
 
 ## Changelog
+
+### 3.3.1
+
+- Korrektur: Die Statusübersicht zeigte beim Client-Secret oft „Ablauf unbekannt“, obwohl der Tab *Entra ID* das
+  Datum kannte. Der gespeicherte Ablauf wird nur noch verworfen, wenn sich Mandant, Client-ID oder Secret ändern
+  (`SecretAblauf::bei_aenderung()`), nicht beim Speichern anderer Tabs. Auf dem Tab *Entra ID* zeigen Kachel und Tab
+  im selben Aufruf denselben Stand.
 
 ### 3.3.0
 

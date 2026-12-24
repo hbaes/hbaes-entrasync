@@ -6,7 +6,7 @@ Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 8.2
 Requires Plugins: members
-Stable tag: 3.3.0
+Stable tag: 3.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -150,6 +150,9 @@ Preferably in `wp-config.php` (constant `HBAES_ENTRASYNC_CLIENT_SECRET`). If ent
 7. Daily or weekly summary by e-mail.
 
 == Changelog ==
+
+= 3.3.1 =
+* Fix: The status overview often showed "Expiry unknown" for the client secret although the Entra ID tab knew the date. The stored expiry is now only discarded when the tenant, client ID or secret change, not when other tabs are saved.
 
 = 3.3.0 =
 * The "Synchronise now" buttons (including dry run and groups only) run in the background via WP-Cron. The page returns immediately and shows the result as soon as it is available.

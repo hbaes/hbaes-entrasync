@@ -1,7 +1,7 @@
 # Schnittstellen (API-Spezifikation)
 
 Alle Schnittstellen des Plugins „Sync for Microsoft Entra ID“ nach außen und zu Microsoft Graph.
-Stand: Version 3.3.0. Der E-Mail-Versand über Graph steckt seit 3.0.0 im Plugin `hbaes-entra-graphmail`. Das Datenbankschema steht in [architecture.md](architecture.md).
+Stand: Version 3.3.1. Der E-Mail-Versand über Graph steckt seit 3.0.0 im Plugin `hbaes-entra-graphmail`. Das Datenbankschema steht in [architecture.md](architecture.md).
 
 ## Inhalt
 

@@ -1,7 +1,7 @@
 # Roadmap
 
 Alle Aufgaben des Plugins „Sync for Microsoft Entra ID“: erledigte nach Version, danach die offenen.
-Stand: Version 3.3.0.
+Stand: Version 3.3.1.
 
 ## Erledigt
 
@@ -291,6 +291,12 @@ Stand: Version 3.3.0.
 - [x] Deinstallation kopiert `werkzeuge/entsperren.php` nach `uploads/hbaes-entrasync-entsperren/`, wenn gesperrte
       Benutzer übrig bleiben (`Plugin::entsperren_sichern()`)
 - [x] Tests (`test_hintergrund.php`)
+
+### 3.3.1 – Korrektur Statusübersicht
+
+- [x] Kachel *Client-Secret* zeigt den Ablauf zuverlässig: Stand nur bei geändertem Mandanten, Client oder Secret
+      verwerfen (`SecretAblauf::bei_aenderung()`), auf dem Tab *Entra ID* vor der Statusübersicht abfragen
+- [x] Tests (`test_secret.php`)
 
 ## Offen
 
