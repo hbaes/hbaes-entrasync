@@ -285,7 +285,14 @@ Stand: Version 3.3.0.
 
 ### 3.3.0 – Button im Hintergrund, Entsperr-Skript gesichert
 
-- [x] Button 
+- [x] Button „Jetzt synchronisieren“ (auch Probelauf und nur Gruppen) als einmaliger WP-Cron
+      (`Synchronisierung::hintergrund_starten()`), die Seite kehrt sofort zurück und zeigt das Ergebnis per `fetch()`,
+      sobald es da ist. Im Hintergrund gilt das Budget von 60 s bei Drosselung
+- [x] Deinstallation kopiert `werkzeuge/entsperren.php` nach `uploads/hbaes-entrasync-entsperren/`, wenn gesperrte
+      Benutzer übrig bleiben (`Plugin::entsperren_sichern()`)
+- [x] Tests (`test_hintergrund.php`)
+
+## Offen
 
 - [ ] (keine offenen Wünsche)
 
@@ -327,8 +334,9 @@ Stand: Version 3.3.0.
 - [ ] Nach der Deinstallation sind übrige deaktivierte Benutzer gesperrt. Entsperren ohne Neuinstallation geht mit
       `werkzeuge/entsperren.php` (ab 1.22.0), die Deinstallation legt eine Kopie unter
       `uploads/hbaes-entrasync-entsperren/` ab (den Ordner danach löschen)
-Jetzt„Jetzt synchronisieren“ wartet noch bis 10 s (`sleep`), Cron, CLI und Nachlauf bis 60 s
-      je Vorgang. Anmeldung und SSO warten nicht mehr
+- [ ] Drosselung: Hintergrundläufe (Cron, CLI, Nachlauf und der Button, ab 3.3.0 per WP-Cron) warten bis 60 s je
+      Vorgang, der Tab *Entra ID* bis 10 s. Anmeldung und SSO warten nicht. Ist WP-Cron abgeschaltet
+      (`DISABLE_WP_CRON`), startet der Button-Lauf erst mit dem nächsten System-Cron
 - [ ] Profilliste: Suche, Auswahl und Seiten laden im Hintergrund die ganze Seite (kein eigener Endpunkt). Der schlanke
       Index (ab 3.2.0) wird je Aufruf neu gebildet (zwei Abfragen je 1000 Benutzer, Suche und Sortierung in PHP),
       Benutzerobjekte gibt es nur für die angezeigte Seite. Kein Cache, weil ohne persistenten Object Cache keine

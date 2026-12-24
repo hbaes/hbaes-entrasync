@@ -324,7 +324,13 @@ Wenn dir das Plugin nützt, kannst du die Weiterentwicklung mit einem Kaffee unt
 
 ### 3.3.0
 
-- Button 
+- Die Buttons „Jetzt synchronisieren“, „Probelauf“ und „Nur Gruppen abgleichen“ laufen im Hintergrund als einmaliger
+  WP-Cron (`Synchronisierung::hintergrund_starten()`, Hook `hbaes_entrasync_hintergrund`). Die Seite kehrt sofort
+  zurück und zeigt das Ergebnis, sobald es da ist. Bei Drosselung gilt dort das Budget von 60 s.
+- Die Deinstallation kopiert `werkzeuge/entsperren.php` nach `wp-content/uploads/hbaes-entrasync-entsperren/`, wenn
+  gesperrte Benutzer übrig bleiben (`Plugin::entsperren_sichern()`).
+
+### 3.2.0
 
 - Neue Übersetzungen: Französisch (`fr_FR`), Niederländisch (`nl_NL`) und Italienisch (`it_IT`).
 - Profilliste: Suche, Auswahl, Sortierung und Seiten laufen auf einem schlanken Index (`Profilliste::index()`),

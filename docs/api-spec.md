@@ -99,7 +99,10 @@ Ablauf: Rechteprüfung (`manage_options`, sonst 403), `check_admin_referer()`, d
 Gruppen, Probelauf), `spawn_cron()` und sofort Redirect auf den Tab `synchronisierung` mit `gestartet=1` (bzw. `0`,
 wenn schon ein Button-Lauf geplant ist oder läuft). Der Cron ruft `ausfuehren( 'admin', $probelauf )` bzw.
 `gruppen_ausfuehren( 'admin', $probelauf )` auf (Budget bei Drosselung 60 s) und legt das Ergebnis eine Stunde im
-Transient `hbaes_entrasync_ergebnis_<user_id>` ab. Bis dahin zeigt die Seite 
+Transient `hbaes_entrasync_ergebnis_<user_id>` ab. Bis dahin zeigt die Seite dem startenden Benutzer den Hinweis „Die
+Synchronisierung läuft im Hintergrund.“ (`#hbaes-entrasync-ergebnis`) und fragt per `fetch()` alle 5 s dieselbe Adresse
+ab (höchstens 15 Minuten, kein eigener Endpunkt). Sobald das Ergebnis da ist, tauscht sie Hinweis und Statusübersicht
+aus, der Transient wird beim Anzeigen gelöscht.
 
 ### `hbaes_entrasync_mailhinweis`
 
@@ -240,7 +243,8 @@ Ausrichtung und Typografie (Unterblock) aus den Block-Supports. Die Übersetzung
 | `hbaes_entrasync_drosselung_budget` | Filter | `int $sekunden` (aus `Synchronisierung::wartezeit()`: Anmeldung und SSO 0, Backend 10, Hintergrund 60) | Höchste Wartezeit je Vorgang. Darüber Abbruch statt Warten |
 | `hbaes_entrasync_nachlauf` | Cron-Action (einmalig) | – | Nach einem durch Drosselung abgebrochenen Abgleich (Auslöser `cron`, `admin`, `cli`, `nachlauf`). Abgleich mit Auslöser `nachlauf` |
 | `hbaes_entrasync_nachlauf_gruppen` | Cron-Action (einmalig) | – | Wie oben nach einem abgebrochenen reinen Gruppenabgleich. Gruppenabgleich mit Auslöser `nachlauf` |
-| `hbaes_entrasync_hintergrund` | Cron-Action (einmalig) | `int $benutzer_id`, `bool $nur_gruppen`, `bool $probelauf` | Button  `int $benutzer_id` | Nach einem durch Drosselung abgebrochenen Einzelabgleich (Auslöser `login`, `nachlauf`). Einzelabgleich mit Auslöser `nachlauf` |
+| `hbaes_entrasync_hintergrund` | Cron-Action (einmalig) | `int $benutzer_id`, `bool $nur_gruppen`, `bool $probelauf` | Button „Jetzt synchronisieren“ bzw. „Probelauf“ (auch nur Gruppen), geplant von `hintergrund_starten()`. Ruft `hintergrund_ausfuehren()` auf: Abgleich bzw. Gruppenabgleich mit Auslöser `admin` (Budget 60 s), Ergebnis im Transient |
+| `hbaes_entrasync_nachlauf_benutzer` | Cron-Action (einmalig) | `int $benutzer_id` | Nach einem durch Drosselung abgebrochenen Einzelabgleich (Auslöser `login`, `nachlauf`). Einzelabgleich mit Auslöser `nachlauf` |
 | `hbaes_entrasync_rollenschutz` | Filter | `bool $schuetzen`, `WP_User $benutzer`, `string $rolle` | Bevor eine Änderung an einer gesperrten Rolle zurückgedreht wird. `false` = Änderung zulassen |
 | `hbaes_entrasync_profilliste_abfrage` | Filter | `array $abfrage` (`WP_User_Query`-Argumente), `array $attribute` | Vor der Abfrage der Profilliste |
 | `hbaes_entrasync_foto_intervall` | Filter | `int $sekunden` | Vor jeder Foto-Prüfung. Mindestabstand zwischen zwei Prüfungen (0 = immer) |

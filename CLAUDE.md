@@ -138,7 +138,11 @@ Details stehen in den Dokumenten unten. Hier nur die Regeln, die man beim Änder
   `planen()` nur beim Speichern der Einstellungen bzw. wenn er fehlt, **nie in Tests** (würde den echten Cron ändern).
   Tests schreiben Einträge mit Zeitpunkt 2001 und löschen sie am Ende. Benutzer kommen aus den Protokoll-Einzelheiten
   („Art (n): a; b“), neue Arten dort ggf. in `Bericht::ARTEN` ergänzen.
-Entwicklung).„Entwicklung“). Protokollmeldungen bleiben deutsch (Daten, keine Oberfläche).
+- Übersetzungen: Quellsprache Deutsch, übersetzt in `en_US`, `fr_FR`, `nl_NL` und `it_IT`, `en_GB` aus `en_US`
+  abgeleitet (nur britische Schreibweise). Nach Textänderungen die `.pot` neu erzeugen, die `.po` abgleichen, neue Texte
+  in allen `.po` übersetzen, dann `make-mo` und die JSON der Editor-Skripte aus **Kopien** der `.po` erzeugen (sonst
+  entfernt `make-json` die Skript-Texte aus der `.po`, Befehle im README unter „Entwicklung“). Protokollmeldungen bleiben
+  deutsch (Daten, keine Oberfläche).
 - Profilfoto: Das Format der gespeicherten Datei ist nicht fest. Diese Site wandelt JPEG beim Speichern in AVIF um
   (`webp-uploads`, Filter `image_editor_output_format`), maßgeblich ist der Pfad aus `$editor->save()`. Fotos nur über
   `Profilfoto::datei()`/`pfad()` ansprechen.

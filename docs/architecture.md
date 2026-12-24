@@ -122,9 +122,9 @@ Das Budget hängt davon ab, ob jemand auf die Antwort wartet (`Synchronisierung:
 | Vorgang | Budget |
 |---|---|
 | Anmeldung (`login`) und SSO-Erstanmeldung (`sso`, `SOFORT_AUSLOESER`) | 0 s: kein Warten, sofort Abbruch |
-Jetzt„Jetzt prüfen“ | 10 s (`ADMIN_WARTEZEIT`) |
+| Backend: Ablauf des Secrets auf dem Tab *Entra ID* bzw. „Jetzt prüfen“ | 10 s (`ADMIN_WARTEZEIT`) |
 | Gruppenvorschläge der Rollenzuordnung (Tab *Synchronisierung*) | 0 s, sonst Gruppen aus den Entra-Rollen |
-| Hintergrund: `cron`, `cli`, `nachlauf`, `test`, Secret im Aufräum-Cron und per WP-CLI | 60 s (`GraphClient::MAX_WARTEZEIT_GESAMT`) |
+| Hintergrund: `cron`, `cli`, `nachlauf`, `test`, Button (`admin` im Cron `hbaes_entrasync_hintergrund`), Secret im Aufräum-Cron und per WP-CLI | 60 s (`GraphClient::MAX_WARTEZEIT_GESAMT`) |
 
 Gewartet wird also nur noch im Hintergrund und kurz beim Laden des Tabs *Entra ID*. Der Button „Jetzt synchronisieren“
 plant den Lauf als einmaligen Cron `hbaes_entrasync_hintergrund` und kehrt sofort zurück, die Seite zeigt das Ergebnis,
