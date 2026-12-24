@@ -468,7 +468,7 @@ Einträge vor Schema-Version 3 haben bei `unveraendert` den Wert 0.
 | `hbaes_entrasync_sso` | Cookie (10 min) | SSO: state, bindet den Rückruf an den Browser |
 | `hbaes_entrasync_sso_sitzung` | Cookie (Sitzung) | SSO: per Microsoft angemeldet, Abmeldung auch bei Microsoft |
 | `hbaes_entrasync_jwks_<md5(mandant)>` | Transient (1 Tag) | Signaturschlüssel des Mandanten (kid → PEM) |
-| `hbaes_entrasync_secret_<md5(mandant\|client)>` | Transient (2 Tage, nach 1 Tag neu abgefragt) | Secrets der App (`name`, `hinweis`, `start`, `ende`), Fehlertext, Zeitpunkt. Gelöscht beim Speichern der Einstellungen |
+| `hbaes_entrasync_secret_<md5(mandant\|client)>` | Transient (2 Tage, nach 1 Tag neu abgefragt) | Secrets der App (`name`, `hinweis`, `start`, `ende`), Fehlertext, Zeitpunkt. Gelöscht, wenn sich beim Speichern der Einstellungen Mandant, Client-ID oder Secret ändern (`bei_aenderung()`), nicht beim Speichern anderer Felder |
 | `hbaes_entrasync_secret_erinnert` | Option (Autoload aus) | Datum (JJJJ-MM-TT, Zeitzone der Site) der letzten Erinnerungsmail zum Secret-Ablauf, nur gesetzt, wenn der Versand klappte |
 | `hbaes_entrasync_nachlauf` | Cron (einmalig) | Nachlauf nach Drosselung |
 | `hbaes_entrasync_nachlauf_gruppen` | Cron (einmalig) | Nachlauf nach Drosselung im reinen Gruppenabgleich |

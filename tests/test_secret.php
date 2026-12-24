@@ -126,7 +126,23 @@ $ablauf->stand();
 az_pruefen( count( $GLOBALS['az_anfragen'] ) > $anzahl, 'Veralteter Stand wird neu abgefragt' );
 
 // Zurücksetzen beim Speichern der Einstellungen und täglicher Abruf.
-az_pruefen( false !== has_action( 'update_option_' . \Hbaes\EntraSync\Einstellungen::OPTION, array( $ablauf, 'zuruecksetzen' ) ), 'Neues Secret verwirft den Stand (update_option)' );
+az_pruefen( false !== has_action( 'update_option_' . \Hbaes\EntraSync\Einstellungen::OPTION, array( $ablauf, 'bei_aenderung' ) ), 'Speichern der Einstellungen prüft den Stand (update_option)' );
+// Die echte Option wird nicht gespeichert: bei_aenderung() direkt mit altem und neuem Wert aufrufen.
+$basis = array(
+	'mandant_id'    => (string) $GLOBALS['az_einstellungen']['mandant_id'],
+	'client_id'     => (string) $GLOBALS['az_einstellungen']['client_id'],
+	'client_secret' => '',
+	'intervall'     => 'aus',
+);
+$ablauf->aktualisieren();
+$ablauf->bei_aenderung( $basis, array_merge( $basis, array( 'intervall' => 'daily' ) ) );
+az_pruefen( null !== $ablauf->stand( false ), 'Speichern eines anderen Felds behält den Stand (Statusübersicht)' );
+$ablauf->bei_aenderung( $basis, array_merge( $basis, array( 'client_secret' => 'neues-secret' ) ) );
+az_pruefen( null === $ablauf->stand( false ), 'Neues Secret verwirft den Stand' );
+$ablauf->aktualisieren();
+$ablauf->bei_aenderung( array_merge( $basis, array( 'client_id' => '00000000-0000-0000-0000-000000000000' ) ), $basis );
+az_pruefen( null === $ablauf->stand( false ), 'Geänderte Client-ID verwirft den Stand' );
+$ablauf->aktualisieren();
 $ablauf->zuruecksetzen();
 az_pruefen( null === $ablauf->stand( false ), 'zuruecksetzen() löscht den Stand' );
 // Nur den Abruf auslösen, nicht das Aufräumen der echten Protokolle.

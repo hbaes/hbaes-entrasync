@@ -197,6 +197,11 @@ final class Einstellungsseite {
 		if ( ! isset( $tabs[ $tab ] ) ) {
 			$tab = $this->einstellungen->vollstaendig() ? 'synchronisierung' : 'konfiguration';
 		}
+		if ( 'konfiguration' === $tab ) {
+			// Der Tab fragt den Ablauf des Secrets ohnehin ab (bei fehlendem oder veraltetem Stand). Das vor der
+			// Statusübersicht tun, damit Kachel und Tab im selben Aufruf denselben Stand zeigen.
+			$this->secretablauf->stand();
+		}
 		?>
 		<div class="wrap hbaes-entrasync-seite">
 			<h1><?php esc_html_e( 'Sync for Microsoft Entra ID', 'hbaes-entrasync' ); ?></h1>

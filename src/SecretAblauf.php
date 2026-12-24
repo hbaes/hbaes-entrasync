@@ -63,8 +63,8 @@ final class SecretAblauf {
 				}
 			}
 		);
-		// Neues Secret oder andere App: den gespeicherten Stand verwerfen.
-		add_action( 'update_option_' . Einstellungen::OPTION, array( $this, 'zuruecksetzen' ), 10, 0 );
+		// Neues Secret oder andere App: den gespeicherten Stand verwerfen (nicht bei jedem Speichern eines Tabs).
+		add_action( 'update_option_' . Einstellungen::OPTION, array( $this, 'bei_aenderung' ), 10, 2 );
 		if ( is_admin() ) {
 			add_action( 'admin_notices', array( $this, 'warnung' ) );
 		}
@@ -76,7 +76,18 @@ final class SecretAblauf {
 	 * @return string
 	 */
 	public function transient(): string {
-		return self::TRANSIENT . md5( $this->einstellungen->wert( 'mandant_id' ) . '|' . $this->einstellungen->wert( 'client_id' ) );
+		return self::transient_name( (string) $this->einstellungen->wert( 'mandant_id' ), (string) $this->einstellungen->wert( 'client_id' ) );
+	}
+
+	/**
+	 * Name des Transients zu Mandant und Client-ID.
+	 *
+	 * @param string $mandant   Mandanten-ID.
+	 * @param string $client_id Client-ID.
+	 * @return string
+	 */
+	private static function transient_name( string $mandant, string $client_id ): string {
+		return self::TRANSIENT . md5( $mandant . '|' . $client_id );
 	}
 
 	/**
@@ -86,6 +97,28 @@ final class SecretAblauf {
 	 */
 	public function zuruecksetzen(): void {
 		delete_transient( $this->transient() );
+	}
+
+	/**
+	 * Beim Speichern der Einstellungen: Stand nur verwerfen, wenn sich Mandant, Client-ID oder Secret geändert haben.
+	 * Andere Tabs speichern dieselbe Option, sonst stünde in der Statusübersicht bis zum nächsten Abruf
+	 * „Ablauf unbekannt“.
+	 *
+	 * @param mixed $alt Bisheriger Wert der Option.
+	 * @param mixed $neu Neuer Wert der Option.
+	 * @return void
+	 */
+	public function bei_aenderung( mixed $alt, mixed $neu ): void {
+		$alt = is_array( $alt ) ? $alt : array();
+		$neu = is_array( $neu ) ? $neu : array();
+		foreach ( array( 'mandant_id', 'client_id', 'client_secret' ) as $schluessel ) {
+			if ( (string) ( $alt[ $schluessel ] ?? '' ) !== (string) ( $neu[ $schluessel ] ?? '' ) ) {
+				// Beide Namen löschen: Bei geändertem Mandanten bzw. Client gehört der alte Stand zur alten App.
+				delete_transient( self::transient_name( (string) ( $alt['mandant_id'] ?? '' ), (string) ( $alt['client_id'] ?? '' ) ) );
+				delete_transient( self::transient_name( (string) ( $neu['mandant_id'] ?? '' ), (string) ( $neu['client_id'] ?? '' ) ) );
+				return;
+			}
+		}
 	}
 
 	/**
